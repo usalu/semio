@@ -7,6 +7,7 @@ import { pageByteFileSources } from "../../../🌐️World3dHost/🫙️byte-fil
 import { byteFileUrl } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { renderIconRequest } from "../../🚚️request/🟦️.ts";
 import fixture from "../🧫️fixtures/🚚️request/🔣️.json";
+import shadows from "./shadow.json";
 
 it("resolves preview and export asset transport without changing the shot", async () => {
   for (const sample of fixture.cases) {
@@ -189,4 +190,19 @@ it("stops sibling assembly reads when one replicated source fails", async () => 
     expect(sibling?.reason).toBe(failure);
     expect(render).not.toHaveBeenCalled();
   } finally { get.mockRestore(); restore(); }
+});
+
+it("validates and transports shadow settings like the independent schema validator", async () => {
+  const validate = new Ajv({ strict: false }).compile(schema);
+  const delivered: IconRenderRequest[] = [];
+  const restore = configureHostPorts({ iconRender: { render: async (request) => { delivered.push(request); return { dataUrl: "data:image/svg+xml,%3Csvg/%3E" }; } } });
+  try {
+    for (const { accept, ...shadow } of shadows) {
+      const request: IconRenderRequest = { assetUrl: "mesh://shadow", format: "png", width: 64, height: 64, camera: { position: [0, 0, 5], target: [0, 0, 0], zoom: 1 }, shadowEnabled: true, ...shadow };
+      expect(validate(request)).toBe(accept);
+      if (accept) await expect(renderIconRequest(request)).resolves.toHaveProperty("dataUrl");
+      else await expect(renderIconRequest(request)).rejects.toThrow("export schema");
+    }
+    expect(delivered.map(({ shadowOpacity, shadowSoftness }) => ({ shadowOpacity, shadowSoftness }))).toEqual(shadows.filter(({ accept }) => accept).map(({ accept, ...shadow }) => shadow));
+  } finally { restore(); }
 });

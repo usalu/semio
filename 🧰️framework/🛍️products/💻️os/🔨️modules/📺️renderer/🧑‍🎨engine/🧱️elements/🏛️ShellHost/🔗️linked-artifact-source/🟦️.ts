@@ -32,14 +32,16 @@ export type LinkedArtifactPortV1 = Readonly<{
 const unavailable = (): Error => new Error("link-read.target-unavailable");
 const sameDialect = (left: ArtifactDialect | undefined, right: ArtifactDialect): boolean => left?.artifactKind === right.artifactKind && left.standard === right.standard && left.subset === right.subset;
 
-async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number, documentId: string, signal: AbortSignal, expectedRevision?: bigint): Promise<Uint8Array> {
+async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number, documentId: string, signal: AbortSignal, expectedRevision?: bigint, checkpoint?: string): Promise<Uint8Array> {
   signal.throwIfAborted();
   const identity = await handle.readAppDocumentIdentity(instanceId);
   if (identity.app_instance_id !== instanceId || identity.parent_document_id !== documentId) throw new Error("link-read.stale-target");
   if (expectedRevision !== undefined && identity.base_revision !== expectedRevision) throw new Error("link-read.stale-target");
   const bytes = await readSnapshotPack(
     {
-      submit: (port, document, revision) => handle.submitMediaExport(instanceId, port, document, revision),
+      submit: (port, document, revision) => checkpoint === undefined
+        ? handle.submitMediaExport(instanceId, port, document, revision)
+        : handle.submitMediaExport(instanceId, port, document, revision, undefined, undefined, undefined, checkpoint),
       poll: (operation) => handle.pollMediaExport(instanceId, operation),
       take: (operation) => handle.takeMediaExportChunk(instanceId, operation),
       cancel: (operation) => handle.cancelMediaExport(instanceId, operation),
@@ -72,7 +74,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
   };
 
   /** 🪟️ `null` when no open program holds the target; a program of another dialect is refused. */
-  const fromOpenProgram = async (target: ArtifactLink["target"], signal: AbortSignal): Promise<Uint8Array | null> => {
+  const fromOpenProgram = async (target: ArtifactLink["target"], signal: AbortSignal, checkpoint?: string): Promise<Uint8Array | null> => {
     let foreign = false;
     let selected: { program: LinkedOpenProgramV1; handle: LinkedProgramHandleV1 } | undefined;
     const seen = new Set<string>();
@@ -95,7 +97,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
     }
     if (selected) {
       const { program, handle } = selected;
-      const bytes = await exportSnapshot(handle, program.instanceId, target.artifactId, signal, port.expectedRevision);
+      const bytes = await exportSnapshot(handle, program.instanceId, target.artifactId, signal, port.expectedRevision, checkpoint);
       if (!port.openPrograms().some((entry) => entry.pluginId === program.pluginId && entry.appId === program.appId && entry.instanceId === program.instanceId)) {
         bytes.fill(0);
         throw new Error("link-read.stale-target");
@@ -106,7 +108,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
     return null;
   };
 
-  const fromKeptDocument = async (target: ArtifactLink["target"], signal: AbortSignal): Promise<Uint8Array> => {
+  const fromKeptDocument = async (target: ArtifactLink["target"], signal: AbortSignal, checkpoint?: string): Promise<Uint8Array> => {
     signal.throwIfAborted();
     const document = await port.keptDocument(target.artifactId, signal);
     signal.throwIfAborted();
@@ -125,16 +127,17 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
       handle: plugin.handle,
       appId: app.id,
       drain: (instance) => port.drain(plugin.handle, instance),
-    }, target.artifactId, archive, signal, port.expectedRevision);
+    }, target.artifactId, archive, signal, port.expectedRevision, checkpoint);
   };
 
   return {
     async read(link, signal) {
       if (link.pin.kind === "snapshot") return blob(link.pin);
-      if (link.pin.kind !== "head") throw unavailable();
-      const open = await fromOpenProgram(link.target, signal);
+      const checkpoint = link.pin.kind === "checkpoint" ? link.pin.id : undefined;
+      if (checkpoint?.trim() === "") throw new Error("link-read.invalid-link");
+      const open = await fromOpenProgram(link.target, signal, checkpoint);
       if (open !== null) return open;
-      const kept = keptTail.then(() => fromKeptDocument(link.target, signal));
+      const kept = keptTail.then(() => fromKeptDocument(link.target, signal, checkpoint));
       keptTail = kept.catch(() => {});
       return kept;
     },
@@ -154,7 +157,7 @@ type LinkedArchivePortV1 = Readonly<{
   drain: (instance: number) => Promise<void>;
 }>;
 
-async function exportArchiveSnapshot(port: LinkedArchivePortV1, artifactId: string, archive: LinkedArchiveV1, signal: AbortSignal, revision?: bigint): Promise<Uint8Array> {
+async function exportArchiveSnapshot(port: LinkedArchivePortV1, artifactId: string, archive: LinkedArchiveV1, signal: AbortSignal, revision?: bigint, checkpoint?: string): Promise<Uint8Array> {
   const { handle } = port;
   if (!handle.loadAppDocumentArchive) throw unavailable();
   signal.throwIfAborted();
@@ -162,7 +165,7 @@ async function exportArchiveSnapshot(port: LinkedArchivePortV1, artifactId: stri
   try {
     signal.throwIfAborted();
     await handle.loadAppDocumentArchive(instance, archive, signal, () => {});
-    return await exportSnapshot(handle, instance, artifactId, signal, revision);
+    return await exportSnapshot(handle, instance, artifactId, signal, revision, checkpoint);
   } finally {
     await port.drain(instance).catch(() => {});
     await handle.destroyApp(instance).catch((error: unknown) => console.error("[os-shell] linked artifact instance retirement failed", error));

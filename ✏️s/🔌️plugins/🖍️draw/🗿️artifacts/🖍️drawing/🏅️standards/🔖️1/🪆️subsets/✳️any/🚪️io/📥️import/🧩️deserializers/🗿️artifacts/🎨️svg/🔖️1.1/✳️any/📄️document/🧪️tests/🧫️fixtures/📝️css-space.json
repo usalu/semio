@@ -1,0 +1,44 @@
+[
+  {
+    "name": "text-pre",
+    "defs": "",
+    "root": "style=\"white-space:pre\"",
+    "body": "  A   B  ",
+    "expected": "  A   B  "
+  },
+  {
+    "name": "css-over-xml",
+    "defs": "",
+    "root": "xml:space=\"preserve\" style=\"white-space:normal\"",
+    "body": "  A   B  ",
+    "expected": "A B"
+  },
+  {
+    "name": "mixed-pre",
+    "defs": "",
+    "root": "",
+    "body": "A<tspan style=\"white-space:pre\">   B  </tspan>C",
+    "expected": "A   B  C"
+  },
+  {
+    "name": "mixed-normal",
+    "defs": "",
+    "root": "style=\"white-space:pre\"",
+    "body": "A  <tspan style=\"white-space:normal\">  B   C  </tspan>  D",
+    "expected": "A   B C   D"
+  },
+  {
+    "name": "class-pre",
+    "defs": "<style>.wide { white-space: pre }</style>",
+    "root": "",
+    "body": "A<tspan class=\"wide\">   B  </tspan>C",
+    "expected": "A   B  C"
+  },
+  {
+    "name": "xml-over-inherited-css",
+    "defs": "",
+    "root": "style=\"white-space:pre\"",
+    "body": "A  <tspan xml:space=\"default\">  B   C  </tspan>  D",
+    "expected": "A   B C   D"
+  }
+]

@@ -1,3 +1,4 @@
+import { publishedArgsRequirePack, publishedPackArgs } from "../../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🛡️intents/published.ts";
 import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
 import { BrowserActorPublicationUnconfirmedV1 } from "../../../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { busySignV1 } from "../../../⏳️busy-sign/🟦️.ts";
@@ -80,11 +81,13 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
     const gesture = (action.args as Readonly<{ [GESTURE_WATCH_V1]?: GestureWatchV1 }> | null | undefined)?.[GESTURE_WATCH_V1];
     const observeGesture = gesture !== undefined && operationLifecycle !== undefined;
     for (let attempt = 0; ; attempt += 1) try {
+      const typedArgs = publishedPackArgs(action.args);
+      const typedAction = typedArgs ? { ...action, args: typedArgs } : action;
       const result = await dispatchDirectBrowserActorCommand(
         directBrowserActor,
         action.commandAddress
-          ? { address: action.commandAddress, arguments: typeof action.args === "object" && action.args !== null ? action.args as Record<string, unknown> : {} }
-          : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision),
+          ? { address: action.commandAddress, arguments: typedArgs ?? (typeof action.args === "object" && action.args !== null ? action.args as Record<string, unknown> : {}) }
+          : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, typedAction, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision),
         dispatchViewState,
         inputSeq,
         observeGesture || operationLifecycle?.lifecycle?.taskTitle !== undefined || operationLifecycle?.lifecycle?.awaitCompletion === true,
@@ -236,6 +239,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   readonly refusalReasonForError: (error: unknown) => { readonly reason: InputRefusalReasonV1; readonly detail?: string; readonly diagnostic?: InputDiagnosticV1; readonly draftDisposition?: InputDraftDispositionV1; };
   readonly propagateFailure: boolean;
 }) {
+  if (publishedArgsRequirePack(action.args)) return refuse("dispatch-failed", "staging.pack-required");
   if (action.commandAddress) {
     const command = browserInvocationDefinitionV1({ address: action.commandAddress, arguments: {} }, targetSession);
     if (!commandHostIngressAvailableV1(command, null)) return refuse("not-applied", "command.host-ingress-unavailable");

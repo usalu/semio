@@ -112,7 +112,7 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
         OriginalMediaWireLoan, OriginalMediaWirePhase, OriginalMediaWireResult, RetainedTurnInput,
         ORIGINAL_MEDIA_COMMAND_KIND,
     };
-    use semio_plugin_decl_media::original_media::{OriginalMediaLoan, RawMediaIntent, issue::{issue_args, pending_picker_effect}};
+    use semio_plugin_decl_media::original_media::{OriginalMediaLoan, issue::{decode_picker_effect, issue_file_picker, pending_picker_effect}};
     use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 
     async fn poll(runtime: &PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, mut event: Option<Event>, cx: &mut semio_framework_job::StepContext<'_>) -> TurnResult {
@@ -168,12 +168,13 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
         };
         let loan = OriginalMediaLoan { operation_id: request, generation: scope.cx().generation().0, instance_id: instance,
             document_id: &wire.document_id, base_revision: &revision };
-        let mut intent = None;
-        assert!(RawMediaIntent::issue(loan, [0; 8], ORIGINAL_MEDIA_COMMAND_KIND, maximum as usize, &mut intent, scope.cx()).unwrap());
-        let args = issue_args(intent.as_ref().unwrap(), scope.cx()).unwrap().expect("funded internal picker marker");
-        let marked = Effect::RequestFileOpen { req: RequestId(request), accept: "*/*".into(), read_as: Some("bytes".into()),
-            import_action: "importMedia".into(), args: Some(args), multiple: false, max_file_bytes: Some(maximum) };
+        let accept = law["accept"].as_str().unwrap();
+        let target: [u64; 8] = serde_json::from_value(law["target"].clone()).unwrap();
+        let marked = issue_file_picker(loan, target, RequestId(request), accept, maximum as usize, scope.cx()).unwrap().expect("funded internal picker marker");
         assert!(pending_picker_effect(&marked));
+        let mut intent = None;
+        assert!(decode_picker_effect(&marked).unwrap().prepare(&mut intent, scope.cx()).unwrap());
+        assert_eq!(intent.unwrap().target(), target);
         let TestRuntimeApps::Test(app) = &mut mounted.app;
         let outbox = &mut app.tools.typed_effect_outbox;
         outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(Effect::Notify { message: expected[0].into() })).unwrap();
@@ -189,8 +190,11 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
             assert!(!pending_picker_effect(&effect), "the internal marker must stay behind the public effect boundary");
             match effect {
                 Effect::Notify { message } if message == expected[0] || message == expected[2] => effects.push(message),
-                Effect::RequestFileOpen { req, read_as, args: Some(args), .. } if req.0 == request => {
+                Effect::RequestFileOpen { req, read_as, accept, import_action, max_file_bytes, args: Some(args), .. } if req.0 == request => {
                     assert!(read_as.is_none(), "adoption issues the raw capsule");
+                    assert_eq!(accept, law["accept"].as_str().unwrap());
+                    assert_eq!(import_action, "import-media");
+                    assert_eq!(max_file_bytes, Some(maximum));
                     let loan = args.get("originalMedia").and_then(|media| media.get("loan")).expect("adopted public loan");
                     let loan: OriginalMediaWireLoan = semio_framework_value::FromValue::from_value(loan.clone()).expect("public wire loan");
                     assert_eq!((&loan.operation_id, &loan.generation, loan.instance_id, &loan.document_id, &loan.base_revision),

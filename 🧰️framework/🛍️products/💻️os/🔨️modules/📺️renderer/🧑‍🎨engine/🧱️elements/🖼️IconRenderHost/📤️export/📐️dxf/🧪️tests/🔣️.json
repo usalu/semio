@@ -31,5 +31,82 @@
       10,
       90
     ]
-  ]
+  ],
+  "touchingSubpaths": {
+    "markup": "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\"><g id=\"section-hatch\" fill=\"none\" stroke=\"black\"><path d=\"M1,1L5,5M5,5L9,1\"/></g></svg>",
+    "points": [
+      [
+        [
+          1,
+          9
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      [
+        [
+          5,
+          5
+        ],
+        [
+          9,
+          9
+        ]
+      ]
+    ]
+  },
+  "largeQuadratic": {
+    "millimetres": [
+      1000,
+      2000
+    ],
+    "viewBox": [
+      10,
+      10
+    ],
+    "points": [
+      [
+        1,
+        8
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        9,
+        8
+      ]
+    ],
+    "toleranceMm": 0.02
+  },
+  "groupOpacity": [
+    {
+      "content": "<g opacity=\"0.5\"><rect x=\"1\" y=\"1\" width=\"5\" height=\"5\"/><rect x=\"3\" y=\"3\" width=\"5\" height=\"5\"/></g>",
+      "warning": true
+    },
+    {
+      "content": "<g opacity=\"0.5\"><rect x=\"1\" y=\"1\" width=\"5\" height=\"5\"/></g>",
+      "warning": false
+    },
+    {
+      "content": "<g opacity=\"0.5\"><path d=\"M1,1L5,5M5,5L9,1\" fill=\"none\" stroke=\"black\"/></g>",
+      "warning": false
+    },
+    {
+      "content": "<g opacity=\"1\"><rect x=\"1\" y=\"1\" width=\"5\" height=\"5\"/><rect x=\"3\" y=\"3\" width=\"5\" height=\"5\"/></g>",
+      "warning": false
+    }
+  ],
+  "dashContinuity": {
+    "markup": "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\"><g fill=\"none\" stroke=\"black\" stroke-dasharray=\"3 2\"><path d=\"M1,1L3,1L3,5\"/><path d=\"M5,1L7,1L7,5Z\"/></g></svg>",
+    "flags": [128, 129]
+  },
+  "largeClip": {
+    "markup": "<svg width=\"8000mm\" height=\"8000mm\" viewBox=\"0 0 8000 8000\"><defs><clipPath id=\"c\"><ellipse cx=\"4000\" cy=\"4000\" rx=\"4000\" ry=\"4000\"/></clipPath></defs><g clip-path=\"url(#c)\"><rect x=\"0\" y=\"0\" width=\"8000\" height=\"8000\"/></g></svg>",
+    "radiusMm": 4000,
+    "toleranceMm": 0.02
+  }
 }

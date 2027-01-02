@@ -56,6 +56,7 @@ message Puzzle3dObject {
   repeated double origin = 5;
   repeated double orientation = 6;
   optional string mesh_url = 7;
+  optional string representation_id = 11;
   repeated Puzzle3dVortex vortices = 8;
   bool hidden = 9;
   bool locked = 10;

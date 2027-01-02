@@ -15,6 +15,7 @@
       "de": "Ein Dokument lässt sich nicht öffnen? Gespeicherte Fassungen herunterladen"
     },
     "loading": {
+      "preparing": { "en": "Preparing the BIM editor…", "de": "BIM-Editor wird vorbereitet…" },
       "title": {
         "en": "Loading the BIM editor",
         "de": "Der BIM-Editor wird geladen"
@@ -31,6 +32,9 @@
         "en": "The connection broke off. What has already arrived is kept.",
         "de": "Die Verbindung ist abgebrochen. Bereits Geladenes bleibt erhalten."
       },
+      "pause": { "en": "Pause download", "de": "Download pausieren" },
+      "paused": { "en": "Download paused", "de": "Download pausiert" },
+      "resume": { "en": "Resume download", "de": "Download fortsetzen" },
       "again": {
         "en": "Try again",
         "de": "Erneut versuchen"

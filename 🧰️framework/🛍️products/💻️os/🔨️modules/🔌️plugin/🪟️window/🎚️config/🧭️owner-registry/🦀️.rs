@@ -95,6 +95,16 @@ impl WindowConfigOwnerRegistry {
         self.owners.get(window_kind_id)?.borrow(window_id)
     }
 
+    /// 🎞️ Borrows the one committed config partition addressed by a media window ID.
+    pub fn borrow_media_window<'a>(&'a self, window_id: &'a str) -> Result<Option<WindowConfigBorrow<'a>>, ValueError> {
+        let mut matches = self.owners.values().filter_map(|owner| owner.borrow(window_id));
+        let window = matches.next();
+        if matches.next().is_some() {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "media export window configuration has ambiguous ownership"));
+        }
+        Ok(window)
+    }
+
     /// 🕰️ Lends only the visible complete original epoch without issuing another snapshot read.
     pub fn borrow_preview<'a>(&'a self,kind:&str,window:&'a str)->Option<WindowConfigBorrow<'a>>{self.owners.get(kind)?.borrow_preview(window,self.preview_visible_epoch)}
     /// 🧬️ Retains the actual press projection for one native semantic preview leaf.

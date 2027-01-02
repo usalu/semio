@@ -250,14 +250,34 @@
           "airAbsorption": true
         }
       }
+    },
+    {
+      "command": {
+        "expectedRevision": 7,
+        "change": {
+          "type": "fitEnvelope",
+          "width": 5,
+          "depth": 16,
+          "height": 3
+        }
+      },
+      "event": {
+        "revision": 8,
+        "change": {
+          "type": "fitEnvelope",
+          "width": 5,
+          "depth": 16,
+          "height": 3
+        }
+      }
     }
   ],
   "expected": {
-    "revision": 7,
+    "revision": 8,
     "sourceCount": 2,
     "receiverPosition": {
-      "x": 7,
-      "y": 5,
+      "x": 3.5,
+      "y": 10,
       "z": 1.5
     },
     "temperature": 30,
@@ -265,6 +285,39 @@
     "sourceHeading": 90,
     "sourceDirectivity": "cardioid",
     "relativeHumidity": 60,
-    "airAbsorption": true
+    "airAbsorption": true,
+    "dimensions": {
+      "width": 5,
+      "depth": 16,
+      "height": 3
+    },
+    "sourcePositions": [
+      {
+        "x": 1,
+        "y": 8,
+        "z": 1.5
+      },
+      {
+        "x": 1.5,
+        "y": 6,
+        "z": 1
+      }
+    ],
+    "sourceIds": [
+      "source-1",
+      "speaker-2"
+    ],
+    "sourcePowers": [
+      1,
+      2
+    ],
+    "leftAbsorption": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+    ]
   }
 }

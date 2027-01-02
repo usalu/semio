@@ -1,18 +1,18 @@
 import law from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🌪️vortex-suggestions.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { createLongPressV1 } from "../../🧱️elements/👆️long-press/🟦️.ts";
-import { WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord } from "../../🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts";
+import { createLongPressV1, EDITOR_TOUCH_MENU_PRESS_V1 } from "../../🧱️elements/👆️long-press/🟦️.ts";
+import { WORLD3D_SUGGESTIONS_LABELS_V1, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord } from "../../🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 
 function rig() {
   const timers: { live: boolean; callback: () => void }[] = [];
   const fired: [number, number][] = [];
-  const press = createLongPressV1({ holdMs: 500, slopPx: 10, setTimer: (callback) => { const timer = { live: true, callback }; timers.push(timer); return () => { timer.live = false; }; }, onLongPress: (x, y) => { fired.push([x, y]); } });
+  const press = createLongPressV1({ ...EDITOR_TOUCH_MENU_PRESS_V1, setTimer: (callback) => { const timer = { live: true, callback }; timers.push(timer); return () => { timer.live = false; }; }, onLongPress: (x, y) => { fired.push([x, y]); } });
   return { press, fired, elapse: () => { for (const timer of timers) if (timer.live) { timer.live = false; timer.callback(); } } };
 }
 
 describe("long press", () => {
   it("holds for the one value the shared fixture declares", () => {
-    expect(WORLD3D_SUGGESTIONS_LONG_PRESS_V1).toEqual(law.longPress);
+    expect(EDITOR_TOUCH_MENU_PRESS_V1).toEqual(law.longPress);
   });
   it("fires once at the pressed point when held", () => {
     const r = rig();

@@ -3,7 +3,7 @@
 
 use protocol::{blob_limit_refusal, BlobLimitRefusal, BlobLimits, BlobNotice, StoredReference, ByteTreeJob, BYTE_CHUNK_BYTES};
 use semio_framework_pixels::picture_tiles::{picture_layout, PictureWholeReason, PICTURE_ROW_PIXELS, PICTURE_WHOLE_PIXELS};
-use semio_framework_pixels::{encoded_orientation, Orientation};
+use semio_framework_pixels::{encoded_orientation, tiff_orientation, Orientation};
 use std::ops::Range;
 
 /// 🗣️ The sentence for a file that is no readable PNG or JPEG picture.
@@ -30,6 +30,7 @@ const SIDE_TOO_LONG: BlobNotice = BlobNotice { en: "This picture is wider or tal
 pub enum PictureMediaType {
     Png,
     Jpeg,
+    Webp,
 }
 
 impl PictureMediaType {
@@ -38,6 +39,7 @@ impl PictureMediaType {
         match self {
             Self::Png => "image/png",
             Self::Jpeg => "image/jpeg",
+            Self::Webp => "image/webp",
         }
     }
 }
@@ -106,8 +108,35 @@ pub struct AdmittedPicture {
     pub root_bytes: Vec<u8>,
 }
 
+fn webp_header(bytes: &[u8]) -> Option<(u32, u32, Orientation)> {
+    if bytes.get(..4)? != b"RIFF" || bytes.get(8..12)? != b"WEBP" { return None; }
+    let end = (u32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?) as usize).checked_add(8)?;
+    if end > bytes.len() || end < 20 { return None; }
+    let (mut width, mut height, mut orientation, mut at) = (0, 0, Orientation::NoTransforms, 12usize);
+    for _ in 0..4096 {
+        if at == end { break; }
+        let kind = bytes.get(at..at.checked_add(4)?)?;
+        let size = u32::from_le_bytes(bytes.get(at+4..at+8)?.try_into().ok()?) as usize;
+        let start = at.checked_add(8)?;
+        let stop = start.checked_add(size)?;
+        let next = stop.checked_add(size % 2)?;
+        if next > end { return None; }
+        let data = bytes.get(start..stop)?;
+        if kind == b"ANIM" || kind == b"ANMF" || (kind == b"VP8X" && (size < 10 || data[0] & 2 != 0)) { return None; }
+        if kind == b"VP8L" && size >= 5 && data[0] == 47 { let n = u32::from_le_bytes(data[1..5].try_into().ok()?); width = (n & 0x3fff) + 1; height = ((n >> 14) & 0x3fff) + 1; }
+        if kind == b"VP8 " && size >= 10 && data[3..6] == [0x9d,1,0x2a] { width = u16::from_le_bytes(data[6..8].try_into().ok()?) as u32 & 0x3fff; height = u16::from_le_bytes(data[8..10].try_into().ok()?) as u32 & 0x3fff; }
+        if kind == b"EXIF" { orientation = tiff_orientation(data.strip_prefix(b"Exif\0\0").unwrap_or(data)).unwrap_or_default(); }
+        at = next;
+    }
+    (at == end && width > 0 && height > 0).then_some((width, height, orientation))
+}
+
 /// 🔎️ Reads type and extent from the header alone, without decoding; `None` for anything else.
 pub fn probe_picture(bytes: &[u8]) -> Option<PictureHeader> {
+    if let Some((stored_width, stored_height, orientation)) = webp_header(bytes) {
+        let (width, height) = match orientation { Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipHorizontal | Orientation::Rotate270FlipHorizontal => (stored_height, stored_width), _ => (stored_width, stored_height) };
+        return Some(PictureHeader { media_type: PictureMediaType::Webp, stored_width, stored_height, width, height, orientation });
+    }
     let layout = picture_layout(bytes)?;
     let media_type = if layout.media_type == PictureMediaType::Png.name() { PictureMediaType::Png } else { PictureMediaType::Jpeg };
     let (stored_width, stored_height) = (layout.width, layout.height);
@@ -141,7 +170,7 @@ impl<'a> PictureAdmissionJob<'a> {
         if bytes.len() as u64 > limits.blob_bytes {
             return Err(PictureRefusal::Limit(BlobLimitRefusal::BlobTooLarge));
         }
-        let header = probe_picture(bytes).ok_or(PictureRefusal::Unreadable)?;
+        let header = probe_picture(bytes).filter(|header| header.media_type != PictureMediaType::Webp).ok_or(PictureRefusal::Unreadable)?;
         let pixels = u64::from(header.width) * u64::from(header.height);
         if pixels > limits.picture_pixels {
             return Err(PictureRefusal::Limit(BlobLimitRefusal::PictureTooLarge));

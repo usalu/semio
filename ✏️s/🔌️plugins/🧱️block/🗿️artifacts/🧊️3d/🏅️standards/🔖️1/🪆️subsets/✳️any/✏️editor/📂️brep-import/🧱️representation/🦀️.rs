@@ -1,6 +1,6 @@
 //! 🧱️ Prepares one reversible Block representation from an attached BRep data URL.
 
-use semio_s_plugin_block_exchange::BrepDataUrl;
+use semio_plugin::glb_data_url::GlbDataUrl;
 use semio_plugin::original_media::with_picker_original_effect;
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext, close_original_effect_step};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
@@ -24,7 +24,7 @@ pub(super) struct BrepRepresentation {
 
 impl BrepRepresentation {
     pub(super) fn step(
-        &mut self, snapshot: &Block3dSnapshot, label: &str, data: &mut BrepDataUrl,
+        &mut self, snapshot: &Block3dSnapshot, label: &str, data: &mut GlbDataUrl,
         output: &mut Option<Block3dMutation>, cx: &mut StepContext<'_>,
     ) -> Result<bool, OriginalTurnFailure> {
         if self.authored || output.is_some() {

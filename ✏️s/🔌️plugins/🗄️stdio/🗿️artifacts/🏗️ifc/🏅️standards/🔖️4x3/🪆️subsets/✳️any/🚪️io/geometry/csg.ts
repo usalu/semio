@@ -7,6 +7,7 @@ import {ifcMatrixOrientation} from '../orientation.ts';
 import {blockPoint,BLOCK_TRIANGLES} from '../../../../../../📐️geometry/🧱️primitive/🟦️.ts';
 import {ifcGeometryEntity as exact,ifcGeometryFieldSteps} from './source.ts';
 import {ifcGeometryVectorSteps} from './vector.ts';
+import {ifcSpatialCollinear} from './planar-collinearity.ts';
 import {ifcAggregate,ifcNormalizeDirection} from '../geometry.ts';
 import {ifcArrayMeshWriterFactory,type IfcMeshWriterFactory} from './mesh-writer.ts';
 import {ifcCircularSolidWriteSteps,ifcHollowCircularSolidWriteSteps} from './circular-solid.ts';
@@ -41,28 +42,81 @@ export function* ifcCsgPrimitiveWriteSteps<T>(graph:IfcGeometryGraph,primitive:I
  }catch(error){failed=true;throw error;}finally{try{writer.close();}catch(error){if(!failed)throw error;}}
 }
 
+type DirectrixPoint=[number,number,number];
+
+function refuseStraightDirectrix():never {
+ throw new IfcStepError('geometry.swept-path','A connected monotonic straight 3D polyline or indexed line path is required');
+}
+
+function* ifcIndexedStraightPoints(graph:IfcGeometryGraph,curve:IfcEntity,accept:(point:DirectrixPoint)=>void):IfcIoSteps<void>{
+ exact(curve,['IFCINDEXEDPOLYCURVE']);
+ const pointList=graph.ref(yield* ifcGeometryFieldSteps(graph,curve,'IFCINDEXEDPOLYCURVE','Points'));
+ exact(pointList,['IFCCARTESIANPOINTLIST3D']);
+ const rows=ifcAggregate(yield* ifcGeometryFieldSteps(graph,pointList,'IFCCARTESIANPOINTLIST3D','CoordList'));
+ const self=yield* ifcGeometryFieldSteps(graph,curve,'IFCINDEXEDPOLYCURVE','SelfIntersect');
+ if(rows.length<2||self.kind!=='unset'&&(self.kind!=='enum'||self.value!=='F'))return refuseStraightDirectrix();
+ const readPoint=(index:number):DirectrixPoint=>{
+  const components=ifcAggregate(rows[index]);
+  if(components.length!==3)return refuseStraightDirectrix();
+  return [ifcNumber(components[0]),ifcNumber(components[1]),ifcNumber(components[2])];
+ };
+ const segments=yield* ifcGeometryFieldSteps(graph,curve,'IFCINDEXEDPOLYCURVE','Segments');
+ if(segments.kind==='unset'){
+  for(let index=0;index<rows.length;index++){yield;accept(readPoint(index));}
+  return;
+ }
+ const list=ifcAggregate(segments);
+ if(list.length===0)return refuseStraightDirectrix();
+ const maximum=BigInt(rows.length);
+ let previous:number|undefined;
+ for(const item of list){
+  yield;
+  if(item.kind!=='typedValue'||item.value.name!=='IFCLINEINDEX'||item.value.items.length!==1)return refuseStraightDirectrix();
+  const entries=ifcAggregate(item.value.items[0]);
+  if(entries.length<2)return refuseStraightDirectrix();
+  for(let index=0;index<entries.length;index++){
+   yield;
+   const value=entries[index]!;
+   if(value.kind!=='integer'||value.value<1n||value.value>maximum)return refuseStraightDirectrix();
+   const selected=Number(value.value)-1;
+   if(index===0&&previous!==undefined){
+    if(selected!==previous)return refuseStraightDirectrix();
+    continue;
+   }
+   accept(readPoint(selected));
+   previous=selected;
+  }
+ }
+}
+
 /** 🧵️ Bounded straight swept disks share the represented frame and one mesh grant. */
 export function* ifcStraightSweptDiskSteps(graph:IfcGeometryGraph,solid:IfcEntity,world:IfcMatrix,scale:number,policy:IfcCurveSampling,maxValues:number):IfcIoSteps<Pick<IfcTriangleMesh,'positions'|'indices'>>{
  yield;exact(solid,['IFCSWEPTDISKSOLID']);const field=(name:string)=>ifcGeometryFieldSteps(graph,solid,'IFCSWEPTDISKSOLID',name);
  const path=graph.ref(yield* field('Directrix'));
- const unsupported=():never=>{throw new IfcStepError('geometry.swept-path','Only a straight two-point 3D polyline or indexed line directrix is supported');};
- let start:[number,number,number],end:[number,number,number];
- if(path.name==='IFCPOLYLINE'){
-  exact(path,['IFCPOLYLINE']);const points=ifcAggregate(yield* ifcGeometryFieldSteps(graph,path,'IFCPOLYLINE','Points'));if(points.length!==2)return unsupported();
-  start=yield* ifcGeometryVectorSteps(graph,points[0],'IFCCARTESIANPOINT',3);end=yield* ifcGeometryVectorSteps(graph,points[1],'IFCCARTESIANPOINT',3);
- }else if(path.name==='IFCINDEXEDPOLYCURVE'){
-  exact(path,['IFCINDEXEDPOLYCURVE']);const points=graph.ref(yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','Points'));exact(points,['IFCCARTESIANPOINTLIST3D']);
-  const rows=ifcAggregate(yield* ifcGeometryFieldSteps(graph,points,'IFCCARTESIANPOINTLIST3D','CoordList'));if(rows.length!==2)return unsupported();
-  const coordinates:[number,number,number][]=[];for(const row of rows){yield;const components=ifcAggregate(row);if(components.length!==3)return unsupported();coordinates.push(components.map(ifcNumber) as [number,number,number]);}
-  const self=yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','SelfIntersect');if(self.kind!=='unset'&&(self.kind!=='enum'||self.value!=='F'))return unsupported();
-  const segments=yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','Segments');let first=0,second=1;
-  if(segments.kind!=='unset'){
-   const list=ifcAggregate(segments);if(list.length!==1)return unsupported();const item=list[0]!;if(item.kind!=='typedValue'||item.value.name!=='IFCLINEINDEX'||item.value.items.length!==1)return unsupported();
-   const indices=ifcAggregate(item.value.items[0]);if(indices.length!==2||indices.some(index=>index.kind!=='integer'||index.value<1n||index.value>2n))return unsupported();
-   first=Number((indices[0] as {kind:'integer';value:bigint}).value)-1;second=Number((indices[1] as {kind:'integer';value:bigint}).value)-1;if(first===second)return unsupported();
+ const directrix:{start?:DirectrixPoint;anchor?:DirectrixPoint;end?:DirectrixPoint;axis?:0|1|2;ascending?:boolean}={};
+ const accept=(point:DirectrixPoint):void=>{
+  if(!directrix.start){directrix.start=point;directrix.end=point;return;}
+  if(!directrix.anchor){
+   const start=directrix.start,axis=start[0]!==point[0]?0:start[1]!==point[1]?1:start[2]!==point[2]?2:undefined;
+   if(axis===undefined)return refuseStraightDirectrix();
+   directrix.anchor=point;
+   directrix.axis=axis;
+   directrix.ascending=point[axis]>start[axis];
+  }else{
+   const {start,anchor,end,axis,ascending}=directrix;
+   if(axis===undefined||!end||(ascending?point[axis]<=end[axis]:point[axis]>=end[axis])||!ifcSpatialCollinear(start,point,anchor,axis))return refuseStraightDirectrix();
   }
-  start=coordinates[first]!;end=coordinates[second]!;
- }else return unsupported();
+  directrix.end=point;
+ };
+ if(path.name==='IFCPOLYLINE'){
+  exact(path,['IFCPOLYLINE']);
+  const points=ifcAggregate(yield* ifcGeometryFieldSteps(graph,path,'IFCPOLYLINE','Points'));
+  for(const point of points)accept(yield* ifcGeometryVectorSteps(graph,point,'IFCCARTESIANPOINT',3));
+ }else if(path.name==='IFCINDEXEDPOLYCURVE'){
+  yield* ifcIndexedStraightPoints(graph,path,accept);
+ }else return refuseStraightDirectrix();
+ const {start,end,anchor}=directrix;
+ if(!start||!end||!anchor)return refuseStraightDirectrix();
  const radius=ifcNumber(yield* field('Radius')),innerValue=yield* field('InnerRadius'),startParam=yield* field('StartParam'),endParam=yield* field('EndParam');
  if(startParam.kind!=='unset'||endParam.kind!=='unset')throw new IfcStepError('geometry.swept-parameters','Explicit swept disk parameters are not supported');
  const inner=innerValue.kind==='unset'?undefined:ifcNumber(innerValue),delta=end.map((n,i)=>n-start[i]!) as [number,number,number],length=Math.hypot(...delta);

@@ -1,0 +1,63 @@
+{
+  "canvas": [
+    80,
+    80
+  ],
+  "rect": [
+    10,
+    10,
+    60,
+    60
+  ],
+  "background": "#20a050",
+  "cases": [
+    {
+      "name": "zero fill normal",
+      "slot": "fill",
+      "opacity": 0,
+      "blend": "normal",
+      "patterns": 0,
+      "paths": 0
+    },
+    {
+      "name": "zero stroke normal",
+      "slot": "stroke",
+      "opacity": 0,
+      "blend": "normal",
+      "patterns": 0,
+      "paths": 0
+    },
+    {
+      "name": "visible fill normal",
+      "slot": "fill",
+      "opacity": 1,
+      "blend": "normal",
+      "patterns": 1,
+      "paths": 1
+    },
+    {
+      "name": "visible stroke normal",
+      "slot": "stroke",
+      "opacity": 1,
+      "blend": "normal",
+      "patterns": 1,
+      "paths": 1
+    },
+    {
+      "name": "zero fill mask",
+      "slot": "fill",
+      "opacity": 0,
+      "blend": "maskAlpha",
+      "patterns": 1,
+      "paths": 1
+    },
+    {
+      "name": "zero stroke mask",
+      "slot": "stroke",
+      "opacity": 0,
+      "blend": "maskAlpha",
+      "patterns": 1,
+      "paths": 1
+    }
+  ]
+}

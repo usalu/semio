@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "state": "pending",
+      "expected": "Preparing preview"
+    },
+    {
+      "locale": "de",
+      "state": "pending",
+      "expected": "Vorschau wird erstellt"
+    },
+    {
+      "locale": "en",
+      "state": "unavailable",
+      "expected": "Preview unavailable"
+    },
+    {
+      "locale": "de",
+      "state": "unavailable",
+      "expected": "Vorschau nicht verfügbar"
+    },
+    {
+      "locale": "en",
+      "state": "ready",
+      "expected": "data:image/png;base64,AQID"
+    }
+  ]
+}

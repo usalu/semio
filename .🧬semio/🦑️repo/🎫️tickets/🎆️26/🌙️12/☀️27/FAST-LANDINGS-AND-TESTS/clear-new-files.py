@@ -3,11 +3,14 @@
 @see clear-for-landing.sh"""
 import concurrent.futures as cf,hashlib,json,os,re,shutil,subprocess,sys,time
 T=os.path.dirname(os.path.abspath(__file__));S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");J="new-files-joint-CHECK-ONLY-stage";RUNNING=("01","07","10","14","15","16","18","21")
-def problems(stages,exists):
+GONE=os.path.dirname(os.path.dirname(T))+"/☀️31/LIVE-IS-WHOLE/deleted-on-30-december.txt"
+plain=lambda p:p.strip().replace("\ufe0f","")
+gone=lambda f=GONE:{plain(l) for l in open(f,encoding="utf8") if l.strip()}
+def problems(stages,exists,deleted=frozenset()):
     """⚖️ stages: name to (bases, deletes). What speaks against the quick look."""
     bad=[];seen={}
     for n,(b,d) in stages.items():
-        bad+=[f"{n}: deletes something"] if d else [];bad+=[f"{n}: changes {p[-70:]}" for p,h in b.items() if h is not None];bad+=[f"{n}: already on live {p[-70:]}" for p in b if exists(p)];bad+=[f"{n} and {seen[p]}: both bring {p[-70:]}" for p in b if p in seen];seen.update({p:n for p in b})
+        bad+=[f"{n}: deletes something"] if d else [];bad+=[f"{n}: changes {p[-70:]}" for p,h in b.items() if h is not None];bad+=[f"{n}: already on live {p[-70:]}" for p in b if exists(p)];bad+=[f"{n}: deleted on purpose on 30 December {p[-70:]}" for p in b if plain(p) in deleted];bad+=[f"{n} and {seen[p]}: both bring {p[-70:]}" for p in b if p in seen];seen.update({p:n for p in b})
     return bad
 def run(name,*words,stdin=None):
     r=subprocess.run([sys.executable,"-I",name if "/" in name else T+"/"+name,*words],capture_output=True,text=True,cwd=L,input=stdin);return r.returncode,r.stdout+r.stderr
@@ -17,9 +20,12 @@ def main(words):
         d=json.load(open(S+n+"/stage.json",encoding="utf8"));stages[n]=(d["bases"],d.get("deletes") or [])
         got=run("stage-sum.py",n)[1].split(" ")[0]
         if got!=s:print("STILL HELD: another sum",n,got[:16]);return 1
+        c=run("packages-rest.py",n)
+        if c[0]:print("STILL HELD:",c[1].strip().split("\n")[-1][:400]);return 1
         c=run("place-open.py",n)
         if c[0]:print("STILL HELD: people are at the same files there and are agreeing who goes on |",c[1].strip().split("\n")[0][:240]);return 1
-    bad=problems(stages,lambda p:os.path.lexists(L+p))
+    try:bad=problems(stages,lambda p:os.path.lexists(L+p),gone())
+    except OSError:print("STILL HELD: the list of the files deleted on 30 December cannot be read",GONE[-60:]);return 1
     if bad:print(*["STILL HELD: "+b for b in bad[:12]],sep="\n");return 1
     shutil.rmtree(S+J,ignore_errors=True)
     for n,(b,_) in stages.items():
@@ -45,8 +51,10 @@ def main(words):
     try:stop+=["landings are held until "+h] if (h:=open(S+"hold-landings-until").read().strip()) and h>time.strftime("%Y-%m-%d %H:%M") else []
     except OSError:pass
     if problems(stages,lambda p:os.path.lexists(L+p)) or any(run("stage-sum.py",n)[1].split(" ")[0]!=s for n,s in want.items()):stop.append("something changed meanwhile")
+    for n in want if not stop else ():
+        said=str(json.load(open(S+n+"/stage.json",encoding="utf8")).get("approvedBy") or "");c,t=run("who-stands-for-it.py",n) if said and not said.startswith("standing yes") else run("who-stands-for-it.py","approve",n,"standing yes: new files that live names, unchanged from their author; last look "+time.strftime("%Y-%m-%d %H:%M"));print(t.strip()[:400]);stop+=[n+": it is not said who laid it"] if c else []
     if stop:print(*["STILL HELD: "+s for s in stop],sep="\n");return 1
-    f=T+"/held-stages.txt";l=open(f,encoding="utf8").read().split("\n")
+    f=run("held.py","--where")[1].strip();l=open(f,encoding="utf8").read().split("\n")
     for n in want:
         k=n[:-6]
         if l.count(k)!=1:print("STILL HELD: the list names",k,l.count(k),"times");return 1
@@ -55,5 +63,5 @@ def main(words):
     for n,s in want.items():print(time.strftime("%T"),"HOLD LIFTED:",n[:-6],s)
     return 0
 def test():
-    no=lambda p:False;assert problems({"a-stage":({"x":None},[])},no)==[] and "changes" in problems({"a-stage":({"x":"1"},[])},no)[0] and "already on live" in problems({"a-stage":({"x":None},[])},lambda p:True)[0] and "both bring" in problems({"a-stage":({"x":None},[]),"b-stage":({"x":None},[])},no)[0] and "deletes" in problems({"a-stage":({},["y"])},no)[0];print("all good")
+    no=lambda p:False;assert len(gone())>=238 and "on purpose" in problems({"a-stage":({"✏️s/x":None},[])},no,{plain("✏️s/x")})[0] and "on purpose" in problems({"a-stage":({"✏s/x":None},[])},no,{plain("✏️s/x")})[0];assert problems({"a-stage":({"x":None},[])},no)==[] and "changes" in problems({"a-stage":({"x":"1"},[])},no)[0] and "already on live" in problems({"a-stage":({"x":None},[])},lambda p:True)[0] and "both bring" in problems({"a-stage":({"x":None},[]),"b-stage":({"x":None},[])},no)[0] and "deletes" in problems({"a-stage":({},["y"])},no)[0];print("all good")
 if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["test"] else main(sys.argv[1:]) if sys.argv[1:] else __doc__)

@@ -1,0 +1,233 @@
+{
+  "cases": [
+    {
+      "id": "ifc",
+      "wire": {
+        "instanceId": [
+          "uint",
+          "7"
+        ],
+        "nameParts": [
+          "list",
+          [
+            "Wall"
+          ]
+        ]
+      },
+      "result": {
+        "instanceId": 7,
+        "nameParts": [
+          "Wall"
+        ]
+      }
+    },
+    {
+      "id": "signed",
+      "wire": {
+        "value": [
+          "int",
+          "-7"
+        ]
+      },
+      "result": {
+        "value": -7
+      }
+    },
+    {
+      "id": "nested",
+      "wire": {
+        "value": [
+          "list",
+          [
+            null,
+            true,
+            "x",
+            {
+              "n": [
+                "float",
+                "3ff8000000000000"
+              ]
+            }
+          ]
+        ]
+      },
+      "result": {
+        "value": [
+          null,
+          true,
+          "x",
+          {
+            "n": 1.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "raw-number",
+      "wire": {
+        "value": 7
+      }
+    },
+    {
+      "id": "raw-array",
+      "wire": {
+        "value": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "wide-uint",
+      "wire": {
+        "value": [
+          "uint",
+          "9007199254740992"
+        ]
+      },
+      "result": {
+        "value": "9007199254740992"
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "wide-int",
+      "wire": {
+        "value": [
+          "int",
+          "-9007199254740992"
+        ]
+      },
+      "result": {
+        "value": "-9007199254740992"
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "unsigned-overflow",
+      "wire": {
+        "value": [
+          "uint",
+          "18446744073709551616"
+        ]
+      }
+    },
+    {
+      "id": "signed-positive-overflow",
+      "wire": {
+        "value": [
+          "int",
+          "9223372036854775808"
+        ]
+      }
+    },
+    {
+      "id": "signed-negative-overflow",
+      "wire": {
+        "value": [
+          "int",
+          "-9223372036854775809"
+        ]
+      }
+    },
+    {
+      "id": "positive-int",
+      "wire": {
+        "value": [
+          "int",
+          "7"
+        ]
+      },
+      "result": {
+        "value": 7
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "int-zero",
+      "wire": {
+        "value": [
+          "int",
+          "0"
+        ]
+      },
+      "result": {
+        "value": 0
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "integer-float",
+      "wire": {
+        "value": [
+          "float",
+          "3ff0000000000000"
+        ]
+      },
+      "result": {
+        "value": 1
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "negative-zero",
+      "wire": {
+        "value": [
+          "float",
+          "8000000000000000"
+        ]
+      },
+      "negativeZero": true,
+      "result": {
+        "value": -0
+      },
+      "requiresPack": true
+    },
+    {
+      "id": "nan",
+      "wire": {
+        "value": [
+          "float",
+          "7ff8000000000000"
+        ]
+      }
+    },
+    {
+      "id": "bad-float",
+      "wire": {
+        "value": [
+          "float",
+          "3FF8000000000000"
+        ]
+      }
+    },
+    {
+      "id": "leading-zero",
+      "wire": {
+        "value": [
+          "uint",
+          "07"
+        ]
+      }
+    },
+    {
+      "id": "wrong-list",
+      "wire": {
+        "value": [
+          "list",
+          {}
+        ]
+      }
+    },
+    {
+      "id": "wrong-arity",
+      "wire": {
+        "value": [
+          "uint",
+          "7",
+          "extra"
+        ]
+      }
+    }
+  ]
+}

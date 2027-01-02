@@ -2,6 +2,12 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-preparation.rs"]
+mod staged_preparation;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_preparation::NativeStagedFramePreparation;
+
 //#region ShellActions
 //#region 🔖️NativeBackboneSync
 impl<'ctx> PointerCtx<'ctx> {
@@ -61,7 +67,9 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         let directory_changed = {
             use semio_renderer_wgpu_program_bridge::NativeSaveOutcome;
-            let (changed, completed) = self.opening.poll_media_save(&self.docs, &self.plugins, self.history.history_time_travel().is_some());
+            let (changed, completed) = self.opening.poll_media_save(&self.docs, &self.plugins, &self.prefs, self.history.history_time_travel().is_some(),
+                |id, mount, source| mount.is_none_or(|mount| self.windows.window_control_mounts.accepts(id, Some(mount))) && self.dock.mounted_window(&self.docs, &self.plugins, id).is_some_and(|(owner, _)|
+                    owner.plugin_id == source.plugin_id && owner.app.id == source.app.id && owner.instance_id == source.instance_id));
             if let Some((file, outcome)) = completed {
                 let german = self.prefs.locale_id == "de";
                 match outcome {
@@ -74,7 +82,10 @@ impl<'ctx> PointerCtx<'ctx> {
                         self.chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-save-cancelled"));
                     }
                     Err(error) if error == "timeTravel.frozen" => self.prefs.note_dispatch_fault(&error, &mut self.chrome),
-                    _ => {
+                    Err(message) => {
+                        self.chrome.show_transient_notice(message, semio_framework::Severity::Error, Some("shell.documentTransfer.file-save-failed"));
+                    }
+                    Ok(NativeSaveOutcome::ReferenceRequired) => {
                         let message = if german { "Die Datei konnte nicht gespeichert werden." } else { "The file could not be saved." };
                         self.chrome.show_transient_notice(message, semio_framework::Severity::Error, Some("shell.documentTransfer.file-save-failed"));
                     }
@@ -251,12 +262,193 @@ impl<'ctx> PointerCtx<'ctx> {
 //#endregion 🔖️NativeBackboneSync
 //#endregion ShellActions
 
+/// 🧾️ A borrowed staging view which excludes the host's window transport field.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct BorrowedFrameStagedInput<'a> {
+    action: &'a ActionDescriptor,
+    window: &'a str,
+    entries: &'a [(String, semio_framework_value::DslValue)],
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'a> BorrowedFrameStagedInput<'a> {
+    /// 🧭️ Borrows exactly one window address and all original seed entries.
+    pub fn from_action(action: &'a ActionDescriptor) -> Option<Self> {
+        let entries = action.args.as_ref()?.as_object()?;
+        let mut transport = entries.iter().filter(|(key, _)| key == "windowId");
+        let window = transport.next()?.1.as_str().filter(|value| !value.is_empty())?;
+        if transport.next().is_some() { return None; }
+        Some(Self { action, window, entries })
+    }
+
+    /// 🌱️ Lends only the original application seed without copying it.
+    pub fn seed(&self) -> impl Iterator<Item = &'a (String, semio_framework_value::DslValue)> { self.entries.iter().filter(|(key, _)| key != "windowId") }
+}
+
 //#region ShellActions
 impl<'ctx> PointerCtx<'ctx> {
     /// 📋 Completes a native Paste against the session and surface that requested the read.
     #[cfg(not(target_arch = "wasm32"))]
     pub async fn resume_workspace_paste(&mut self, request: &mut semio_renderer_wgpu_shell_docs::WorkspacePasteRequest) -> Result<(), String> {
         self.as_actions().resume_workspace_paste(request).await
+    }
+
+    /// 🔎️ Classifies only an action declared fixed on its currently mounted window.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn is_fixed_staged_action(&self, action: &ActionDescriptor) -> bool {
+        let Some(input) = BorrowedFrameStagedInput::from_action(action) else { return false };
+        let window = input.window;
+        let Some((owner, kind)) = self.dock.mounted_window(self.docs, self.plugins, window) else { return false };
+        owner.app.controller_id == action.controller_id
+            && semio_framework::window_kind_action(&owner.app, kind, &action.action)
+                .and_then(|entry| entry.staging.as_ref())
+                .is_some_and(|stage| stage.requires_fixed_revision())
+    }
+
+    /// 🎫️ Advances the original frame's funded scope for one mounted fixed-stage action.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn advance_fixed_staged_window(
+        &self,
+        action:&ActionDescriptor,
+        scope:&mut Option<semio_renderer_wgpu_program_bridge::NativeFundedWindowScope>,
+        frontier:&mut Option<semio_renderer_wgpu_program_bridge::NativeStagedFrontierReceipt>,
+        cx:&mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedWorkOutcome,ValueError,ValueRefusalKind};
+        let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue,"staging.window-owner");
+        let input = BorrowedFrameStagedInput::from_action(action).ok_or_else(invalid)?;
+        let window = input.window;
+        if !self.is_fixed_staged_action(action) || self.windows.window_control_mounts.get(window).is_none_or(str::is_empty) {
+            return Err(invalid().into());
+        }
+        let (owner, _) = self.dock.mounted_window(self.docs,self.plugins,window).ok_or_else(invalid)?;
+        if !self.docs.owns_native_window(&owner.plugin_id,owner.instance_id,&owner.app.id,&owner.view_state,window) {
+            return Err(invalid().into());
+        }
+        let registry=&self.docs.native_window_registry;
+        let grant=cx.retained_grant();
+        if let Some(witness)=scope.as_ref().and_then(|scope| scope.witness()) {
+            if !witness.matches(&owner.plugin_id,owner.instance_id,&owner.app.id,window) { return Err(invalid().into()); }
+            if frontier.is_some() { return Ok(true); }
+            let (program,target)=self.fixed_staged_target(input,witness)
+                .map_err(|reason| ValueError::literal(ValueRefusalKind::InvalidValue,reason))?;
+            let Some((result,work))=cx.with_original_source_effect(grant,|_,effect| {
+                program.reserve_native_staged_frontier(&target,frontier,effect)
+            })? else { return Ok(false); };
+            semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;
+            return Ok(frontier.is_some());
+        }
+        let Some((result,work))=cx.with_original_source_effect(grant,|_,effect| {
+            if let Some(scope)=scope.as_mut() {
+                scope.advance(registry,effect)
+            } else {
+                registry.begin_funded_window(&owner.plugin_id,owner.instance_id,&owner.app.id,window,scope,effect)
+            }
+        })? else { return Ok(false); };
+        semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;
+        Ok(false)
+    }
+
+    /// ♻️ Returns the funded scope before the original deferred frame releases its source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn close_fixed_staged_window(
+        &self,
+        scope:&mut Option<semio_renderer_wgpu_program_bridge::NativeFundedWindowScope>,
+        frontier:&mut Option<semio_renderer_wgpu_program_bridge::NativeStagedFrontierReceipt>,
+        cx:&mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
+        use semio_renderer_wgpu_program_bridge::{NativeFundedWindowScope,NativeStagedFrontierReceipt};
+        if frontier.is_none() && scope.is_none() { return Ok(true); }
+        cx.with_original_retirement(|cx| {
+            let grant=cx.retained_grant();
+            let registry=&self.docs.native_window_registry;
+            let Some((result,work))=cx.with_original_source_effect(grant,|_,effect| {
+                let owner=scope.as_mut().ok_or_else(|| ValueError::invariant("staged frontier requires its funded window"))?;
+                if frontier.is_some() {
+                    let witness=owner.retirement_witness().ok_or_else(|| ValueError::invariant("staged frontier requires its issued window backing"))?;
+                    return NativeStagedFrontierReceipt::retire(witness,frontier,effect);
+                }
+                if owner.terminal_is_empty() {
+                    let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<NativeFundedWindowScope>>(),depth:1,..Default::default()};
+                    if !effect.funds(demand,1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                    if !effect.performed(1)? {
+                        return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"staged window scope return exceeded work"));
+                    }
+                    drop(scope.take());
+                    return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));
+                }
+                if !owner.is_closing() {
+                    let demand=NativeFundedWindowScope::close_start_demand();
+                    let paid=owner.begin_close(registry,effect)?;
+                    let progress=if paid { RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()} } else { Default::default() };
+                    return Ok(RetainedCloneStep::Progress(progress));
+                }
+                owner.close(registry,effect)
+            })? else { return Ok(false); };
+            semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;
+            Ok(scope.is_none())
+        })
+    }
+
+    /// 🧾️ Reads the actor frontier using the originally funded mount and original borrowed seed.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn fixed_staged_target<'a>(
+        &'a self,
+        input:BorrowedFrameStagedInput<'a>,
+        witness:&'a semio_renderer_wgpu_program_bridge::NativeWindowWitness,
+    ) -> Result<(&'a semio_renderer_wgpu_program_bridge::ProgramBridgeEntry, semio_renderer_wgpu_program_bridge::NativeStagedTarget<'a>), &'static str> {
+        use semio_renderer_wgpu_program_bridge::NativeStagedTarget;
+        let window=input.window;
+        let Some((owner,kind))=self.dock.mounted_window(self.docs,self.plugins,window) else { return Err("staging.window-owner"); };
+        if owner.app.controller_id != input.action.controller_id || !witness.matches(&owner.plugin_id,owner.instance_id,&owner.app.id,window) { return Err("staging.window-owner"); }
+        if self.windows.window_control_mounts.get(window).is_none_or(str::is_empty)
+            || !self.docs.owns_native_window(&owner.plugin_id,owner.instance_id,&owner.app.id,&owner.view_state,window)
+        { return Err("staging.window-owner"); }
+        let stage = semio_framework::window_kind_action(&owner.app, kind, &input.action.action)
+            .and_then(|entry| entry.staging.as_ref())
+            .filter(|stage| stage.requires_fixed_revision())
+            .ok_or("staging.window-owner")?;
+        if stage.body_key.is_empty() { return Err("staging.window-kind"); }
+        let Some(program)=self.plugins.plugins.iter().find(|program| program.plugin_id==owner.plugin_id) else { return Err("staging.window-owner"); };
+        let target=NativeStagedTarget{instance_id:owner.instance_id,app_id:&owner.app.id,window_id:window,window:witness,body_key:&stage.body_key,locale:owner.view_state.locale};
+        Ok((program,target))
+    }
+
+    /// 🛰️ Samples the actor while the original fixed-stage window and receipt are on loan.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn preflight_borrowed_staged_action(
+        &mut self,
+        input: BorrowedFrameStagedInput<'_>,
+        witness: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>,
+        frontier: Option<&mut semio_renderer_wgpu_program_bridge::NativeStagedFrontierReceipt>,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), &'static str> {
+        let (program, target) = self.fixed_staged_target(input, witness.ok_or("staging.window-owner")?)?;
+        let frontier = frontier.ok_or("staging.actor-frontier")?;
+        program.observe_native_staged_frontier(&target, frontier, cancelled).await.map_err(|_| "staging.actor-frontier")
+    }
+
+    /// 🔏 Accepts the observed revision only through its original deferred frame source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn seal_fixed_staged_frontier(
+        &self,
+        action: &ActionDescriptor,
+        scope: &semio_renderer_wgpu_program_bridge::NativeFundedWindowScope,
+        frontier: &mut semio_renderer_wgpu_program_bridge::NativeStagedFrontierReceipt,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedWorkOutcome, ValueError, ValueRefusalKind};
+        let invalid = |reason| ValueError::literal(ValueRefusalKind::InvalidValue, reason);
+        let input = BorrowedFrameStagedInput::from_action(action).ok_or_else(|| invalid("staging.window-owner"))?;
+        let witness = scope.witness().ok_or_else(|| invalid("staging.window-owner"))?;
+        let (program, target) = self.fixed_staged_target(input, witness).map_err(invalid)?;
+        let grant = cx.retained_grant();
+        let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| {
+            program.seal_native_staged_frontier(&target, frontier, effect)
+        })? else { return Ok(false); };
+        semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
+        Ok(frontier.document_revision().is_some())
     }
 
     pub async fn dispatch_gesture_action(&mut self, action: ActionDescriptor) -> Result<(), String> {

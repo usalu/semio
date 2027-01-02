@@ -1,0 +1,44 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -71,14 +71,33 @@
+             assert_eq!(hold.field(4), commit.replacement.as_ref().map(|replacement| replacement.id()));
+             let revision_owner = hold.field(2).unwrap().as_ptr();
+             let id_owner = hold.field(4).map(str::as_ptr);
+-            assert!(!caller.turn(short, |cx| hold.prepare_wit(cx)).unwrap());
+-            assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
+-            for _ in 0..10000 { if caller.turn(grant(), |cx| hold.prepare_wit(cx)).unwrap() { break; } }
+-            let prepared = hold.prepared().unwrap();
+-            assert_eq!(prepared.revision.as_ptr(), revision_owner);
+-            assert_eq!(prepared.revision.as_slice(), &revision);
+-            assert_eq!((prepared.operation, prepared.generation), (commit.operation, commit.generation));
+-            assert_eq!(prepared.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
++            if commit.replacement.is_some() {
++                assert!(!caller.turn(short, |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap());
++                assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
++                for _ in 0..10000 { if caller.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap() { break; } }
++                let ack = hold.prepared_ack().unwrap();
++                let witness = ack.published.as_ref().unwrap();
++                assert_eq!(witness.revision.as_ptr(), revision_owner);
++                assert_eq!(witness.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
++                assert_eq!(witness.operation, commit.operation.to_string());
++                assert_eq!(witness.generation, commit.generation.to_string());
++                assert_eq!(ack.result, semio_framework::kernel::OriginalMediaWireResult::Accepted);
++                assert!(foreign.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).is_err());
++            } else {
++                assert!(!caller.turn(short, |cx| hold.prepare_wit(cx)).unwrap());
++                assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
++                for _ in 0..10000 { if caller.turn(grant(), |cx| hold.prepare_wit(cx)).unwrap() { break; } }
++                let prepared = hold.prepared().unwrap();
++                assert_eq!(prepared.revision.as_ptr(), revision_owner);
++                assert_eq!(prepared.revision.as_slice(), &revision);
++                assert_eq!((prepared.operation, prepared.generation), (commit.operation, commit.generation));
++                assert_eq!(prepared.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
++            }
++        } else {
++            for _ in 0..10000 { if caller.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap() { break; } }
++            let ack = hold.prepared_ack().unwrap();
++            assert!(ack.published.is_none());
++            assert_eq!(ack.result, semio_framework::kernel::OriginalMediaWireResult::Refused);
+         }
+         if let Some(replacement) = terminal.and_then(|(_, commit)| commit).and_then(|commit| commit.replacement) {
+             assert_eq!(replacement.id(), law["representationId"].as_str().unwrap());

@@ -521,13 +521,13 @@ fn a_waiting_catalogue_copy_beyond_the_stage_can_be_picked_and_dropped() {
     let centre = body.centre();
     let target = [(bin.min[0] + bin.max[0]) / 2.0, (bin.min[1] + bin.max[1]) / 2.0, centre[2]];
     let delta = [0, 1, 2].map(|i| target[i] - centre[i]);
-    let mutations = operations::drop_by(&document, &[], &selection, delta, true, false, 0);
+    let mutations = operations::drop_by(&document, &[], &selection, delta, true, false, 0, None);
     let [Nest3dMutation::MovePlacements(moved)] = mutations.as_slice() else { panic!("expected the selected copy") };
     assert_eq!(moved.placements[0].copy, pick["copy"].as_u64().unwrap() as u32);
     assert!(moved.placements[0].pinned);
     let mut other = moved.placements[0].clone();
     other.copy = 0;
-    let continued = operations::drop_from(&document, &[other], &selection, delta, true, false, std::slice::from_ref(&body.row));
+    let continued = operations::drop_from(&document, &[other], &selection, delta, true, false, std::slice::from_ref(&body.row), None);
     let [Nest3dMutation::MovePlacements(continued)] = continued.as_slice() else { panic!("expected the captured staged origin") };
     assert_eq!(continued.placements[0].pose, moved.placements[0].pose);
     assert_eq!(crate::scene::tables::part_rows_for(&document, &moved.placements, Locale::En)[0].1[2], pick["expectedPlaced"].as_str().unwrap());
@@ -709,13 +709,13 @@ fn an_overflow_waiting_copy_has_a_pick_record_and_drops_from_its_paged_pose() {
     let fraction = |axis| fixture["targetFraction"][axis].as_f64().unwrap();
     let target = [bin.min[0] + (bin.max[0] - bin.min[0]) * fraction(0), bin.min[1] + (bin.max[1] - bin.min[1]) * fraction(1), body.centre()[2]];
     let delta = [0, 1, 2].map(|axis| target[axis] - body.centre()[axis]);
-    let once = operations::drop_by(&document, &[], &selection, delta, true, false, page);
+    let once = operations::drop_by(&document, &[], &selection, delta, true, false, page, None);
     let [Nest3dMutation::MovePlacements(once)] = once.as_slice() else { panic!("expected a paged placement") };
     assert_eq!(once.placements[0].copy, copy);
     assert!(once.placements[0].pinned);
     let mut prior = once.placements[0].clone();
     prior.copy = (fixture["livePlaced"].as_u64().unwrap() - 1) as u32;
-    let continued = operations::drop_from(&document, &[prior], &selection, delta, true, false, std::slice::from_ref(&body.row));
+    let continued = operations::drop_from(&document, &[prior], &selection, delta, true, false, std::slice::from_ref(&body.row), None);
     let [Nest3dMutation::MovePlacements(continued)] = continued.as_slice() else { panic!("expected the captured staged origin") };
     assert_eq!(continued.placements, once.placements);
 }
@@ -1121,4 +1121,53 @@ fn running_target_quantity_preserves_pins_on_removed_copies() {
             }
         }
     }
+}
+
+#[test]
+fn running_stock_and_target_deletion_keep_authored_pins() {
+    use schema::snapshot::{Placement3d, PlacementKey};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stock-quantity-pins.json")).unwrap();
+    let (config, transient) = (Nest3dConfig::default(), Nest3dTransient::default());
+    for case in fixture["deleteCases"].as_array().unwrap() {
+        let mut document = Nest3dSnapshot::default();
+        document.parts = ["item", "other"].into_iter().map(|id| Part3d { id: id.into(), quantity: 1, ..Default::default() }).collect();
+        document.containers = ["target", "other"].into_iter().map(|id| Container3d { id: id.into(), quantity: 1, ..Default::default() }).collect();
+        let part = if case["kind"] == "part" { case["owner"].as_str().unwrap() } else { "item" };
+        let target = if case["kind"] == "target" { case["owner"].as_str().unwrap() } else { "target" };
+        match case["state"].as_str().unwrap() {
+            "reserved" => document.waiting_reservations.push(PlacementKey { part_id: part.into(), copy: 0 }),
+            state => document.placements.push(Placement3d { part_id: part.into(), container_id: target.into(), pinned: state == "pinned", ..Default::default() }),
+        }
+        for objective in [Objective3d::MinimiseCount, Objective3d::SubsetSum] {
+            document.rules.objective = objective;
+            for (locale, suffix) in [(Locale::En, "En"), (Locale::De, "De")] {
+                let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: Some("window"), locale: Some(locale), preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+                let (command, key) = if case["kind"] == "part" { (Nest3dEditorCommand::DeletePart { id: "item".into() }, format!("deletePart{suffix}")) } else { (Nest3dEditorCommand::DeleteContainer { id: "target".into() }, format!("deleteTarget{suffix}")) };
+                match dispatch(&command, &session) {
+                    Err(fault) => { assert!(case["blocked"].as_bool().unwrap(), "{case}"); assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap()); assert_eq!(fault.message, fixture[key.as_str()].as_str().unwrap()); }
+                    Ok(outcome) => { assert!(!case["blocked"].as_bool().unwrap(), "{case}"); assert_eq!(outcome.emit.artifact_mutations.len(), 1); }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn deleting_an_unknown_owner_keeps_its_existing_diagnostic() {
+    for (command, code) in [(Nest3dEditorCommand::DeletePart { id: "missing".into() }, "nest3d.part.unknown"), (Nest3dEditorCommand::DeleteContainer { id: "missing".into() }, "nest3d.container.unknown")] {
+        let fault = match run(&command, &[]) { Err(fault) => fault, Ok(_) => panic!("unknown owner") };
+        assert_eq!(fault.code.as_str(), code);
+    }
+}
+
+#[test]
+fn active_fill_remains_a_noop_when_preview_is_unavailable() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/preview-demand.json")).unwrap();
+    let case = fixture["cases"].as_array().unwrap().iter().find(|row| row["command"] == "FillRemaining" && row["run"] == "fill").unwrap();
+    assert_eq!(case["demand"], "none");
+    let document = Nest3dSnapshot::default();
+    let (config, transient) = (Nest3dConfig::default(), Nest3dTransient::default());
+    let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: Some("window"), locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Fill) };
+    let outcome = dispatch(&Nest3dEditorCommand::FillRemaining, &session).unwrap();
+    assert!(outcome.emit.effects.is_empty() && outcome.emit.artifact_mutations.is_empty());
 }

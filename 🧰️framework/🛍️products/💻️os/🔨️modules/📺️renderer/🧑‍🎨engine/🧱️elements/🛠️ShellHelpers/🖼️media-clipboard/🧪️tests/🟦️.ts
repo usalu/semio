@@ -2,6 +2,7 @@
 import sharp from "sharp";
 import limits from "./media-refusal-limits.json";
 import fallback from "./clipboard-fallback.json";
+import routing from "./media-routing-passes.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
 import {
@@ -251,6 +252,33 @@ describe("🖼️ media clipboard port", () => {
     expect(await decoded(await bytesOf(routed.groups[0]!.files[0]!))).toEqual(Array.from(PIXELS));
     expect(routed.unrouted).toEqual([other]);
     expect(routed.refused).toEqual([{ file: large, maximumBytes: port.maximumBytes }]);
+  });
+
+  it("reads the immutable file header once while each target applies its own policy", async () => {
+    const file = new File([await png()], routing.name, { lastModified: routing.lastModified });
+    const firstRead = vi.spyOn(file, "slice");
+    expect((await routeMediaFilesV1([], [file])).unrouted).toEqual([file]);
+    expect(firstRead).not.toHaveBeenCalled();
+    const [first, concurrent] = await Promise.all([routeMediaFilesV1(ports, [file]), routeMediaFilesV1(ports, [file])]);
+    const placed = first.groups[0]!.files[0]!;
+    expect(concurrent.groups[0]!.files[0]!.type).toBe(routing.mimeType);
+    const routedRead = vi.spyOn(placed, "slice");
+    const stricter = { ...port, maximumBytes: routing.stricterBytes };
+    expect((await routeMediaFilesV1([stricter], [placed])).refused).toEqual([{ file: placed, maximumBytes: routing.stricterBytes }]);
+    expect((await routeMediaFilesV1(ports, [placed])).groups[0]!.files[0]).toBe(placed);
+    expect([firstRead.mock.calls.length, routedRead.mock.calls.length]).toEqual(routing.expectedReads);
+    expect([placed.name, placed.type, placed.lastModified]).toEqual([routing.name, routing.mimeType, routing.lastModified]);
+    expect(await decoded(await bytesOf(placed))).toEqual(Array.from(PIXELS));
+  });
+
+  it("retries a temporary read failure without reusing another file's header", async () => {
+    const file = new File([await png()], routing.name);
+    const read = vi.spyOn(file, "slice").mockImplementationOnce(() => { throw new Error("temporary read failure"); });
+    await expect(routeMediaFilesV1(ports, [file])).rejects.toThrow("temporary read failure");
+    const other = new File(["{}"], routing.name);
+    expect((await routeMediaFilesV1(ports, [other])).unrouted).toEqual([other]);
+    expect((await routeMediaFilesV1(ports, [file])).groups[0]!.files[0]!.type).toBe(routing.mimeType);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("reports the exact MIME-specific limit applied to each refused import", async () => {

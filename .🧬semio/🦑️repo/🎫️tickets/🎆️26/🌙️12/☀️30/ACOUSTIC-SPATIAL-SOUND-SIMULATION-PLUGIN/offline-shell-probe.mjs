@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { chromium, webkit, firefox } from "playwright";
 import { csvParse } from "d3-dsv";
+import Ajv from "ajv";
 
 const directory = resolve(process.argv[2] ?? "../acoustic.semio-tech.com");
 const basename = "/acoustic/";
@@ -148,6 +149,74 @@ async function verify(name, launcher) {
     const report = Buffer.concat(await (await download.createReadStream()).toArray()).toString("utf8");
     assert.equal(report.split("\r\n").length, 8);
     assert.match(report, /"Sabine RT60 \(s\)"/);
+
+    const [json] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator('[data-action="analysis-json"]').click(),
+    ]);
+    assert.equal(json.suggestedFilename(), "semio-acoustic-analysis.json");
+    const analysis = JSON.parse(Buffer.concat(await (await json.createReadStream()).toArray()).toString("utf8"));
+    const validate = new Ajv().compile(JSON.parse(await readFile(resolve(directory, "simulation.schema.json"), "utf8")));
+    assert.equal(validate(analysis), true, JSON.stringify(validate.errors));
+    assert.equal(analysis.volume, 7 * 8 * 3);
+    assert.equal(analysis.pairs.length, 1);
+    assert.equal(analysis.pairs[0].sourceId, "source-1");
+    assert.ok(analysis.schroederFrequencyHz > 0);
+    const [prepared] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator('[data-action="csv-download"]').click(),
+    ]);
+    assert.equal(prepared.suggestedFilename(), json.suggestedFilename());
+    assert.deepEqual(JSON.parse(Buffer.concat(await (await prepared.createReadStream()).toArray()).toString("utf8")), analysis);
+
+    const waves = [];
+    page.on("download", artifact => {
+      if (artifact.suggestedFilename().endsWith(".wav")) waves.push(artifact.suggestedFilename());
+    });
+    await page.evaluate(() => {
+      const Native = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+      const probe = window.impulseProbe = { started: 0, paths: 0, detached: 0 };
+      window.OfflineAudioContext = function (...args) {
+        const context = new Native(...args);
+        const first = probe.started === 0;
+        let release;
+        const held = new Promise(resolve => { release = resolve; });
+        if (first) {
+          const panner = context.createPanner.bind(context);
+          context.createPanner = () => {
+            const node = panner();
+            const disconnect = node.disconnect.bind(node);
+            probe.paths++;
+            node.disconnect = (...targets) => {
+              disconnect(...targets);
+              if (++probe.detached === probe.paths) release();
+            };
+            return node;
+          };
+        }
+        const start = context.startRendering.bind(context);
+        context.startRendering = () => {
+          probe.started++;
+          const output = start();
+          return first ? Promise.all([output, held]).then(([rendered]) => rendered) : output;
+        };
+        return context;
+      };
+    });
+    const wav = page.locator('[data-action="wav"]');
+    await wav.click();
+    await page.waitForFunction(() => window.impulseProbe.started === 1);
+    await wav.click();
+    await page.waitForFunction(() => window.impulseProbe.detached > 1 && window.impulseProbe.detached === window.impulseProbe.paths);
+    await page.locator('[data-select="mode"]').selectOption("direct");
+    const [wave] = await Promise.all([page.waitForEvent("download"), wav.click()]);
+    assert.equal(wave.suggestedFilename(), "semio-impulse-response.wav");
+    const pcm = Buffer.concat(await (await wave.createReadStream()).toArray());
+    assert.equal(pcm.toString("ascii", 0, 4), "RIFF");
+    assert.equal(pcm.readUInt16LE(22), 2);
+    assert.ok(pcm.subarray(44).some(value => value !== 0), "the replacement response has nonzero binaural audio");
+    assert.equal(await page.evaluate(() => window.impulseProbe.started), 2);
+    assert.deepEqual(waves, ["semio-impulse-response.wav"], "the cancelled render published no file");
 
     const peer = await context.newPage();
     await peer.goto(url + "?offline");

@@ -15,7 +15,7 @@ import { runFigure } from "./🚦️live/🟦️.ts";
 import { word } from "../🗣️labels/🟦️.ts";
 import { useArchive } from "../🧭️context/🟦️.tsx";
 import { type StaffageClock } from "../⏱️clock/🟦️.ts";
-import { Button, Notice, cn } from "../🪟️chrome/🟦️.tsx";
+import { Disclosure, Button, Notice, cn } from "../🪟️chrome/🟦️.tsx";
 import { useCatalog } from "../📚️catalog/🟦️.ts";
 import { useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
 import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
@@ -114,10 +114,9 @@ export function FindingsNotice({ findings }: { readonly findings: readonly Issue
       <p className="m-0">{t("state.findings.body")}</p>
       <IssueList issues={findings.slice(0, 5)} language={language} />
       {findings.length <= 5 ? null : (
-        <details>
-          <summary className="cursor-pointer">{t("state.findings.more", { count: findings.length - 5 })}</summary>
+        <Disclosure label={t("state.findings.more", { count: findings.length - 5 })} grouped={false}>
           <div className="max-h-[40vh] overflow-auto"><IssueList issues={findings} language={language} /></div>
-        </details>
+        </Disclosure>
       )}
     </Notice>
   );

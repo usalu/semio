@@ -6,7 +6,7 @@
 /// tail (`cbSize` bytes) verbatim when present — `None` for the plain 16-byte PCM form. NO type
 /// sharing with `avi` (both are RIFF-based but deliberately distinct vocabularies per the master
 /// plan).
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct WavFmt {
@@ -235,7 +235,7 @@ pub fn is_zero_byte(value: &u8) -> bool {
     *value == 0
 }
 
-#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct RiffChunk {
@@ -368,6 +368,9 @@ impl semio_framework_dsl_record::DslField for WavChunkRef {
     }
 }
 
+#[path = "📥️receiving.rs"]
+mod receiving;
+
 use framework_schema::ArtifactSchema;
 
 //#region 🔖️Ids
@@ -422,7 +425,7 @@ pub fn validate_wav_serialization(snapshot: &WavSnapshot) -> Result<(), WavSeria
 }
 
 //#region 🔖️Snapshot
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[value(rename_all = "camelCase")]
 #[artifact_schema(id = "s.stdio.wav")]
 pub struct WavSnapshot {

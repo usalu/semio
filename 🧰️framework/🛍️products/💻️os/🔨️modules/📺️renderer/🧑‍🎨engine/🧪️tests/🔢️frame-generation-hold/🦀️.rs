@@ -76,6 +76,7 @@ fn replay(row: &RowFixture) -> (u64, Tally) {
     let mut live_build: Option<(semio_renderer_wgpu_runtime_mailbox::RuntimePresentationWitness, u64)> = None;
     let mut pending_packet: Option<semio_renderer_wgpu_runtime_mailbox::RuntimePresentationWitness> = None;
     let mut tally = Tally::default();
+    let mut pending_worker_refresh = false;
     for step in &row.steps {
         for index in 0..step.repeat.unwrap_or(1) {
             let hold = if live_build.is_some() { FrameGenerationHold::UnderLiveBuild } else { FrameGenerationHold::Free };
@@ -92,6 +93,14 @@ fn replay(row: &RowFixture) -> (u64, Tally) {
                 "metrics" => {
                     enqueue_host_metrics(&mut events, &mut scheduler, token, &mut generation, hold, 800 + index % 32, 600 + index % 32, 2.0);
                     tally.delivered += 1;
+                }
+                "workerWake" => {
+                    pending_worker_refresh = true;
+                    scheduler.invalidate(InvalidationReason::RESOURCE_READY);
+                    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending_worker_refresh, hold));
+                }
+                "flushWorkerWake" => {
+                    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending_worker_refresh, hold));
                 }
                 "sceneChange" => authority.mark_scene_changed(),
                 "redraw" => {
@@ -118,6 +127,7 @@ fn replay(row: &RowFixture) -> (u64, Tally) {
                     } else {
                         tally.supersessions += 1;
                     }
+                    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending_worker_refresh, FrameGenerationHold::Free));
                 }
                 "present" => {
                     if let Some(packet) = pending_packet.take() {
@@ -168,7 +178,29 @@ fn re_reading_the_live_authority_at_admission_is_the_measured_surface_fault() {
 #[test]
 fn the_oracle_declares_its_laws() {
     let fixture = fixture();
-    assert_eq!(fixture.laws.len(), 5);
+    assert_eq!(fixture.laws.len(), 6);
+    assert!(fixture.laws.iter().any(|law| law == "worker-wake-during-a-live-build-keeps-generation-and-requests-one-follow-up"));
     assert!(fixture.laws.iter().any(|law| law == "an-input-event-never-renumbers-the-frame-generation-underneath-a-live-build"));
     assert!(fixture.laws.iter().any(|law| law == "the-presenter-admits-a-packet-against-the-pair-its-build-was-admitted-under"));
+}
+
+#[test]
+fn the_deferred_worker_refresh_requests_a_redraw_once_after_release() {
+    let mut scheduler = ui_render::FrameScheduler::new();
+    let mut pending = true;
+    let mut generation = 7;
+
+    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending, FrameGenerationHold::UnderLiveBuild));
+    assert!(pending);
+    assert_eq!(generation, 7);
+
+    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending, FrameGenerationHold::Free));
+    assert!(!pending);
+    assert_eq!(generation, 8);
+    let redraw = ui_host::should_request_redraw(&mut scheduler, 0.0).expect("retained refresh invalidates the scheduler");
+    assert!(redraw.contains(InvalidationReason::RESOURCE_READY));
+
+    assert!(schedule_worker_refresh(&mut scheduler, &mut generation, &mut pending, FrameGenerationHold::Free));
+    assert_eq!(generation, 8);
+    assert!(ui_host::should_request_redraw(&mut scheduler, 0.0).is_none());
 }

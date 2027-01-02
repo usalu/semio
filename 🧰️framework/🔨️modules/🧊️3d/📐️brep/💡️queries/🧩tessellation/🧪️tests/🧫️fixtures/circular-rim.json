@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"radius": 0.2, "deflection": 0.02, "segments": 34},
+    {"radius": 1.0, "deflection": 0.01, "segments": 106},
+    {"radius": 2.5, "deflection": 0.005, "segments": 237},
+    {"radius": 5.0, "deflection": 0.1, "segments": 75}
+  ]
+}

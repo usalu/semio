@@ -1,0 +1,83 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 📄️ Incremental SVG hierarchy construction with retained progress and cancellation; what Draw cannot represent is left out and counted.
+ use std::collections::{BTreeMap,BTreeSet};
+ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+-use semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob;
++use semio_s_artifact_draw_drawing_model::picture_pixels::{AdmissionJob,WebpPictureValidation};
+ use semio_s_artifact_draw_drawing_model::typography::{DrawingTextTypography, TextAlignment};
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, DrawingLayerBase, DrawingGroupBody, DrawingPathBody, DrawingTextBody, DrawingImageBody, DrawingImageAsset, DrawingAttributes, FillStyle, StrokeStyle, PathSegment};
+ use semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily;
+@@ -508,21 +508,33 @@
+ 
+ /// 📷️ The embedded pictures of one source, admitted a bounded turn at a time before the elements that show them are built.
+ #[derive(Default)]
+-struct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,admitted:BTreeMap<String,DrawingImageAsset>}
++struct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,verifying:Option<(String,WebpPictureValidation)>,admitted:BTreeMap<String,DrawingImageAsset>}
+ 
+ impl Pictures {
+     fn of(nodes:&[Node])->Self {
+-        let mut queue=nodes.iter().filter(|node|node.tag()=="image"&&!node.foreign()).map(|node|node.reference().split_ascii_whitespace().collect::<String>()).filter(|data|data.starts_with("data:image/png;base64,")||data.starts_with("data:image/jpeg;base64,")).collect::<Vec<_>>();
++        let mut queue=nodes.iter().filter(|node|node.tag()=="image"&&!node.foreign()).map(|node|node.reference().split_ascii_whitespace().collect::<String>()).filter(|data|data.starts_with("data:image/png;base64,")||data.starts_with("data:image/jpeg;base64,")||data.starts_with("data:image/webp;base64,")).collect::<Vec<_>>();
+         queue.sort_unstable();queue.dedup();
+         Self {queue,..Default::default()}
+     }
+-    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())}
++    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())+usize::from(self.verifying.is_some())}
+     /// 👣️ One turn: a run of base64 or one admission step; `None` once no picture is left, `true` when this turn finished one.
+     fn turn(&mut self)->Option<bool> {
++        if let Some((data,mut job))=self.verifying.take() {
++            return Some(match job.advance() {
++                Ok(None)=>{self.verifying=Some((data,job));false}
++                Ok(Some(asset))=>{self.admitted.insert(data,asset);true}
++                Err(_)=>true
++            });
++        }
+         if let Some((data,mut job))=self.admitting.take() {
+             return Some(match job.advance() {
+                 Ok(None)=>{self.admitting=Some((data,job));false}
+-                Ok(Some(asset))=>{self.admitted.insert(data,asset);true}
++                Ok(Some(asset))=>{
++                    if data.starts_with("data:image/webp;base64,") {
++                        if !asset.media_type.eq_str("image/webp") {return Some(true);}
++                        match WebpPictureValidation::new(asset) {Ok(job)=>{self.verifying=Some((data,job));false}Err(_)=>true}
++                    } else {self.admitted.insert(data,asset);true}
++                }
+                 Err(_)=>true
+             });
+         }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
+@@ -353,3 +353,31 @@
+ fn svg_image_pattern_preserves_shared_inherited_visibility(){
+  use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️tile-visibility.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️pattern-tile-opacity.json")).unwrap();let image=fixture["image"].as_str().unwrap();for row in rows.as_array().unwrap(){let image_attrs=row["image"].as_str().unwrap();let use_attrs=row["use"].as_str().unwrap();let pattern=row["pattern"].as_str().unwrap();let ancestor=row["ancestor"].as_str().unwrap_or("");let child=if row["kind"]=="direct"{format!("<image width=\"4\" height=\"4\" preserveAspectRatio=\"none\" href=\"{image}\" {image_attrs}/>")}else{format!("<use href=\"#tileImage\" {use_attrs}/>")};let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><defs {ancestor}><image id=\"tileImage\" width=\"4\" height=\"4\" preserveAspectRatio=\"none\" href=\"{image}\" {image_attrs}/><pattern id=\"tile\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\" {pattern}>{child}</pattern></defs><rect width=\"16\" height=\"16\" fill=\"url(#tile)\"/></svg>");let mut job=super::SvgImportJob::new(&source,"tile-visibility").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),DrawingLayerNode::Path(_)=>{let Some(FillStyle::Pattern{opacity,..})=&layer_base(node).attributes.fill else{panic!("{}",row["name"])};assert_eq!(opacity.unwrap_or(1.0),row["expected"].as_f64().unwrap(),"{}",row["name"]);found=true;},_=>{}}}assert!(found,"{}",row["name"]);}
+ }
++
++#[test]
++fn embedded_webp_is_verified_before_svg_image_publication() {
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#, "UklGRhgAAABXRUJQVlA4TAwAAAAvAAAAAK6GNKJB/Q8=");
++    let mut job=super::SvgImportJob::new(&source,"webp").unwrap();
++    let mut turns=0;
++    while !job.step(1).unwrap().done {turns+=1;assert!(turns<100_000);}
++    assert!(turns>2);
++    let document=job.take().unwrap();
++    assert_eq!(document.assets.len(),1);
++    let asset=document.assets.values().next().unwrap();
++    assert!(asset.media_type.eq_str("image/webp"));
++    assert_eq!((asset.width,asset.height),(1,1));
++    assert_eq!(asset.bytes(),base64_codec::base64_standard_decode("UklGRhgAAABXRUJQVlA4TAwAAAAvAAAAAK6GNKJB/Q8=").unwrap());
++}
++
++#[test]
++fn embedded_webp_bad_entropy_is_dropped_and_cancel_does_not_publish() {
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#, "UklGRs4CAABXRUJQVlA4WAoAAAA4AAAAFwAADwAASUNDUOABAAAAAAHgbGNtcwQgAABtbnRyUkdCIFhZWiAH4gADABQACQAOAB1hY3NwTVNGVAAAAABzYXdzY3RybAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLWhhbmR56b9WWj4BtoMjhVVG90+qAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApkZXNjAAAA/AAAACRjcHJ0AAABIAAAACJ3dHB0AAABRAAAABRjaGFkAAABWAAAACxyWFlaAAABhAAAABRnWFlaAAABmAAAABRiWFlaAAABrAAAABRyVFJDAAABwAAAACBnVFJDAAABwAAAACBiVFJDAAABwAAAACBtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAYAAAAcAEMAQwAwAABYWVogAAAAAAAA9tYAAQAAAADTLXNmMzIAAAAAAAEMPwAABd3///MmAAAHkAAA/ZL///uh///9ogAAA9wAAMBxWFlaIAAAAAAAAG+gAAA48gAAA49YWVogAAAAAAAAYpYAALeJAAAY2lhZWiAAAAAAAAAkoAAAD4UAALbEcGFyYQAAAAAAAwAAAAJmaQAA8qcAAA1ZAAAT0AAACltWUDhMBQAAAC8XwAMQAEVYSUa6AAAARXhpZgAASUkqAAgAAAAGABIBAwABAAAABgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABgAAAADoAQAAQAAABAAAAAAAAAA");
++    let mut job=super::SvgImportJob::new(&source,"webp").unwrap();
++    let mut turns=0;
++    while !job.step(1).unwrap().done {turns+=1;assert!(turns<100_000);}
++    assert!(job.dropped().iter().any(|(kind,count)|kind.key()=="image"&&*count>0));
++    assert!(job.take().unwrap().assets.is_empty());
++    let mut job=super::SvgImportJob::new(&source,"webp").unwrap();
++    job.step(1).unwrap();job.cancel();
++    assert!(job.step(1).is_err());assert!(job.take().is_err());
++}

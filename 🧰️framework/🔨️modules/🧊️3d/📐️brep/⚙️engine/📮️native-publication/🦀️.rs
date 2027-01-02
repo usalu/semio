@@ -144,6 +144,9 @@ impl Brep {
         self.native.live_bore_preview(handle)
     }
 
+    /// 🌗️ Borrows only a live inward two-sphere cut certificate.
+    pub fn live_sphere_cut_preview(&self,handle:&str)->Option<(SolidId,semio_framework_3d_brep_representation::contract::SphericalCaps)>{self.native.live_sphere_cut_preview(handle)}
+
     /// ✂️ Stages one supported exact section of a certified live solid.
     pub fn plan_section(&mut self, source:&str, origin:EVec3, normal:EVec3)->Result<SectionPlan,ValueError>{
         self.native.plan_section(source,origin,normal)

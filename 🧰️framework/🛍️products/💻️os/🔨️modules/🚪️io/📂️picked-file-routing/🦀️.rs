@@ -2,10 +2,77 @@
 
 use super::*;
 
+/// 🔬️ One immutable product-supplied bounded native file probe.
+pub struct NativePickedFileProbe {
+    extension: &'static str,
+    head_bytes: usize,
+    identify: fn(&[u8]) -> Option<&'static str>,
+}
+
+impl NativePickedFileProbe {
+    /// 🌱️ Declares one extension and its maximum inspected prefix.
+    pub const fn new(extension: &'static str, head_bytes: usize, identify: fn(&[u8]) -> Option<&'static str>) -> Self {
+        Self { extension, head_bytes, identify }
+    }
+    /// 📏️ The maximum prefix this probe accepts.
+    pub fn head_bytes(&self) -> usize { self.head_bytes }
+    /// 🧭️ Returns an exact artifact coordinate only when the prefix proves it.
+    pub fn identify(&self, head: &[u8]) -> Option<&'static str> {
+        (head.len() <= self.head_bytes).then(|| (self.identify)(head)).flatten()
+    }
+}
+
+/// 🚫️ Refusal to install an invalid or previously installed probe inventory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativePickedFileProbeRegistryError { Invalid, Duplicate, AlreadyInstalled }
+
+static NATIVE_PICKED_FILE_PROBES: std::sync::OnceLock<&'static [NativePickedFileProbe]> = std::sync::OnceLock::new();
+
+/// 🗂️ Installs the product inventory once, before the native shell starts.
+pub fn install_native_picked_file_probes(probes: &'static [NativePickedFileProbe]) -> Result<(), NativePickedFileProbeRegistryError> {
+    for (index, probe) in probes.iter().enumerate() {
+        if probe.head_bytes == 0 || !probe.extension.starts_with('.') || probe.extension.len() < 2 || !probe.extension[1..].bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+            return Err(NativePickedFileProbeRegistryError::Invalid);
+        }
+        if probes[..index].iter().any(|other| other.extension.eq_ignore_ascii_case(probe.extension)) {
+            return Err(NativePickedFileProbeRegistryError::Duplicate);
+        }
+    }
+    NATIVE_PICKED_FILE_PROBES.set(probes).map_err(|_| NativePickedFileProbeRegistryError::AlreadyInstalled)
+}
+
+/// 🔎️ Finds the unique probe for a picked filename's exact extension.
+pub fn registered_native_picked_file_probe(name: &str) -> Option<&'static NativePickedFileProbe> {
+    let file = name.rsplit(['/', '\\']).next()?;
+    let (_, extension) = file.rsplit_once('.')?;
+    NATIVE_PICKED_FILE_PROBES.get()?.iter().find(|probe| probe.extension[1..].eq_ignore_ascii_case(extension))
+}
+
+#[cfg(test)]
+mod native_probe_tests {
+    use super::*;
+
+    fn identify(bytes: &[u8]) -> Option<&'static str> { (bytes == b"ok").then_some("test@1/*") }
+    static PROBES: [NativePickedFileProbe; 1] = [NativePickedFileProbe::new(".ifc", 2, identify)];
+
+    #[test]
+    fn native_probe_registration_is_immutable_and_extension_exact() {
+        install_native_picked_file_probes(&PROBES).unwrap();
+        assert_eq!(install_native_picked_file_probes(&PROBES), Err(NativePickedFileProbeRegistryError::AlreadyInstalled));
+        let probe = registered_native_picked_file_probe("/work/MODEL.IFC").unwrap();
+        assert_eq!(probe.head_bytes(), 2);
+        assert_eq!(probe.identify(b"ok"), Some("test@1/*"));
+        assert_eq!(probe.identify(b"ok!"), None);
+        assert!(registered_native_picked_file_probe("model.ifc.txt").is_none());
+    }
+}
+
 /// 🪝️ What routing needs from its composition root: the registered format claims, the dialect coordinate whose owner opens each format, and the optional revision and package claims.
 pub trait PickedFileCatalog {
     fn descriptors(&self) -> Vec<FormatDescriptor>;
     fn artifact_ref_of(&self, kind_id: &str) -> Option<String>;
+    /// 🔬️ Supplies a settled content probe for this pick, or the absence of a probe.
+    fn content_revision(&self, _kind_id: &str) -> Option<Option<String>> { None }
     fn revisions_of(&self, _kind_id: &str) -> Vec<RevisionSniff> {
         Vec::new()
     }
@@ -56,8 +123,14 @@ pub fn route_picked_file(catalog: Option<&dyn PickedFileCatalog>, file_name: &st
         Err(FormatResolutionError::Ambiguous { .. }) => return Ok(PickedFileRoute::Refused(PickedFileRefusal::FormatAmbiguous)),
     };
     let owner = resolution.descriptor.kind_id.as_str();
-    let revisions = catalog.revisions_of(owner);
-    let kind_id = if revisions.is_empty() { owner.to_string() } else { pick_revision(owner, &revisions, &read_head(PICKED_FILE_SNIFF_BYTES)).to_string() };
+    let kind_id = match catalog.content_revision(owner) {
+        Some(Some(kind)) => kind,
+        Some(None) => return Ok(PickedFileRoute::Refused(PickedFileRefusal::ContentMismatch)),
+        None => {
+            let revisions = catalog.revisions_of(owner);
+            if revisions.is_empty() { owner.to_string() } else { pick_revision(owner, &revisions, &read_head(PICKED_FILE_SNIFF_BYTES)).to_string() }
+        }
+    };
     let verdict = match (catalog.package_of(&kind_id), content) {
         (Some(claim), Some(source)) => Some(inspect_package(source, &claim)?),
         _ => None,

@@ -1,0 +1,1 @@
+{"source":"export const ready = true;\n","destination":"modules/example","file":"entry.js","changed":"export const ready = false;\n"}

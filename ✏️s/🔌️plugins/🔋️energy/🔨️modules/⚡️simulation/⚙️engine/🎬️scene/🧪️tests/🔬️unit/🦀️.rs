@@ -476,27 +476,58 @@ fn scene_window_bays_preserve_order_and_exact_geometry() {
     }
 }
 
+use std::cell::Cell;
+
+struct CountedSceneModel {
+    model: Model,
+    surface_reads: Cell<usize>,
+    window_reads: Cell<usize>,
+}
+impl EnergySceneModel for CountedSceneModel {
+    fn name(&self) -> &str { &self.model.name }
+    fn surfaces(&self) -> impl Iterator<Item = EnergySceneSurface<'_>> {
+        self.model.surfaces().inspect(|_| self.surface_reads.set(self.surface_reads.get() + 1))
+    }
+    fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+        self.model.fenestrations().inspect(|_| self.window_reads.set(self.window_reads.get() + 1))
+    }
+    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.model.doors() }
+    fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> { self.model.shading_surfaces() }
+    fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> { self.model.zones() }
+}
+
+#[test]
+fn scene_indexes_zone_hull_members_in_one_surface_pass() {
+    let zones: Vec<_> = (1..=128).map(|id| zone(id, "Volume")).collect();
+    let mut surfaces = Vec::new();
+    for (plane, triangle) in [
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+    ].into_iter().enumerate() {
+        for id in (1..=128).rev() {
+            let mut surface = quad(1000 + plane as u32 * 128 + id, SurfaceClass::ExteriorWall);
+            surface.zone_id = EntityId(id);
+            surface.vertices_m = triangle.map(|[x, y, z]| [x + f64::from(id) * 2.0, y, z]).to_vec();
+            surfaces.push(surface);
+        }
+    }
+    let model = CountedSceneModel { model: Model { zones, surfaces, ..Model::default() }, surface_reads: Cell::new(0), window_reads: Cell::new(0) };
+    let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    let meshes = parsed(&meshes);
+    let meshes = meshes.as_array().unwrap();
+    assert_eq!(model.surface_reads.get(), 256);
+    assert_eq!(meshes.len(), 256 + 128);
+    for (index, mesh) in meshes[256..].iter().enumerate() {
+        let id = (index + 1) as u32;
+        let points = zone_hull_points(&model.model, EntityId(id));
+        let triangles = convex_hull_triangles(&points).unwrap();
+        let name = format!("{ENERGY_SCENE_ZONE_MESH_PREFIX}{id}");
+        assert_eq!(*mesh, triangles_mesh(&name, &triangles, ENERGY_SCENE_ZONE_COLOR).unwrap());
+    }
+}
+
 #[test]
 fn scene_window_bays_visit_borrowed_rows_linearly() {
-    use std::cell::Cell;
-    struct Counted {
-        model: Model,
-        surface_reads: Cell<usize>,
-        window_reads: Cell<usize>,
-    }
-    impl EnergySceneModel for Counted {
-        fn name(&self) -> &str { &self.model.name }
-        fn surfaces(&self) -> impl Iterator<Item = EnergySceneSurface<'_>> {
-            self.model.surfaces().inspect(|_| self.surface_reads.set(self.surface_reads.get() + 1))
-        }
-        fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
-            self.model.fenestrations().inspect(|_| self.window_reads.set(self.window_reads.get() + 1))
-        }
-        fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.model.doors() }
-        fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> { self.model.shading_surfaces() }
-        fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> { self.model.zones() }
-    }
-
     let law = window_bay_fixture();
     let dense = &law["dense"];
     let windows = dense["windows"].as_u64().unwrap() as usize;
@@ -509,7 +540,7 @@ fn scene_window_bays_visit_borrowed_rows_linearly() {
         area_m2: 1.0, height_m: 1.0, sill_height_m: 0.5,
         ..authored_window(50 + rank as u32, 40, Vec::new())
     }).collect();
-    let model = Counted { model: Model { surfaces: vec![host], fenestrations, ..Model::default() }, surface_reads: Cell::new(0), window_reads: Cell::new(0) };
+    let model = CountedSceneModel { model: Model { surfaces: vec![host], fenestrations, ..Model::default() }, surface_reads: Cell::new(0), window_reads: Cell::new(0) };
     let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
     assert_eq!(parsed(&meshes).as_array().unwrap().len(), windows + 1);
     assert_eq!(model.surface_reads.get(), dense["surfaceReads"].as_u64().unwrap() as usize);

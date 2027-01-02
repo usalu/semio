@@ -1,0 +1,111 @@
+{
+  "cases": [
+    {
+      "id": "initial selected entity",
+      "request": {
+        "token": {
+          "action": "editSelectedName",
+          "generation": "1",
+          "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+          "window": "inspector-1"
+        },
+        "args": {
+          "entityId": "16"
+        },
+        "locale": "en"
+      }
+    },
+    {
+      "id": "resident draft and page choice",
+      "request": {
+        "token": {
+          "action": "editSelectedName",
+          "generation": "13",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "window": "inspector-9"
+        },
+        "args": {
+          "entityId": "71",
+          "name": "Bauteil 🏗️",
+          "before": null,
+          "scalars": [
+            true,
+            42,
+            -7,
+            0.5
+          ],
+          "nested": {
+            "empty": {},
+            "items": []
+          }
+        },
+        "locale": "de",
+        "page": {
+          "fieldOffset": "16",
+          "diagnosticOffset": "0",
+          "choice": {
+            "path": [
+              "properties",
+              "type"
+            ],
+            "offset": "32"
+          }
+        }
+      },
+      "canonicalWire": {
+        "root": [
+          "args",
+          "locale",
+          "page",
+          "token"
+        ],
+        "args": [
+          "before",
+          "entityId",
+          "name",
+          "nested",
+          "scalars"
+        ],
+        "nested": [
+          "empty",
+          "items"
+        ],
+        "page": [
+          "choice",
+          "diagnosticOffset",
+          "fieldOffset"
+        ],
+        "choice": [
+          "offset",
+          "path"
+        ],
+        "token": [
+          "action",
+          "generation",
+          "revision",
+          "window"
+        ]
+      }
+    },
+    {
+      "id": "diagnostic page without choice",
+      "request": {
+        "token": {
+          "action": "editSelectedName",
+          "generation": "2",
+          "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "window": "inspector-3"
+        },
+        "args": {
+          "entityId": "17",
+          "name": ""
+        },
+        "locale": "en",
+        "page": {
+          "fieldOffset": "0",
+          "diagnosticOffset": "16"
+        }
+      }
+    }
+  ]
+}

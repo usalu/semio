@@ -1,0 +1,5 @@
+# Packed preview context recovery
+
+The full Pages smoke now forces WebGL context loss on the active textured glTF viewport. It checks the accessible graphics alert, compares the downloaded GLB with the original while rendering is unavailable, restores the same canvas and context, checks that the alert clears, and requires visible texture pixels and a byte-identical download after recovery. The Pages fixture runs in Chromium with the WebGL loss extension.
+
+JSDOM drove the production context-event handler against the neutral restore and detached-canvas cases. Both passed in `20270101T050144775Z-96591-mriwso`. Strict TypeScript passed for the Pages smoke and its new browser helper in `20270101T050119874Z-79561-bzcv8w`. An earlier combined type command included the renderer through the mounted test without a JSX setting and did not verify that separate test's full TypeScript closure. The packed graphics and export scenario remains pending. Earlier independent real Chromium checks covered context recovery of isolated graphics owners, including decoded materials and render targets. See [texture recovery](image-texture-recovery.md).

@@ -1,0 +1,13 @@
+import { JSDOM } from "jsdom";
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const dom=new JSDOM("<div></div>"),{window}=dom;globalThis.window=window;globalThis.document=window.document;globalThis.Node=window.Node;
+const path="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟢️shared/🟦️.tsx";
+const {createCameraCommitV1}=await import(pathToFileURL(resolve(path)).href),host=window.document.querySelector("div"),commits=[];
+const commit=createCameraCommitV1(urgent=>commits.push(urgent)),unwatch=commit.watch(()=>host);
+const pointer=(kind,id)=>{const event=new window.Event(kind,{bubbles:true});Object.defineProperty(event,"pointerId",{value:id});host.dispatchEvent(event);};
+pointer("pointerdown",1);commit.due();pointer("pointerup",1);pointer("pointerdown",2);commit.due();await new Promise(r=>setTimeout(r,10));assert.deepEqual(commits,[true],"old release must not flush the new held drag");
+pointer("pointerup",2);await new Promise(r=>setTimeout(r,10));assert.deepEqual(commits,[true,true]);unwatch();commit.abandon();
+const late=[],closing=createCameraCommitV1(urgent=>late.push(urgent)),stop=closing.watch(()=>host);pointer("pointerdown",3);closing.due();pointer("pointerup",3);stop();await new Promise(r=>setTimeout(r,10));assert.deepEqual(late,[],"detached watcher must not publish its stale release");closing.abandon();
+console.log("production camera schedule respects rapid new pointer and detachment");

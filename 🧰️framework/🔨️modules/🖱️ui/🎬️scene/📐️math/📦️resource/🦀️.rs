@@ -128,6 +128,10 @@ impl Drop for Mesh3dResourceLoan {
     fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "original native mesh resource loan dropped before paid return"); }
 }
 
+#[path="issued.rs"]
+mod issued;
+pub use issued::Mesh3dIssuedResourceIdentity;
+
 #[path="📥️receiving/🦀️.rs"]
 mod receiving;
 pub use receiving::{Mesh3dResourceReceiving,Mesh3dReceivingStep,MESH3D_RESOURCE_COMPONENT_COUNT_CAPACITY};

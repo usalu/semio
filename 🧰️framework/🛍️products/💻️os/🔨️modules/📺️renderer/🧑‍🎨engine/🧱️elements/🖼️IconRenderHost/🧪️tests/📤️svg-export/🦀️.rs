@@ -1501,3 +1501,35 @@ fn funded_assembly_merge_preserves_source_ranges_and_cancels_with_custody() {
         assert_eq!(allocated, released);
     }
 }
+
+#[test]
+fn section_admission_accepts_extreme_normal_scales() {
+    let mut input: serde_json::Value = serde_json::from_str(&request(&self::fixture())).unwrap();
+    for normal in [[1.0, 1.0, 0.0], [1.7e308, 1.7e308, 0.0], [1e-320, 1e-320, 0.0]] {
+        input["section"] = serde_json::json!({"origin": [0, 0, 0], "normal": normal});
+        assert!(super::validation::validate_request(&input.to_string()).is_ok(), "{normal:?}");
+    }
+    input["section"]["normal"] = serde_json::json!([0, 0, 0]);
+    assert!(super::validation::validate_request(&input.to_string()).is_err());
+}
+
+#[test]
+fn section_opacity_is_validated_for_both_export_formats() {
+    let mut input: serde_json::Value = serde_json::from_str(&request(&self::fixture())).unwrap();
+    input["section"] = serde_json::json!({"origin": [0, 0, 0], "normal": [0, 0, 1], "hatch": "solid"});
+    for format in ["svg", "png"] {
+        input["format"] = serde_json::json!(format);
+        assert!(super::validation::validate_request(&input.to_string()).is_ok());
+        input["section"]["fillOpacity"] = serde_json::json!(1.0);
+        assert!(super::validation::validate_request(&input.to_string()).is_ok());
+        for opacity in [0.0, 0.5] {
+            input["section"]["fillOpacity"] = serde_json::json!(opacity);
+            assert!(super::validation::validate_request(&input.to_string()).is_ok());
+        }
+        for opacity in [-0.1, 1.1] {
+            input["section"]["fillOpacity"] = serde_json::json!(opacity);
+            assert!(super::validation::validate_request(&input.to_string()).err().unwrap().contains("between zero and one"));
+        }
+        input["section"].as_object_mut().unwrap().remove("fillOpacity");
+    }
+}

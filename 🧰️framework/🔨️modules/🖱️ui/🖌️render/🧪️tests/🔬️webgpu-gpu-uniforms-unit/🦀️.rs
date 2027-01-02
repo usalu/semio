@@ -32,7 +32,8 @@ fn world3d_globals_pack_the_complete_environment() {
     assert_eq!(globals.material, [0.63, 0.27, 2.4, 1.0]);
     assert_eq!(globals.material_emissive, [0.02, 0.01, 0.06, 0.0]);
     assert_eq!(globals.shadow_view_proj, [0.25; 16]);
-    assert_eq!(globals.shadow, [1.0, 0.0, 0.0, 0.0]);
+    assert_eq!(globals.shadow, [1.0, 0.0, 0.65, 0.0]);
+    assert_eq!(globals.light_dir[3], 8.0);
     assert_eq!(globals.clip_plane, [0.0; 4]);
 }
 

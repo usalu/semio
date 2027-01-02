@@ -1,0 +1,49 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🖼️original-media.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🖼️original-media.rs
+@@ -144,7 +144,7 @@
+                 CommandIngressStatus::OriginalMediaAck(ack) => {
+                     if ack.loan != self.request.loan || ack.owner != self.sequence || ack.seq != self.sequence
+                         || ack.kind != ORIGINAL_MEDIA_COMMAND_KIND || ack.phase != phase || ack.page_index != ordinal
+-                        || ack.extent != self.extent { return Err("original-media.foreign-ack".into()); }
++                        || ack.extent != self.extent || ack.published.is_some() { return Err("original-media.foreign-ack".into()); }
+                     match ack.result {
+                         Receipt::Accepted => return Ok(()),
+                         Receipt::Stale if phase == Phase::Cancel => return Ok(()),
+@@ -166,7 +166,7 @@
+             Crossing::Begin(name, mime) => OriginalMediaWireControl::Begin {
+                 name: (*name).to_owned(), media_type: (*mime).to_owned(),
+             },
+-            Crossing::Complete => OriginalMediaWireControl::Complete { preview: false },
++            Crossing::Complete => OriginalMediaWireControl::Complete { preview: false, published: false },
+             Crossing::Cancel => OriginalMediaWireControl::Cancel,
+             Crossing::Page(index, bytes) => return Ok(Event::CommandIngressPage {
+                 cursor: self.cursor(*index),
+@@ -188,3 +188,28 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn native_complete_preserves_the_loan_without_requesting_a_witness() {
++        let request = NativeOriginalMediaRequest {
++            loan: OriginalMediaWireLoan {
++                operation_id: "0000000000000001".into(),
++                generation: "0000000000000002".into(),
++                instance_id: 3,
++                document_id: "retained".into(),
++                base_revision: "a".repeat(64),
++            },
++            maximum: 1024,
++            generation: 2,
++        };
++        let transfer = NativeOriginalMediaTransfer { request: &request, sequence: 4, extent: 32 };
++        let Event::OriginalMediaControl(event) = transfer.event(&Crossing::Complete).unwrap() else { panic!("expected Original Media Complete"); };
++        assert_eq!(event.loan, request.loan);
++        assert_eq!((event.owner, event.seq, event.extent), (4, 4, 32));
++        assert!(matches!(event.control, OriginalMediaWireControl::Complete { preview: false, published: false }));
++    }
++}

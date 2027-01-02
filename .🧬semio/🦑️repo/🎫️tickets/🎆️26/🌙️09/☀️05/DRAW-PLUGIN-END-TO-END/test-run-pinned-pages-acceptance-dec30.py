@@ -123,6 +123,32 @@ class PinnedPagesAcceptance(unittest.TestCase):
             self.assertEqual(command[-7:], ["--journey", "patternPreview", "--release-version", pin[0], "--manifest-sha256", pin[1], "--blank-start"])
             self.assertTrue(call.kwargs["check"])
 
+    def test_crop_waits_for_staged_bytes_and_checks_both_inputs_even_when_one_fails(self):
+        record = {"id": runner.STAGE, "command": "watch-draw-release-candidate-dec30.py", "state": "running"}
+        observe = Mock(side_effect=[record, {**record, "state": "finished", "exitCode": 0}])
+        pin = ("a" * 64, "b" * 64)
+        origin = "http://127.0.0.1:31000/"
+        with (patch.object(sys, "argv", ["acceptance", "--watch-stage", "--crop"]),
+              patch.object(runner.time, "sleep"),
+              patch.object(runner, "ticket_script", return_value=SimpleNamespace(producer_record=observe)),
+              patch.object(runner, "verified_candidate") as verified, patch.object(runner, "candidate_pin", return_value=pin),
+              patch.object(runner, "serve_pages", return_value=nullcontext(origin)),
+              patch.object(runner.subprocess, "run", side_effect=[SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)]) as run):
+            with self.assertRaisesRegex(ValueError, "cropRaster"):
+                runner.main()
+        self.assertEqual(observe.call_count, 2)
+        self.assertEqual(verified.call_count, 2)
+        self.assertEqual(run.call_count, 2)
+        for (locale, journey, engine), invocation in zip(
+            (("en", "cropRaster", "chromium"), ("de", "cropRasterPicker", "webkit")), run.call_args_list, strict=True
+        ):
+            command = invocation.args[0]
+            self.assertEqual(command[command.index("--locale")+1], locale)
+            self.assertEqual(command[command.index("--journey")+1], journey)
+            self.assertEqual(command[command.index("--release-version")+1], pin[0])
+            self.assertEqual(command[command.index("--manifest-sha256")+1], pin[1])
+            self.assertEqual(command[command.index("--browser")+1] if "--browser" in command else "chromium", engine)
+
     def test_full_acceptance_requires_pattern_previews_pen_pressure_and_forced_recovery(self):
         pin = ("a" * 64, "b" * 64)
         origin = "http://127.0.0.1:31000/"

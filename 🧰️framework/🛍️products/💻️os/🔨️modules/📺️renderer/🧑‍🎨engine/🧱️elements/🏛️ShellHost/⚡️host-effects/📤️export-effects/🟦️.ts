@@ -1,11 +1,12 @@
 /** 📤️ The host effects that hand a document out: media downloads, video render and icon render exports.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
+import type { OpenWithPromptHostV1 } from "../../🧭️open-with/🟦️.tsx";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
-import { publishClipboardOutcomeV1 } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { copyIconClipboardV1 } from "./📋️clipboard/🟦️.ts";
 import { deliverIconExport } from "../../../🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts";
-import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
+import { renderIconExportRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { downloadInlineBase64V1, downloadMediaExportBlob, downloadMediaExportBytes, downloadMediaExport, INLINE_BASE64_DOWNLOAD_THRESHOLD, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -278,7 +279,8 @@ export function applyVideoRenderExportEffect({ catalog, uiLocaleRef, showTransie
 }
 
 /** 🖼️ Runs image downloads as a visible cancellable host task. */
-export async function applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, current }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
+export async function applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, openWithPrompts, current }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
+  readonly openWithPrompts: Pick<OpenWithPromptHostV1, "request" | "snapshot">;
   readonly notices: readonly string[];
   readonly effect: Extract<Effect, Readonly<Record<"iconRenderExport", unknown>>>;
   readonly current: () => boolean;
@@ -287,12 +289,10 @@ export async function applyIconRenderExportEffect({ effect, baseSession, notices
   await deliverIconExport(effect.iconRenderExport.items, {
     owner:baseSession.pluginId,
     locale:()=>uiLocaleRef.current,
-    render:(request,signal)=>renderIconRequest(request as unknown as Parameters<typeof renderIconRequest>[0],signal),
+    render:(request,signal,progress)=>renderIconExportRequest(request as unknown as Parameters<typeof renderIconExportRequest>[0],signal,progress),
     download:(file)=>downloadMediaExportBytes(file.filename,file.mimeType,file.bytes),
     current,
-    copy: (png, svg) => publishClipboardOutcomeV1({ label: "PNG", png: png.slice(), dslText: svg }, uiLocaleRef.current, current, (message, succeeded) => {
-      if (!succeeded) throw new Error(message);
-    }),
+    copy: (png, svg, signal) => copyIconClipboardV1(png, svg, signal, current, () => uiLocaleRef.current, openWithPrompts),
     yieldToHost:()=>hostContinuations.yieldContinuation(),
     announce:(text,outcome,warning)=>showTransientNoticeRef.current(outcome==="done"?[text,...notices].join(" "):text,outcome==="failed"||(outcome==="done"&&(warning||notices.length>0))?"warning":"info",`icon-render-export.${outcome??"started"}`),
   });

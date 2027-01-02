@@ -1,0 +1,176 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs
+@@ -81,6 +81,7 @@
+ 
+ enum Stage {
+     Collect(Vec<u8>),
++    CollectRetiring(semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>),
+     Picture(Box<AdmissionJob>),
+     Webp(Box<WebpPictureValidation>),
+     WebpRetiring(semio_framework_value::retirement::controlled::ControlledRetirement<semio_s_artifact_draw_drawing_model::picture_pixels::WebpPictureVerifier>),
+@@ -217,6 +218,7 @@
+                 Ok(Some(mutations))
+             }
+             Stage::WebpRetiring(owner)=>{self.stage=Stage::WebpRetiring(owner);Err(refusal("drawing.import.unreadable"))},
++            Stage::CollectRetiring(owner)=>{self.stage=Stage::CollectRetiring(owner);Err(refusal("drawing.import.unreadable"))},
+             Stage::Done => Err(refusal("drawing.import.unreadable")),
+         }
+     }
+@@ -227,9 +229,23 @@
+ 
+     fn begin_close(&mut self){if let Stage::Markup(job)=&mut self.stage{job.begin_close();}}
+     fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+-        match &self.stage{Stage::Markup(job)=>job.close_demands(body),Stage::Webp(_)=>Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Box<WebpPictureValidation>>()+std::mem::size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<semio_s_artifact_draw_drawing_model::picture_pixels::WebpPictureVerifier>>(),release_bytes:std::mem::size_of::<WebpPictureValidation>(),depth:1,..Default::default()}),Stage::WebpRetiring(owner)=>owner.next_demand(4096), _=>Ok(Default::default())}
++        match &self.stage{Stage::Collect(_)=>Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Vec<u8>>()+std::mem::size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>>(),depth:1,..Default::default()}),Stage::CollectRetiring(owner)=>owner.next_demand(4096),Stage::Markup(job)=>job.close_demands(body),Stage::Webp(_)=>Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Box<WebpPictureValidation>>()+std::mem::size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<semio_s_artifact_draw_drawing_model::picture_pixels::WebpPictureVerifier>>(),release_bytes:std::mem::size_of::<WebpPictureValidation>(),depth:1,..Default::default()}),Stage::WebpRetiring(owner)=>owner.next_demand(4096), _=>Ok(Default::default())}
+     }
+     fn close_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
++        if matches!(self.stage,Stage::Collect(_)){
++            use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll,retained_clone::{RetainedCloneProgress,RetainedCloneStep,retained_clone_grant_admits},retirement::controlled::ControlledRetirement};
++            let demand=match self.close_demands(body){Ok(demand)=>demand,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
++            if effect.grant().maximum_items==0||!retained_clone_grant_admits(effect.grant(),demand){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0});}
++            match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}),Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
++            let Stage::Collect(bytes)=std::mem::replace(&mut self.stage,Stage::Done) else{unreachable!()};
++            self.stage=Stage::CollectRetiring(ControlledRetirement::retain(bytes));
++            return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1});
++        }
++        if let Stage::CollectRetiring(owner)=&mut self.stage{
++            let poll=owner.step(4096,effect);
++            if owner.terminal_is_empty(){self.stage=Stage::Done;}
++            return poll;
++        }
+         if let Stage::Markup(job)=&mut self.stage{
+             let poll=job.close_step(body,effect);
+             if job.terminal_is_empty(){self.stage=Stage::Done;}
+@@ -251,7 +267,7 @@
+         }
+         semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(semio_framework_value::retained_clone::RetainedCloneStep::Complete(Default::default())),work:0})
+     }
+-    fn terminal_is_empty(&self)->bool{match &self.stage{Stage::Markup(job)=>job.terminal_is_empty(),Stage::Webp(_)=>false,Stage::WebpRetiring(owner)=>owner.terminal_is_empty(), _=>true}}
++    fn terminal_is_empty(&self)->bool{match &self.stage{Stage::Collect(_)=>false,Stage::CollectRetiring(owner)=>owner.terminal_is_empty(),Stage::Markup(job)=>job.terminal_is_empty(),Stage::Webp(_)=>false,Stage::WebpRetiring(owner)=>owner.terminal_is_empty(), _=>true}}
+ }
+ 
+ /// 🫴️ The reader of one file of `importImage`: `x`, `y`, `parentId`, `insertIndex`, `replaceId`, `fileName` and `language` are optional.
+@@ -268,3 +284,35 @@
+     let name = text("fileName").unwrap_or_default();
+     Ok(Box::new(ImageStream { stage: Stage::Collect(Vec::new()), hash: Some(ContentHasher::default()), destination, point, drawing: snapshot.id.to_string_owner(), size: DrawingSize::of(snapshot), assets, layers, name, corners, notice: None, german: german(args) }))
+ }
++
++#[cfg(test)]
++mod collect_retirement_test {
++    use super::*;
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    #[test]
++    fn denied_collection_close_preserves_original_until_funded_retirement() {
++        let mut stream=stream(None,&DrawingSnapshot::default()).unwrap();
++        let data=vec![42u8;16384];
++        stream.push(&data).unwrap();
++        stream.begin_close();
++        assert!(!stream.terminal_is_empty());
++        let mut wallet=AuthoringWallet::self_funded();
++        let denied=wallet.run_settled(RetainedCloneGrant::default(),1,|effect|stream.close_step(4096,effect)).unwrap().unwrap().0;
++        assert!(denied.result.is_ok());
++        assert!(!stream.terminal_is_empty());
++        let mut released=0usize;
++        for turn in 0..5000 {
++            if stream.terminal_is_empty(){break}
++            let demand=stream.close_demands(4096).unwrap();
++            let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++            let outcome=wallet.run_settled(grant,1<<20,|effect|stream.close_step(4096,effect)).unwrap().unwrap().0;
++            let progress=outcome.result.unwrap().progress();
++            assert!(progress.fits(grant));
++            released+=progress.released_bytes;
++            wallet.post(progress).unwrap();
++            assert!(turn<4999);
++        }
++        assert!(stream.terminal_is_empty());
++        assert!(released>=data.len());
++    }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs
+@@ -31,6 +31,7 @@
+ 
+ enum Stage {
+     Collect(Vec<u8>),
++    CollectRetiring(semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>),
+     Markup(Box<SvgImportJob>),
+     Done,
+ }
+@@ -98,6 +99,7 @@
+                 self.notice = notice;
+                 Ok(Some(mutations))
+             }
++            Stage::CollectRetiring(owner)=>{self.stage=Stage::CollectRetiring(owner);Err(refusal("drawing.import.unreadable"))},
+             Stage::Done => Err(refusal("drawing.import.unreadable")),
+         }
+     }
+@@ -108,9 +110,23 @@
+ 
+     fn begin_close(&mut self){if let Stage::Markup(job)=&mut self.stage{job.begin_close();}}
+     fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+-        match &self.stage{Stage::Markup(job)=>job.close_demands(body), _=>Ok(Default::default())}
++        match &self.stage{Stage::Collect(_)=>Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Vec<u8>>()+std::mem::size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>>(),depth:1,..Default::default()}),Stage::CollectRetiring(owner)=>owner.next_demand(4096),Stage::Markup(job)=>job.close_demands(body), _=>Ok(Default::default())}
+     }
+     fn close_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
++        if matches!(self.stage,Stage::Collect(_)){
++            use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll,retained_clone::{RetainedCloneProgress,RetainedCloneStep,retained_clone_grant_admits},retirement::controlled::ControlledRetirement};
++            let demand=match self.close_demands(body){Ok(demand)=>demand,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
++            if effect.grant().maximum_items==0||!retained_clone_grant_admits(effect.grant(),demand){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0});}
++            match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}),Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
++            let Stage::Collect(bytes)=std::mem::replace(&mut self.stage,Stage::Done) else{unreachable!()};
++            self.stage=Stage::CollectRetiring(ControlledRetirement::retain(bytes));
++            return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1});
++        }
++        if let Stage::CollectRetiring(owner)=&mut self.stage{
++            let poll=owner.step(4096,effect);
++            if owner.terminal_is_empty(){self.stage=Stage::Done;}
++            return poll;
++        }
+         if let Stage::Markup(job)=&mut self.stage{
+             let poll=job.close_step(body,effect);
+             if job.terminal_is_empty(){self.stage=Stage::Done;}
+@@ -118,7 +134,7 @@
+         }
+         semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(semio_framework_value::retained_clone::RetainedCloneStep::Complete(Default::default())),work:0})
+     }
+-    fn terminal_is_empty(&self)->bool{match &self.stage{Stage::Markup(job)=>job.terminal_is_empty(), _=>true}}
++    fn terminal_is_empty(&self)->bool{match &self.stage{Stage::Collect(_)=>false,Stage::CollectRetiring(owner)=>owner.terminal_is_empty(),Stage::Markup(job)=>job.terminal_is_empty(), _=>true}}
+ }
+ 
+ /// 🫴️ The reader of the file of one `importDocument`.
+@@ -128,3 +144,35 @@
+     let name = args.and_then(|args| args.get("fileName")).and_then(DslValue::as_str).unwrap_or_default().to_owned();
+     Ok(Box::new(DocumentStream { stage: Stage::Collect(Vec::new()), name, drawing: snapshot.id.to_string_owner(), size: DrawingSize::of(snapshot), roots, assets, notice: None, german: german(args) }))
+ }
++
++#[cfg(test)]
++mod collect_retirement_test {
++    use super::*;
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    #[test]
++    fn denied_collection_close_preserves_original_until_funded_retirement() {
++        let mut stream=stream(None,&DrawingSnapshot::default()).unwrap();
++        let data=vec![42u8;16384];
++        stream.push(&data).unwrap();
++        stream.begin_close();
++        assert!(!stream.terminal_is_empty());
++        let mut wallet=AuthoringWallet::self_funded();
++        let denied=wallet.run_settled(RetainedCloneGrant::default(),1,|effect|stream.close_step(4096,effect)).unwrap().unwrap().0;
++        assert!(denied.result.is_ok());
++        assert!(!stream.terminal_is_empty());
++        let mut released=0usize;
++        for turn in 0..5000 {
++            if stream.terminal_is_empty(){break}
++            let demand=stream.close_demands(4096).unwrap();
++            let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++            let outcome=wallet.run_settled(grant,1<<20,|effect|stream.close_step(4096,effect)).unwrap().unwrap().0;
++            let progress=outcome.result.unwrap().progress();
++            assert!(progress.fits(grant));
++            released+=progress.released_bytes;
++            wallet.post(progress).unwrap();
++            assert!(turn<4999);
++        }
++        assert!(stream.terminal_is_empty());
++        assert!(released>=data.len());
++    }
++}

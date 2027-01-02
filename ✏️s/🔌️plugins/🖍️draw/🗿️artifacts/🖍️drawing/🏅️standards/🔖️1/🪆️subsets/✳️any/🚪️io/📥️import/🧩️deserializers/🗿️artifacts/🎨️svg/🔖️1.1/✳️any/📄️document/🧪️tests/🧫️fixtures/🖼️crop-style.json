@@ -1,0 +1,52 @@
+[
+  {
+    "name": "plain",
+    "image": "",
+    "style": "",
+    "visibility": "",
+    "folded": true
+  },
+  {
+    "name": "image-opacity",
+    "image": "opacity=\"0.5\"",
+    "style": "",
+    "visibility": "",
+    "folded": false
+  },
+  {
+    "name": "image-css",
+    "image": "class=\"faded\"",
+    "style": "<style>.faded { opacity: 0.25 }</style>",
+    "visibility": "",
+    "folded": false
+  },
+  {
+    "name": "hidden-ancestor",
+    "image": "",
+    "style": "",
+    "visibility": "visibility=\"hidden\"",
+    "folded": false
+  },
+  {
+    "name": "image-css-tag",
+    "image": "",
+    "style": "<style>image { opacity: 0.25 }</style>",
+    "visibility": "",
+    "folded": false
+  },
+  {
+    "name": "image-identity",
+    "image": "id=\"photo\"",
+    "style": "",
+    "visibility": "",
+    "folded": false
+  },
+  {
+    "name": "font-relative",
+    "image": "",
+    "style": "",
+    "visibility": "font-size=\"2\"",
+    "size": "4em",
+    "folded": false
+  }
+]

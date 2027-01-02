@@ -1,1 +1,12 @@
-{"firstBytes":8193,"secondBytes":64,"expectedFirstProgress":4096,"expectedCancelledPublication":false,"expectedSecondPublication":true}
+{
+  "firstBytes": 8193,
+  "secondBytes": 64,
+  "expectedFirstProgress": 4096,
+  "expectedCancelledPublication": false,
+  "expectedSecondPublication": true,
+  "controller": "raster",
+  "action": "selectPixels",
+  "argument": "path",
+  "secondText": "[[0,0],[1,1]]",
+  "largePages": 3
+}

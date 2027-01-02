@@ -78,14 +78,14 @@ describe("🧬️ ShellState is fifteen components and a composer", () => {
     expect(analysis.fields.get("ShellState")).toEqual(expected);
     expect(ours.get("ShellState")).toEqual(expected);
   });
-  it("every component struct carries exactly its fields of the table, and all 357 fields appear once", () => {
+  it("every component struct has the fields its table assigns it, and each field appears once", () => {
     const seen = new Map<string, number>();
     for (const component of fixture.components) {
       expect(analysis.fields.get(component.struct), component.struct).toEqual(component.fields);
       expect(ours.get(component.struct), component.struct).toEqual(component.fields);
       for (const field of component.fields) seen.set(field, (seen.get(field) ?? 0) + 1);
     }
-    expect(seen.size).toBe(357);
+    expect(seen.size).toBe(fixture.components.reduce((count, component) => count + component.fields.length, 0));
     expect([...seen.values()].every(count => count === 1)).toBe(true);
   });
   it("no inherent `impl ShellState` member reaches a former field directly", () => {

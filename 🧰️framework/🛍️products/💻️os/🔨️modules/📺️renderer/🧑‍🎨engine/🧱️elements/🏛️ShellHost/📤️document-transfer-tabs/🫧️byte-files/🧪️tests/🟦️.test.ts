@@ -4,7 +4,8 @@ import fixture from "./🔣️.json";
 import { BYTE_CONTENT_TREE } from "../../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
 import { openPortableArchiveBlobV1, stagePortableArchiveBlobV1 } from "../../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts";
 import { byteFileUrl } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { archiveByteFileRootsV1, decodeArchiveByteFileReferencesV1, restoreArchiveByteFilesV1 } from "../🟦️.ts";
+import { decodeArchiveByteFileReferencesV1 } from "../../📦️archive-byte-references/🟦️.ts";
+import { archiveByteFileRootsV1, restoreArchiveByteFilesV1 } from "../🟦️.ts";
 
 const row = fixture.attachment, other = fixture.differentAttachment;
 const ref = { root: row.root, byteSize: row.byteSize };

@@ -1,15 +1,17 @@
-"""🐤️ Every 5 s: the self-test of the event source in each machine's attestation (`eventSource`: state, misses, since). Counts samples with a miss and every change of state. Store files only. Usage: event-source-watch.py <minutes>"""
-import collections,glob,json,os,sys,time
-end=time.time()+float(sys.argv[1])*60;N=collections.Counter();M=collections.Counter();E={};A={};last={}
-f=lambda t:time.strftime('%d. %H:%M:%S',time.localtime(t/1000))
+"""👂️ Writes down each change of the published `eventSource` of some Macs (live or dead, since when, misses), read every ten seconds from `attest.json` in the store, and every ten minutes how much of the time each was dead. Asks no Mac. It rings for nothing; it is the before and after of a restart of `fseventsd`. Usage: event-source-watch.py <hours> <log> <m01> …"""
+import json,sys,time
+end=time.time()+float(sys.argv[1])*3600;M=sys.argv[3:];last={};seen={m:[0,0,0] for m in M};told=time.time()
+def say(*x):
+    with open(sys.argv[2],"a") as h:print(time.strftime("%d. %T"),*x,file=h)
+say("watching",M)
 while time.time()<end:
-    for g in glob.glob('/Users/Shared/semio-store/v1/origins/g1-*/attest.json'):
-        m=g.split('/')[-2][3:]
-        try:a=json.load(open(g))
-        except (OSError,ValueError): continue
-        if time.time()*1000-a.get('wallMs',0)>900000 or last.get(m)==a['wallMs'] or not a.get('eventSource'): continue
-        last[m]=a['wallMs'];e=a['eventSource'];N[m]+=1;M[m]+=e['misses']>0;k=(e['state'],e['sinceMs'])
-        if m in E and E[m]!=k: A.setdefault(m,[]).append(e['state']+' since '+f(e['sinceMs']));print(time.strftime('%H:%M:%S'),m,'was',E[m][0],'now',e['state'],'since',f(e['sinceMs']),flush=True)
-        E[m]=k
-    time.sleep(5)
-for m in sorted(N): print(m,'attestations',N[m],'with a miss',M[m],'|',E[m][0],'since',f(E[m][1]),'| changes',A.get(m,[]))
+    for m in M:
+        try:e=json.load(open(f"/Users/Shared/semio-store/v1/origins/g1-{m}/attest.json"))["eventSource"]
+        except Exception:continue
+        seen[m][0]+=1;seen[m][1]+=e["state"]=="dead";k=(e["state"],e["sinceMs"])
+        if last.get(m)!=k:
+            if m in last:seen[m][2]+=1
+            last[m]=k;say(m,e["state"],"since",time.strftime("%d.%m. %T",time.localtime(e["sinceMs"]/1000)),"misses",e["misses"])
+    if time.time()-told>=600:
+        told=time.time();say("ten minutes:"," | ".join(f"{m} dead {100*d//max(n,1)} % changes {c}" for m,(n,d,c) in seen.items()));seen={m:[0,0,0] for m in M}
+    time.sleep(10)

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "native",
+    "value": {
+      "preview": false,
+      "published": false
+    },
+    "valid": true
+  },
+  {
+    "name": "both",
+    "value": {
+      "preview": true,
+      "published": true
+    },
+    "valid": true
+  },
+  {
+    "name": "preview only",
+    "value": {
+      "preview": true,
+      "published": false
+    },
+    "valid": true
+  },
+  {
+    "name": "missing published",
+    "value": {
+      "preview": true
+    },
+    "valid": false
+  },
+  {
+    "name": "missing preview",
+    "value": {
+      "published": true
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong published",
+    "value": {
+      "preview": true,
+      "published": 1
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown",
+    "value": {
+      "preview": true,
+      "published": true,
+      "other": true
+    },
+    "valid": false
+  }
+]

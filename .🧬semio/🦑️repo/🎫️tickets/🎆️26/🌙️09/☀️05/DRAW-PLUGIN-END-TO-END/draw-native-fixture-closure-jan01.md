@@ -1,0 +1,5 @@
+# Draw native fixture closure
+
+The nine-patch verifier now includes `draw-document-census-prerequisite-staged.patch` after `svg-natural-collect-close-staged.patch`; root verified 22 exact source baselines in run `20270101T192110344Z-42310-5om6wn`. The census remains uncompiled and is not integrated into the live constructor.
+
+The native fixture audit found and corrected three literal include paths: the canvas selection-fit test now names the existing window-picture authority fixture, and EPS and PDF pattern-opacity tests each use the correct relative path to the common serializer fixture. Their expected fields exist in those authoritative JSON fixtures. Run `20270101T192225672Z-46145-j0bpq1` checked the literal, unescaped includes across 909 Draw Rust files and both fixture shapes. The escaped outline fixture was separately confirmed present. The staged assembly and model overlay have no missing literal includes (`20270101T192129834Z-43200-99u36p`). This is a path and fixture audit, not a Cargo compilation or a proof of dynamic fixture paths.

@@ -1,0 +1,9 @@
+{
+  "stock": [2, 2, 2],
+  "cutter": [1, 1, 3],
+  "unrelatedX": 68719476736,
+  "retainedProbeX": 0.75,
+  "cutWallX": 0.5,
+  "topZ": 1,
+  "sectionArea": 3
+}

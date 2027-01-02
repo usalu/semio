@@ -7,16 +7,17 @@ import { JSDOM } from "jsdom";
 import Ajv2020 from "ajv/dist/2020";
 import Ajv from "ajv";
 import { mediaTransportLabels } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
-import { collectMediaTransportBytes, type MediaTransportPort } from "../../🎬️media/🚚️lifecycle/🟦️.ts";
+import { collectMediaTransportBytes, mediaAppFaultNotice, MediaExportNotice, type MediaTransportPort } from "../../🎬️media/🚚️lifecycle/🟦️.ts";
 import { mediaTransportPort } from "../../🎬️media/📡️channel/🟦️.ts";
-import { BrowserMediaRegistry, parsePresentedMediaSlots, type PresentedMediaSlot, type BrowserMediaCommand } from "../../🎬️media/🌐️browser/🟦️.ts";
+import { BrowserMediaRegistry, parsePresentedMediaSlots, selectedBrowserPlaybackArtifactV1, type BrowserMediaKeepProgressV1, type PresentedMediaSlot, type BrowserMediaCommand } from "../../🎬️media/🌐️browser/🟦️.ts";
 import { createBrowserMediaOverlay } from "../../🎬️media/🌐️browser/🎛️host/🟦️.ts";
 import { BrowserFrameTransport } from "@semio-tech/framework-renderer-wgpu/browser-frame-transport";
 import { type BrowserFrameUiMessage, type BrowserFrameWorkerMessage, type BrowserFrameWorkerPort } from "@semio-tech/framework-renderer-wgpu/browser-frame-transport/contract";
 import { resolveWgpuBootDescriptor } from "@semio-tech/framework-renderer-wgpu/boot-descriptor";
 import { createAccessibilityMirror } from "@semio-tech/framework-renderer-wgpu/accessibility-mirror";
 import { AppChannelClient, AppChannelRequestSequence, decodeAppCommand, decodeAppFrame, encodeAppCommand, encodeAppFrame, type AppFrameValue } from "../../../../../🟦️.ts";
-import { createTurnOutcomeBroadcast, type TurnOutcome } from "@semio-tech/framework";
+import { createTurnOutcomeBroadcast, SemioFaultError, validateFaultNotices, type Fault, type TurnOutcome } from "@semio-tech/framework";
+import { encodePackValue } from "@semio-tech/framework/packs";
 import { channelDocumentIdentitySchemaUrl } from "../../../../📡️spr/🧪️tests/🧫️fixtures/🟦️.ts";
 import { launchChromium } from "../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
 
@@ -136,6 +137,9 @@ describe("accepted browser media authority", () => {
     await expect(registry.execute(apply("accepted:7"))).resolves.toBeNull();
     expect(dispatched).toEqual([{ windowId: "media:main", controllerId: slot().controllerId, action: "trim-audio", args: { revision: "r1", value: "0-5" } }]);
     await expect(registry.execute(apply("accepted:other"))).rejects.toThrow("retired");
+    await expect(registry.execute(apply("accepted:7", { requestId: 0 }))).rejects.toThrow("browser-media.command");
+    await expect(registry.execute(apply("accepted:7", { lifecycle: -1 }))).rejects.toThrow("browser-media.command");
+    await expect(registry.execute(apply("accepted:7", { kind: "media-release" }))).rejects.toThrow("browser-media.command");
     await expect(registry.execute(apply("accepted:7", { action: "" }))).rejects.toThrow("apply-action");
     await expect(registry.execute(apply("accepted:7", { action: "x".repeat(129) }))).rejects.toThrow("apply-action");
     await expect(registry.execute(apply("accepted:7", { args: { value: "x".repeat(2000) } }))).rejects.toThrow("apply-arguments");
@@ -143,6 +147,37 @@ describe("accepted browser media authority", () => {
     await expect(registry.execute(apply("accepted:7", { extra: true }))).rejects.toThrow("browser-media.command");
     expect(dispatched).toHaveLength(1);
     await registry.close();
+  });
+  it("authorizes generated playback only for the current accepted slot and cancels it on request", async () => {
+    const source = slot();
+    const offered = { ...source, canKeepArtifact: true, props: { ...source.props, keepArtifact: "Keep WAV artifact" } };
+    const refusal = new BrowserMediaRegistry(() => port());
+    expect(refusal.accept([offered])[0]?.canKeepArtifact).toBe(false);
+    await refusal.close();
+
+    let entered!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const keep = vi.fn(async (_accepted: PresentedMediaSlot, signal: AbortSignal, current: () => boolean, progress?: BrowserMediaKeepProgressV1) => {
+      expect(current()).toBe(true);
+      progress?.("export", 3, 10);
+      entered();
+      await new Promise<void>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    });
+    const registry = new BrowserMediaRegistry(() => port(), undefined, { available: () => true, keep });
+    expect(registry.accept([offered])[0]?.canKeepArtifact).toBe(true);
+    const selection = selectedBrowserPlaybackArtifactV1(offered)!;
+    const request: BrowserMediaCommand = { kind: "media-command", lifecycle: 1, requestId: 2, slotToken: offered.token, operation: "apply", action: "keepPlaybackArtifact", args: selection };
+    await expect(registry.execute({ ...request, args: { ...selection, variant: selection.variant + 1 } })).rejects.toThrow("keep-selection");
+    const progress = vi.fn();
+    const running = registry.execute(request, progress);
+    const rejected = expect(running).rejects.toThrow("keep-cancelled");
+    await started;
+    await expect(registry.execute(request)).rejects.toThrow("keep-in-flight");
+    await expect(registry.execute({ ...request, action: "cancelKeepPlaybackArtifact" })).resolves.toBeNull();
+    await rejected;
+    await registry.close();
+    expect(keep).toHaveBeenCalledOnce();
+    expect(progress).toHaveBeenCalledExactlyOnceWith("export", 3, 10);
   });
   it("refuses an apply operation when the worker offers no dispatcher", async () => {
     const registry = new BrowserMediaRegistry(() => port());
@@ -186,6 +221,13 @@ describe("accepted browser media authority", () => {
     expect(submitted).toEqual([[`playback:out#window-config=${scope.windowConfigGeneration}:${scope.windowId}`, "document-7", handle.base_revision, null, 17]]);
     await expect(adapter.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17, scope.windowId)).rejects.toThrow("window-scope");
   });
+  it("forwards a snapshot checkpoint with the live revision fence", async () => {
+    const submitted: unknown[][] = [];
+    const frames = { submitMediaExport: async (...args: unknown[]) => { submitted.push(args); return [{ MediaExportSubmitted: { handle, in_reply_to: 1n } }]; } };
+    const adapter = mediaTransportPort(() => frames as never);
+    await adapter.submitMediaExport(17, "semio.snapshot.pack", "document-7", handle.base_revision, undefined, undefined, undefined, "known");
+    expect(submitted).toEqual([["semio.snapshot.pack", "document-7", handle.base_revision, "known", 0]]);
+  });
   it("uses the same channel adapter and strict Done reply as React", async () => {
     const frames = { submitMediaExport: async () => [{ MediaExportSubmitted: { handle, in_reply_to: 1n } }], pollMediaExport: async () => [{ MediaExportStatus: { handle, in_reply_to: 1n, state: "complete", applied_progress: 0n, checkpoint_available: false, detail: "", descriptor: [1], mime_type: "audio/wav", total_bytes: 4n } }], cancelMediaExport: async () => [], takeMediaExportChunk: async () => [{ MediaExportChunk: { handle, in_reply_to: 1n, data: fixture.bytes, terminal: true } }] };
     const adapter = mediaTransportPort(() => frames as never);
@@ -194,6 +236,41 @@ describe("accepted browser media authority", () => {
     await expect(adapter.cancelMediaExport(17, handle)).rejects.toThrow("missing-reply");
     frames.cancelMediaExport = async () => [{ Done: { in_reply_to: 1n } }] as never;
     await expect(adapter.cancelMediaExport(17, handle)).resolves.toBeUndefined();
+  });
+  it("retains a correlated terminal app fault and leaves no running export to cancel", async () => {
+    const fault: Fault = { origin: "app", code: "acoustic.playback.spatial-source-duration-limit", severity: "error", message: "private media diagnostic", scope: {}, retryable: false };
+    const refusal = { Error: { in_reply_to: 2n, fault: Array.from(encodePackValue(fault)), report: [] } };
+    const texts = { en: "Choose Dry or trim the WAV.", de: "Trocken wählen oder WAV kürzen." };
+    const app = { id: "acoustic", faultNotices: [{ code: fault.code, label: { native: texts, reuse: texts } }] };
+    expect(validateFaultNotices(app.faultNotices)).toEqual([]);
+    for (const locale of ["en", "de"] as const) {
+      expect(mediaAppFaultNotice(new SemioFaultError(fault), app, "plugin", 17, locale, "native")).toBe(texts[locale]);
+      expect(mediaAppFaultNotice(new SemioFaultError({ ...fault, scope: { instanceId: "18" } }), app, "plugin", 17, locale, "native")).toBeNull();
+      expect(mediaAppFaultNotice(new SemioFaultError({ ...fault, code: "other.error.bounded" }), app, "plugin", 17, locale, "native")).toBeNull();
+      expect(mediaAppFaultNotice(new SemioFaultError({ ...fault, origin: "os" }), app, "plugin", 17, locale, "native")).toBeNull();
+    }
+    const cancelMediaExport = vi.fn(async () => []);
+    const frames = {
+      submitMediaExport: async () => [{ MediaExportSubmitted: { handle, in_reply_to: 1n } }],
+      pollMediaExport: async () => [refusal],
+      cancelMediaExport,
+    };
+    const adapter = mediaTransportPort(() => frames as never);
+    const collect = () => collectMediaTransportBytes({ instanceId: 17, parentDocumentId: "document-7", revision: handle.base_revision, generation: handle.generation, mediaType: "audio/wav", port: adapter, cancelled: () => false, progress: () => {} });
+    await expect(collect()).rejects.toMatchObject({ fault });
+    expect(cancelMediaExport).not.toHaveBeenCalled();
+    const registry = new BrowserMediaRegistry(() => adapter);
+    registry.accept([slot()]);
+    await registry.execute(command("submit"));
+    await expect(registry.execute(command("poll"))).rejects.toBeInstanceOf(SemioFaultError);
+    await expect(registry.execute(command("submit"))).resolves.toEqual(handle);
+    await registry.close();
+    const browser = new BrowserMediaRegistry(() => adapter, undefined, undefined, (_slot, error) => mediaAppFaultNotice(error, app, "plugin", 17, "de", "native"));
+    browser.accept([slot()]);
+    await browser.execute(command("submit"));
+    await expect(browser.execute(command("poll"))).rejects.toMatchObject({ notice: texts.de, terminal: true });
+    await browser.close();
+    expect(cancelMediaExport).not.toHaveBeenCalled();
   });
   it("transfers owned chunk storage and retires a faulting running operation", async () => {
     const registry = new BrowserMediaRegistry(() => port());
@@ -219,8 +296,8 @@ class Worker implements BrowserFrameWorkerPort {
   terminate(): void {}
   reply(message: BrowserFrameWorkerMessage): void { this.onmessage?.({ data: message } as MessageEvent<BrowserFrameWorkerMessage>); }
 }
-function transport(worker: Worker): BrowserFrameTransport {
-  return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { extensionStoreConfigured: false, bindingsModuleUrl: "test.js", bindingsWasmUrl: "test.wasm", canvas: {} as OffscreenCanvas, width: 800, height: 600, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } }, setTimer: () => 1, clearTimer: () => {} });
+function transport(worker: Worker, setTimer: NonNullable<ConstructorParameters<typeof BrowserFrameTransport>[0]["setTimer"]> = () => 1): BrowserFrameTransport {
+  return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { extensionStoreConfigured: false, bindingsModuleUrl: "test.js", bindingsWasmUrl: "test.wasm", canvas: {} as OffscreenCanvas, width: 800, height: 600, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } }, setTimer, clearTimer: () => {} });
 }
 function frame(worker: Worker, slots: readonly PresentedMediaSlot[], frameSequence = 1, generation = 0): void {
   worker.reply({ kind: "frame", unsaved: false, mediaSlots: slots, lifecycle: 1, frameSequence, generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
@@ -243,6 +320,56 @@ describe("correlated media frame lane", () => {
     frame(worker, [], 2);
     await expect(poll).rejects.toThrow("retired");
     await expect(media.pollMediaExport(17, handle)).rejects.toThrow("retired");
+    lane.close();
+  });
+  it("rejects foreign slot notices and preserves the accepted terminal notice", async () => {
+    const worker = new Worker(), lane = transport(worker);
+    worker.reply({ kind: "booted", lifecycle: 1 });
+    const presented = slot();
+    frame(worker, [presented]);
+    const pending = lane.mediaPort(presented.token).submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17);
+    const request = worker.messages.at(-1)! as BrowserMediaCommand;
+    worker.reply({ kind: "media-result", lifecycle: 1, requestId: request.requestId, slotToken: "foreign", appRefusal: { notice: "Foreign notice", terminal: true } });
+    worker.reply({ kind: "media-result", lifecycle: 1, requestId: request.requestId, slotToken: request.slotToken, appRefusal: { notice: "Accepted notice", terminal: true } });
+    await expect(pending).rejects.toMatchObject({ notice: "Accepted notice", terminal: true });
+    lane.close();
+  });
+  it("keeps ownership until the correlated Keep result and bounds its separate cancel command", async () => {
+    const worker = new Worker();
+    const setTimer = vi.fn(() => 1);
+    const lane = transport(worker, setTimer);
+    worker.reply({ kind: "booted", lifecycle: 1 });
+    const presented = slot();
+    frame(worker, [presented]);
+    const progress = vi.fn(), selected = selectedBrowserPlaybackArtifactV1(presented)!;
+    setTimer.mockClear();
+    const saved = lane.applyMediaAction(presented.token, "keepPlaybackArtifact", selected, progress);
+    const timersWhileSaving = setTimer.mock.calls.length;
+    const keep = worker.messages.at(-1)! as BrowserMediaCommand;
+    worker.reply({ kind: "media-progress", lifecycle: 1, requestId: keep.requestId, slotToken: "wrong", stage: "archive", completed: 1, total: 2 });
+    expect(progress).not.toHaveBeenCalled();
+    worker.reply({ kind: "media-progress", lifecycle: 1, requestId: keep.requestId, slotToken: keep.slotToken, stage: "archive", completed: 1, total: 2 });
+    expect(progress).toHaveBeenCalledExactlyOnceWith("archive", 1, 2);
+    const cancelled = lane.applyMediaAction(presented.token, "cancelKeepPlaybackArtifact", selected);
+    const cancel = worker.messages.at(-1)! as BrowserMediaCommand;
+    const timersAfterCancelling = setTimer.mock.calls.length;
+    expect(cancel.requestId).not.toBe(keep.requestId);
+    worker.reply({ kind: "media-result", lifecycle: 1, requestId: cancel.requestId, slotToken: keep.slotToken, result: null });
+    worker.reply({ kind: "media-result", lifecycle: 1, requestId: keep.requestId, slotToken: keep.slotToken, fault: "browser-media.keep-cancelled" });
+    await expect(cancelled).resolves.toBeUndefined();
+    await expect(saved).rejects.toThrow("keep-cancelled");
+    expect(timersWhileSaving).toBe(0);
+    expect(timersAfterCancelling).toBe(1);
+    lane.close();
+  });
+  it("retires an outstanding Keep when its playback slot disappears", async () => {
+    const worker = new Worker(), lane = transport(worker);
+    worker.reply({ kind: "booted", lifecycle: 1 });
+    const presented = slot();
+    frame(worker, [presented]);
+    const saved = lane.applyMediaAction(presented.token, "keepPlaybackArtifact", selectedBrowserPlaybackArtifactV1(presented)!);
+    frame(worker, [], 2);
+    await expect(saved).rejects.toThrow("browser-media.retired");
     lane.close();
   });
   for (const terminal of ["close", "fault", "quarantine"] as const) it(`rejects pending commands on ${terminal}`, async () => {
@@ -302,6 +429,76 @@ describe("imperative media DOM host", () => {
     overlay.accept([]); overlay.dispose();
     expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:media");
   });
+  it("reports delivery only for authenticated pages and never counts a foreign page", async () => {
+    const progress = vi.fn();
+    const source = { ...port(), takeMediaExportChunk: async () => ({ handle: { ...handle, generation: handle.generation + 1n }, data: Uint8Array.from(fixture.bytes), terminal: true }) };
+    await expect(collectMediaTransportBytes({ instanceId: 17, parentDocumentId: "document-7", revision: handle.base_revision, generation: handle.generation, mediaType: "audio/wav", port: source, cancelled: () => false, progress: () => {}, deliveryProgress: progress })).rejects.toThrow("media-export.chunk-owner");
+    expect(progress).toHaveBeenCalledExactlyOnceWith(0, 4);
+  });
+  it("announces only validated delivery bytes as localized bounded playback progress", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    vi.stubGlobal("URL", class extends URL { static createObjectURL = () => "blob:progress"; static revokeObjectURL = vi.fn(); });
+    const poll = Promise.withResolvers<void>();
+    const lastPage = Promise.withResolvers<void>();
+    let page = 0;
+    const source = {
+      ...port(),
+      pollMediaExport: async () => { await poll.promise; return { handle, state: "complete" as const, applied_progress: 800n, checkpoint_available: false, detail: "", descriptor: [1], mime_type: "audio/wav", total_bytes: 4n }; },
+      takeMediaExportChunk: async () => { page += 1; if (page === 2) await lastPage.promise; return { handle, data: Uint8Array.of(page, page), terminal: page === 2 }; },
+    };
+    const root = document.createElement("div");
+    const overlay = createBrowserMediaOverlay(root, () => source);
+    const offered = slot();
+    overlay.accept([{ ...offered, props: { ...offered.props, locale: "de", labels: mediaTransportLabels("de") } }]);
+    await turn();
+    const progress = root.querySelector("progress")!;
+    expect(progress.hasAttribute("value")).toBe(false);
+    poll.resolve();
+    await turn();
+    expect(progress.max).toBe(100);
+    expect(progress.value).toBe(50);
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(new Intl.NumberFormat("de", { style: "percent", maximumFractionDigits: 0 }).format(0.5));
+    lastPage.resolve();
+    await turn();
+    expect(root.querySelector("audio")).not.toBeNull();
+    overlay.dispose();
+  });
+  it("offers Keep WAV only with current catalog authority and keeps the selected media mounted", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    vi.stubGlobal("URL", class extends URL { static createObjectURL = () => "blob:kept"; static revokeObjectURL = vi.fn(); });
+    const root = document.createElement("div");
+    let finish!: () => void;
+    const gate = new Promise<void>(resolve => { finish = resolve; });
+    const apply = vi.fn((_action: string, _args: Readonly<Record<string, unknown>>, progress?: BrowserMediaKeepProgressV1) => {
+      progress?.("export", 4, 10);
+      return gate;
+    });
+    const overlay = createBrowserMediaOverlay(root, () => port(), () => apply);
+    const source = slot();
+    const offered = { ...source, props: { ...source.props, keepArtifact: "Keep WAV artifact" } };
+    overlay.accept([offered]);
+    await turn();
+    const keep = root.querySelector<HTMLButtonElement>("[data-keep-playback-artifact]")!;
+    expect(keep.hidden).toBe(true);
+    keep.click();
+    expect(apply).not.toHaveBeenCalled();
+    const audio = root.querySelector("audio");
+    overlay.accept([{ ...offered, canKeepArtifact: true }]);
+    expect(keep.hidden).toBe(false);
+    keep.click();
+    keep.click();
+    expect(keep.disabled).toBe(true);
+    expect(apply).toHaveBeenCalledExactlyOnceWith("keepPlaybackArtifact", selectedBrowserPlaybackArtifactV1(offered), expect.any(Function));
+    expect(root.querySelector("progress")?.value).toBe(4);
+    finish();
+    await turn();
+    expect(keep.disabled).toBe(false);
+    expect(root.querySelector("[role='status']")?.textContent).toBe("WAV saved to the local catalog.");
+    expect(root.querySelector("audio")).toBe(audio);
+    overlay.dispose();
+  });
   it("preserves a video player after an interrupted play request and releases an actual decode fault", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
@@ -317,7 +514,65 @@ describe("imperative media DOM host", () => {
     expect(root.querySelector("video")).toBe(video); expect(revoke).not.toHaveBeenCalled();
     video.dispatchEvent(new Event("error"));
     expect(root.querySelector('[data-media-state="failed"]')).not.toBeNull(); expect(revoke).toHaveBeenCalledOnce();
-    overlay.dispose(); expect(revoke).toHaveBeenCalledOnce();
+    root.querySelector<HTMLButtonElement>("[data-retry-media]")!.click();
+    await turn();
+    const replacement = root.querySelector("video")!;
+    expect(replacement).not.toBe(video);
+    video.dispatchEvent(new Event("error"));
+    expect(root.querySelector("video")).toBe(replacement);
+    expect(revoke).toHaveBeenCalledOnce();
+    overlay.dispose(); expect(revoke).toHaveBeenCalledTimes(2);
+  });
+  it("retries rendering in the same slot only after cancellation settles", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    const create = vi.fn(() => "blob:retry");
+    vi.stubGlobal("URL", class extends URL { static createObjectURL = create; static revokeObjectURL = vi.fn(); });
+    const firstPoll = Promise.withResolvers<void>();
+    const retired = Promise.withResolvers<void>();
+    const calls: string[] = [];
+    const base = port("complete", calls);
+    const poll = vi.fn(base.pollMediaExport).mockImplementationOnce(async (...args) => {
+      await firstPoll.promise;
+      return base.pollMediaExport(...args);
+    });
+    const source = {
+      ...base,
+      pollMediaExport: poll,
+      cancelMediaExport: vi.fn(async () => { await retired.promise; }),
+    };
+    const root = document.createElement("div");
+    document.body.append(root);
+    const overlay = createBrowserMediaOverlay(root, () => source);
+    overlay.accept([slot()]);
+    await turn();
+    const host = root.querySelector<HTMLElement>("[data-media-slot]")!;
+    host.querySelector("button")!.click();
+    expect(host.querySelector("button")!.disabled).toBe(true);
+    firstPoll.resolve();
+    await turn();
+    expect(source.cancelMediaExport).toHaveBeenCalledOnce();
+    expect(host.querySelector("[data-retry-media]")).toBeNull();
+    retired.resolve();
+    await turn();
+    const retry = host.querySelector<HTMLButtonElement>("[data-retry-media]")!;
+    expect(retry.textContent).toBe("Retry");
+    retry.click();
+    retry.click();
+    await turn();
+    expect(calls).toEqual(["submit", "poll", "submit", "poll", "take"]);
+    expect(host.querySelector("audio")).not.toBeNull();
+    expect(create).toHaveBeenCalledOnce();
+    overlay.dispose();
+  });
+  it("shows a verified app notice without displaying raw media error text", async () => {
+    const source = { ...port(), submitMediaExport: async () => { throw new MediaExportNotice("Choose Dry or trim the WAV.", false); } };
+    const root = document.createElement("div");
+    const overlay = createBrowserMediaOverlay(root, () => source);
+    overlay.accept([slot()]);
+    await turn();
+    expect(root.querySelector('[data-media-state="failed"] span[data-shared-border-cell]')?.textContent).toBe("Choose Dry or trim the WAV.");
+    overlay.dispose();
   });
   it("never publishes a stale completion and cancels or drains replacement before creating another URL", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -390,7 +645,7 @@ for (const kind of ["audio", "video"] as const) it(`runs the production browser 
   const video = kind === "video" ? readFileSync(resolve(testDirectory, "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎥️mp4/🏅️standards/🔖️isobmff/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🎬️.mp4" )).toString("base64") : null;
   const { build } = await import("esbuild");
   const bundle = await build({ entryPoints: [resolve(testDirectory, "../../🎬️media/🌐️browser/🎛️host/🟦️.ts")], bundle: true, format: "iife", globalName: "MediaHostModule", platform: "browser", target: "chrome120", write: false, logLevel: "silent", define: { "import.meta.vitest": "undefined" } });
-  const browser = await launchChromium();
+  const browser = await launchChromium(process.env.SEMIO_TEST_CHROMIUM_EXECUTABLE ? { executablePath: process.env.SEMIO_TEST_CHROMIUM_EXECUTABLE } : {});
   const page = await browser.newPage();
   try {
     await page.setContent('<div id="root" style="position:relative;width:800px;height:600px"></div>');

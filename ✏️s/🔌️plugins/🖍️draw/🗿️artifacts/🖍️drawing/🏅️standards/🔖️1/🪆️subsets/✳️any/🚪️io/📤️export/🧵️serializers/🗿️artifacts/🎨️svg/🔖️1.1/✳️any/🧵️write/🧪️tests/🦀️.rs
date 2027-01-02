@@ -239,3 +239,14 @@ fn svg_write_image_pattern_opacity_is_separate_for_fill_and_stroke(){
  let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"pattern".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content};
  let mut job=SvgWriteJob::new(DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"tile".into(),image}],nodes:vec![node]},limits());let svg=finish(&mut job,7);assert!(svg.contains("fill-opacity=\"0.25\""));assert!(svg.contains("stroke-opacity=\"0.75\""));let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());
 }
+
+#[test]
+fn portable_webp_fallback_opens_one_link() {
+ use semio_framework_pixels::Orientation;
+ for orientation in [Orientation::NoTransforms,Orientation::Rotate90]{
+  let picture=super::ScenePicture::new(2,1,"image/webp",orientation,std::sync::Arc::new(vec![1,2,3]));
+  let mut link=String::new();
+  super::open_image(&mut link,Some(&picture),2.0,1.0,"").unwrap();
+  assert_eq!(link,r#"<image x="0" y="0" width="2" height="1" preserveAspectRatio="none" xlink:href=""#);
+ }
+}

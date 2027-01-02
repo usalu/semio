@@ -1,4 +1,7 @@
 import type { WorldFloatBuffer, WorldIndexBuffer } from "../🔭️scene-schema/🟦️.ts";
+import { syncWorld3dSectionStencilPass, world3dSectionStencilPass } from "./section-source-stencil";
+import { world3dSectionInstancedOpacity, world3dSectionSourceOpacity } from "./section-uniform-opacity";
+import { World3dTranslucentSectionCaps } from "./section-translucent-caps";
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 // #region 🧲️Header
@@ -530,67 +533,72 @@ export function world3dSectionPlane(section: World3dSection): ThreePlane {
 
 type ClippableMaterial = { clippingPlanes: ThreePlane[] | null; clipShadows: boolean; needsUpdate: boolean };
 
-/** ✂️ Assigns (or clears) the clipping planes of every material inside an instance root (`userData.world3dInstanceRoot`) under `root`;
- * the gumball, grid and other scene furniture stay unclipped, and subtrees flagged `userData.world3dSectionExempt` are skipped.
- * Returns how many materials changed. A material whose plane set toggles between none and some is flagged for recompilation. */
-export function applyWorld3dSectionClipping(root: Object3D, planes: readonly ThreePlane[] | null): number {
-  let changed = 0;
-  const target = planes === null || planes.length === 0 ? null : (planes as ThreePlane[]);
-  const visit = (object: Object3D, inside: boolean) => {
-    if (object.userData.world3dSectionExempt === true) return;
+function visitSectionInstances(root: Object3D, visit: (object: Object3D, visible: boolean) => void, visibleOnly = false): void {
+  const walk = (object: Object3D, inside: boolean, parentVisible: boolean) => {
+    const visible = parentVisible && object.visible;
+    if (object.userData.world3dSectionExempt === true || (visibleOnly && !visible)) return;
     const within = inside || object.userData.world3dInstanceRoot === true;
-    const material = within ? ((object as Mesh).material as ClippableMaterial | ClippableMaterial[] | undefined) : undefined;
-    for (const entry of material === undefined ? [] : Array.isArray(material) ? material : [material]) {
-      const current = entry.clippingPlanes;
-      if (current === target || (target !== null && current?.length === target.length && current.every((plane, index) => plane === target[index]))) continue;
-      if ((current === null) !== (target === null)) entry.needsUpdate = true;
-      entry.clippingPlanes = target;
-      entry.clipShadows = target !== null;
-      changed += 1;
-    }
-    for (const child of object.children) visit(child, within);
+    if (within) visit(object, visible);
+    for (const child of object.children) walk(child, within, visible);
   };
-  visit(root, false);
+  walk(root, false, true);
+}
+
+function applySectionClippingToObject(object: Object3D, target: ThreePlane[] | null): number {
+  const material = (object as Mesh).material as ClippableMaterial | ClippableMaterial[] | undefined;
+  if (!material) return 0;
+  let changed = 0;
+  for (const entry of Array.isArray(material) ? material : [material]) {
+    const current = entry.clippingPlanes;
+    if (current === target || (target !== null && current?.length === target.length && current.every((plane, index) => plane === target[index]))) continue;
+    if ((current === null) !== (target === null)) entry.needsUpdate = true;
+    entry.clippingPlanes = target;
+    entry.clipShadows = target !== null;
+    changed += 1;
+  }
   return changed;
 }
 
-/** ✂️ The solid shaded meshes the cap closes: those flagged `userData.world3dSolid`. */
-export function collectWorld3dSolidMeshes(root: Object3D): Mesh[] {
+/** ✂️ Assigns or clears the clipping planes on section participants and counts changed materials. */
+export function applyWorld3dSectionClipping(root: Object3D, planes: readonly ThreePlane[] | null): number {
+  let changed = 0;
+  const target = planes === null || planes.length === 0 ? null : (planes as ThreePlane[]);
+  visitSectionInstances(root, (object) => { changed += applySectionClippingToObject(object, target); });
+  return changed;
+}
+
+function sectionSolidMeshes(root: Object3D, clippingPlanes?: ThreePlane[]): Mesh[] {
   const solids: Mesh[] = [];
-  const visit = (object: Object3D) => {
-    if (object.userData.world3dSolid === true && (object as Mesh).isMesh) solids.push(object as Mesh);
-    for (const child of object.children) visit(child);
-  };
-  visit(root);
+  const target = clippingPlanes?.length ? clippingPlanes : null;
+  visitSectionInstances(root, (object, visible) => {
+    if (clippingPlanes !== undefined) applySectionClippingToObject(object, target);
+    const mesh = object as Mesh;
+    if (!visible || object.userData.world3dSolid !== true || !mesh.isMesh) return;
+    const { material } = mesh;
+    if (Array.isArray(material) ? material.some((entry) => entry.visible) : material.visible) solids.push(mesh);
+  }, clippingPlanes === undefined);
   return solids;
 }
 
-/** ✂️ Whether a pointer hit lies on an instance's cut-away side: three's ray cast ignores clipping planes, so what is not drawn must be refused here. */
-export function world3dSectionCutsAway(plane: ThreePlane, hit: { readonly object: Object3D; readonly point: Vector3 }): boolean {
+/** ✂️ The visible participating solids the section cap closes. */
+export function collectWorld3dSolidMeshes(root: Object3D): Mesh[] {
+  return sectionSolidMeshes(root);
+}
+
+/** ✂️ Whether a pointer hit lies on an instance's cut-away side: three's ray cast ignores clipping planes. */
+export function world3dSectionCutsAway(plane: ThreePlane, hit: { readonly object: Object3D; readonly point: Vector3 }, root?: Object3D): boolean {
   if (plane.distanceToPoint(hit.point) >= -WORLD3D_SECTION_PICK_TOLERANCE) return false;
+  let inside = false;
   for (let object: Object3D | null = hit.object; object; object = object.parent) {
     if (object.userData.world3dSectionExempt === true) return false;
-    if (object.userData.world3dInstanceRoot === true) return true;
+    inside ||= object.userData.world3dInstanceRoot === true;
+    if (object === root) return inside;
   }
-  return false;
+  return root === undefined && inside;
 }
 
 /** 📏️ How far behind the plane a hit still counts as on the cut itself, in world units. */
 const WORLD3D_SECTION_PICK_TOLERANCE = 1e-6;
-
-/** ✂️ One stencil pass over a solid; over a batch it draws the same instances through the batch's own matrices. */
-function world3dStencilPass(solid: Mesh, material: MeshBasicMaterial): Mesh {
-  const batch = (solid as InstancedMesh).isInstancedMesh ? (solid as InstancedMesh) : null;
-  if (!batch) return new Mesh(solid.geometry, material);
-  const pass = new InstancedMesh(solid.geometry, material, 0);
-  pass.instanceMatrix = batch.instanceMatrix;
-  pass.count = batch.count;
-  pass.frustumCulled = false;
-  pass.onBeforeRender = () => {
-    pass.count = batch.count;
-  };
-  return pass;
-}
 
 /** ✂️ The stencil half of a section cap: for every solid mesh, a back-face pass that increments and a front-face pass that decrements the
  * stencil inside the clipped volume, so the stencil is non-zero exactly where the cut exposes the inside. Both passes write no colour or depth. */
@@ -610,16 +618,30 @@ export class World3dSectionCapStencils {
     return this.attached.size;
   }
 
-  sync(root: Object3D): void {
-    const solids = new Set(collectWorld3dSolidMeshes(root));
+  /** 🔄️ Synchronizes stencil passes and optionally assigns clipping during the same traversal. */
+  sync(root: Object3D, clippingPlanes?: ThreePlane[]): readonly Mesh[] {
+    const participants = sectionSolidMeshes(root, clippingPlanes);
+    this.syncParticipants(participants);
+    return participants;
+  }
+
+  syncParticipants(participants: readonly Mesh[], isolated?: ReadonlySet<Mesh>): void {
+    const solids = new Set(participants.filter((solid) => {
+      if (isolated?.has(solid)) return false;
+      const materials = Array.isArray(solid.material) ? solid.material : [solid.material];
+      return materials.some((material) => material.visible && (!material.transparent || material.opacity > 0));
+    }));
     for (const [solid, passes] of this.attached) {
-      if (solids.has(solid) && passes[0].geometry === solid.geometry) continue;
+      if (solids.has(solid) && passes[0].geometry === solid.geometry) {
+        for (const pass of passes) syncWorld3dSectionStencilPass(solid, pass);
+        continue;
+      }
       for (const pass of passes) solid.remove(pass);
       this.attached.delete(solid);
     }
     for (const solid of solids) {
       if (this.attached.has(solid)) continue;
-      const [back, front] = [world3dStencilPass(solid, this.back), world3dStencilPass(solid, this.front)];
+      const [back, front] = [world3dSectionStencilPass(solid, this.back), world3dSectionStencilPass(solid, this.front)];
       for (const pass of [back, front]) {
         pass.userData.world3dSectionExempt = true;
         pass.renderOrder = 1;
@@ -630,9 +652,13 @@ export class World3dSectionCapStencils {
     }
   }
 
-  dispose(): void {
+  clear(): void {
     for (const [solid, passes] of this.attached) for (const pass of passes) solid.remove(pass);
     this.attached.clear();
+  }
+
+  dispose(): void {
+    this.clear();
     this.back.dispose();
     this.front.dispose();
   }
@@ -643,36 +669,171 @@ export function world3dSectionCapExpression(tone: World3dTone): string {
   return tone === "neutral" ? "color-mix(in oklab, var(--foreground) 70%, var(--panel))" : world3dToneColorExpression(tone);
 }
 
+type SectionOutlinePosition = ReturnType<BufferGeometry["getAttribute"]>;
+type SectionOutlineBounds = { readonly version: number; readonly count: number; readonly min: Vector3; readonly max: Vector3 };
+
+const sectionOutlineBounds = new WeakMap<SectionOutlinePosition, SectionOutlineBounds>();
+
+function sectionOutlinePositionVersion(attribute: SectionOutlinePosition): number {
+  return "version" in attribute ? attribute.version : attribute.data.version;
+}
+
+function* localSectionOutlineBounds(position: SectionOutlinePosition): Generator<void, SectionOutlineBounds> {
+  const count = position.count;
+  const version = sectionOutlinePositionVersion(position);
+  const cached = sectionOutlineBounds.get(position);
+  if (cached?.version === version && cached.count === count) return cached;
+  const min = new Vector3(Infinity, Infinity, Infinity);
+  const max = new Vector3(-Infinity, -Infinity, -Infinity);
+  const point = new Vector3();
+  for (let vertex = 0; vertex < count; vertex++) {
+    point.set(position.getX(vertex), position.getY(vertex), position.getZ(vertex));
+    min.min(point);
+    max.max(point);
+    yield;
+  }
+  const bounds = { version, count, min, max };
+  if (position.count === count && sectionOutlinePositionVersion(position) === version) sectionOutlineBounds.set(position, bounds);
+  return bounds;
+}
+
 /** ✂️ The thin outline of a cut: for every triangle the plane passes through, the segment where it does, in world coordinates. */
-export function world3dSectionOutline(solids: readonly Mesh[], plane: ThreePlane): Float32Array {
+export function* world3dSectionOutlineWork(solids: readonly Mesh[], plane: ThreePlane): Generator<void, Float32Array> {
   const points: number[] = [];
   const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
+  const distances = [0, 0, 0];
+  const crossing = new Array<number>(6);
+  const boundPoint = new Vector3();
+  const worldMin = new Vector3();
+  const worldMax = new Vector3();
   for (const solid of solids) {
+    yield;
     const position = solid.geometry.getAttribute("position");
-    if (!position) continue;
+    if (!position?.count) continue;
     const index = solid.geometry.index;
     solid.updateWorldMatrix(true, false);
+    const batch = (solid as InstancedMesh).isInstancedMesh ? (solid as InstancedMesh) : null;
+    const matrix = solid.matrixWorld.clone();
+    const { min, max } = yield* localSectionOutlineBounds(position);
     const count = index?.count ?? position.count;
-    for (let start = 0; start + 2 < count; start += 3) {
-      corners.forEach((corner, offset) => {
-        const vertex = index ? index.getX(start + offset) : start + offset;
-        corner.set(position.getX(vertex), position.getY(vertex), position.getZ(vertex)).applyMatrix4(solid.matrixWorld);
-      });
-      const distances = corners.map((corner) => plane.distanceToPoint(corner));
-      const crossing: number[] = [];
-      for (let side = 0; side < 3; side += 1) {
-        const next = (side + 1) % 3;
-        const [from, to] = [distances[side]!, distances[next]!];
-        if (from > 0 === to > 0) continue;
-        const along = from / (from - to);
-        const [a, b] = [corners[side]!, corners[next]!];
-        crossing.push(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along, a.z + (b.z - a.z) * along);
+    const start = Math.max(0, solid.geometry.drawRange.start);
+    const end = Math.min(count, start + solid.geometry.drawRange.count);
+    for (let instance = 0; instance < (batch ? batch.count : 1); instance++) {
+      if (batch) {
+        batch.getMatrixAt(instance, matrix);
+        matrix.premultiply(solid.matrixWorld);
       }
-      if (crossing.length === 6) points.push(...crossing);
+      worldMin.set(Infinity, Infinity, Infinity);
+      worldMax.set(-Infinity, -Infinity, -Infinity);
+      for (let corner = 0; corner < 8; corner++) {
+        boundPoint.set(corner & 1 ? max.x : min.x, corner & 2 ? max.y : min.y, corner & 4 ? max.z : min.z).applyMatrix4(matrix);
+        worldMin.min(boundPoint);
+        worldMax.max(boundPoint);
+      }
+      const n = plane.normal;
+      const near = n.x * (n.x > 0 ? worldMin.x : worldMax.x) + n.y * (n.y > 0 ? worldMin.y : worldMax.y) + n.z * (n.z > 0 ? worldMin.z : worldMax.z);
+      const far = n.x * (n.x > 0 ? worldMax.x : worldMin.x) + n.y * (n.y > 0 ? worldMax.y : worldMin.y) + n.z * (n.z > 0 ? worldMax.z : worldMin.z);
+      yield;
+      if (near > -plane.constant || far < -plane.constant) continue;
+      for (let at = start; at + 2 < end; at += 3) {
+        for (let offset = 0; offset < 3; offset++) {
+          const vertex = index ? index.getX(at + offset) : at + offset;
+          const corner = corners[offset]!;
+          corner.set(position.getX(vertex), position.getY(vertex), position.getZ(vertex)).applyMatrix4(matrix);
+          distances[offset] = plane.distanceToPoint(corner);
+        }
+        let length = 0;
+        for (let side = 0; side < 3; side++) {
+          const next = (side + 1) % 3;
+          const from = distances[side]!, to = distances[next]!;
+          if ((from > 0) === (to > 0)) continue;
+          const along = from / (from - to);
+          const a = corners[side]!, b = corners[next]!;
+          crossing[length++] = a.x + (b.x - a.x) * along;
+          crossing[length++] = a.y + (b.y - a.y) * along;
+          crossing[length++] = a.z + (b.z - a.z) * along;
+        }
+        if (length === 6) points.push(...crossing);
+        yield;
+      }
     }
   }
-  return new Float32Array(points);
+  const result = new Float32Array(points.length);
+  for (let at = 0; at < points.length; at += 6) {
+    for (let offset = 0; offset < 6; offset++) result[at + offset] = points[at + offset]!;
+    yield;
+  }
+  return result;
 }
+
+/** ✂️ Runs a bounded number of outline work units, returning the finished outline when available. */
+export function advanceWorld3dSectionOutline(work: Generator<void, Float32Array>, budget: number): Float32Array | undefined {
+  for (let unit = 0; unit < budget; unit++) {
+    const result = work.next();
+    if (result.done) return result.value;
+  }
+  return undefined;
+}
+
+/** ✂️ The synchronous outline, using the same calculation as the frame job. */
+export function world3dSectionOutline(solids: readonly Mesh[], plane: ThreePlane): Float32Array {
+  const work = world3dSectionOutlineWork(solids, plane);
+  let result: IteratorResult<void, Float32Array>;
+  do result = work.next(); while (!result.done);
+  return result.value;
+}
+
+const world3dOutlineObjects = new WeakMap<object, number>();
+let world3dOutlineObjectId = 0;
+
+/** ✂️ The revisions and transforms that determine the cut outline. */
+export function world3dSectionOutlineSignature(solids: readonly Mesh[], plane: ThreePlane): string {
+  const identity = (value: object | null | undefined) => {
+    if (!value) return 0;
+    let id = world3dOutlineObjects.get(value);
+    if (!id) world3dOutlineObjects.set(value, (id = ++world3dOutlineObjectId));
+    return id;
+  };
+  return `${plane.normal.toArray().join()},${plane.constant};${solids.map((solid) => {
+    solid.updateWorldMatrix(true, false);
+    const geometry = solid.geometry;
+    const position = geometry.getAttribute("position");
+    const index = geometry.index;
+    const revision = (attribute: typeof position | null) => attribute ? `${identity(attribute)}:${attribute.count}:${sectionOutlinePositionVersion(attribute)}` : "0";
+    const batch = (solid as InstancedMesh).isInstancedMesh ? (solid as InstancedMesh) : null;
+    const instances = batch ? `${identity(batch.instanceMatrix)}:${batch.count}:${batch.instanceMatrix.version}` : "";
+    return `${solid.uuid}:${geometry.uuid}:${solid.matrixWorld.elements.join()}:${revision(position)}:${revision(index)}:${geometry.drawRange.start}:${geometry.drawRange.count}:${instances}`;
+  }).join(";")}`;
+}
+
+function world3dHasOtherTransparentObjects(object: Object3D, sources: ReadonlySet<Mesh>, overlay: Object3D): boolean {
+  if (!object.visible || object === overlay) return false;
+  const mesh = object as Mesh;
+  const { material } = mesh;
+  if (!sources.has(mesh) && material) {
+    for (const entry of Array.isArray(material) ? material : [material]) {
+      if (entry.visible && (entry.transparent || ("transmission" in entry && typeof entry.transmission === "number" && entry.transmission > 0))) return true;
+    }
+  }
+  return object.children.some((child) => world3dHasOtherTransparentObjects(child, sources, overlay));
+}
+
+function world3dTranslucentSectionPlan(solids: readonly Mesh[], scene: Object3D, overlay: Object3D, onPending: () => void) {
+  const sources = new Set<Mesh>();
+  const entries: { source: Mesh; opacity: number }[] = [];
+  for (const source of solids) {
+    const materials = Array.isArray(source.material) ? source.material : [source.material];
+    if (!materials.some((material) => material.visible && material.transparent)) continue;
+    const batch = (source as InstancedMesh).isInstancedMesh ? source as InstancedMesh : null;
+    const opacity = batch ? (batch.count === 0 ? 0 : world3dSectionInstancedOpacity(batch, onPending)) : world3dSectionSourceOpacity(source, onPending);
+    if (opacity === null) return;
+    sources.add(source);
+    if (opacity > 0) entries.push({ source, opacity });
+  }
+  if (entries.length && !world3dHasOtherTransparentObjects(scene, sources, overlay)) return { sources, entries };
+}
+
+const WORLD3D_SECTION_OUTLINE_WORK_BUDGET = 4096;
 
 /** ✂️ Clips every material of the instances group by the section plane, keeps the cut-away side out of hover and picking and, with a cap, closes the cut with a stencilled plane of `capHex`.
  * Mounted inside the canvas; `groupRef` is the instances root. */
@@ -682,54 +843,113 @@ export function World3dSectionClip({ section, groupRef, capHex, outlineHex, exte
   const get = useThree((state) => state.get);
   const setEvents = useThree((state) => state.setEvents);
   const plane = useMemo(() => world3dSectionPlane(section), [section]);
+  const renderPlane = useMemo(() => new ThreePlane(), []);
+  const clippingPlanes = useMemo(() => [renderPlane], [renderPlane]);
   useEffect(() => {
     const previous = get().events.filter;
-    setEvents({ filter: (hits, state) => (previous ? previous(hits, state) : hits).filter((hit) => !world3dSectionCutsAway(plane, hit)) });
+    setEvents({ filter: (hits, state) => {
+      const filtered = previous ? previous(hits, state) : hits;
+      const root = groupRef.current;
+      return root ? filtered.filter((hit) => !world3dSectionCutsAway(plane, hit, root)) : filtered;
+    } });
     return () => setEvents({ filter: previous });
-  }, [get, plane, setEvents]);
-  const stencils = useMemo(() => (section.cap ? new World3dSectionCapStencils(plane) : null), [plane, section.cap]);
+  }, [get, groupRef, plane, setEvents]);
+  const hasCap = Boolean(section.cap);
+  const caps = useMemo(() => hasCap ? { stencils: new World3dSectionCapStencils(renderPlane), translucent: new World3dTranslucentSectionCaps(renderPlane) } : null, [hasCap, renderPlane]);
   const capRef = useRef<Mesh | null>(null);
+  const cameraVector = useMemo(() => new Vector3(), []);
   const outlineRef = useRef<LineSegments | null>(null);
   const outlinedRef = useRef("");
+  const outlineWorkRef = useRef<Generator<void, Float32Array> | null>(null);
+  const clippedRootRef = useRef<Object3D | null>(null);
   useEffect(() => {
     const previous = gl.localClippingEnabled;
     gl.localClippingEnabled = true;
     outlinedRef.current = "";
     invalidate();
     return () => {
+      outlineWorkRef.current?.return(new Float32Array());
+      outlineWorkRef.current = null;
       gl.localClippingEnabled = previous;
-      if (groupRef.current) applyWorld3dSectionClipping(groupRef.current, null);
-      stencils?.dispose();
+      if (clippedRootRef.current) applyWorld3dSectionClipping(clippedRootRef.current, null);
+      clippedRootRef.current = null;
+      caps?.stencils.dispose();
+      caps?.translucent.dispose();
       invalidate();
     };
-  }, [gl, groupRef, invalidate, stencils]);
-  useFrame(() => {
+  }, [gl, groupRef, invalidate, caps]);
+  useFrame(({ camera, scene }) => {
     const root = groupRef.current;
-    if (!root) return;
-    applyWorld3dSectionClipping(root, [plane]);
-    stencils?.sync(root);
+    const clipped = clippedRootRef.current;
+    if (root !== clipped) {
+      if (clipped) applyWorld3dSectionClipping(clipped, null);
+      if (!root) {
+        caps?.stencils.clear();
+        caps?.translucent.clear();
+      }
+      clippedRootRef.current = root;
+    }
+    if (!root) {
+      outlineWorkRef.current?.return(new Float32Array());
+      outlineWorkRef.current = null;
+      outlinedRef.current = "";
+      if (outlineRef.current) outlineRef.current.visible = false;
+      return;
+    }
+    renderPlane.copy(plane);
+    if (!caps) {
+      applyWorld3dSectionClipping(root, clippingPlanes);
+      return;
+    }
+    const solids = sectionSolidMeshes(root, clippingPlanes);
+    const cap = capRef.current;
+    const plan = cap ? world3dTranslucentSectionPlan(solids, scene, caps.translucent.group, invalidate) : undefined;
+    caps.stencils.syncParticipants(solids, plan?.sources);
+    if (cap) {
+      cap.visible = caps.stencils.count > 0;
+      if (plan) {
+        const fromCutSide = "isOrthographicCamera" in camera && camera.isOrthographicCamera
+          ? plane.normal.dot(camera.getWorldDirection(cameraVector)) > 0
+          : plane.distanceToPoint(camera.getWorldPosition(cameraVector)) < 0;
+        caps.translucent.group.renderOrder = fromCutSide ? Number.MAX_SAFE_INTEGER : Number.MIN_SAFE_INTEGER;
+        caps.translucent.sync(plan.entries, cap, camera);
+      } else {
+        caps.translucent.clear();
+      }
+    }
     const outline = outlineRef.current;
-    if (!outline || !stencils) return;
-    const solids = collectWorld3dSolidMeshes(root);
-    const signature = `${plane.normal.toArray().join()},${plane.constant};${solids.map((solid) => `${solid.geometry.uuid}:${solid.matrixWorld.elements.join()}`).join(";")}`;
-    if (signature === outlinedRef.current) return;
-    outlinedRef.current = signature;
-    const next = new BufferGeometry();
-    next.setAttribute("position", new BufferAttribute(world3dSectionOutline(solids, plane), 3));
-    outline.geometry.dispose();
-    outline.geometry = next;
+    if (!outline) return;
+    const signature = world3dSectionOutlineSignature(solids, plane);
+    if (signature !== outlinedRef.current) {
+      outlineWorkRef.current?.return(new Float32Array());
+      outlinedRef.current = signature;
+      outlineWorkRef.current = world3dSectionOutlineWork(solids, plane);
+      outline.visible = false;
+    }
+    const work = outlineWorkRef.current;
+    if (!work) return;
+    const points = advanceWorld3dSectionOutline(work, WORLD3D_SECTION_OUTLINE_WORK_BUDGET);
+    if (points) {
+      const next = new BufferGeometry();
+      next.setAttribute("position", new BufferAttribute(points, 3));
+      outline.geometry.dispose();
+      outline.geometry = next;
+      outline.visible = true;
+      outlineWorkRef.current = null;
+    }
     invalidate();
   });
   const origin = useMemo(() => new Vector3(section.origin[0], section.origin[1], section.origin[2]), [section.origin]);
-  const orientation = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(section.normal[0], section.normal[1], section.normal[2]).normalize()), [section.normal]);
-  if (!section.cap) return null;
+  const orientation = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), plane.normal.clone().negate()), [plane]);
+  if (!caps) return null;
   return (
     <>
+    <primitive object={caps.translucent.group} dispose={null} />
     <mesh ref={capRef} position={origin} quaternion={orientation} renderOrder={2} raycast={() => null} userData={{ world3dSectionExempt: true, world3dSectionCap: true }} onAfterRender={(renderer: { clearStencil: () => void }) => renderer.clearStencil()}>
       <planeGeometry args={[extent * 2, extent * 2]} />
-      <meshBasicMaterial color={capHex ?? "#808080"} side={DoubleSide} stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
+      <meshBasicMaterial color={capHex ?? "#808080"} side={DoubleSide} forceSinglePass stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
     </mesh>
-    <lineSegments ref={outlineRef} renderOrder={3} raycast={() => null} userData={{ world3dSectionExempt: true }}>
+    <lineSegments ref={outlineRef} frustumCulled={false} renderOrder={3} raycast={() => null} userData={{ world3dSectionExempt: true }}>
       <lineBasicMaterial color={outlineHex} />
     </lineSegments>
     </>

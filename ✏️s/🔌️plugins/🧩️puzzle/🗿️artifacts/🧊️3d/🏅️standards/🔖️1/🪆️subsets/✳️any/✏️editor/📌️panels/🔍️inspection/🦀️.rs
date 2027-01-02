@@ -74,6 +74,10 @@ fn vec4(value: [f64; 4]) -> String {
     format!("{}, {}, {}, {}", value[0], value[1], value[2], value[3])
 }
 
+fn representation_selected(object: &Puzzle3dObject, id: &str, url: &str) -> bool {
+    object.representation_id.as_deref() == Some(id) && object.mesh_url.as_deref() == Some(url)
+}
+
 fn text_value(value: &str) -> UiAssemblyResult<UiValue> {
     semio_plugin::UiText::try_from_str(value).map(UiValue::Text).ok_or_else(|| error("puzzle3d inspector action text admission failed"))
 }
@@ -179,6 +183,36 @@ fn entity_tree(id: &str, label: &str, ids: &[String], fields: UiAssemblyResult<U
     builder.section(format!("{ROOT}.{id}"), Some(ui_label(label)?), true, fields)?.build()
 }
 
+fn object_tree(scene: &Puzzle3dSceneSnapshot, object: &Puzzle3dObject, ids: &[String], windows: &TreeWindows<'_>, labels: &Puzzle3dLabels) -> UiAssemblyResult<BuiltNode> {
+    let mut builder = PanelTreeBuilder::new(ROOT)?;
+    if !ids.is_empty() {
+        builder = builder.window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), true, ids, |id: &String| tree_item_desc(format!("{IDS_SECTION}.{id}"), ui_label(labels.id.as_str())?, Some(id.clone())))?;
+    }
+    builder = builder.section(format!("{ROOT}.object"), Some(ui_label(labels.object.as_str())?), true, object_fields(object, ids, labels)?)?;
+    let kinds = semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_catalog_entries(scene, "objects");
+    let mut matching = kinds.iter().filter(|kind| object.object_kind.as_deref().filter(|id| !id.is_empty()).is_some_and(|id| kind.get("id").and_then(|value| value.as_str()) == Some(id)));
+    if let Some(kind) = matching.next().filter(|_| matching.next().is_none()) {
+        let rows = kind.get("representations").and_then(|value| value.as_array()).unwrap_or(&[]);
+        builder = builder.window_indexed_section(windows, &format!("{ROOT}.representations"), Some(ui_label(labels.representations.as_str())?), true, rows.len(), |index| {
+            let row = &rows[index];
+            let id = row.get("id").and_then(|value| value.as_str()).unwrap_or("");
+            let url = row.get("url").and_then(|value| value.as_str()).unwrap_or("");
+            let name = row.get("name").and_then(|value| value.as_str()).filter(|name| !name.is_empty()).unwrap_or(id);
+            let key = format!("{ROOT}.representations.{index}.{id}");
+            if id.is_empty() || url.is_empty() { return tree_item_desc(key, ui_label(name)?, None); }
+            let mut args = semio_plugin::UiMapBuilder::try_new().ok_or_else(|| error("puzzle3d representation action admission failed"))?;
+            for (key, value) in [("entity", text_value("object")?), ("field", text_value("representation")?), ("ids", id_list_value(std::slice::from_ref(&object.id))?), ("value", text_value(id)?)] {
+                args.push(key.to_owned(), value).map_err(|_| error("puzzle3d representation action entry admission failed"))?;
+            }
+            let action = ActionFactory::new(PUZZLE3D_PLAY_CONTROLLER_ID).action("patchInspector", Some(UiValue::Map(args.finish())))?;
+            let selected = representation_selected(object, id, url);
+            let description = Some(if selected { labels.yes.as_str() } else { labels.no.as_str() }.to_owned());
+            tree_item_with_action(key, ui_label(name)?, description, action)
+        })?;
+    }
+    builder.build()
+}
+
 /// 🈳️ The document summary — what an empty (or unresolvable) selection shows.
 fn summary(scene_snapshot: &Puzzle3dSceneSnapshot, labels: &Puzzle3dLabels) -> UiAssemblyResult<BuiltNode> {
     let rows = ui_node_list([
@@ -195,7 +229,7 @@ fn selected_section(scene_snapshot: &Puzzle3dSceneSnapshot, interaction: &Puzzle
     match interaction.granularity.as_str() {
         PUZZLE3D_GRANULARITY_OBJECT => {
             let ids = interaction.selected_object_ids();
-            scene_snapshot.objects.iter().find(|object| Some(&object.id) == ids.first()).map(|object| entity_tree("object", labels.object.as_str(), ids, object_fields(object, ids, labels), windows, labels))
+            scene_snapshot.objects.iter().find(|object| Some(&object.id) == ids.first()).map(|object| object_tree(scene_snapshot, object, ids, windows, labels))
         }
         PUZZLE3D_GRANULARITY_VORTEX => interaction.selected_vortex_ids().first().and_then(|full_id| {
             scene_snapshot
@@ -229,7 +263,7 @@ fn selected_section(scene_snapshot: &Puzzle3dSceneSnapshot, interaction: &Puzzle
     }
     .or_else(|| {
         let ids = &interaction.selected;
-        scene_snapshot.objects.iter().find(|object| ids.iter().any(|id| id == &object.id)).map(|object| entity_tree("object", labels.object.as_str(), ids, object_fields(object, ids, labels), windows, labels))
+        scene_snapshot.objects.iter().find(|object| ids.iter().any(|id| id == &object.id)).map(|object| object_tree(scene_snapshot, object, ids, windows, labels))
     })
     .or_else(|| {
         let ids = &interaction.selected;
@@ -237,7 +271,7 @@ fn selected_section(scene_snapshot: &Puzzle3dSceneSnapshot, interaction: &Puzzle
             .objects
             .iter()
             .find(|object| object.vortices.iter().any(|vortex| ids.iter().any(|id| id == &vortex.id || id == &puzzle3d_vortex_full_id(&object.id, &vortex.id))))
-            .map(|object| entity_tree("object", labels.object.as_str(), std::slice::from_ref(&object.id), object_fields(object, std::slice::from_ref(&object.id), labels), windows, labels))
+            .map(|object| object_tree(scene_snapshot, object, std::slice::from_ref(&object.id), windows, labels))
     })
 }
 //#endregion 🔖️Sections

@@ -506,3 +506,82 @@ fn a_versioned_verb_still_travels_as_name_at_version() {
     assert_eq!(command.descriptor().controller_id, "ctrl");
 }
 //#endregion 🆔️ControllerIdentity
+
+#[test]
+fn ordered_retained_action_blocks_later_rows_until_published_or_cancelled() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📦️ordered-retained-action/🔣️.json")).unwrap();
+    let mut queue = BoundedActionQueue::default();
+    let before = fixture["before"].as_str().unwrap();
+    let after = fixture["after"].as_str().unwrap();
+    queue.reserve("c", before, 16).unwrap().publish().unwrap();
+    let descriptor = ActionDescriptor { controller_id: fixture["controller"].as_str().unwrap().into(), action: fixture["action"].as_str().unwrap().into(), args: None };
+    let source = "x".repeat(fixture["valueBytes"].as_u64().unwrap() as usize);
+    let claim = queue.reserve_owned_string(descriptor, fixture["argument"].as_str().unwrap().into(), source.clone()).unwrap();
+    queue.reserve("c", after, 16).unwrap().publish().unwrap();
+    assert_eq!(queue.pop_front().unwrap().into_descriptor().unwrap().action, before);
+    assert_eq!(queue.front_kind(), ActionQueueFront::PendingRetained);
+    assert_eq!(queue.front_batch_len(), Err(BoundedActionFault::Structure));
+    assert!(queue.pop_front().is_none());
+    queue.publish_owned_string(claim).unwrap();
+    assert_eq!(queue.front_kind(), ActionQueueFront::Owned);
+    let owned = queue.pop_owned_front().unwrap();
+    assert_eq!(serde_json::to_value(&owned.descriptor).unwrap()["args"]["selectionJson"], source);
+    assert_eq!(queue.pop_front().unwrap().into_descriptor().unwrap().action, after);
+    let claim = queue.reserve_owned_string(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".into()).unwrap();
+    queue.cancel_owned_string(claim).unwrap();
+    assert_eq!(queue.front_kind(), ActionQueueFront::Empty);
+    assert!(queue.is_empty());
+}
+
+#[test]
+fn ordered_retained_claim_refuses_excess_and_preserves_surrounding_batches() {
+    let mut queue = BoundedActionQueue::default();
+    let descriptor = || ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None };
+    assert_eq!(queue.reserve_owned_string(descriptor(), "selectionJson".into(), "x".repeat(RETAINED_ACTION_STRING_BYTE_CAPACITY + 1)).err(), Some(BoundedActionFault::ByteCredits));
+    let claim = queue.reserve_owned_string(descriptor(), "selectionJson".into(), "x".into()).unwrap();
+    queue.reserve("c", "later", 16).unwrap().publish().unwrap();
+    queue.cancel_owned_string(claim).unwrap();
+    assert_eq!(queue.cancel_owned_string(claim), Err(BoundedActionFault::Structure));
+    assert_eq!(queue.retained_bytes(), 0);
+    assert_eq!(queue.pop_front().unwrap().into_descriptor().unwrap().action, "later");
+    assert!(queue.is_empty());
+}
+
+#[test]
+fn ordered_retained_claim_is_owned_by_its_queue_and_rejects_duplicate_argument() {
+    let mut first = BoundedActionQueue::default();
+    let mut second = BoundedActionQueue::default();
+    let descriptor = || ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None };
+    let claim = first.reserve_owned_string(descriptor(), "selectionJson".into(), "x".into()).unwrap();
+    assert_eq!(second.publish_owned_string(claim), Err(BoundedActionFault::Structure));
+    first.cancel_owned_string(claim).unwrap();
+    let duplicate = ActionDescriptor { args: Some(DslValue::Object(vec![("selectionJson".into(), DslValue::String("old".into()))])), ..descriptor() };
+    assert_eq!(second.reserve_owned_string(duplicate, "selectionJson".into(), "x".into()).err(), Some(BoundedActionFault::Structure));
+}
+
+#[test]
+fn retained_fifo_retirement_releases_pending_and_published_owners() {
+    let mut queue = BoundedActionQueue::default();
+    let descriptor = || ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None };
+    let first = queue.reserve_owned_string(descriptor(), "selectionJson".into(), "one".into()).unwrap();
+    let second = queue.reserve_owned_string(descriptor(), "selectionJson".into(), "two".into()).unwrap();
+    queue.publish_owned_string(second).unwrap();
+    assert!(queue.pop_owned_back().is_some());
+    assert_eq!(queue.front_kind(), ActionQueueFront::PendingRetained);
+    assert!(queue.pop_owned_back().is_some());
+    assert_eq!(queue.publish_owned_string(first), Err(BoundedActionFault::Structure));
+    assert_eq!(queue.retained_bytes(), 0);
+    assert!(queue.is_empty());
+}
+
+#[test]
+fn ordered_retained_receipt_moves_with_the_exact_action() {
+    let mut queue=BoundedActionQueue::default();
+    let receipt=ActionQueueReceipt { source: ActionQueueReceiptSource::BoardSelection, token: std::num::NonZeroU64::new(73).unwrap(), member: 0, abort_correlation_on_error: false };
+    let descriptor=ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None };
+    let claim=queue.reserve_owned_string_with_receipt(descriptor, "selectionJson".into(), "x".repeat(8192), Some(receipt)).unwrap();
+    queue.publish_owned_string(claim).unwrap();
+    let action=queue.pop_owned_front().unwrap();
+    assert_eq!(action.receipt,Some(receipt));
+    assert!(serde_json::to_value(action.descriptor).unwrap().get("receipt").is_none());
+}

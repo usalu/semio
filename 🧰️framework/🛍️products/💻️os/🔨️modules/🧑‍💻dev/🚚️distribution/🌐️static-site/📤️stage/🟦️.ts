@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { withLocalSiteSessionV1 } from "../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts";
 import { withArtifactScratchV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, readNativeCallerAuthorityV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, artifactsStorageSchema } from "@semio-tech/repo-lib/artifacts";
-import { viteStorageLayoutV1 } from "@semio-tech/repo-lib/dev";
+import { siteCandidatePathV1 } from "./📁️path.ts";
 import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import { readSitePromotionCandidateV1 } from "../../../🌐️site/📤️publication/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -33,19 +33,18 @@ async function stageSiteCandidateV1(workspace:string,variant:string,invocation:S
     if (!contribution) throw Error("The selected local session has no development contribution");
     return withRepositoryCacheStoreV1(workspace, "products", invocation, phase, (products, productsPhase) => {
       const owner = `os-dev:local-site-candidate:${variant}:react`;
-      const layout = viteStorageLayoutV1(products.root, "release", owner);
       return withArtifactScratchV1({ workspace, invocation, storage: products.storage, control: products.control, phaseControl: productsPhase, request: { version: 1, mode: "release", owner: `browser/local-site-candidate/${variant}` } }, scratch =>
         withCandidate(scratch, contribution, async (candidate, control) => {
-          const directory = join(layout.output, candidate.receiptSha256);
-          const files = new Map(candidate.files.map(({ path }) => [`candidate/${path}`, join(candidate.path, path)]));
+          const {directory,path,payload}=siteCandidatePathV1(products.root,variant,candidate.receiptSha256,candidate.files);
+          const files = new Map(candidate.files.map(({ path }) => [`${payload}/${path}`, join(candidate.path, path)]));
           await candidate.recheck();
           await withRepositoryArtifactDestinationV1({ workspace, invocation, storage: products.storage, control: products.control, phaseControl: control, directory }, destination =>
             stageRepositoryArtifacts(destination, owner, files));
-          const path = join(directory, "candidate"), policy = artifactsStorageSchema.definitions.Protocol.const;
+          const policy = artifactsStorageSchema.definitions.Protocol.const;
           const requests = [{ version: 1 as const, path: directory, owner, maximumBytes: policy.maximumOutputBytes, maximumFiles: policy.maximumFiles }];
           return withRepositoryArtifactGroupV1({ workspace, invocation, storage: products.storage, control: products.control, phaseControl: control, requests, retainFileDigests: true }, group =>
             withRepositoryArtifactGroupTaskV1(group, invocation, async held => {
-              const artifact = held.artifacts[0], expected = new Map(candidate.files.map(file => [`candidate/${file.path}`, file]));
+              const artifact = held.artifacts[0], expected = new Map(candidate.files.map(file => [`${payload}/${file.path}`, file]));
               if (held.artifacts.length !== 1 || !artifact || artifact.path !== directory || artifact.owner !== owner || !artifact.fileDigests || !artifact.fileBytes ||
                   expected.size !== candidate.files.length || artifact.files.length !== expected.size || artifact.files.some(name => {
                     const file = expected.get(name);

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "no-pane",
+    "held": false,
+    "current": false,
+    "choice": "ordinary"
+  },
+  {
+    "id": "current",
+    "held": true,
+    "current": true,
+    "choice": "staged"
+  },
+  {
+    "id": "revoked-or-other-mount",
+    "held": true,
+    "current": false,
+    "choice": "retire"
+  },
+  {
+    "id": "missing-owner",
+    "held": false,
+    "current": true,
+    "choice": "ordinary"
+  }
+]

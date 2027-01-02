@@ -37,7 +37,7 @@ fn text(value: Option<&DslValue>) -> String {
     match value { Some(DslValue::String(value)) => value.clone(), Some(DslValue::Bool(value)) => value.to_string(), Some(DslValue::Number(value)) => value.as_f64().to_string(), _ => String::new() }
 }
 fn action(token: &StagedFormToken, edit: StagedFormBindingEdit, layout: StagedFormLayout) -> Binding {
-    Binding::Action(StagedFormBinding { token: token.clone(), layout, edits: vec![edit] })
+    Binding::Action(StagedFormBinding { text_prefill:None,token: token.clone(), layout, edits: vec![edit] })
 }
 fn fixed(token: &StagedFormToken, edit: StagedFormEdit) -> Binding { action(token, StagedFormBindingEdit::Fixed { edit }, StagedFormLayout::Replace) }
 fn variant_options(plan: &NormInspectorFormPlan, args: &DslValue, path: &[String], choices: &[StagedFormChoice]) -> Option<(Vec<String>, Vec<StagedFormBindingOption>)> {

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "matching accepted",
+    "source": "same",
+    "loan": "same",
+    "phase": "complete",
+    "result": "accepted",
+    "capture": true
+  },
+  {
+    "name": "foreign source",
+    "source": "foreign",
+    "loan": "same",
+    "phase": "complete",
+    "result": "accepted",
+    "capture": false
+  },
+  {
+    "name": "foreign loan",
+    "source": "same",
+    "loan": "foreign",
+    "phase": "complete",
+    "result": "accepted",
+    "capture": false
+  },
+  {
+    "name": "refused no commit",
+    "source": "same",
+    "loan": "same",
+    "phase": "complete",
+    "result": "refused",
+    "capture": true
+  },
+  {
+    "name": "page no commit",
+    "source": "same",
+    "loan": "same",
+    "phase": "page",
+    "result": "accepted",
+    "capture": true
+  }
+]

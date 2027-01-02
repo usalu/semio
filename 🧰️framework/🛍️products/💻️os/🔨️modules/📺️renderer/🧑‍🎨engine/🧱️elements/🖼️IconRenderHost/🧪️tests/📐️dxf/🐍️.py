@@ -61,4 +61,17 @@ def summary(path):
 
 
 if __name__ == "__main__":
-    json.dump([summary(path) for path in sys.argv[1:]], sys.stdout, ensure_ascii=False, indent=1)
+    if sys.argv[1] == "--polyline-flags":
+        drawing = ezdxf.readfile(sys.argv[2])
+        audit = drawing.audit()
+        json.dump({"flags": [line.dxf.flags for line in drawing.modelspace().query("LWPOLYLINE")], "audit": len(audit.errors) + len(audit.fixes)}, sys.stdout)
+    elif sys.argv[1] == "--clip-error":
+        import math
+        drawing = ezdxf.readfile(sys.argv[2])
+        hatch = next(iter(drawing.modelspace().query("HATCH")))
+        points = list(hatch.paths[0].vertices)
+        center, radius = 4000, 4000
+        error = max(radius - math.hypot((a[0] + b[0]) / 2 - center, (a[1] + b[1]) / 2 - center) for a, b in zip(points, points[1:] + points[:1]))
+        json.dump({"error": error, "audit": len(drawing.audit().errors)}, sys.stdout)
+    else:
+        json.dump([summary(path) for path in sys.argv[1:]], sys.stdout, ensure_ascii=False, indent=1)

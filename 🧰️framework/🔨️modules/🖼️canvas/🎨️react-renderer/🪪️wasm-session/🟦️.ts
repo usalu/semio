@@ -47,6 +47,8 @@ export type Board2dWasmSession = {
   setAutomaticLod?(enabled: boolean): void;
   setForcedDrawLodLabel?(label: string): void;
   setSelectionIdsJsonSilent?(json: string): void;
+  /** 📦️ Enables complete selection events for an explicitly opted-in scene. */
+  setExtendedSelectionEnabled?(enabled: boolean): void;
   setCameraSilent?(x: number, y: number, zoom: number): void;
   pointerLeaveScreen?(alt: boolean): void;
   pickTargetsAtScreenJson?(sx: number, sy: number): string;

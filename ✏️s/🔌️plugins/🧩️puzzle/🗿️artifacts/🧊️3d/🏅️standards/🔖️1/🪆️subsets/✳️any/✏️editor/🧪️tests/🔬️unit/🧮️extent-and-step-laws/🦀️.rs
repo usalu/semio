@@ -337,3 +337,99 @@ fn set_active_example_work_advances_through_multiple_bounded_steps_for_nakagin()
     semio_s_plugin_puzzle_retained::testing::close::<EditorApp<Puzzle3dPlayApp>, _>(&mut original, &mut work);
     original.finish();
 }
+
+#[test]
+fn representation_choice_resolves_current_kind_and_refuses_stale_or_ambiguous_ids() {
+    use semio_s_plugin_puzzle_retained::testing::PuzzleCommandWorkStep;
+    use semio_plugin::retained_command::ArtifactCommandWork;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📌️panels/🔍️inspection/🧪️tests/🔬️unit/representation-choice.json")).unwrap();
+    for (choice, duplicate, target, expected) in [("wire", false, "placed", Some("bytes://wire")), ("wire-alt", false, "placed", Some("bytes://wire")), ("solid", false, "placed", None), ("missing", false, "placed", None), ("wire", true, "placed", None), ("wire", false, "stale", None)] {
+        let mut document = semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_snapshot_from_host_snapshot(&NAKAGIN_EXAMPLE_SNAPSHOT.clone()).unwrap();
+        document.objects.truncate(1);
+        document.objects[0].id = "placed".into();
+        document.objects[0].object_kind = Some("beam".into());
+        document.objects[0].mesh_url = Some("bytes://solid".into());
+        document.objects[0].representation_id = Some("solid".into());
+        if choice == "wire-alt" {
+            document.objects[0].mesh_url = Some("bytes://wire".into());
+            document.objects[0].representation_id = Some("wire".into());
+        }
+        let mut kinds = document.meta.kind_catalogs.take().unwrap();
+        kinds.objects.truncate(1);
+        kinds.objects[0].id = "beam".into();
+        kinds.objects[0].representations = fixture["objects"][0]["representations"].as_array().unwrap().iter().map(|row| semio_s_artifact_puzzle_3d_model::Puzzle3dRepresentation { id: row["id"].as_str().unwrap().into(), name: row["name"].as_str().unwrap().into(), url: row["url"].as_str().unwrap().into(), ..Default::default() }).collect();
+        if duplicate { let row = kinds.objects[0].representations[1].clone(); kinds.objects[0].representations.push(row); }
+        let mut other = kinds.objects[0].clone();
+        other.id = "other".into();
+        other.representations[1].url = "bytes://other".into();
+        kinds.objects.push(other);
+        document.meta.kind_catalogs = Some(kinds);
+        let snapshot = Puzzle3dPlaySnapshot::new(document);
+        let command = Puzzle3dCommand::from_action("patchInspector", Some(json!({ "entity": "object", "field": "representation", "value": choice, "ids": [target] })), None).unwrap();
+        let config = Puzzle3dConfig::default();
+        let interaction = protocol::InteractionState::default();
+        let hover = semio_plugin::app::InteractionHoverState::default();
+        let mut original = semio_s_plugin_puzzle_retained::testing::OriginalFixture::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_s_plugin_puzzle_retained::testing::fixture_stock(), || Some(0), u64::MAX, 1 << 24);
+        let mut work = original.construct(Puzzle3dPatchInspectorWork::original_birth_demands().unwrap(), |scope| Puzzle3dPatchInspectorWork::from_original_construction(scope));
+        let extent = ArtifactCommandWork::<EditorApp<Puzzle3dPlayApp>>::extent(&work, &command, &snapshot, &interaction, None).unwrap();
+        let mut steps = 0;
+        let emit = loop {
+            assert!(steps <= extent);
+            match semio_s_plugin_puzzle_retained::testing::step::<EditorApp<Puzzle3dPlayApp>, _>(&mut original, &mut work, &command, &snapshot, &config, &interaction, &hover, None).unwrap() {
+                PuzzleCommandWorkStep::Pending { .. } => continue,
+                PuzzleCommandWorkStep::Progress { .. } => steps += 1,
+                PuzzleCommandWorkStep::Complete(emit) => break emit,
+                PuzzleCommandWorkStep::Download(_) => panic!("unexpected download"),
+            }
+        };
+        match expected {
+            Some(url) => match emit.artifact_mutations.as_slice() {
+                [Puzzle3dMutation::ChangeObjectMesh(mutation)] => { assert_eq!(mutation.id, "placed"); assert_eq!(mutation.new_mesh_url.as_deref(), Some(url)); assert_eq!(mutation.new_representation_id.as_deref(), Some(choice)); }
+                _ => panic!("expected one mesh mutation"),
+            },
+            None => assert!(emit.artifact_mutations.is_empty()),
+        }
+        semio_s_plugin_puzzle_retained::testing::close::<EditorApp<Puzzle3dPlayApp>, _>(&mut original, &mut work);
+        original.finish();
+    }
+}
+
+#[test]
+fn default_representation_identity_requires_a_unique_id_even_before_the_mesh_row() {
+    use semio_s_plugin_puzzle_retained::testing::PuzzleCommandWorkStep;
+    use semio_plugin::retained_command::ArtifactCommandWork;
+    for (duplicate, duplicate_kind) in [(false, false), (true, false), (false, true)] {
+        let mut document = semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_snapshot_from_host_snapshot(&NAKAGIN_EXAMPLE_SNAPSHOT.clone()).unwrap();
+        document.objects.clear();
+        let catalogs = document.meta.kind_catalogs.as_mut().unwrap();
+        catalogs.objects.truncate(1);
+        catalogs.objects[0].id = "beam".into();
+        catalogs.objects[0].vortices.clear();
+        let row = semio_s_artifact_puzzle_3d_model::Puzzle3dRepresentation { id: "wire".into(), url: "bytes://wire".into(), ..Default::default() };
+        catalogs.objects[0].representations = if duplicate { vec![semio_s_artifact_puzzle_3d_model::Puzzle3dRepresentation { id: "wire".into(), ..Default::default() }, row] } else { vec![row] };
+        if duplicate_kind { let kind = catalogs.objects[0].clone(); catalogs.objects.push(kind); }
+        let snapshot = Puzzle3dPlaySnapshot::new(document);
+        let command = Puzzle3dCommand::from_action("addObjectKind", Some(json!({ "objectKind": "beam" })), None).unwrap();
+        let config = Puzzle3dConfig::default();
+        let interaction = protocol::InteractionState::default();
+        let hover = semio_plugin::app::InteractionHoverState::default();
+        let mut original = semio_s_plugin_puzzle_retained::testing::OriginalFixture::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_s_plugin_puzzle_retained::testing::fixture_stock(), || Some(0), u64::MAX, 1 << 24);
+        let mut work = original.construct(Puzzle3dAddObjectKindWork::original_birth_demands().unwrap(), |scope| Puzzle3dAddObjectKindWork::from_original_construction(scope));
+        let extent = ArtifactCommandWork::<EditorApp<Puzzle3dPlayApp>>::extent(&work, &command, &snapshot, &interaction, None).unwrap();
+        let mut steps = 0;
+        let emit = loop {
+            assert!(steps <= extent);
+            match semio_s_plugin_puzzle_retained::testing::step::<EditorApp<Puzzle3dPlayApp>, _>(&mut original, &mut work, &command, &snapshot, &config, &interaction, &hover, None).unwrap() {
+                PuzzleCommandWorkStep::Pending { .. } => continue,
+                PuzzleCommandWorkStep::Progress { .. } => steps += 1,
+                PuzzleCommandWorkStep::Complete(emit) => break emit,
+                PuzzleCommandWorkStep::Download(_) => panic!("unexpected download"),
+            }
+        };
+        let object = emit.artifact_mutations.iter().find_map(|mutation| match mutation { Puzzle3dMutation::CreateObject(value) => Some(&value.object), _ => None }).unwrap();
+        assert_eq!(object.mesh_url.as_deref(), Some("bytes://wire"));
+        assert_eq!(object.representation_id.as_deref(), if duplicate || duplicate_kind { None } else { Some("wire") });
+        semio_s_plugin_puzzle_retained::testing::close::<EditorApp<Puzzle3dPlayApp>, _>(&mut original, &mut work);
+        original.finish();
+    }
+}

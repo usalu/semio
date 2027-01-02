@@ -1,0 +1,2642 @@
+[
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌉️abi/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌉️abi/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️native-turn/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️native-turn/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧾️payload-wire/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧾️payload-wire/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/🧳️snapshot-root/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/🧳️snapshot-root/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/✏️edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/✏️edit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🛡️limits/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/💎️material/🏷️rename/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/💎️material/🏷️rename/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🏗️builder/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🏗️builder/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪡️list-delta/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪡️list-delta/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📡️wire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📡️wire/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏯️tool-run/🕹️actions/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏯️tool-run/🕹️actions/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🔺️diff/🧊️gltf-diff-aggregate/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🔺️diff/🧊️gltf-diff-aggregate/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🛰️proto/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🛰️proto/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/↔️clearance/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/↔️clearance/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/📦️packages/🦀️rust",
+    "entry": "🧰️framework/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️contract/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔌️io/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔌️io/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🔁️transfer/🫴️receiving/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🔁️transfer/🫴️receiving/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/⚠️error/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/⚠️error/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🧱️fields/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🧱️fields/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️intrinsic/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️intrinsic/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌳️checkpoint-graph/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌳️checkpoint-graph/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/⚖️mass-distribution/🎯️centroid/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/⚖️mass-distribution/🎯️centroid/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🏭️schema/🗂️index/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🏭️schema/🗂️index/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/🪙️escrow/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/🪙️escrow/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧬️preparation/🔁️replace/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧬️preparation/🔁️replace/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧩️expand/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧩️expand/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📜️wire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📜️wire/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/✨️derive/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📏️budget/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📏️budget/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🔗️read/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🔗️read/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/📐️layout/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/📐️layout/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🗂️ordered/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🗂️ordered/⚙️engine/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🔤️token/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🔤️token/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🪪️asset/🧾️change-extras/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🪪️asset/🧾️change-extras/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🌳️tree/🟰️equal/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🌳️tree/🟰️equal/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🔤️text/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🔤️text/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🪡️field/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🪡️field/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📐️format/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📐️format/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🪪️identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🪪️identity/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📁️filesystem/📷️snapshot/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📁️filesystem/📷️snapshot/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🗜️compactness/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🗜️compactness/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🛬️decoder/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🛬️decoder/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎬️action/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎬️action/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️size/🦶️footprint-area/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️size/🦶️footprint-area/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🧹️retire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🧹️retire/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️aliases/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️aliases/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️registry/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️registry/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🔍️trace/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🔍️trace/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🏭️factory/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🏭️factory/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧮️array-cursor/🔎️selection/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧮️array-cursor/🔎️selection/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🛬️lifted/🌳️tree/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🛬️lifted/🌳️tree/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🫳️borrowed/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🫳️borrowed/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/✉️envelope/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/✉️envelope/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🪆️child-vcs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🪆️child-vcs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔗️graphql/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔗️graphql/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️definition/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️definition/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/🏗️projection/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/🏗️projection/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📋️paged-list/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📋️paged-list/⚙️engine/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️original-vector/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️original-vector/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🪶️sqlite/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🪶️sqlite/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🧱️area-volume/📦️volume/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🧱️area-volume/📦️volume/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📨️messages/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📨️messages/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📝️forms/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📝️forms/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/🔢️bounded-ord/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/🔢️bounded-ord/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📸️snapshot/🔒️registry/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📸️snapshot/🔒️registry/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🪟️details/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🪟️details/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🆔️ids/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/✨️derive/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🫳️preflight/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🫳️preflight/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🔺️diff/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🔺️diff/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/⚙️codec/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/⚙️codec/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/🪪️identity/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/⏸️park/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/⏸️park/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎓️onboarding/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎓️onboarding/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🧩️composition/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🧾️commit-witness/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🧾️commit-witness/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🎬️media-export/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🎬️media-export/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/⚔️conflict/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/⚔️conflict/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📸️snapshot/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📦️paged/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📦️paged/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📏️proportion/🖼️aspect-ratios/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📏️proportion/🖼️aspect-ratios/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🔍️lexer/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🔍️lexer/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📌️document-check-in-v1/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📌️document-check-in-v1/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📝️text/📸️snapshot/🧪️serde-oracle/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📝️text/📸️snapshot/🧪️serde-oracle/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🕸️node-graph/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🕸️node-graph/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🪆️child/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🪆️child/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🖨️native-print/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🖨️native-print/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️queue/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️queue/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎥️camera/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎥️camera/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🖼️presentation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🖼️presentation/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🔤️primitive/🔗️bind/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🔤️primitive/🔗️bind/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪟️window-kit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪟️window-kit/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/📜️history/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📋️list/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📋️list/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏪️time-travel/🕹️actions/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏪️time-travel/🕹️actions/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏳️async/🧱️boxed-slots/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏳️async/🧱️boxed-slots/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔣️json/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔣️json/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧩️component/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧩️component/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/📖️grammar/📝️syntax/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/📖️grammar/📝️syntax/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🌐️locale/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧺️collection/📐️sorted/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧺️collection/📐️sorted/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧩️contribution/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🧩️contribution/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🗂️member-index/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🗂️member-index/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏯️tool-run/👥️entities/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏯️tool-run/👥️entities/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎞️projection/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎞️projection/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔺️diff/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔺️diff/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🎚️morph/🔗️bind/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🎚️morph/🔗️bind/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛠️tool-machine/⌨️typing/✍️edit/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧱️bulk/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧱️bulk/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🌀️curvature/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🌀️curvature/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🗂️index/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🗂️index/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🛤️path/📏️flatten/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🛤️path/📏️flatten/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/🔺️diff/🧵️wire/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/🔺️diff/🧵️wire/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🌊️roughness/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🌊️roughness/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🎞️media/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🎞️media/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🧱️ktx2/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🧱️ktx2/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔢️number/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔢️number/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🧱️area-volume/☀️exposed-area/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🧱️area-volume/☀️exposed-area/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🏗️mesh-engine/🎯️component-references/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🏗️mesh-engine/🎯️component-references/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/⏱️recorded/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/⏱️recorded/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪆️child/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪆️child/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/🎟️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/🎟️source/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎚️config/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎚️config/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🔗️source-hold/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📋️copy/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📋️copy/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔨️modules/💡️inference-measures/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔨️modules/💡️inference-measures/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔄️machine/✨️derive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔄️machine/✨️derive/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/📤️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/🌙️bulge/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🦀️rust/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🦀️rust/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🤝️adjacency/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🤝️adjacency/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🛤️path/🖊️stroke/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🛤️path/🖊️stroke/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🆔️identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🆔️identity/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🧬️contract/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🌍️geojson/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🌍️geojson/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌐️http/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌐️http/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📨️messages/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📨️messages/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/♻️retirement/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/♻️retirement/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/📝️text/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/📝️text/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🧮️compute/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️lease/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️lease/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📏️proportion/📃️flatness/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📏️proportion/📃️flatness/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/⚠️failure/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/⚠️failure/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📬️mutation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📬️mutation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️borrow/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️borrow/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️key/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️key/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/✅️required/➕️add/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/✅️required/➕️add/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🌐️browser-actor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🌐️browser-actor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/⚠️error/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/⚠️error/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/🔂️repetition-ratio/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/🔂️repetition-ratio/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌉️surface/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌉️surface/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧱️ownership/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/➗️vector/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/➗️vector/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🎟️source/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️list/🟰️equal/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️list/🟰️equal/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🤝️loan/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🤝️loan/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/⌨️original-typing/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/⌨️original-typing/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎯️picking/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎯️picking/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🎟️reservation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🎟️reservation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🪢️text-edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🪢️text-edit/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🚪️io/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🚪️io/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/📐️format/🎮️retained/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/📐️format/🎮️retained/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/⚙️codec/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/⚙️codec/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/🏛️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🧱️rich/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🧱️rich/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🧱️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📡️wire/👥️presence/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📡️wire/👥️presence/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🗂️schema-exports/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🗂️schema-exports/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/⚙️operations/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/⚙️operations/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧯️close/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧯️close/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/🔺️diff/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/🔺️diff/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/🎟️source-turn/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/🎟️source-turn/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🚰️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🚰️source/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🗄️stage/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🗄️stage/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/⚙️engine/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/↕️thickness/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/↕️thickness/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🔨️geometry-kernel/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🔨️geometry-kernel/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🧵️pack/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🧵️pack/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/✨️derive/⚙️expansion/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/✨️derive/⚙️expansion/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛫️encoding/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛫️encoding/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🩹️patch/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🩹️patch/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🔲️pixels/📷️png/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🎯️float-writer/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🎯️float-writer/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🚦️result/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🚦️result/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/⚖️compare/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/⚖️compare/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🏃️process/🧭️routing/🏠️workspace/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🏃️process/🧭️routing/🏠️workspace/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧾️tool-records/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/⏳️async/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/⏳️async/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗂️registry/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗂️registry/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️owner/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️owner/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧩️extensions/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧩️extensions/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧭️cursor/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧭️cursor/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🟦️typescript/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🟦️typescript/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/🎟️source/📒️book/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/🎟️source/📒️book/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🏠️space/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🏠️space/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️call/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️call/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🫴️receiving/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/👁️viewer/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/👁️viewer/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/◻️2d/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕳️concavity/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕳️concavity/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎠️kernel/🖼️ui/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎠️kernel/🖼️ui/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🎟️control/📨️reply/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🎟️control/📨️reply/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/🏃️work/🎟️grant/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/🏃️work/🎟️grant/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🔐️shared-slots/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🔐️shared-slots/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📄️views/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📄️views/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/🧪️tests/🧮️decoded-accessor/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/🧪️tests/🧮️decoded-accessor/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧮️algebra/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧮️algebra/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🤝️adjacency/🧩️connected-components/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🤝️adjacency/🧩️connected-components/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🧬️semio/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🧬️semio/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🧾️artifact/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/⚙️engine/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📝️text/🔺️diff/🧵️wire/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📝️text/🔺️diff/🧵️wire/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/🧳️ownership/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/🧳️ownership/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/💼️job/📨️publication/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/💼️job/📨️publication/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️pack/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️pack/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧭️address/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🧭️address/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🏗️mesh-engine/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🕹️interaction/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🕹️interaction/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️allocation-return/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️allocation-return/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🖼️presentation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🖼️presentation/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🛜️i-json/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🛜️i-json/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📜️doc/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📜️doc/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🪡️list-delta/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🪡️list-delta/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🚪️io/🔌️ports/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📖️original-read/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕸️topology/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕸️topology/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🖼️image/🌱️create/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🖼️image/🌱️create/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/📡️exchange/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/📡️exchange/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/📸️capture/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/📸️capture/🦀️.rs"
+  },
+  {
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "entry": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/🪪️registration/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📡️replication/🔐️crypto/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📡️replication/🔐️crypto/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/📐️geometry/🕸️mesh/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/📐️geometry/🕸️mesh/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🧵️job/⏱️context/🧱️step/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🧵️job/⏱️context/🧱️step/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/🏗️compiler/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/🏗️compiler/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🩹️patches/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🩹️patches/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/📐️format/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/📐️format/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/⏳️async/⏰️timer-wheel/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/⏳️async/⏰️timer-wheel/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/📶️sort/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/📶️sort/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/📖️source/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/📖️source/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust/🦀️.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/📋️child-row/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/📋️child-row.rs"
+  },
+  {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🫧️host/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🫧️host/🦀️.rs"
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "entry": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs"
+  }
+]

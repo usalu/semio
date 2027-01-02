@@ -78,6 +78,7 @@ export type MediaTransportProps = {
   readonly capability: MediaTransportCapability;
   readonly hostContentHeight: number;
   readonly trim: MediaTransportTrim | null;
+  readonly keepArtifact?: string;
 };
 
 export type MediaView = Omit<MediaTransportProps, "schemaVersion" | "labels">;
@@ -85,7 +86,6 @@ export type MediaView = Omit<MediaTransportProps, "schemaVersion" | "labels">;
 const LABEL_KEYS = ["play", "pause", "seek", "position", "duration", "selectionStart", "selectionEnd", "loading", "progress", "cancel", "unsupported", "unknownDuration", "cancelled", "cutSelection", "hourOne", "hourOther", "minuteOne", "minuteOther", "secondOne", "secondOther", "audio", "video"] as const;
 const PROP_KEYS = ["schemaVersion", "kind", "mediaType", "revision", "durationMs", "positionMs", "selectionStartMs", "selectionEndMs", "locale", "labels", "resource", "capability", "hostContentHeight", "trim"] as const;
 const RESOURCE_KEYS = ["kind", "controllerId", "appInstanceId", "parentDocumentId", "outputPort", "revision", "generation", "variant"] as const;
-const SCOPED_RESOURCE_KEYS = [...RESOURCE_KEYS, "windowConfigGeneration"] as const;
 const CAPABILITY_KEYS = ["status", "reason"] as const;
 const MAX_U64 = 18_446_744_073_709_551_615n;
 
@@ -103,7 +103,7 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boo
 }
 
 function decimalRevision(value: unknown): value is string {
-  return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$(?![\s\S])/.test(value) && BigInt(value) <= MAX_U64;
+  return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= MAX_U64;
 }
 
 function integer(value: unknown, minimum: number): value is number {
@@ -131,8 +131,8 @@ function parseTrim(value: unknown): MediaTransportTrim | null | undefined {
 function parseResource(value: unknown, revision: string): MediaTransportResource | null | undefined {
   if (value === null) return null;
   const resource = record(value);
-  if (!resource || !exactKeys(resource, Object.hasOwn(resource, "windowConfigGeneration") ? SCOPED_RESOURCE_KEYS : RESOURCE_KEYS)) return undefined;
-  if (Object.hasOwn(resource, "windowConfigGeneration") && !decimalRevision(resource.windowConfigGeneration)) return undefined;
+  if (!resource || !exactKeys(resource, Object.hasOwn(resource, "windowConfigGeneration") ? [...RESOURCE_KEYS, "windowConfigGeneration"] : RESOURCE_KEYS)) return undefined;
+  if (Object.hasOwn(resource, "windowConfigGeneration") && (!decimalRevision(resource.windowConfigGeneration) || BigInt(resource.windowConfigGeneration).toString() !== resource.windowConfigGeneration)) return undefined;
   if (resource.kind !== "artifact-media-export" || typeof resource.controllerId !== "string" || resource.controllerId.length === 0 || [...resource.controllerId].length > 256 || !integer(resource.appInstanceId, 0) || resource.appInstanceId > 4_294_967_295 || typeof resource.parentDocumentId !== "string" || resource.parentDocumentId.length === 0 || [...resource.parentDocumentId].length > 512 || resource.outputPort !== MEDIA_PLAYBACK_OUTPUT_PORT || resource.revision !== revision || !decimalRevision(resource.generation) || !integer(resource.variant, 0) || resource.variant > 4_294_967_295) return undefined;
   return resource as MediaTransportResource;
 }
@@ -140,7 +140,8 @@ function parseResource(value: unknown, revision: string): MediaTransportResource
 /** 🧬️ Parses the language-agnostic host contract without accepting unknown or lossy fields. */
 export function parseMediaTransportProps(value: unknown): MediaTransportProps {
   const props = record(value);
-  if (!props || !exactKeys(props, PROP_KEYS)) throw new TypeError("media-transport.props");
+  if (!props || !exactKeys(props, Object.hasOwn(props, "keepArtifact") ? [...PROP_KEYS, "keepArtifact"] : PROP_KEYS)) throw new TypeError("media-transport.props");
+  if (Object.hasOwn(props, "keepArtifact") && (typeof props.keepArtifact !== "string" || props.keepArtifact.length === 0 || [...props.keepArtifact].length > 128)) throw new TypeError("media-transport.keep-artifact");
   const revision = props.revision;
   if (props.schemaVersion !== 1 || (props.kind !== "audio" && props.kind !== "video") || typeof props.mediaType !== "string" || props.mediaType.length === 0 || [...props.mediaType].length > 128 || !decimalRevision(revision) || (props.locale !== "en" && props.locale !== "de")) throw new TypeError("media-transport.identity");
   const duration = props.durationMs;

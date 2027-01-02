@@ -2,7 +2,8 @@ import { uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
 /** 🪢️ Synchronous staged edits borrow original issued controls without projecting an owned surface. */
 import type { UiNodeRecord, UiValue } from "../../../../../../../../../../🔨️modules/🛂️manifest/🤖️generated/📜️ui-contract/🟦️.ts";
 import type { UiControlPort } from "../../../../🗣️Interpreter/🎛️control-port/🟦️.ts";
-import { STAGED_FORM_STATUS_EXTENSION, STAGED_FORM_EVENT_ACTION, STAGED_FORM_PAGE_ACTION, stagedFormToken, type StagedFormBinding, type StagedFormPageBinding, type StagedFormStatus } from "@semio-tech/framework/manifest/staging";
+import { STAGED_FORM_STATUS_EXTENSION, STAGED_FORM_EVENT_ACTION, STAGED_FORM_PAGE_ACTION, stagedFormToken, stagedTextPrefill, type StagedFormBinding, type StagedFormPageBinding, type StagedFormStatus } from "@semio-tech/framework/manifest/staging";
+import { decodePublishedArgs } from "./published.ts";
 import { StagedFormSession, type StagedControlSource, type StagedIntentResult, type StagedResidentControl } from "./🟦️.ts";
 
 export interface StagedOwnedSnapshot { readonly version: number; readonly record: unknown }
@@ -26,11 +27,13 @@ function closed(value: unknown, keys: readonly string[]): value is Data {
 function counter(value: unknown): value is string { return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/u.test(value) && BigInt(value) <= maximum; }
 function path(value: unknown): boolean { return Array.isArray(value) && value.length >= 1 && value.length <= 64 && value.every(part => typeof part === "string" && part.length > 0); }
 function label(value: unknown): boolean { return closed(value, ["en", "de"]) && typeof value.en === "string" && typeof value.de === "string"; }
-function status(value: unknown): value is StagedFormStatus {
-  if (!closed(value, ["token", "ready", "commitArgs", "diagnostics", "diagnosticOffset", "diagnosticTotal"]) || !stagedFormToken(value.token) || typeof value.ready !== "boolean" || !Array.isArray(value.diagnostics) || value.diagnostics.length > 16 || !counter(value.diagnosticOffset) || !counter(value.diagnosticTotal)) return false;
-  if (value.ready !== (value.commitArgs !== null) || value.commitArgs !== null && !data(value.commitArgs)) return false;
-  if (BigInt(value.diagnosticOffset) + BigInt(value.diagnostics.length) > BigInt(value.diagnosticTotal)) return false;
-  return value.diagnostics.every(item => closed(item, ["path", "code", "label"]) && Array.isArray(item.path) && item.path.length <= 64 && item.path.every(part => typeof part === "string" && part.length > 0) && typeof item.code === "string" && label(item.label));
+function status(value: unknown): StagedFormStatus | undefined {
+  if (!closed(value, ["token", "ready", "commitArgs", "diagnostics", "diagnosticOffset", "diagnosticTotal"]) || !stagedFormToken(value.token) || typeof value.ready !== "boolean" || !Array.isArray(value.diagnostics) || value.diagnostics.length > 16 || !counter(value.diagnosticOffset) || !counter(value.diagnosticTotal)) return;
+  if (value.ready !== (value.commitArgs !== null)) return;
+  const commitArgs = value.commitArgs === null ? null : decodePublishedArgs(value.commitArgs);
+  if (commitArgs === undefined || BigInt(value.diagnosticOffset) + BigInt(value.diagnostics.length) > BigInt(value.diagnosticTotal)) return;
+  if (!value.diagnostics.every(item => closed(item, ["path", "code", "label"]) && Array.isArray(item.path) && item.path.length <= 64 && item.path.every(part => typeof part === "string" && part.length > 0) && typeof item.code === "string" && label(item.label))) return;
+  return { ...value, commitArgs } as unknown as StagedFormStatus;
 }
 function edits(value: unknown): boolean {
   return Array.isArray(value) && value.length >= 1 && value.length <= 8 && value.every(edit => {
@@ -47,7 +50,9 @@ function resident(record: UiNodeRecord, trigger: string): StagedResidentControl<
   const binding = candidates[0]!;
   if (binding.capability != null || !data(binding.action) || !data(binding.args) || !stagedFormToken(binding.args.token)) return;
   const page = binding.action.name === STAGED_FORM_PAGE_ACTION;
-  if (page ? !closed(binding.args, ["token", "page"]) : binding.action.name !== STAGED_FORM_EVENT_ACTION || !closed(binding.args, ["token", "layout", "edits"]) || !["preserve", "replace"].includes(binding.args.layout as string) || !edits(binding.args.edits)) return;
+  const prefill = Object.hasOwn(binding.args, "textPrefill");
+  const actionKeys = prefill ? ["token", "layout", "edits", "textPrefill"] : ["token", "layout", "edits"];
+  if (page ? !closed(binding.args, ["token", "page"]) : binding.action.name !== STAGED_FORM_EVENT_ACTION || !closed(binding.args, actionKeys) || !["preserve", "replace"].includes(binding.args.layout as string) || prefill && (binding.args.layout !== "preserve" || stagedTextPrefill(binding.args.textPrefill) === undefined) || !edits(binding.args.edits)) return;
   const input = record.component.type === "input" && ["text", "longText", "email", "url", "tel"].includes(record.component.kind) && !uiInputCommitsOnBlur(record.component.commit) ? "text" : record.component.type === "select" ? "choice" : record.component.type === "button" ? "none" : undefined;
   if (input === undefined) return;
   return { node: record.id, key: record.key, trigger, disabled: record.disabled, editable: true, input, action: binding.action, binding: binding.args as unknown as StagedFormBinding | StagedFormPageBinding } as StagedResidentControl<number>;
@@ -62,6 +67,7 @@ export class OwnedStagedControls {
   readonly #listeners = new Set<() => void>();
   readonly #adapter: StagedControlSource<number, number>;
   #status: StatusRead | undefined;
+  #decoded: { readonly fingerprint: string; readonly status: StagedFormStatus } | undefined;
   #borrow: { readonly record: UiNodeRecord; readonly trigger: string } | undefined;
   #sequence = 0n;
   #closed = false;
@@ -105,8 +111,15 @@ export class OwnedStagedControls {
     const read = this.#status;
     if (!read) return;
     const record = this.#record(read.subscription, read.snapshot, read.view);
-    if (record?.component.type !== "extension" || record.component.extension !== STAGED_FORM_STATUS_EXTENSION || !status(record.component.props)) return;
-    return record.component.props;
+    if (record?.component.type !== "extension" || record.component.extension !== STAGED_FORM_STATUS_EXTENSION) return;
+    try {
+      const props = record.component.props;
+      const decoded = status(props);
+      if (!decoded) return;
+      const fingerprint = JSON.stringify(props);
+      if (this.#decoded?.fingerprint !== fingerprint) this.#decoded = { fingerprint, status: decoded };
+      return this.#decoded.status;
+    } catch { return; }
   }
   #notify(): void { this.#presentation = Object.freeze({}); for (const listener of this.#listeners) { try { listener(); } catch {} } }
   readonly presentation = (): object => this.#presentation;
@@ -117,6 +130,7 @@ export class OwnedStagedControls {
     return () => { this.#listeners.delete(listener); };
   };
   publishStatus(read: StagedOwnedSubscription, snapshot: StagedOwnedSnapshot, view: StagedOwnedView): boolean {
+    this.#decoded = undefined;
     this.#status = { subscription: read, snapshot, view };
     const accepted = !!this.#currentStatus() && this.session.publish(this.#adapter);
     if (!accepted) this.#status = undefined;
@@ -160,6 +174,7 @@ export class OwnedStagedControls {
     if (this.#closed && this.#live.size === 0) return;
     this.#closed = true;
     this.#status = undefined;
+    this.#decoded = undefined;
     this.#borrow = undefined;
     let failure: { readonly error: unknown } | undefined;
     for (const read of this.#live) { try { this.source.unsubscribeNode(read); this.#live.delete(read); } catch (error) { failure ??= { error }; } }

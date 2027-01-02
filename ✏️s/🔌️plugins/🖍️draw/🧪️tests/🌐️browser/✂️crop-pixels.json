@@ -2,6 +2,8 @@
   "width": 96,
   "height": 64,
   "tile": 32,
+  "cropGeometryTolerance": 1.5,
+  "interiorInset": 2,
   "colours": [
     [
       "#e42327",

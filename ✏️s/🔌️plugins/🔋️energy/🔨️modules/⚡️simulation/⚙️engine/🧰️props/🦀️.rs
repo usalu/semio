@@ -113,6 +113,17 @@ pub fn water_cp_j_per_kg_k(t_c: f64) -> f64 {
     4217.0 - 1.2 * t_c + 0.003 * t_c * t_c
 }
 
+/// 💧️ Liquid water density [kg/m³] at 0–100 °C from the EnergyPlus 25.2 pure-water table.
+/// 🔗️ https://energyplus.readthedocs.io/en/v25.2.0/func_8h.html
+pub fn water_density_bounded(t_c: f64) -> Option<f64> {
+    const DENSITY: [f64; 21] = [999.8, 999.9, 999.7, 999.1, 998.2, 997.0, 995.6, 994.0, 992.2, 990.2, 988.0, 985.7, 983.2, 980.5, 977.7, 974.8, 971.8, 968.6, 965.3, 961.9, 958.3];
+    if !(0.0..=100.0).contains(&t_c) { return None; }
+    let position = t_c / 5.0;
+    let index = position as usize;
+    if index == 20 { return Some(DENSITY[index]); }
+    Some(DENSITY[index] + (DENSITY[index + 1] - DENSITY[index]) * (position - index as f64))
+}
+
 /// 💧️ Liquid water density [kg/m³].
 pub fn water_density(t_c: f64) -> f64 {
     999.839_5 + 0.067_37 * t_c - 0.010_52 * t_c * t_c

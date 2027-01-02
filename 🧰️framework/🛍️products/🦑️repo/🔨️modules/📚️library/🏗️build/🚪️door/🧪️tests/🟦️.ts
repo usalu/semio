@@ -1,8 +1,8 @@
 import {afterAll,expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
+import {homedir,tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import prefixCases from "../../../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
 import queryCases from "../../../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json" with {type:"json"};
@@ -21,9 +21,15 @@ import {runWithStaleReexecV1} from "../../🧷️format-stamps/🔄️reexec/�
 import {buildInvocationRequestsHelpV1,parseBuildInvocationV1} from "../../🧭️invocation/🟦️.ts";
 
 const scratch=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"door-"));
-afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
+const runtimes=join("Library","Caches","semio","runtimes"),linked=join(scratch,"home",runtimes);
+afterAll(()=>{try{unlinkSync(linked);}catch{}rmSync(scratch,{recursive:true,force:true});});
+/** 🏠️ The home of the doors this file starts: a registry of agent sessions of its own, and on macOS a home folder in which only the store of runtimes is the real one, by a link the clean-up takes away first, and that holds no replica agent, so a door has none to look after in the home of the person who runs the test. */
+const ownHome=():Readonly<Record<string,string>>=>{
+ const sessions={SEMIO_AGENT_SESSION_DIRECTORY:join(scratch,"sessions")},home=join(scratch,"home");if(process.platform!=="darwin")return sessions;
+ mkdirSync(dirname(linked),{recursive:true});symlinkSync(join(homedir(),runtimes),linked);return{...sessions,HOME:home};
+};
 const operations=catalogue.operations.map(operation=>operation.name).join(", "),subcommandsOf=(name:string)=>(catalogue.operations.find(operation=>operation.name===name)?.subcommands??[]).map(row=>row.name).join(", "),rules=policy as unknown as BuildDoorPolicyV1;
-const entry=resolve(import.meta.dir,"🏃️direct/📜️driver.ts"),script=resolve(import.meta.dir,"../../📜️script.ts"),cleanEnvironment={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SCRIPT")&&!key.startsWith("SEMIO_BUILD_")&&key!=="SEMIO_LANGUAGE"&&key!=="SEMIO_REPO_SEAL"))};
+const entry=resolve(import.meta.dir,"🏃️direct/📜️driver.ts"),script=resolve(import.meta.dir,"../../📜️script.ts"),cleanEnvironment={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SCRIPT")&&!key.startsWith("SEMIO_BUILD_")&&key!=="SEMIO_LANGUAGE"&&key!=="SEMIO_REPO_SEAL")),...ownHome()};
 const run=(program:string,args:readonly string[],language:string,extra:Record<string,string>={})=>spawnSync(process.execPath,[program,...args],{encoding:"utf8",timeout:60_000,env:{...cleanEnvironment,SEMIO_LANGUAGE:language,...extra}});
 
 test("the public child command preserves checkout paths and opaque arguments against SQLite",()=>{

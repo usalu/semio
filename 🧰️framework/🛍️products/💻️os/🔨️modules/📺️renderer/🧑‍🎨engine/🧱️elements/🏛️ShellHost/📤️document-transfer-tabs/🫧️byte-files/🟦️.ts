@@ -1,4 +1,4 @@
-import { BYTE_FILE_URL_SCHEME, BYTE_READ_WINDOW, byteFileUrl, byteLink, parseByteFileUrl, visitByteFileBlobs, writeByteFile, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { BYTE_READ_WINDOW, byteFileUrl, byteLink, parseByteFileUrl, visitByteFileBlobs, writeByteFile, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { PORTABLE_DOCUMENT_ARCHIVE_MAXIMUM_BYTES, PORTABLE_DOCUMENT_FILE_MAXIMUM_BYTES, PORTABLE_DOCUMENT_MAXIMUM_FILES, type PortableDocumentFile } from "../../../../../../../../../🔨️modules/🗃️portable-document-archive/🟦️.ts";
 import type { BrowserArchiveBlobSourceV1 } from "../../../../../../🏪️store/🌐️browser-store/🫧️images/🟦️.ts";
 import { browserBlobStore, type BrowserBlobStore } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
@@ -11,19 +11,6 @@ let archiveBlobStore: BrowserBlobStore | undefined;
 /** 🗄️ Uses the same local blob database as the model picker and viewport. */
 export function archiveByteFileStoreV1(): BrowserBlobStore {
   return archiveBlobStore ??= browserBlobStore({ factory: globalThis.indexedDB });
-}
-
-/** 🧾️ Decodes the bounded byte-reference receipt returned by the owning document query. */
-export function decodeArchiveByteFileReferencesV1(value: unknown): ByteReference[] {
-  const invalid = () => new Error("archive-byte-files.invalid-receipt");
-  if (!value || typeof value !== "object" || Object.keys(value).length !== 2 || !("version" in value) || value.version !== 1 || !("references" in value) || !Array.isArray(value.references) || value.references.length > PORTABLE_DOCUMENT_MAXIMUM_FILES) throw invalid();
-  const roots = new Set<string>();
-  return value.references.map((reference: unknown) => {
-    const file = typeof reference === "string" ? parseByteFileUrl(BYTE_FILE_URL_SCHEME + reference) : null;
-    if (file === null || roots.has(file.root)) throw invalid();
-    roots.add(file.root);
-    return file;
-  });
 }
 
 function archiveByteFileRoster(references: readonly ByteReference[]): Map<string, ByteReference> {

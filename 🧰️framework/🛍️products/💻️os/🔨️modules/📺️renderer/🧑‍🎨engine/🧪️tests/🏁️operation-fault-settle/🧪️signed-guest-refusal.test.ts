@@ -1,5 +1,5 @@
 const bunTestModule = "bun:test";
-const { expect, test } = await (process.versions.bun ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
+const { expect, test } = await (process.versions.bun && !process.env.VITEST ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
 import Ajv from "ajv";
 import {BrowserActorActionMailboxV1} from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import {syncShellLabelLocale} from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";

@@ -1,0 +1,62 @@
+{
+  "stock": [
+    2,
+    2,
+    2
+  ],
+  "tool": [
+    1,
+    1,
+    3
+  ],
+  "overlappingOffsets": [
+    -0.25,
+    0.25
+  ],
+  "duplicateOffsets": [
+    0,
+    0
+  ],
+  "overlapRemainingVolume": 5,
+  "duplicateRemainingVolume": 6,
+  "hollow": {
+    "stock": [
+      4,
+      4,
+      4
+    ],
+    "outer": [
+      2,
+      2,
+      2
+    ],
+    "inner": [
+      1,
+      1,
+      1
+    ],
+    "islandTop": 0.5,
+    "remainingVolume": 57
+  },
+  "cutStockTotalVolume": 12,
+  "hollowStock": {
+    "outer": [
+      4,
+      4,
+      4
+    ],
+    "inner": [
+      2,
+      2,
+      2
+    ],
+    "cutter": [
+      1,
+      1,
+      1
+    ],
+    "cutX": 1.5,
+    "cavityZ": 1,
+    "remainingVolume": 55
+  }
+}

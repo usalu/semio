@@ -1,0 +1,84 @@
+{
+  "text": [
+    {
+      "id": "exact UTF-8 bytes",
+      "value": "\u63cf",
+      "repeat": 85,
+      "valid": true
+    },
+    {
+      "id": "UTF-8 overflow",
+      "value": "\u63cf",
+      "repeat": 86,
+      "valid": false
+    },
+    {
+      "id": "emoji scalar",
+      "value": "\ud83d\udd8d\ufe0f",
+      "valid": true
+    },
+    {
+      "id": "unpaired surrogate",
+      "value": "\ud800",
+      "valid": false
+    },
+    {
+      "id": "edge whitespace",
+      "value": " document",
+      "valid": false
+    },
+    {
+      "id": "control scalar",
+      "value": "doc\u0000ument",
+      "valid": false
+    },
+    {
+      "id": "blank document key",
+      "value": "",
+      "valid": false
+    },
+    {
+      "id": "blank display name",
+      "value": "",
+      "allowEmpty": true,
+      "valid": true
+    },
+    {
+      "id": "number is not a document key",
+      "value": 10,
+      "valid": false
+    }
+  ],
+  "roots": [
+    {
+      "id": "POSIX with separate final slash",
+      "directory": "/storage/",
+      "prefix": "/storage"
+    },
+    {
+      "id": "native Windows with final slashes",
+      "directory": "C:\\storage\\",
+      "prefix": "C:\\storage"
+    },
+    {
+      "id": "volume root",
+      "directory": "/",
+      "prefix": ""
+    }
+  ],
+  "documentId": "draw/\u00dcbung/../50",
+  "suffix": "/.semio/.genesis-4294967295-ffffffffffffffff.stage",
+  "archive": {
+    "parent_pack": [
+      21,
+      42,
+      37
+    ],
+    "parent_spr": [
+      5,
+      8,
+      2
+    ],
+    "members": []
+  }
+}

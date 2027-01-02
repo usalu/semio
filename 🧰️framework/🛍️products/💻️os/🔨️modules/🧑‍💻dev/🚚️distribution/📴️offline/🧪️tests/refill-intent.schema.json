@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messages",
+    "cases"
+  ],
+  "properties": {
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "resume",
+        "pause"
+      ],
+      "properties": {
+        "start": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "semio.rest"
+            }
+          }
+        },
+        "resume": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "resume"
+          ],
+          "properties": {
+            "type": {
+              "const": "semio.rest"
+            },
+            "resume": {
+              "const": true
+            }
+          }
+        },
+        "pause": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "semio.rest-cancel"
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "intents",
+          "fills",
+          "notices"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intents": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                {
+                  "enum": [
+                    "pause",
+                    "resume"
+                  ]
+                },
+                {
+                  "enum": [
+                    0,
+                    1
+                  ]
+                }
+              ],
+              "items": false
+            }
+          },
+          "fills": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "notices": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "semio.rest-cancelled",
+                "semio.ready"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

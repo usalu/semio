@@ -49,6 +49,7 @@ fn part_to_object(snapshot: &Puzzle5dSnapshot, part: &Puzzle5dPart) -> Puzzle3dO
             Puzzle5dScale::Vec3(value) => semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Vec3(*value),
         }),
         mesh_url: snapshot.part_mesh_url(part).map(str::to_owned),
+        representation_id: None,
         vortices: part.grips.iter().map(grip_to_vortex).collect(),
         hidden: part.part_2d.hidden.unwrap_or(false),
         locked: part.part_2d.locked.unwrap_or(false),

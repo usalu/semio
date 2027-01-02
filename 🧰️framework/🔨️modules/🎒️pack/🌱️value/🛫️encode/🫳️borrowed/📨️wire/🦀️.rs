@@ -24,10 +24,16 @@ pub struct OwnedProjectedPackWireReady<T:RetireOwned>{pub source:T,pub wire:Wire
 pub struct OwnedProjectedPackWireStep<T:RetireOwned>{pub ready:Option<OwnedProjectedPackWireReady<T>>,pub progress:RetainedCloneProgress}
 
 /// 🧳️ Native source custody, symbols and partial output remain owned through every denial and cancellation.
-pub struct OwnedProjectedPackWireCursor<T:FieldProjectionSource+RetireOwned+Sync>{original:ManuallyDrop<Option<T>>,admission:ManuallyDrop<Option<RetainedCloneSourceAdmission<T,T>>>,source:ManuallyDrop<Option<RetainedCloneSource<T>>>,cursor:ManuallyDrop<Option<BorrowedProjectedPackCursor>>,wire:ManuallyDrop<WirePages>,original_close:ManuallyDrop<Option<ControlledRetirement<T>>>,take_reply:Option<Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>>,take_pending:bool,scratch:[u8;64],pending_length:usize,pending_offset:usize,field_id:u16,length:usize,written:usize,phase:u8,closing:bool}
+pub struct OwnedProjectedPackWireCursor<T:FieldProjectionSource+RetireOwned+Sync>{original:ManuallyDrop<Option<T>>,admission:ManuallyDrop<Option<RetainedCloneSourceAdmission<T,T>>>,source:ManuallyDrop<Option<RetainedCloneSource<T>>>,cursor:ManuallyDrop<Option<BorrowedProjectedPackCursor>>,wire:ManuallyDrop<WirePages>,original_close:ManuallyDrop<Option<ControlledRetirement<T>>>,take_reply:Option<Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>>,take_pending:bool,scratch:[u8;64],pending_length:usize,pending_offset:usize,field_id:u16,canonical_intrinsic_objects:bool,length:usize,written:usize,phase:u8,closing:bool}
 impl<T:FieldProjectionSource+RetireOwned+Sync> OwnedProjectedPackWireCursor<T>{
  /// 📥️ Moves only the already-owned original header into inline custody.
- pub fn new(original:T,field_id:u16)->Self{Self{original:ManuallyDrop::new(Some(original)),admission:ManuallyDrop::new(None),source:ManuallyDrop::new(None),cursor:ManuallyDrop::new(None),wire:ManuallyDrop::new(WirePages::empty()),original_close:ManuallyDrop::new(None),take_reply:None,take_pending:false,scratch:[0;64],pending_length:0,pending_offset:0,field_id,length:0,written:0,phase:0,closing:false}}
+ pub fn new(original:T,field_id:u16)->Self{Self{original:ManuallyDrop::new(Some(original)),admission:ManuallyDrop::new(None),source:ManuallyDrop::new(None),cursor:ManuallyDrop::new(None),wire:ManuallyDrop::new(WirePages::empty()),original_close:ManuallyDrop::new(None),take_reply:None,take_pending:false,scratch:[0;64],pending_length:0,pending_offset:0,field_id,canonical_intrinsic_objects:false,length:0,written:0,phase:0,closing:false}}
+ /// 🧭️ Sorts every intrinsic object key by its UTF-8 bytes under the existing paid Pack cursor.
+ pub fn with_canonical_objects(original:T,field_id:u16)->Self{
+  let mut cursor=Self::new(original,field_id);
+  cursor.canonical_intrinsic_objects=true;
+  cursor
+ }
  pub fn original(&self)->Option<&T>{self.original.as_ref().or_else(||self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority)).or_else(||self.source.as_ref().and_then(|source|source.try_borrow().ok().map(|loan|loan.get())))}
  pub fn measured_byte_length(&self)->usize{self.length}
  pub fn output_bytes_written(&self)->usize{self.written}
@@ -78,7 +84,7 @@ impl<T:FieldProjectionSource+RetireOwned+Sync> OwnedProjectedPackWireCursor<T>{
      _=>admission.advance(effect),
     };
     let step=turn.result?;
-    if admission.terminal_is_empty(){self.admission.take();*self.cursor=Some(Default::default());self.phase=1;}
+    if admission.terminal_is_empty(){self.admission.take();*self.cursor=Some(BorrowedProjectedPackCursor::with_intrinsic_key_order(self.canonical_intrinsic_objects));self.phase=1;}
     Ok(none(step.progress()))
    },
    1|6=>{
@@ -89,7 +95,7 @@ impl<T:FieldProjectionSource+RetireOwned+Sync> OwnedProjectedPackWireCursor<T>{
    2|7=>{let cursor=self.cursor.as_mut().ok_or_else(||invalid("original Pack symbol close is absent"))?;if cursor.terminal_is_empty(){act(effect)?;self.cursor.take();self.phase+=1;return Ok(none(item()))}cursor.close(effect).map(|step|none(step.progress))},
    3=>{if demand.capacity_bytes==0{act(effect)?;self.phase=4;return Ok(none(item()))}match self.wire.reserve_exact_capacity_one(self.length,&mut effect.nested(grant)).result{Ok(PagedListReservationOutcome::Ready(step))=>Ok(none(RetainedCloneProgress{retained_capacity_bytes:step.allocated_bytes,..item()})),Ok(PagedListReservationOutcome::Denied)=>Ok(none(Default::default())),Err(PagedListReservationFailure::Work(error))=>Err(error.into()),Err(PagedListReservationFailure::Allocation{error,copied_bytes})=>Err(page_error(error.refusal()).with_retained_progress(RetainedCloneProgress{retained_capacity_bytes:error.allocated_bytes,copied_bytes,..Default::default()}).into())}},
    4=>{act(effect)?;self.phase=5;Ok(none(item()))},
-   5=>{act(effect)?;*self.cursor=Some(Default::default());self.phase=6;Ok(none(item()))},
+   5=>{act(effect)?;*self.cursor=Some(BorrowedProjectedPackCursor::with_intrinsic_key_order(self.canonical_intrinsic_objects));self.phase=6;Ok(none(item()))},
    8=>{let source=self.source.as_mut().ok_or_else(||invalid("original Pack source return is absent"))?;let body=grant.maximum_copy_bytes;if self.take_reply.is_none(){let child=semio_framework_value::retained_clone::OriginalEffectReply::borrow(&mut self.take_reply)?;let done=if self.take_pending{source.recover_take_authority_into(&mut self.original,body,effect,child)?}else{source.take_authority_into(&mut self.original,body,effect,child)?};drop(done);}let Some(result)=self.take_reply.take()else{self.take_pending=true;return Ok(none(Default::default()))};self.take_pending=false;match result?{RetainedCloneStep::Progress(receipt)=>Ok(none(receipt)),RetainedCloneStep::Complete(receipt)=>{assert!(source.terminal_is_empty());self.source.take();self.phase=9;Ok(none(receipt))}}},
    9=>{act(effect)?;let source=self.original.take().ok_or_else(||invalid("original Pack returned input is absent"))?;let wire=WireBytes::from_retained_bytes(std::mem::replace(&mut*self.wire,WirePages::empty()));self.phase=10;Ok(OwnedProjectedPackWireStep{ready:Some(OwnedProjectedPackWireReady{source,wire}),progress:item()})},
    _=>Ok(none(Default::default())),

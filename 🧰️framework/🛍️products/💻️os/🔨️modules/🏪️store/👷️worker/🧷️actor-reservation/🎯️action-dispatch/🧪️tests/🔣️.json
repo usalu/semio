@@ -38,5 +38,12 @@
     "surfaceRevision",
     "retire-before",
     "retire-after"
-  ]
+  ],
+  "completeReplay": {
+    "clientInstanceId": "store-dispatch-replay-fixture",
+    "timeoutMs": 180,
+    "terminalSends": 2,
+    "guestCompleteOffers": 3,
+    "stagedPages": 1
+  }
 }

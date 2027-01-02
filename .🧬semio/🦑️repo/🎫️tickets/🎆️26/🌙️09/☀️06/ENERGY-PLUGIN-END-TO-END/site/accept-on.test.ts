@@ -105,7 +105,8 @@ test("staging refuses older browser evidence receipts", () => {
   expect(matchesReleaseAcceptance({...expected, version: 30}, expected)).toBe(false);
   expect(matchesReleaseAcceptance({...expected, version: 31}, expected)).toBe(false);
   expect(matchesReleaseAcceptance({...expected, version: 34}, expected)).toBe(false);
-  expect(expected.version).toBe(38);
+  expect(expected.version).toBe(39);
+  expect(matchesReleaseAcceptance({...expected, version: 38}, expected)).toBe(false);
   expect(expected.checks).toEqual(scenarioInventory.flatMap(({id, requiredChecks}) =>
     (requiredChecks ?? []).map(check => [id, check])));
   expect(matchesReleaseAcceptance({...expected, version: 37}, expected)).toBe(false);
@@ -133,14 +134,18 @@ test("full browser evidence refuses a missing or substituted scenario", () => {
   expect(observed.get(JSON.stringify(checks))).toEqual({count: 60});
   expect(observed.get(JSON.stringify(omitted))).toEqual({count: 59});
   expect(completeReleaseScenarioEvidence(report())).toBe(true);
+  for (const id of ["600 meters belong to the finalized run", "900 meters belong to the finalized run"]) {
+    const stale = checks.map(row => row.scenario === "run" && row.id === id ? {...row, id: "meters shown somewhere"} : row);
+    expect(completeReleaseScenarioEvidence(report(stale))).toBe(false);
+  }
   const absentOutcome = checks.filter(check => check.scenario !== "run" || check.id !== "the same run acknowledges cancellation");
   const witnessed = db.query(`SELECT COUNT(*) AS count FROM json_each(?1) wanted WHERE EXISTS (
     SELECT 1 FROM json_each(?2) rows WHERE rows.value ->> 'scenario' = wanted.value ->> 0
       AND rows.value ->> 'id' = wanted.value ->> 1
   )`);
-  expect(witnessed.get(JSON.stringify(required), JSON.stringify(checks))).toEqual({count: 13});
+  expect(witnessed.get(JSON.stringify(required), JSON.stringify(checks))).toEqual({count: 15});
   expect(observed.get(JSON.stringify(absentOutcome))).toEqual({count: 60});
-  expect(witnessed.get(JSON.stringify(required), JSON.stringify(absentOutcome))).toEqual({count: 12});
+  expect(witnessed.get(JSON.stringify(required), JSON.stringify(absentOutcome))).toEqual({count: 14});
   expect(completeReleaseScenarioEvidence(report(absentOutcome))).toBe(false);
   const duplicated = checks.find(check => check.scenario === "run" && check.id === "the same run acknowledges cancellation")!;
   expect(completeReleaseScenarioEvidence(report([...checks, duplicated]))).toBe(false);

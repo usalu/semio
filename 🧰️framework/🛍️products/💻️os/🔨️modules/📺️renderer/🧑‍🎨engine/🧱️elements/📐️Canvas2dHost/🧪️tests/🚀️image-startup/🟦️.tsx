@@ -6,6 +6,7 @@ import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./🔣️.json";
 import transparentPriority from "./transparent-priority.json";
+import transparentScope from "./transparent-scope.json";
 
 it("mounts the real canvas pointer path before an image finishes decoding", async () => {
   let finish!: () => void;
@@ -157,4 +158,22 @@ it("promotes a transparent tile when its stroke becomes visible",async()=>{
  vi.spyOn(session,"renderFrame").mockImplementation(()=>{});
  try{await session.attachCanvas({getContext:()=>({}),closest:()=>null} as unknown as HTMLCanvasElement,100,100,1);expect(started).toEqual(transparentPriority.initial);layers[3]!.stroke.paint.opacity=transparentPriority.visibleOpacity;session.syncLayersJson();expect(started[4]).toBe(transparentPriority.afterOne);expect(cancelled).toHaveLength(1);}
  finally{session.detachGpu();for(const resolve of pending.values())resolve();vi.unstubAllGlobals();}
+});
+
+it("does not decode sources used only by an invisible normal scope",async()=>{
+ const started:string[]=[],cancelled:string[]=[],pending=new Map<string,()=>void>();
+ vi.stubGlobal("Image",class{src="";decoding="";decode(){started.push(this.src);return new Promise<void>(resolve=>pending.set(this.src,resolve));}removeAttribute(){cancelled.push(this.src);}});
+ const hidden={id:"hidden",opacity:0,blendMode:"normal"},mask={id:"mask",opacity:0,blendMode:"maskAlpha"};
+ const segments=[{kind:"move",to:[0,0]},{kind:"line",to:[10,0]},{kind:"line",to:[10,10]},{kind:"close"}];
+ const pattern=(asset:string)=>({kind:"pattern",asset,width:2,height:2,transform:[1,0,0,1,0,0]});
+ const layers=[{segments,fill:pattern(transparentScope.hidden),groups:[hidden]},{segments,fill:pattern(transparentScope.shared),groups:[hidden]},{image:{assetId:transparentScope.mask,width:10,height:10},groups:[mask]},{image:{assetId:transparentScope.shared,width:10,height:10}}];
+ const lane=[transparentScope.hidden,transparentScope.shared,transparentScope.mask].map(key=>[key,key]);
+ const session=new JsonLayersCanvasSession(()=>JSON.stringify(layers),{x:0,y:0,zoom:1},()=>{},undefined,undefined,undefined,undefined,undefined,()=>JSON.stringify(lane));
+ vi.spyOn(session,"renderFrame").mockImplementation(()=>{});
+ try{
+  await session.attachCanvas({getContext:()=>({}),closest:()=>null} as unknown as HTMLCanvasElement,100,100,1);
+  expect(started).toEqual(transparentScope.initial);
+  hidden.opacity=1;session.syncLayersJson();expect(started).toEqual(transparentScope.afterReveal);
+  hidden.opacity=0;session.syncLayersJson();expect(cancelled).toEqual([transparentScope.hidden]);
+ }finally{session.detachGpu();for(const resolve of pending.values())resolve();vi.unstubAllGlobals();}
 });

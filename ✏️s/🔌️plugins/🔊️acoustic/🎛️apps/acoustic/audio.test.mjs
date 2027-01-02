@@ -282,6 +282,66 @@ test("an abort during rendering rejects and does not populate the completed cach
   } finally { globalThis.OfflineAudioContext = prior; }
 });
 
+for (const backend of ["close", "drain-silence", "close-refused"]) {
+  test("aborting an active impulse detaches its graph with " + backend, async () => {
+    const previous = globalThis.OfflineAudioContext;
+    const contexts = [];
+    globalThis.OfflineAudioContext = class {
+      constructor(count, length, rate) {
+        this.rendered = this.createBuffer(count, length, rate);
+        this.branches = [];
+        contexts.push(this);
+        if (backend !== "drain-silence") this.close = async () => {
+          assert.ok(this.branches.every(branch => branch.disconnected));
+          if (backend === "close-refused") throw Error("Close unsupported");
+        };
+      }
+      createPanner() {
+        const node = this.createGain();
+        node.positionX = {}; node.positionY = {}; node.positionZ = {};
+        this.branches.push(node);
+        return node;
+      }
+      createDelay() { return { connect: target => target, delayTime: {} }; }
+      createGain() {
+        const node = { gain: {}, connect: target => target, disconnect: () => { node.disconnected = true; this.maybeDrain(); } };
+        return node;
+      }
+      createBufferSource() { return { connect() {}, start() {} }; }
+      createBuffer(numberOfChannels, length, sampleRate) {
+        const channels = Array.from({ length: numberOfChannels }, () => new Float32Array(length));
+        return { numberOfChannels, length, sampleRate, getChannelData: index => channels[index] };
+      }
+      startRendering() { return new Promise(resolve => { this.release = () => resolve(this.rendered); }); }
+      maybeDrain() {
+        if (backend !== "close" && this.branches.every(branch => branch.disconnected)) this.release();
+      }
+    };
+    const pair = { direct: { energy: 1, delay: 0.02 }, reflections: [], late: [] };
+    const controller = new AbortController(), replacement = new AbortController();
+    let next;
+    try {
+      const first = renderImpulseResponse(pair, [], { signal: controller.signal });
+      const rejects = assert.rejects(first, { name: "AbortError" });
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(contexts.length, 1);
+      next = renderImpulseResponse(pair, [], { signal: replacement.signal });
+      controller.abort();
+      await rejects;
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(contexts[0].branches[0].disconnected, true);
+      assert.equal(contexts.length, 2, "replacement starts without a full abandoned render");
+      contexts[1].release();
+      assert.equal(await next, contexts[1].rendered, "a cancelled result is never cached");
+    } finally {
+      replacement.abort();
+      contexts.forEach(context => context.release?.());
+      await next?.catch(() => undefined);
+      globalThis.OfflineAudioContext = previous;
+    }
+  });
+}
+
 test("start offsets and loop position use the audio clock", async () => {
   const prior = globalThis.AudioContext;
   let clock;

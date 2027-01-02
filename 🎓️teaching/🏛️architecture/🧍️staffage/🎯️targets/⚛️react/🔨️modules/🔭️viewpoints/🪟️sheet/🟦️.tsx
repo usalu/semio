@@ -13,7 +13,7 @@ import { WindowChrome } from "@semio-tech/ui-react/chrome";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { StaffageFigure, type StaffageFigureProps } from "../../🧍️figure/🟦️.tsx";
 import { useSize } from "../../🥞️levels/🟦️.tsx";
-import { Notice, cn } from "../../🪟️chrome/🟦️.tsx";
+import { Disclosure, Notice, cn } from "../../🪟️chrome/🟦️.tsx";
 import { FigureBoundary } from "../../🖼️previews/🟦️.tsx";
 import { defaultQuery } from "../../🧮️pipeline/🟦️.ts";
 import { SHEET_ORDER, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, sheetOf, viewpointWord, type Sheet } from "../🟦️.ts";
@@ -122,10 +122,9 @@ export function ThreeViewSheet(props: ThreeViewSheetProps): ReactElement {
                 <Notice kind="unavailable" plain live={false} className="h-full overflow-auto" title={viewpointWord("viewpoints.unavailable", language, { view: phrase })}>
                   <p className="m-0 text-foreground">{resolution.message[language]}</p>
                   {resolution.details === undefined ? null : (
-                    <details>
-                      <summary data-shared-border-frame="" data-shared-border-edges="">{viewpointWord("viewpoints.failedDetails", language)}</summary>
+                    <Disclosure label={viewpointWord("viewpoints.failedDetails", language)} grouped={false}>
                       <code className="font-mono">{resolution.details}</code>
-                    </details>
+                    </Disclosure>
                   )}
                   <p className="m-0">{viewpointWord("viewpoints.nothingInstead", language)}</p>
                 </Notice>

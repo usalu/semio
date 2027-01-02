@@ -405,3 +405,28 @@ fn waiting_pages_cross_part_kind_boundaries() {
         if page == 1 { assert_eq!(staged, decode::<Vec<String>>(&case["lastPage"])); }
     }
 }
+
+
+#[test]
+fn one_requested_target_copy_keeps_the_base_projection_stable() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-reveal.json")).unwrap();
+    let id = fixture["container"].as_str().unwrap();
+    let document = Nest3dSnapshot { containers: vec![Container3d { id: id.into(), quantity: fixture["quantity"].as_u64().unwrap() as u32, ..Default::default() }], ..Default::default() };
+    let rows = fixture["used"].as_array().unwrap().iter().map(|copy| Placement3d { container_id: id.into(), container_copy: copy.as_u64().unwrap() as u32, ..Default::default() }).collect::<Vec<_>>();
+    let base = bins_for_with(&document, &rows, None);
+    for case in fixture["cases"].as_array().unwrap() {
+        let reveal = case["reveal"].as_u64().map(|copy| target_copy_id(id, copy as u32));
+        let bins = bins_for_reveal(&document, &rows, None, reveal.as_deref());
+        let expected = case["copies"].as_array().unwrap().iter().map(|copy| copy.as_u64().unwrap() as u32).collect::<Vec<_>>();
+        assert_eq!(bins.iter().map(|bin| bin.copy).collect::<Vec<_>>(), expected);
+        assert_eq!(&bins[..base.len()], base.as_slice());
+        if bins.len() > base.len() {
+            let extra = bins.last().unwrap();
+            assert!(base.iter().all(|bin| extra.min[1] > bin.max[1]));
+            assert!(base.iter().any(|bin| bin.min[0] == extra.min[0] && bin.max[0] == extra.max[0]));
+            assert_eq!(bin_at(&bins, [(extra.min[0] + extra.max[0]) / 2.0, (extra.min[1] + extra.max[1]) / 2.0, 0.0]).unwrap().copy, extra.copy);
+        }
+    }
+    assert_eq!(parse_target_copy(&target_copy_id(id, 4)), Some((id, 4)));
+    assert_eq!(parse_target_copy("target-copy:a#01"), None);
+}

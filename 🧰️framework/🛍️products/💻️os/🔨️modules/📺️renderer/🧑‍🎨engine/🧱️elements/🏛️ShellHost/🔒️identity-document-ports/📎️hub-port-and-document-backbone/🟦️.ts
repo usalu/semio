@@ -11,7 +11,8 @@ import { useCallback, useMemo, useRef, useState } from "../../../⚛️react-por
 import { type AppRole, type AppDefinition, type AppCatalogue, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type DocumentArchivePack, type DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
-import { decodeBackboneMessage, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+import { decodeBackboneMessage, encodeBackboneWorkerRequest, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
+import { observeRendererCheckpointV1 } from "../../🔍️checkpoint-observation/🟦️.ts";
 import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
 import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
 import { parseDirectorySpaceListEntryV1 } from "@semio-tech/framework/directory-client";
@@ -290,7 +291,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
 }
 
 /** 💬 Builds the effect owner capture, the document archive ports and the owned dialogs. */
-export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
+export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, identityRef, verifiedSessionAuthorityRef, backboneWorkerRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef" | "retiredSessionDocumentOwnersRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "dispatch" | "dialogOpeningRef" | "identityRef" | "verifiedSessionAuthorityRef" | "backboneWorkerRef" | "documentAccess">) {
   /** 🔗️ `inputSeq` is the ledger entry (`🎯️input-ledger`) whose guest answer this owner's effect pass
    * applies — `onAction` passes its own entry, every other owner (a refresh, a tutorial, a route) is a
    * root (`null`) — so a guest follow-up (`replayShellCommand`, `dispatchAction`) can carry `causedBy`. */
@@ -361,6 +362,13 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
   
   const browserActorUiByRuntimeKeyRef = useRef(new Map<string, RetainedBrowserActorUiV1>());
   const [browserActorUiVersion, setBrowserActorUiVersion] = useState(0);
+  const observeMountedCheckpointV1 = useCallback((scope:DocumentScope,signal:AbortSignal) => {
+    const runtimeKey = documentRuntimeKeyV1({kind:"hub",dataClass:"persistedShared",...scope});
+    return observeRendererCheckpointV1(scope,()=>{
+      const entry=openDocumentSessionsRef.current.get(runtimeKey);
+      return {entry,retained:browserActorUiByRuntimeKeyRef.current.get(runtimeKey),worker:backboneWorkerRef.current,authority:verifiedSessionAuthorityRef.current,identityUserId:identityRef.current?.userId,retired:entry!==undefined&&retiredSessionDocumentOwnersRef.current.has(entry)};
+    },signal);
+  }, []);
   /** 🎭️ The painted actor serving `session`'s document, if any: its reserved section stores are then the ONLY source of the
    * session's engagements, measures, tool measures and catalogue — the local instance never sees a hub document, so its
    * sections froze at the opening state (C13 P1: draw's "N layers" stayed 1 after committed `addLayer`s). */
@@ -421,5 +429,5 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
       foldSpaceDirectoryRef.current();
     });
   }, [documentAccess]);
-  return { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, ownedDialogApp, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents };
+  return { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, ownedDialogApp, observeMountedCheckpointV1, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents };
 }

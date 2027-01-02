@@ -1,6 +1,6 @@
 /** 🕳️ Displays a certified set of disjoint parallel through bores. */
 import * as THREE from "three";
-import { MAX_EXACT_CUTTERS } from "../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
+import { MAX_EXACT_CUTTERS, MAX_EXACT_PREVIEW_SCALARS } from "../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 import { analyticCutMesh, snapshotMesh } from "../../🧊️scene-objects/🟦️.ts";
 import { ICON_CUTTER_SOURCE, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../../🖋️drawing/🗂️layers/🟦️.ts";
 import type { Slices } from "../../🖋️drawing/⏱️slices/🟦️.ts";
@@ -68,7 +68,7 @@ export async function multiBoreDifference(stock: PlacedCutModel, cutters: readon
       if (fraction > reported) { reported = fraction; progress(fraction); }
     }) });
     slices.signal?.throwIfAborted();
-    preview = snapshot(result, 1_000_000);
+    preview = snapshot(result, MAX_EXACT_PREVIEW_SCALARS);
   } catch (error) {
     if (slices.signal?.aborted || error instanceof Error && (error.name === "AbortError" || error.message === "geometry.exact-solid-cancelled")) throw error;
     return;
@@ -76,7 +76,9 @@ export async function multiBoreDifference(stock: PlacedCutModel, cutters: readon
   if (!preview || !await valid(preview, slices, box.size, cutters.length, "multi-bore") || !await current()) return;
   const labels = new Map(preview.labels.edges.map(row => [row.id, row.label]));
   const edges: NonNullable<PlacedCutModel["cutLinework"]>["edges"][number][] = [];
-  const rimCaps = new Map<number, number>(), witnessedCaps = new Set<number>();
+  const fullTurn = 2 * Math.PI;
+  const rimCaps = new Map<number, { cap: number; joinTolerance: number; arcs: [number, number][] }>();
+  const witnessedCaps = new Set<number>();
   const floatTolerance = Math.max(...box.size) * 2 ** -21;
   for (const [index, id] of preview.edgeIds.entries()) {
     if (slices.due()) await slices.pause();
@@ -96,35 +98,64 @@ export async function multiBoreDifference(stock: PlacedCutModel, cutters: readon
     const tolerance = Math.min(floatTolerance, radius * 1e-3);
     if ([start, end].some(point => Math.abs(point.getComponent(axis) - plane) > tolerance
       || Math.abs(Math.hypot(point.getComponent(u) - center[u]!, point.getComponent(v) - center[v]!) - radius) > tolerance)) return;
+    const angle = (point: THREE.Vector3) => {
+      const radians = Math.atan2(point.getComponent(v) - center[v]!, point.getComponent(u) - center[u]!);
+      return radians < 0 ? radians + fullTurn : radians;
+    };
+    const firstAngle = angle(start), lastAngle = angle(end);
+    const low = Math.min(firstAngle, lastAngle), high = Math.max(firstAngle, lastAngle);
+    if (low === high || high - low === Math.PI) return;
+    const arc: [number, number] = high - low > Math.PI ? [high, low + fullTurn] : [low, high];
     const known = rimCaps.get(id);
-    if (known !== undefined) {
-      if (known !== cap) return;
+    if (known) {
+      if (known.cap !== cap) return;
+      known.arcs.push(arc);
       continue;
     }
     const capKey = 2 * source + cap;
     if (witnessedCaps.has(capKey)) return;
     witnessedCaps.add(capKey);
-    rimCaps.set(id, cap);
+    rimCaps.set(id, { cap, joinTolerance: 2 * tolerance / radius, arcs: [arc] });
     const rimCenter = new THREE.Vector3().fromArray(center).setComponent(axis, plane);
     const major = new THREE.Vector3().setComponent(u, radius), minor = new THREE.Vector3().setComponent(v, radius);
     edges.push({ id: `native-${labels.get(id)}`, layer, curve: { kind: "ellipse", center: rimCenter.toArray(), majorAxis: major.toArray(), minorAxis: minor.toArray(), range: [0, 2 * Math.PI] } });
   }
   if (witnessedCaps.size !== 2 * cutters.length) return;
+  for (const { arcs, joinTolerance } of rimCaps.values()) {
+    if (arcs.length < 3) return;
+    arcs.sort((left, right) => left[0] - right[0]);
+    for (const [index, [start, end]] of arcs.entries()) {
+      if (slices.due()) await slices.pause();
+      const next = arcs[(index + 1) % arcs.length]!;
+      const nextStart = next[0] + (index + 1 === arcs.length ? fullTurn : 0);
+      const tolerance = Math.min(joinTolerance, (end - start) / 8, (next[1] - next[0]) / 8);
+      if (Math.abs(nextStart - end) > tolerance) return;
+    }
+  }
   const model = new THREE.Group(), geometries: THREE.BufferGeometry[] = [];
   model.matrixAutoUpdate = false; model.matrix.copy(matrices[0]!); model.userData[ICON_SOURCE_ROOT] = true;
   try {
-    const pieces = inputs.map(() => ({ positions: [] as number[], normals: [] as number[] }));
+    const pieces = inputs.map(() => ({ positions: [] as number[], normals: [] as number[], indices: [] as number[], vertices: new Map<number, number>() }));
     for (const [index, owner] of preview.triangleSources.entries()) {
       if (slices.due()) await slices.pause();
+      const piece = pieces[owner]!;
       for (let corner = 0; corner < 3; corner++) {
-        const offset = preview.indices[3 * index + corner]! * 3;
-        pieces[owner]!.positions.push(...preview.positions.subarray(offset, offset + 3));
-        pieces[owner]!.normals.push(...preview.normals.subarray(offset, offset + 3));
+        const vertex = preview.indices[3 * index + corner]!;
+        let local = piece.vertices.get(vertex);
+        if (local === undefined) {
+          local = piece.positions.length / 3;
+          piece.vertices.set(vertex, local);
+          const offset = vertex * 3;
+          piece.positions.push(preview.positions[offset]!, preview.positions[offset + 1]!, preview.positions[offset + 2]!);
+          piece.normals.push(preview.normals[offset]!, preview.normals[offset + 1]!, preview.normals[offset + 2]!);
+        }
+        piece.indices.push(local);
       }
     }
     for (const [index, piece] of pieces.entries()) {
       if (!piece.positions.length) continue;
       const geometry = new THREE.BufferGeometry(); geometries.push(geometry);
+      geometry.setIndex(piece.indices);
       geometry.setAttribute("position", new THREE.Float32BufferAttribute(piece.positions, 3));
       geometry.setAttribute("normal", new THREE.Float32BufferAttribute(piece.normals, 3));
       const source = meshes[index]!, mesh = new THREE.Mesh(geometry, source.material);

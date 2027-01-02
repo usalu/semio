@@ -257,6 +257,7 @@ fn runtime_with_presented_input_candidate() -> (semio_renderer_wgpu_app_runtime:
         pointer_down: false,
         pointer_button: 0,
         pointer_capture: semio_renderer_wgpu_shell_input::PointerCapture::default(),
+        pending_board_pointer: None,
         modifiers: semio_ui_wgpu_input::PointerModifiers::default(),
         space_pressed: false,
         wheel_zoom_deadline_ms: 0.0,

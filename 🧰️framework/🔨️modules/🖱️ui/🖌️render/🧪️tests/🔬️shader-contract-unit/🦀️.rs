@@ -308,9 +308,9 @@ fn world3d_svg_profile_uses_flat_faces_and_svg_color_output() {
         "globals.shadow.y > 0.5",
         "@builtin(front_facing)",
         "cross(face_dx, face_dy)",
-        "var neutral_light = globals.ambient.rgb * globals.ambient.a",
+        "var neutral_light = globals.ambient.rgb;",
         "globals.sun.rgb * globals.sun.a",
-        "neutral_light * in.color.rgb + emissive",
+        "neutral_light * in.color.rgb + svg_emissive",
         "world3d_svg_attachment_output",
     ] {
         assert!(WORLD3D_SHADER.contains(value), "the SVG face-lighting profile is missing `{value}`");
@@ -319,9 +319,7 @@ fn world3d_svg_profile_uses_flat_faces_and_svg_color_output() {
     assert!(WORLD3D_LINES_SHADER.contains("world3d_svg_attachment_output"));
 }
 
-/// 🌑️ Law: the canonical WGPU mesh shader owns current Three's five-sample rotated Vogel PCF; the React-dead
-/// opacity/softness lanes stay out of the shadow consumer, while `globals.shadow.y` elsewhere is the SVG face-lighting
-/// profile bit (`world3d_svg_profile_uses_flat_faces_and_svg_color_output`).
+/// 🌑️ The WGPU mesh shader applies shadow opacity and a configurable five-sample Vogel PCF radius.
 #[test]
 fn world3d_wgpu_shadow_consumer_matches_current_three_pcf() {
     for value in [
@@ -335,7 +333,8 @@ fn world3d_wgpu_shadow_consumer_matches_current_three_pcf() {
         "index < 5u",
         "6.28318530718",
         "textureSampleCompareLevel",
-        "return visibility * 0.2",
+        "mix(1.0, visibility * 0.2, globals.shadow.z)",
+        "globals.light_dir.w / f32(textureDimensions(shadow_map).x)",
         "u32(in.flags.x) & 2u",
         "* shadow_visibility",
     ] {
@@ -343,7 +342,7 @@ fn world3d_wgpu_shadow_consumer_matches_current_three_pcf() {
     }
     let start = WORLD3D_SHADER.find("fn world3d_shadow_visibility(").expect("the canonical WGPU shadow consumer exists");
     let consumer = &WORLD3D_SHADER[start..start + WORLD3D_SHADER[start..].find("\n}\n").expect("the shadow consumer closes")];
-    for forbidden in ["ndc.z - 0.0005", "globals.shadow.y", "globals.shadow.z", "index < 9u"] {
+    for forbidden in ["ndc.z - 0.0005", "globals.shadow.y", "index < 9u"] {
         assert!(!consumer.contains(forbidden), "the canonical WGPU shadow consumer still contains React-dead or biased behavior `{forbidden}`");
     }
 }

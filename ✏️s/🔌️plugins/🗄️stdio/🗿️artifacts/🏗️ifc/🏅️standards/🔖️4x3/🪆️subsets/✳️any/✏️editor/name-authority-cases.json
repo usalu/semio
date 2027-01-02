@@ -5,9 +5,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -23,9 +26,12 @@
       "route": "preview-frame",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -41,9 +47,12 @@
       "route": "intent",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -59,8 +68,11 @@
       "route": "preview-frame",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -76,9 +88,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "live": 7,
@@ -94,9 +109,12 @@
       "route": "intent",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 8,
@@ -112,10 +130,13 @@
       "route": "preview-frame",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "instanceId": 7,
-        "other": true
+        "other": true,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -131,9 +152,12 @@
       "route": "intent",
       "command": {
         "entityId": "017",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -149,9 +173,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -166,9 +193,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -184,9 +214,12 @@
       "route": "action",
       "command": {
         "entityId": "18446744073709551616",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -202,9 +235,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          ""
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -220,28 +256,33 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
-      "accepted": false,
+      "accepted": true,
       "roster": [
         "17",
         "22"
       ],
-      "fieldPresent": false
+      "fieldPresent": true
     },
     {
       "id": "action-window-context",
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "instanceId": 7,
-        "windowId": "details-1"
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -257,10 +298,12 @@
       "route": "action",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "instanceId": 7,
-        "windowId": ""
+        "windowId": "",
+        "nameParts": [
+          "Renamed"
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,
@@ -276,9 +319,200 @@
       "route": "raw-replacement",
       "command": {
         "entityId": "17",
-        "name": "Renamed",
         "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "instanceId": 7
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "Renamed"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "wrong-window-context",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-2",
+        "nameParts": [
+          "Renamed"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "missing-window-context",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "nameParts": [
+          "Renamed"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "label-maximum",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "label-overflow",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "label-utf8-maximum",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "part-too-many-bytes",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "empty-extra-part",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          "x",
+          ""
+        ]
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "unset-name",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": []
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "bad-part-type",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "ifc-inspector-1",
+        "nameParts": [
+          1
+        ]
       },
       "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "live": 7,

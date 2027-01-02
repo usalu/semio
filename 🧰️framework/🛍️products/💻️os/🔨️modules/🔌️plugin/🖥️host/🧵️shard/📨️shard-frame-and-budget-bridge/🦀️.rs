@@ -40,7 +40,7 @@ pub enum ShardFrame {
 }
 
 impl ShardFrame {
-    pub(super) async fn tag(&self) -> u8 {
+    pub async fn tag(&self) -> u8 {
         match self {
             ShardFrame::Register { .. } => 0,
             ShardFrame::Unregister { .. } => 1,
@@ -112,16 +112,20 @@ impl ShardFrame {
 //#region 🔀️BudgetBridge
 /// 📦️ OS scheduling resources remain a sibling of the original Actor-issued batch.
 #[derive(Debug,PartialEq)]
-pub struct IssuedShardTurn{pub budget:semio_framework_actor::Budget,pub(super) retained_policy:semio_framework_value::RetainedCloneGrant,pub(super) work_fuel:u64,pub(super) deadline_us:u64,pub original:semio_framework_actor::IssuedRetainedBatch}
+pub struct IssuedShardTurn{pub budget:semio_framework_actor::Budget,retained_policy:semio_framework_value::RetainedCloneGrant,work_fuel:u64,deadline_us:u64,pub original:semio_framework_actor::IssuedRetainedBatch}
 
 impl IssuedShardTurn{
+ pub fn retained_policy(&self)->semio_framework_value::RetainedCloneGrant{self.retained_policy}
+ pub fn work_fuel(&self)->u64{self.work_fuel}
+ pub fn deadline_us(&self)->u64{self.deadline_us}
+
  pub fn new(budget:semio_framework_actor::Budget,input:semio_framework_actor::RetainedTurnInput,retained_policy:semio_framework_value::RetainedCloneGrant,work_fuel:u64,deadline_us:u64,envelopes:usize)->Result<Self,semio_framework_value::ValueError>{if deadline_us==0||deadline_us>input.work.absolute_deadline_us||work_fuel>input.work.fuel||retained_policy.maximum_items>input.grant.maximum_items||retained_policy.maximum_copy_bytes>input.grant.maximum_copy_bytes||retained_policy.maximum_capacity_bytes>input.grant.maximum_capacity_bytes||retained_policy.maximum_release_bytes>input.grant.maximum_release_bytes||retained_policy.maximum_depth>input.grant.maximum_depth{return Err(Self::refusal("original shard policy exceeds its held total source authority"))}Ok(Self{budget,retained_policy,work_fuel,deadline_us,original:semio_framework_actor::IssuedRetainedBatch::new(input,envelopes)?})}
  /// 🎟️ Issues the whole held source authority of `input` as the shard policy, work fuel and deadline.
  pub fn whole(budget:semio_framework_actor::Budget,input:semio_framework_actor::RetainedTurnInput,envelopes:usize)->Result<Self,semio_framework_value::ValueError>{Self::new(budget,input,input.grant,input.work.fuel,input.work.absolute_deadline_us,envelopes)}
  pub fn envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.envelope_recipient(index)?})}
- pub(super) fn resume_envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.resume_envelope_recipient(index)?})}
+ pub fn resume_envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.resume_envelope_recipient(index)?})}
  /// 🧾️ Settles the original event, reusing an already issued recipient checkout.
- pub(super) fn settle_original_event(&mut self, receipt: semio_framework_actor::RetainedTurnReceipt) -> Result<(), semio_framework_value::ValueError> {
+ pub fn settle_original_event(&mut self, receipt: semio_framework_actor::RetainedTurnReceipt) -> Result<(), semio_framework_value::ValueError> {
   let issued = match self.original.issued_envelope(0) { Some(issued) => issued, None => self.original.issue_envelope(0)? };
   receipt.validate_for(issued)?;
   if self.original.settle_envelope(0, receipt)? != Some(receipt) { return Err(Self::refusal("one original Event requires one complete batch return")); }
@@ -135,7 +139,7 @@ impl std::ops::Deref for IssuedShardTurn{type Target=semio_framework_actor::Issu
 impl std::ops::DerefMut for IssuedShardTurn{fn deref_mut(&mut self)->&mut Self::Target{&mut self.original}}
 
 /// 🫴️ The Services extension borrows the canonical original Actor recipient.
-pub struct IssuedShardRetainedRecipient<'a>{pub(super) original:semio_framework_actor::IssuedRetainedRecipient<'a>}
+pub struct IssuedShardRetainedRecipient<'a>{original:semio_framework_actor::IssuedRetainedRecipient<'a>}
 
 impl<'a> std::ops::Deref for IssuedShardRetainedRecipient<'a>{type Target=semio_framework_actor::IssuedRetainedRecipient<'a>;fn deref(&self)->&Self::Target{&self.original}}
 
@@ -178,7 +182,7 @@ pub async fn to_actor_turn_result(mut result: TurnResult, session: u64, wall_us:
     to_actor_turn_result_in_place(&mut result, session, wall_us, memory_bytes).await
 }
 
-pub(super) async fn to_actor_turn_result_in_place(result: &mut TurnResult, session: u64, wall_us: u64, memory_bytes: u64) -> Result<semio_framework_actor::TurnResult, semio_framework::Fault> {
+pub async fn to_actor_turn_result_in_place(result: &mut TurnResult, session: u64, wall_us: u64, memory_bytes: u64) -> Result<semio_framework_actor::TurnResult, semio_framework::Fault> {
     let status = match &result.status {
         semio_framework::kernel::TurnStatus::Idle => semio_framework_actor::TurnStatus::Idle,
         semio_framework::kernel::TurnStatus::MoreWork => semio_framework_actor::TurnStatus::MoreWork,
@@ -242,4 +246,4 @@ pub(super) async fn to_actor_turn_result_in_place(result: &mut TurnResult, sessi
 //#endregion 🔀️BudgetBridge
 
 /// 🧮️ Most live jobs one turn can admit: one per granted effect.
-pub(super) const SHARD_TURN_ADMITTED_JOBS_MAXIMUM: usize = 1_024;
+pub const SHARD_TURN_ADMITTED_JOBS_MAXIMUM: usize = 1_024;

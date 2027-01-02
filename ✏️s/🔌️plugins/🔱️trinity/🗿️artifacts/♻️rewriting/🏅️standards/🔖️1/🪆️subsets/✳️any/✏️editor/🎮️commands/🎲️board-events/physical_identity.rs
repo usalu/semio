@@ -13,3 +13,11 @@ pub(super) fn classify(node: bool, edge: bool, handle: bool) -> Option<PhysicalI
         _ => None,
     }
 }
+
+pub(super) fn first_by_id<'a, T>(items: &'a [T], id: impl Fn(&'a T) -> &'a str) -> std::collections::HashMap<&'a str, &'a T> {
+    let mut index = std::collections::HashMap::with_capacity(items.len());
+    for item in items {
+        index.entry(id(item)).or_insert(item);
+    }
+    index
+}

@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "same-name-remount",
+      "revoke": "window",
+      "oldLive": false,
+      "newLive": true,
+      "sameScope": false
+    },
+    {
+      "id": "program-replacement",
+      "revoke": "program",
+      "oldLive": false,
+      "newLive": true,
+      "sameScope": false
+    },
+    {
+      "id": "coexisting-scopes",
+      "revoke": "none",
+      "oldLive": true,
+      "newLive": true,
+      "sameScope": false
+    }
+  ]
+}

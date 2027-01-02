@@ -1,0 +1,9 @@
+# Draw mounted scene miter default
+
+Draw defines an absent stroke miter limit as 4. Its existing `scene/👁️view::canvas_record` explicitly publishes 4 because the shared Canvas host defaults to 10. The newer mounted scene JSON writer previously omitted the field when the authored value was absent, so ordinary acute miter joins were painted with 10 in the Canvas preview, unlike Draw raster and export paths.
+
+The mounted paint projection now always emits the effective miter limit using the model constant when absent, and retains explicit values. Its existing wire fixture and serde-comparison test were adjusted; the new neutral fixture and `mounted_stroke_projects_the_authored_miter_default` cover absent, explicit 2 and explicit 8. The native tests have not run due to the managed native queue; no duplicate native job was started.
+
+Chrome exercised the actual bundled Canvas painter with fixture JSON matching the old and corrected projected stroke fields, against independently drawn Canvas2D reference strokes. Old absent-field output drew an opaque tip where the model-default reference was transparent, maximum premultiplied channel difference 255 (`20270101T143720036Z-18272-ijc19o`). Supplying the expected projected default and the two explicit values matched all 64×64 pixels exactly in a software-backed Canvas (`20270101T143711626Z-15627-fw0z93`). The corrected JSON was supplied by the oracle; this is not execution of the changed native projection. Earlier GPU-backed comparison showed antialias backend differences, so the oracle uses `willReadFrequently` for a consistent reference backend.
+
+Scoped limits: mounted test unit 257790/262144 bytes, near with no over-limit rows. `mounted-miter-oracle.mjs` remains for reproduction; its temporary browser bundle was generated with `repo tools exec --light bun -- build` from `Canvas2dHost/🎨️paint/🟦️.ts` and then removed.

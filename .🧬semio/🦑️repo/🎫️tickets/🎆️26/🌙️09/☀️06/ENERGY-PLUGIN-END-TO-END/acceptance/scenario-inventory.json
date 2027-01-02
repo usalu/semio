@@ -57,7 +57,9 @@
     "id": "run",
     "requiredChecks": [
       "a new run starts",
-      "the same run acknowledges cancellation"
+      "the same run acknowledges cancellation",
+      "600 meters belong to the finalized run",
+      "900 meters belong to the finalized run"
     ]
   },
   {

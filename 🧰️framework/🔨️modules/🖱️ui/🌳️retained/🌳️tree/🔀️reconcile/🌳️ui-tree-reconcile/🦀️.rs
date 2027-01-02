@@ -80,6 +80,9 @@ impl UiTree {
                 let (children, held): (Vec<UiNodeId>, bool) = {
                     let Some(document) = self.document() else { return cursor.refuse(UiDocumentReconcileFault::MissingRecord) };
                     let Some(record) = document.record(id) else { return cursor.refuse(UiDocumentReconcileFault::MissingRecord) };
+                    if is_nonvisual_staged_status(document, record) {
+                        return UiDocumentReconcileStep::Pending;
+                    }
                     let mounted = self.document_node(id).is_some_and(|node| self.contains(node));
                     if cursor.reveal.holds(record.key.as_str(), mounted) {
                         (Vec::new(), true)

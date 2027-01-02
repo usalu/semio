@@ -498,7 +498,7 @@ fn pdf_write_inactive_matte_preserves_empty_clip() {
 
 #[test]
 fn pdf_pattern_fill_and_stroke_keep_independent_opacity_and_image_mask(){
- let law:Value=serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json")).unwrap();let node=&law["scene"]["nodes"][0];let body=&node["content"];
+ let law:Value=serde_json::from_str(include_str!("../../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json")).unwrap();let node=&law["scene"]["nodes"][0];let body=&node["content"];
  let content=DocumentSceneContent::Path{segments:serde_json::from_value(body["segments"].clone()).unwrap(),fill_rule:Default::default(),fill:serde_json::from_value(body["fill"].clone()).unwrap(),stroke:serde_json::from_value(body["stroke"].clone()).unwrap()};
  let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]});let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"path".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content};
  let mut job=PdfWriteJob::new(DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"tile".into(),image}],nodes:vec![node]},PdfWriteLimits{view_box:[0.0,0.0,32.0,32.0],max_output_bytes:1048576,max_work:1000000000});let bytes=finish(&mut job,4096);let text=String::from_utf8_lossy(&bytes);assert!(text.contains("/ca 0.25 /CA 1 /BM /Normal"));assert!(text.contains("/ca 1 /CA 0.75 /BM /Normal"));assert!(text.contains("/SMask"));let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());

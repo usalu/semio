@@ -1,6 +1,8 @@
 //! 📏️ Incremental placement of rigid linear elements along a directed target polyline.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+#[path = "🧰️prepare.rs"] mod preparation;
+pub use preparation::NesterPreparation;
 use semio_s_plugin_nest_foundation::InstanceId;
 
 /// 📍️ A point in the document plane.
@@ -199,46 +201,19 @@ impl Nester {
 
     /// 📌️ Validates fixed placements and reserves their intervals before solving.
     pub fn with_pins(problem: Problem, pins: Vec<Pin>) -> Result<Self, Refusal> {
-        if !problem.gap.is_finite() || problem.gap < 0.0 { return Err(Refusal::Gap); }
-        let ends = prepare_ends(&problem.curve)?;
-        let mut ids = BTreeSet::new();
-        for element in &problem.elements {
-            let size = length(element.start, element.end);
-            if !finite(element.start) || !finite(element.end) || !size.is_finite() || size <= 0.0 { return Err(Refusal::Element); }
-            if !ids.insert(element.instance) { return Err(Refusal::Duplicate); }
-        }
-        let base = ends.len().next_power_of_two();
-        let mut tree = vec![0.0_f64; base * 2];
-        let mut offset = 0.0;
-        for (index, &end) in ends.iter().enumerate() {
-            tree[base + index] = end - offset;
-            offset = end;
-        }
-        for index in (1..base).rev() { tree[index] = tree[index * 2].max(tree[index * 2 + 1]); }
-        let elements: BTreeMap<_, _> = problem.elements.iter().map(|e| (e.instance, e)).collect();
-        let mut fixed = BTreeMap::new();
-        let mut occupied = Vec::new();
-        for pin in pins {
-            let element = elements.get(&pin.instance).ok_or(Refusal::Pin)?;
-            let size = length(element.start, element.end);
-            let half = size / 2.0;
-            let index = ends.partition_point(|value| *value <= pin.distance);
-            let offset = if index == 0 { 0.0 } else { ends[index - 1] };
-            if !pin.distance.is_finite() || pin.distance - offset < half || index == ends.len() || ends[index] - pin.distance < half || fixed.insert(pin.instance, (pin.distance, index)).is_some() {
-                return Err(Refusal::Pin);
-            }
-            occupied.push((pin.distance - half, pin.distance + half));
-        }
-        occupied.sort_by(|a, b| a.0.total_cmp(&b.0));
-        if occupied.windows(2).any(|p| p[0].1 + problem.gap > p[1].0) { return Err(Refusal::Pin); }
-        Ok(Self { problem, ends, tree, base, cursor: 0.0, next: 0, placed: false, pins: fixed, occupied, warm: BTreeMap::new(), order: Vec::new(), order_index: BTreeMap::new(), order_next: 0, order_priority: Priority::Input, published: 0 })
+        let mut preparation = NesterPreparation::new(problem, pins);
+        loop { if let Some(nester) = preparation.advance(usize::MAX)? { return Ok(nester); } }
     }
 
     /// 🌱️ Starts warm admission after synchronous pin and index setup.
     pub fn prepare_warm<I: Iterator<Item = WarmPlacement>>(problem: Problem, pins: Vec<Pin>, warm: I) -> Result<NesterWarmPreparation<I>, Refusal> {
-        let nester = Self::with_pins(problem, pins)?;
+        Ok(Self::prepare_warm_from(Self::with_pins(problem, pins)?, warm))
+    }
+
+    /// 🌱️ Starts warm admission from an already validated nester.
+    pub fn prepare_warm_from<I: Iterator<Item = WarmPlacement>>(nester: Self, warm: I) -> NesterWarmPreparation<I> {
         let index_total = nester.problem.elements.len().saturating_add(nester.occupied.len());
-        Ok(NesterWarmPreparation { nester: Some(nester), elements: BTreeMap::new(), occupied: BTreeMap::new(), warm, processed: 0, index_next: 0, index_total, occupancy_total: None })
+        NesterWarmPreparation { nester: Some(nester), elements: BTreeMap::new(), occupied: BTreeMap::new(), warm, processed: 0, index_next: 0, index_total, occupancy_total: None }
     }
 
     /// 🔒️ Keeps compatible accepted transforms fixed alongside the authored pins.

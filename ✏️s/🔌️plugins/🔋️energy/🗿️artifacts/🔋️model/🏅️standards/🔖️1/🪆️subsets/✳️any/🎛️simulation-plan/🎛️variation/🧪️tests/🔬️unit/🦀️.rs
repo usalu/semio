@@ -58,7 +58,14 @@ fn settings_change_only_the_addressed_inputs_of_the_copy() {
     for application in rows(&law["applications"]) {
         let base = model(&law);
         let mut varied = base.clone();
-        apply(&mut varied, &settings(&application["settings"]));
+        let mut captured = [None; MAXIMUM_AXES];
+        for (slot, setting) in captured.iter_mut().zip(settings(&application["settings"])) { *slot = Some(setting); }
+        let mut cursor = CaptureSettingCursor::default();
+        for _ in 0..32 {
+            if !cursor.pending(&captured) { break; }
+            cursor.step(&mut varied, &captured).expect("fixture variation must apply");
+        }
+        assert!(!cursor.pending(&captured));
         let after = serde_json::json!({
             "northAxisDeg": varied.site.north_axis_deg,
             "thicknessM": varied.materials[0].thickness_m,
@@ -92,5 +99,63 @@ fn labels_and_typed_values_match_the_fixture_in_both_languages() {
     for case in rows(&law["parsed"]) {
         let expected = case["values"].as_array().map(|values| values.iter().map(|value| value.as_f64().expect("value")).collect::<Vec<_>>());
         assert_eq!(parse_values(case["text"].as_str().expect("text")), expected);
+    }
+}
+
+#[test]
+fn captured_variant_steps_only_the_addressed_window_and_refuses_ineffective_or_missing_targets() {
+    let base = model(&law());
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/capture-setting.json")).unwrap();
+    let actual_ids = base.fenestrations.iter().map(|row| u64::from(row.id.0)).collect::<Vec<_>>();
+    let expected_ids = rows(&fixture["rows"]).iter().map(|row| row["id"].as_u64().unwrap()).collect::<Vec<_>>();
+    assert_eq!(actual_ids, expected_ids);
+    for case in rows(&fixture["cases"]) {
+        let mut captured = [None; MAXIMUM_AXES];
+        captured[0] = Some(Setting { parameter: Parameter::WindowShgc, target: target(&case["target"]), value: case["value"].as_f64().unwrap() });
+        let mut model = base.clone();
+        let mut cursor = CaptureSettingCursor::default();
+        let steps = case["steps"].as_u64().unwrap();
+        let mut result = Ok(());
+        for step in 0..steps {
+            assert!(cursor.pending(&captured));
+            result = cursor.step(&mut model, &captured);
+            if step + 1 < steps { assert!(result.is_ok()); }
+        }
+        let reason = match result {
+            Ok(()) => { assert!(!cursor.pending(&captured)); "complete" }
+            Err(CaptureSettingRefusal::TargetMissing) => "targetMissing",
+            Err(CaptureSettingRefusal::Ineffective) => "ineffective",
+        };
+        assert_eq!(reason, case["reason"].as_str().unwrap(), "{}", case["name"]);
+        let changed = model.fenestrations.iter().zip(&base.fenestrations).filter(|(row, before)| row.shgc != before.shgc).map(|(row, _)| u64::from(row.id.0)).collect::<Vec<_>>();
+        let expected = rows(&case["changed"]).iter().map(|id| id.as_u64().unwrap()).collect::<Vec<_>>();
+        assert_eq!(changed, expected);
+    }
+}
+
+
+#[test]
+fn variant_labels_resolve_the_authored_target_and_choosers_keep_model_order() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/target-labels.json")).unwrap();
+    let mut model = model(&law());
+    let template = model.materials[0].clone();
+    model.materials = rows(&fixture["catalog"][0]["rows"]).iter().map(|row| {
+        let mut material = template.clone();
+        material.id = target(&row["id"]).unwrap();
+        material.name = row["name"].as_str().unwrap().to_string();
+        material
+    }).collect();
+    for category in rows(&fixture["catalog"]) {
+        let parameter = parameter(&category["parameter"]);
+        let expected = rows(&category["rows"]).iter().map(|row| {
+            let id = target(&row["id"]).unwrap();
+            (id, row["name"].as_str().map_or_else(|| format!("#{}", id.0), str::to_owned))
+        }).collect::<Vec<_>>();
+        assert_eq!(parameter.targets(&model), expected, "{parameter:?}");
+    }
+    for case in rows(&fixture["cases"]) {
+        let setting = Setting { parameter: parameter(&case["parameter"]), target: target(&case["target"]), value: case["value"].as_f64().unwrap() };
+        assert_eq!(variation_label(&model, &[setting], Locale::En), case["en"].as_str().unwrap());
+        assert_eq!(variation_label(&model, &[setting], Locale::De), case["de"].as_str().unwrap());
     }
 }

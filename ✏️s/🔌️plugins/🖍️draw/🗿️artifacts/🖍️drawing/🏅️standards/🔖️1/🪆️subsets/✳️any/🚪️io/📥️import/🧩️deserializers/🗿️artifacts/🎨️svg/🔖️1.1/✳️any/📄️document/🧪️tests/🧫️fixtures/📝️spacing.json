@@ -1,0 +1,42 @@
+[
+  {
+    "name": "parent-em",
+    "parentSize": 10,
+    "parentSpacing": "1em",
+    "childSize": 20,
+    "childSpacing": "",
+    "expected": 10
+  },
+  {
+    "name": "child-em",
+    "parentSize": 10,
+    "parentSpacing": "1em",
+    "childSize": 20,
+    "childSpacing": "0.5em",
+    "expected": 10
+  },
+  {
+    "name": "negative-parent",
+    "parentSize": 20,
+    "parentSpacing": "-0.25em",
+    "childSize": 10,
+    "childSpacing": "",
+    "expected": -5
+  },
+  {
+    "name": "absolute-parent",
+    "parentSize": 10,
+    "parentSpacing": "2px",
+    "childSize": 30,
+    "childSpacing": "",
+    "expected": 2
+  },
+  {
+    "name": "normal-parent",
+    "parentSize": 10,
+    "parentSpacing": "normal",
+    "childSize": 20,
+    "childSpacing": "",
+    "expected": 0
+  }
+]

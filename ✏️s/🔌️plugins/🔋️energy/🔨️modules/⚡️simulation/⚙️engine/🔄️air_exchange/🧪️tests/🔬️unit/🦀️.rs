@@ -16,7 +16,7 @@ fn ach_infiltration_scales_with_volume() {
         velocity_squared_coefficient: 0.0,
         stack_height_m: 3.0,
     };
-    let flow = infiltration_flow_m3_s(&spec, 200.0, 50.0, 5.0, 22.0, 3.0, P_STD);
+    let flow = infiltration_flow_m3_s(&spec, 200.0, InfiltrationAreas { exterior_m2: 50.0, exterior_wall_m2: 30.0 }, 5.0, 22.0, 3.0, P_STD);
     assert!((flow - 200.0 * 0.5 / 3600.0).abs() < 1e-9);
 }
 

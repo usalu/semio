@@ -1,0 +1,7 @@
+# SVG image-pattern visibility
+
+Draw's single-image pattern import ignored visibility and display on the image and an optional `<use>`, causing hidden tile content to paint visibly. The importers now resolve visibility from the pattern's ancestor chain and through the `<use>` shadow boundary, respect explicit visibility overrides and `display:none`, and retain the pattern with zero opacity when its only image is hidden. Existing image and paint opacity continue to compose. The ancestor walk is bounded by the importer's existing nesting limit.
+
+The shared `🌈️tile-visibility.json` fixture exercises direct and referenced images, ancestor and inline visibility, CSS inheritance, visible overrides, and display suppression. The targeted TypeScript test failed before the fix (`20270101T112959796Z-43803-jk64mt`). Sharp agrees with 11 cases; for `visibility:initial`, librsvg differs from Chrome, so that one is marked for the independent Chrome check (`20270101T113203928Z-56919-uljcb2`), which confirmed `initial` matches visible and `unset` matches inherited hidden. The full TypeScript importer suite passed 134 tests (`20270101T113233149Z-60607-rdfnwc`). The matching Rust regression is uncompiled and unrun because native admission is constrained. Scoped limits reported zero over and a near test-unit source total of 255203 / 262144 bytes.
+
+The shared mask-region fixture also gained a zero-width boundary case; its focused import/scene/export comparison against Sharp passed (`20270101T112843280Z-35216-e9hiuf`).

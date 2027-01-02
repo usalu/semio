@@ -5,6 +5,38 @@ use semio_plugin_actor_host::requests::RequestRegistry;
 use semio_framework::kernel::{Effect,RequestId};
 use semio_s_plugin_energy_engine_sim::testing::OriginalEnergyCaller;
 use semio_framework_job::{OperationId,Generation};
+use semio_framework_value::ErasedSnapshotRetirement;
+
+pub(super) fn retire_controlled<T: RetireOwned>(owner: &mut ControlledRetirement<T>, caller: &mut OriginalEnergyCaller) {
+ let grant=crate::sim::ENERGY_BATCH_GRANT;
+ for _ in 0..1_000_000 {
+  if owner.terminal_is_empty() { break; }
+  caller.turn(grant,8192,u64::MAX,|cx|cx.with_original_retirement(|cx| {
+   let demand=owner.next_demand(4096)?;
+   if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) { return Ok(()); }
+   let birth=owner.requires_original_birth();
+   if !birth && !owner.requires_original_control() {
+    semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.close_step(4096,effect))?;
+    return Ok(());
+   }
+   let source_grant=cx.retained_grant();
+   let Some((poll,performed))=cx.with_original_source_effect(source_grant,|cx,effect| {
+    cx.with_native_retirement(|native|native.with_original_close(|loan| {
+     Ok(if birth { owner.close_original_birth_step(loan,source_grant) } else { owner.close_original_step(loan,4096,effect) })
+    }))
+   })? else { return Ok(()); };
+   let turn=match poll {
+    Ok(RetainedWorkPoll::Complete(turn))=>turn,
+    Ok(RetainedWorkPoll::Pending { work })=>RetainedWorkOutcome { result:Ok(RetainedCloneStep::Progress(Default::default())),work },
+    Err(error)=>{cx.consume_work(performed);return Err(error.into());}
+   };
+   semio_framework_job::receive_original_retained_work(cx,turn)?;
+   Ok(())
+  })).expect("original weather fixture retirement");
+ }
+ assert!(owner.terminal_is_empty(),"weather fixture retirement did not settle");
+}
+
 
 static ANNUAL:std::sync::LazyLock<&'static str>=std::sync::LazyLock::new(||semio_framework_test_fixtures::fixture_text!("../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw"));
 static EPW:std::sync::LazyLock<&'static str>=std::sync::LazyLock::new(||semio_framework_test_fixtures::fixture_text!("../../../../../../../../../../🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/🖼️assets/🎬️demo/🧪️example/🌦️.epw"));
@@ -34,7 +66,7 @@ fn portable_annual_source_is_funded_and_matches_the_csv_and_epw_oracles(){
  for _ in 0..1_000_000{if original.turn(grant,32,u64::MAX,|cx|{for _ in 0..32{if cx.should_yield(){break}if source.step(cx,&capture,&mut output)?{return Ok(true)}}Ok(false)}).unwrap(){break}}
  let actual=output.as_ref().expect("portable annual source must complete");assert_eq!(actual,&expected);assert_eq!(actual.records.iter().map(|row|row.dry_bulb_c).collect::<Vec<_>>(),independent);assert_eq!(source.progress(),(text.len() as u64,8760));
  for _ in 0..1_000_000{if source.terminal_is_empty(){break}original.turn(grant,32,u64::MAX,|cx|cx.with_original_retirement(|cx|source.close_step(cx))).unwrap();}assert!(source.terminal_is_empty());
- let mut retained=ControlledRetirement::new((output.take(),capture)).ok().unwrap();for _ in 0..1_000_000{if retained.terminal_is_empty(){break}original.turn(grant,32,u64::MAX,|cx|cx.with_original_retirement(|cx|semio_framework_job::close_original_retained_step(cx,retained.selected_demand(4096)?,|grant|retained.step(grant)))).unwrap();}assert!(retained.terminal_is_empty());original.finish();
+ let mut retained=ControlledRetirement::new((output.take(),capture)).ok().unwrap();retire_controlled(&mut retained,&mut original);original.finish();
 }
 
 fn capture_sources(text:&str,offsets:&[f64],records:usize){
@@ -78,8 +110,7 @@ fn capture_sources(text:&str,offsets:&[f64],records:usize){
   assert!(source.terminal_is_empty());
   drop(source);
   let mut result=ControlledRetirement::new(output.take()).ok().unwrap();
-  for _ in 0..100000{if result.terminal_is_empty(){break;}original.turn(grant,32,u64::MAX,|cx|cx.with_original_retirement(|cx|semio_framework_job::close_original_retained_step(cx,result.selected_demand(4096)?,|grant|result.step(grant)))).unwrap();}
-  assert!(result.terminal_is_empty());
+  retire_controlled(&mut result,&mut original);
   drop(result);
   original.finish();
  }

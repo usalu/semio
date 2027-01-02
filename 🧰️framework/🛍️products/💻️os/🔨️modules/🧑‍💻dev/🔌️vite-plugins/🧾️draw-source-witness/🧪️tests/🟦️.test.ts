@@ -263,7 +263,8 @@ test("Block Pages observes every owned renderer input and attests the emitted as
     };
     expect(new Ajv2020().compile(schema)(recorded)).toBe(true);
     expect(recorded.owner).toBe(block.owner);
-    expect(recorded.inputs.filter(row => inputs.includes(row.path)).map(row => row.sha256)).toEqual(authored.map(sha));
+    const digests = new Map(recorded.inputs.map(row => [row.path, row.sha256]));
+    expect(inputs.map(path => digests.get(path))).toEqual(authored.map(sha));
     expect(recorded.startup).toHaveLength(1);
     const [asset] = recorded.outputs;
     expect(asset?.path).toBe(recorded.startup[0]);

@@ -1,0 +1,1 @@
+{ "files": ["a", "b"], "evictAfter": "a", "evict": "b" }

@@ -1,0 +1,58 @@
+{
+  "base": "lossless-scene",
+  "paged": {
+    "encodedLength": 1048577,
+    "turnWork": 16384,
+    "references": ["lossless-scene", "lossy-q80", "lossy-alpha"]
+  },
+  "cases": [
+    {
+      "name": "unknown odd chunk with zero pad",
+      "placement": "inside",
+      "hex": "4a554e4b010000007800",
+      "outcome": "valid"
+    },
+    {
+      "name": "trailing bytes outside RIFF",
+      "placement": "outside",
+      "hex": "4a554e4b",
+      "outcome": "valid"
+    },
+    {
+      "name": "second image",
+      "placement": "inside",
+      "hex": "5650384c00000000",
+      "outcome": "invalid"
+    },
+    {
+      "name": "alpha after still image",
+      "placement": "inside",
+      "hex": "414c5048020000000000",
+      "outcome": "invalid"
+    },
+    {
+      "name": "animation chunk after still image",
+      "placement": "inside",
+      "hex": "414e4d4600000000",
+      "outcome": "animated"
+    },
+    {
+      "name": "truncated chunk after still image",
+      "placement": "inside",
+      "hex": "4a554e4b080000007879",
+      "outcome": "truncated"
+    },
+    {
+      "name": "odd chunk with nonzero pad",
+      "placement": "inside",
+      "hex": "4a554e4b0100000078ff",
+      "outcome": "invalid"
+    },
+    {
+      "name": "extended canvas exceeds pixel budget",
+      "placement": "before",
+      "hex": "565038580a00000000000000ffffffffffff",
+      "outcome": "invalid"
+    }
+  ]
+}

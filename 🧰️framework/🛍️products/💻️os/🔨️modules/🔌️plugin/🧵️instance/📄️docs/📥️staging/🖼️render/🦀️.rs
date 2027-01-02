@@ -6,7 +6,7 @@ mod linked_input;
 pub(crate) use linked_input::LinkedMediaInput;
 
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, PluginLifecycleStep};
-use semio_plugin_document_media::media_export::{ActiveMediaExport, ActiveMediaExportCloseStage};
+use semio_plugin_document_media::media_export::{ActiveMediaExport, ActiveMediaExportCloseStage, MediaDownloadCompletion, MediaExportCommitWitness, MediaExportWindowStamp};
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_operation::{ArtifactDocumentAuthority, ToolCancellationLease, ToolOperationKey};
 use semio_plugin_decl_media::{ArtifactMediaExportCompletion, ArtifactMediaExportCredit, ArtifactMediaExportHandle, ArtifactMediaExportPoll, ArtifactOutputChunks, validate_media_export_structure};
@@ -29,7 +29,22 @@ use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedClonePro
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin_instance_jobs::jobs_components::ToolOperations;
 use semio_ui_contract::*;
-use crate::docs_instance_root::{MediaExportPreparation, MediaExportWindowStamp};
+use crate::docs_instance_root::MediaExportPreparation;
+
+/// 🔒️ Compares actor-owned publication authority against the live committed stores.
+pub(crate) fn media_export_commit_is_live<A: ArtifactApp>(stores: &InstanceStores<A>, active: &ActiveMediaExport) -> bool {
+    if active.handle.parent_document_id != stores.store.envelope().id { return false; }
+    let window_id = active.commit_window_id.as_deref();
+    let live_window = match (active.commit.window, window_id) {
+        (None, None) => None,
+        (Some(stamp), Some(id)) => stores.window_config_store.borrow(stamp.kind, id).map(|window| (window.window_id, MediaExportWindowStamp {
+            kind: window.window_kind_id, generation: window.generation, revision: window.revision, authority: window.authority,
+        })),
+        _ => return false,
+    };
+    active.commit.matches(stores.store.content_revision_now(), stores.store.generation_now(), window_id, live_window)
+}
+
 
 impl<A: ArtifactApp> MediaTransfers<A> {
     pub async fn receive_owned_media_poll(&mut self, stores: &mut InstanceStores<A>,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<ArtifactMediaExportPoll>,semio_framework_job::OriginalTurnFailure>{
@@ -48,9 +63,13 @@ impl<A: ArtifactApp> MediaTransfers<A> {
 
     pub fn media_submission_refusal_demands(&self, stores:&InstanceStores<A>,tools: &ToolOperations<A>,body:usize)->Result<RetirementDemand,ValueError>{
         use semio_framework_value::retirement::RetireOwned;
-        if let Some(original)=self.media_download_preparation.as_ref(){return original.retirement_demands(body)}
+        if let Some(original)=self.media_download_preparation.as_ref(){
+            let mut demand = original.retirement_demands(body)?;
+            if !original.quoted_close_selected() { demand.copy_bytes += size_of::<MediaDownloadCompletion>(); }
+            return Ok(demand);
+        }
         if let Some(original)=self.media_export_preparation.as_ref(){
-            if !original.linked_input.is_empty(){return original.linked_input.close_demand(body)}
+            if !original.linked_input.is_empty(){return original.linked_input.close_demand(original.key.app_instance_id,body)}
             if let Some(checkpoint)=original.checkpoint.as_ref(){if !checkpoint.terminal_is_empty(){return checkpoint.close_demands(stores,body)}}
             if original.original_read.is_some()||original.original_read_close.is_some()||original.original_children.is_some()||original.original_children_close.is_some()||original.producer.is_some()||original.body.is_some()||original.request.is_some()||original.request_close.is_some()||original.parts.is_some()||original.parts_close.is_some()||original.handle.is_some()||original.handle_close.is_some()||original.metadata.is_some()||original.metadata_close.is_some()||original.snapshot.is_some()||original.snapshot_lease.is_some()||original.completion.is_some()||original.completion_close.is_some()||original.credit.is_some()||original.credit_close.is_some()||original.chunks.is_some()||original.chunks_close.is_some()||original.operation.is_some(){return original.retirement_demands(body)}
             if let Some(owner)=original.retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{release_bytes:size_of::<semio_plugin_operation::ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}else{owner.retirement_demands(&tools.tool_cancellations,body)}}
@@ -86,7 +105,12 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         if self.media_download_preparation.is_none(){if let Some(original)=self.media_export_preparation.as_mut(){if let Some(checkpoint)=original.checkpoint.as_mut(){if !checkpoint.terminal_is_empty()&&checkpoint.quoted_error_selected(){let progress=checkpoint.close_step(stores,cx,grant)?;return Ok(PluginLifecycleStep::Progress(progress))}}if original.checkpoint.as_ref().is_none_or(|checkpoint|checkpoint.terminal_is_empty())&&original.quoted_material_selected(){let progress=original.close_material_step(cx,grant)?.expect("selected original material remains present");return Ok(PluginLifecycleStep::Progress(progress))}}}
         let demand=self.media_submission_refusal_demands(stores,tools, grant.maximum_copy_bytes)?;
         semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{
-            if let Some(original)=self.media_download_preparation.as_mut(){if let Some(step)=original.close_step(cx,grant)?{return Ok((PluginLifecycleStep::Progress(step.progress()),false))}self.media_download_preparation.take();return Ok((PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}),false))}
+            if let Some(original)=self.media_download_preparation.as_mut(){
+                if let Some(step)=original.close_step(cx,grant)?{return Ok((PluginLifecycleStep::Progress(step.progress()),false))}
+                if let Some(active) = self.media_closures.get_mut(original.operation_id) { active.download_completion = MediaDownloadCompletion::Idle; }
+                self.media_download_preparation.take();
+                return Ok((PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}),false))
+            }
             if let Some(original)=self.media_export_preparation.as_mut(){
                 if let Some(checkpoint)=original.checkpoint.as_mut(){if !checkpoint.terminal_is_empty(){return checkpoint.close_step(stores,cx,grant).map(|progress|(PluginLifecycleStep::Progress(progress),false)).map_err(Into::into)}}
                 if let Some(progress)=original.close_material_step(cx,grant)?{return Ok((PluginLifecycleStep::Progress(progress),false))}
@@ -140,6 +164,9 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         }}
         if checkpoint_id.is_some()&&port!="semio.snapshot.pack"{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"checkpoint selection requires the native snapshot Pack port").into())}
         let checkpoint_identity=checkpoint_id.map(|id|(id.as_ptr()as usize,id.len()));
+        if window_id.is_some_and(|id| id.len() > semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES) {
+            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "media export window address exceeds its original limit").into());
+        }
         let window_identity=window_id.map(|id|(id.as_ptr() as usize,id.len()));
         if window_id.is_some()!=window_config_generation.is_some()||window_id.is_some()&&checkpoint_id.is_some(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"media export requires exactly one valid selection scope").into())}
         let stale=||ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"media export window configuration is stale");
@@ -210,8 +237,8 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             if original.completion.is_none(){let _=ArtifactMediaExportCompletion::original_birth_admit(&mut original.completion,cx)?;return Ok(false)}
             if original.credit.is_none(){let _=ArtifactMediaExportCredit::original_birth_admit(contract.max_output_bytes,&mut original.credit,cx)?;return Ok(false)}
             if original.chunks.is_none(){let _=ArtifactOutputChunks::original_birth_admit(contract.max_output_bytes,&mut original.chunks,cx)?;return Ok(false)}
-            if original.metadata_stage<7{
-                let index=original.metadata_stage;let input=match index{0=>id.as_bytes(),1|3|5|6=>stores.store.envelope().id.as_bytes(),2|4=>port.as_bytes(),_=>unreachable!()};let output=&mut original.metadata.as_mut().unwrap()[index];
+            if original.metadata_stage<8{
+                let index=original.metadata_stage;let input=match index{0=>id.as_bytes(),1|3|5|6=>stores.store.envelope().id.as_bytes(),2|4=>port.as_bytes(),7=>window_id.unwrap_or("").as_bytes(),_=>unreachable!()};let output=&mut original.metadata.as_mut().unwrap()[index];
                 if output.capacity()==0&&!input.is_empty(){if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_capacity_bytes<input.len(){return Ok(false)}output.try_reserve_exact(input.len()).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"media original metadata allocation refused"))?;cx.consume_retained(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:output.capacity(),..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
                 if output.len()<input.len(){let count=(input.len()-output.len()).min(grant.maximum_copy_bytes);if grant.maximum_items==0||grant.maximum_depth==0||count==0{return Ok(false)}let start=output.len();output.extend_from_slice(&input[start..start+count]);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
                 if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<usize>(){return Ok(false)}original.metadata_stage+=1;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<usize>(),..Default::default()})?;cx.consume_fuel(1);return Ok(false)
@@ -221,10 +248,10 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             let window_config=if let Some(stamp)=original.window_stamp {
                 Some(stores.window_config_store.snapshot(stamp.kind,window_id.ok_or_else(stale)?).ok_or_else(stale)?)
             }else{None};
-            let text=|bytes:Vec<u8>|String::from_utf8(bytes).expect("original source metadata retains its complete UTF-8 bytes");let fields=original.metadata.as_mut().unwrap();let tool_id=text(std::mem::take(&mut fields[0]));let parent_document_id=text(std::mem::take(&mut fields[1]));let request_port=text(std::mem::take(&mut fields[2]));let parts_document=text(std::mem::take(&mut fields[3]));let parts_port=text(std::mem::take(&mut fields[4]));let published_document=text(std::mem::take(&mut fields[5]));let context_document=text(std::mem::take(&mut fields[6]));
+            let text=|bytes:Vec<u8>|String::from_utf8(bytes).expect("original source metadata retains its complete UTF-8 bytes");let fields=original.metadata.as_mut().unwrap();let tool_id=text(std::mem::take(&mut fields[0]));let parent_document_id=text(std::mem::take(&mut fields[1]));let request_port=text(std::mem::take(&mut fields[2]));let parts_document=text(std::mem::take(&mut fields[3]));let parts_port=text(std::mem::take(&mut fields[4]));let published_document=text(std::mem::take(&mut fields[5]));let context_document=text(std::mem::take(&mut fields[6]));let commit_window_id=original.window_stamp.map(|_|text(std::mem::take(&mut fields[7])));
             let operation=semio_framework_job::Operation::new(original.key.operation_id,original.key.base_revision,original.key.generation,original.key.operation_id.0^original.key.base_revision.0);
             let completion=original.completion.take().unwrap();let output_credit=original.credit.take().unwrap();let output_chunks=original.chunks.take().unwrap();
-            *original.parts=Some(semio_plugin_document_media::media_export::MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id,parent_document_id:parts_document,operation_id:operation.operation,base_revision:operation.base_revision,generation:operation.generation},port:parts_port,retained_result:None,output_credit:output_credit.clone(),output_chunks:output_chunks.clone(),completion:completion.clone()});
+            *original.parts=Some(semio_plugin_document_media::media_export::MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id,parent_document_id:parts_document,operation_id:operation.operation,base_revision:operation.base_revision,generation:operation.generation},port:parts_port,commit_window_id,retained_result:None,output_credit:output_credit.clone(),output_chunks:output_chunks.clone(),completion:completion.clone()});
             *original.handle=Some(ArtifactMediaExportHandle{app_instance_id,parent_document_id:published_document,operation_id:operation.operation,base_revision:operation.base_revision,generation:operation.generation});
             *original.request=Some(ArtifactMediaExportJobRequest{source_identity:(cx.operation(),cx.generation()),retained:cx.retained_grant(),operation,tool_id,parent_document_id,canonical_base_revision:original.canonical_revision,snapshot:original.snapshot.take().unwrap(),snapshot_close:original.snapshot_lease.take().unwrap(),snapshot_read:original.original_read.take().expect("prepared media retains its actual selected snapshot reader"),children:original.original_children.take().expect("prepared media retains its original child-content root"),operation_context:semio_plugin_decl_views::AppOperationContext::for_read_only(app_instance_id,context_document,operation,original.canonical_revision,grant),window_config,linked_input_pack:original.linked_input.pack.take(),port:request_port,variant:original.variant,output_credit,output_chunks,completion});original.operation=Some(operation);original.assembled=true;
             cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
@@ -244,7 +271,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         let retention=original.snapshot_retention.take().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media publication lost its actual snapshot supplier"))?;
         self.snapshot_retirements.insert_admitted(operation_id.0,retention);
         let worker=Box::write(Box::new_uninit(),semio_plugin_ownership::reserved_job_session::RefusedWorkerSource::pending(original.producer.take().unwrap(),(cx.operation(),cx.generation())));
-        let active=ActiveMediaExport{parts:ManuallyDrop::new(original.parts.take()),parts_retirement:ManuallyDrop::new(None),cancellation_retirement:None,operation,contract,session:None,session_rejected:Some(worker),outcome_pending:false,resume_pending:false,lease:ManuallyDrop::new(original.lease.take()),checkpoint_available:false,applied_progress:0,download_pending:false,close_stage:ActiveMediaExportCloseStage::Live};
+        let active=ActiveMediaExport{parts:ManuallyDrop::new(original.parts.take()),parts_retirement:ManuallyDrop::new(None),cancellation_retirement:None,operation,contract,commit:MediaExportCommitWitness{revision:original.canonical_revision,generation:original.key.generation.0,window:original.window_stamp},session:None,session_rejected:Some(worker),outcome_pending:false,resume_pending:false,lease:ManuallyDrop::new(original.lease.take()),checkpoint_available:false,applied_progress:0,download_completion:MediaDownloadCompletion::Idle,close_stage:ActiveMediaExportCloseStage::Live};
         self.media_exports.insert_admitted(operation_id.0,active);self.current_media_export=Some(operation_id.0);original.published=true;
         cx.consume_retained(progress)?;cx.consume_fuel(1);
         Ok(false)
@@ -262,24 +289,26 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         }
         debug_assert!(self.media_closures.can_insert(operation_id));
         self.media_closures.insert_admitted(operation_id, active);
+        if self.current_media_export == Some(operation_id) { self.current_media_export = None; }
         Ok(poll)
     }
 
     /// 🏎️ Advances an export for as many job steps as this turn's grant and [`Self::media_poll_budget_us`] admit, one step
     /// per poll when the turn has no clock.
     pub(crate) async fn drive_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
+        let live = self.media_exports.get(operation_id).is_none_or(|active| media_export_commit_is_live(stores, active));
         let clock = cx.clock_source();
         let begun = clock();
         loop {
             let before = cx.retained_progress();
-            let poll = self.step_owned_media_export(stores, operation_id, cx).await?;
+            let poll = self.step_owned_media_export(stores, operation_id, live, cx).await?;
             let spent = begun.zip(clock()).map_or(u64::MAX, |(begun, now)| now.saturating_sub(begun));
             cx.observe_step_clock(None);
             if !matches!(poll, ArtifactMediaExportPoll::Running { .. }) || spent >= self.media_poll_budget_us || cx.should_yield() || cx.retained_progress() == before { return Ok(poll); }
         }
     }
 
-    async fn step_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
+    async fn step_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,live:bool,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
         self.snapshot_retirements.get(operation_id).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media step lost its original retained source and snapshot supplier"))?.validate(cx)?;
         if !self.media_closures.can_insert(operation_id) {
             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media close authority is saturated or already owns this operation").into());
@@ -289,6 +318,10 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         }
         let mut active = self.media_exports.remove(operation_id).expect("checked exact media export owner");
         let grant=cx.retained_grant();
+        if !live {
+            active.lease.as_ref().expect("live media lease").token.cancel_now();
+            return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("document or window configuration changed during media export".into()));
+        }
         if active.resume_pending || active.outcome_pending {
             if let Err(failure)=active.retire_nonterminal_outcome(cx){self.media_exports.insert_admitted(operation_id,active);return Err(failure.into());}
             let poll=active.running_poll();self.media_exports.insert_admitted(operation_id,active);return Ok(poll);
@@ -312,7 +345,10 @@ impl<A: ArtifactApp> MediaTransfers<A> {
                     return Err(failure.into());
                 }
             }else{
-                let demand=rejected.retirement_demands(grant.maximum_copy_bytes)?;
+                let demand = match rejected.retirement_demands(grant.maximum_copy_bytes) {
+                    Ok(demand) => demand,
+                    Err(error) => { self.media_exports.insert_admitted(operation_id, active); return Err(error.into()); }
+                };
                 let result=semio_plugin_document_media::original_rejection_lifecycle(cx,demand,grant,"media rejection awaits its original worker",|cx|{let step=rejected.close_step(cx)?;Ok((step,rejected.terminal_is_empty()))});
                 if let Err(failure)=result{self.media_exports.insert_admitted(operation_id,active);return Err(failure.into());}
             }
@@ -381,14 +417,11 @@ impl<A: ArtifactApp> MediaTransfers<A> {
                 if output_len > active.contract.max_output_bytes || active.lease.as_ref().expect("live media lease").is_cancelled().await {
                     return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export was cancelled or its commit candidate exceeded the output cap".into()));
                 }
-                let live_revision_bytes = stores.store.content_revision();
-                let live_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision_bytes[..8].try_into().expect("revision lane width")));
-                let live_generation = semio_framework_job::Generation(stores.store.generation());
-                if !matches!(semio_framework_job::validate_commit(&active.operation, live_revision, live_generation), semio_framework_job::CommitValidation::Accepted) {
-                    return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export completed against a stale revision or generation".into()));
+                if !media_export_commit_is_live(stores, &active) {
+                    return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export completed against a stale document or window configuration".into()));
                 }
                 if active.retained_result.is_none(){match active.completion.take(){Ok(Some(result))=>active.retained_result=Some(result),Ok(None)=>return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export completed without producer output".into())),Err(error)=>return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed(error.message))};}
-                let result=match active.retained_result.as_ref(){Some(Ok(result))=>result,Some(Err(MediaError::NotImplemented)) if active.port==semio_plugin_decl_app::NATURAL_FILE_PORT&&active.output_chunks.bytes()==0&&active.output_credit.bytes()==0=>return self.finish_media_poll(operation_id,active,ArtifactMediaExportPoll::Failed("media-export.reference-required".into())),Some(Err(error))=>{let Some(Err(source))=active.retained_result.take()else{unreachable!("observed exact original media domain result")};self.media_closures.insert_admitted(operation_id,active);return Err(source.into());},None=>return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export lost its original completion result".into()))};
+                let result=match active.retained_result.as_ref(){Some(Ok(result))=>result,Some(Err(MediaError::NotImplemented)) if active.port==semio_plugin_decl_app::NATURAL_FILE_PORT&&active.output_chunks.bytes()==0&&active.output_credit.bytes()==0=>return self.finish_media_poll(operation_id,active,ArtifactMediaExportPoll::Failed("media-export.reference-required".into())),Some(Err(error))=>{let Some(Err(source))=active.retained_result.take()else{unreachable!("observed exact original media domain result")};self.media_closures.insert_admitted(operation_id,active);if self.current_media_export==Some(operation_id){self.current_media_export=None}return Err(source.into());},None=>return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export lost its original completion result".into()))};
                 let output_bytes = match active.output_credit.validate_terminal() {
                     Ok(output_bytes) => output_bytes,
                     Err(error) => return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed(error.message)),
@@ -398,9 +431,6 @@ impl<A: ArtifactApp> MediaTransfers<A> {
                 }
                 active.lease.as_mut().expect("live media lease").finish_in_place();
                 let Some(Ok(result))=active.retained_result.take()else{return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed("media export original completion changed during publication".into()));};
-                if self.current_media_export == Some(operation_id) {
-                    self.current_media_export = None;
-                }
                 self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Complete(result))
             }
             SeenMediaOutcome::Cancelled => self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Cancelled),
@@ -419,6 +449,16 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             }
             let output = self.segmented_downloads.remove(operation_id).ok_or_else(|| MediaError::Payload(handle.parent_document_id.clone(), "media export download changed before cancellation".into()))?;
             self.segmented_closures.insert_admitted(operation_id,semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));
+            if let Some(active) = self.media_closures.get_mut(operation_id).filter(|active| active.download_completion.awaits_original_poll()) {
+                active.download_completion.cancel_pending(true);
+            }
+            return Ok(());
+        }
+        if let Some(active) = self.media_closures.get_mut(operation_id).filter(|active| active.download_completion.awaits_original_poll()) {
+            let exact = active.handle == *handle;
+            if !active.download_completion.cancel_pending(exact) {
+                return Err(MediaError::Payload(handle.parent_document_id.clone(), "media export completed handle authority mismatch".into()));
+            }
             return Ok(());
         }
         if !self.media_closures.can_insert(operation_id) {
@@ -431,6 +471,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             return Err(MediaError::Payload(handle.parent_document_id.clone(), "media export handle authority mismatch".into()));
         }
         self.quarantine_media_snapshot(operation_id, active)?;
+        active.lease.as_ref().expect("live media lease").token.cancel_now();
         let active = self.media_exports.remove(operation_id).expect("checked exact media export owner");
         self.media_closures.insert_admitted(operation_id, active);
         if self.current_media_export == Some(operation_id) {

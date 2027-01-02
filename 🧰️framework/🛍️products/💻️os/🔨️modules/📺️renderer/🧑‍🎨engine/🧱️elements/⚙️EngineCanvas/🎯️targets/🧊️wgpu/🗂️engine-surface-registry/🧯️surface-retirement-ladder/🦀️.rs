@@ -67,6 +67,7 @@ pub(super) struct EngineSurfaceRetirement {
     pub(in super::super) board_pending_events: infinite_canvas::BoardEventQueue,
     pub(in super::super) board_retiring_events: Option<infinite_canvas::BoardEventQueue>,
     pub(in super::super) board_pointer_claim: Option<semio_ui_action::BoundedActionClaim>,
+    pub(in super::super) board_pointer_owned_claim: Option<semio_ui_action::OwnedStringActionClaim>,
     pub(in super::super) board_pointer_controller_id: Option<String>,
     editor_source: Option<EditorHost>,
     pub(in super::super) editor_scene_pack: Option<Vec<u8>>,
@@ -99,6 +100,7 @@ impl EngineSurfaceRetirement {
             board_retiring_events,
             board_pointer_inside: _,
             board_pointer_claim,
+            board_pointer_owned_claim,
             board_pointer_controller_id,
             board_hover_published: _,
             board_trace: _,
@@ -131,6 +133,7 @@ impl EngineSurfaceRetirement {
             board_pending_events,
             board_retiring_events,
             board_pointer_claim,
+            board_pointer_owned_claim,
             board_pointer_controller_id,
             editor_source,
             editor_scene_pack,
@@ -265,8 +268,15 @@ impl EngineSurfaceRetirement {
         true
     }
 
-    fn close_board_sync(cache: &mut BoardSyncCache) -> bool {
-        if Self::close_string(&mut cache.snapshot_json)
+    fn close_board_sync(cache: &mut BoardSyncCache, context: &mut semio_framework_job::StepContext<'_>) -> bool {
+        if !retire_board_selection_step(cache, context) { return false; }
+        if let Some(ids) = cache.accepted_selection_ids.take() {
+            cache.retiring_selection_arc = Some(ids);
+            context.consume_fuel(1);
+            return false;
+        }
+        if cache.selection_action_owner.take().is_some()
+            || Self::close_string(&mut cache.snapshot_json)
             || Self::close_string(&mut cache.glyph_catalogs_json)
             || Self::close_string(&mut cache.placement_compatibility_json)
             || Self::close_string(&mut cache.selection_json)
@@ -301,6 +311,11 @@ impl EngineSurfaceRetirement {
             EngineSurfaceClosePhase::Claim => {
                 if let Some(claim) = self.board_pointer_claim.take() {
                     if input.release_action_claim(claim).is_err() {
+                        self.faulted = true;
+                        return false;
+                    }
+                } else if let Some(claim) = self.board_pointer_owned_claim.take() {
+                    if input.cancel_ordered_owned_string_action(claim).is_err() {
                         self.faulted = true;
                         return false;
                     }
@@ -439,7 +454,7 @@ impl EngineSurfaceRetirement {
                 return false;
             }
             EngineSurfaceClosePhase::BoardSync => {
-                if Self::close_board_sync(&mut self.board_sync_cache) {
+                if Self::close_board_sync(&mut self.board_sync_cache, context) {
                     self.phase = EngineSurfaceClosePhase::Scalars;
                 }
             }
@@ -461,6 +476,7 @@ impl EngineSurfaceRetirement {
                     || self.raster.is_some()
                     || !raster_sync_terminal(&self.raster_sync_cache)
                     || self.board_pointer_claim.is_some()
+                    || self.board_pointer_owned_claim.is_some()
                     || self.board_pointer_controller_id.is_some()
                     || self.board_retiring_events.is_some()
                     || !self.board_pending_events.terminal_is_empty()
@@ -495,6 +511,7 @@ impl EngineSurfaceRetirement {
             && self.board_pending_events.terminal_is_empty()
             && self.board_retiring_events.is_none()
             && self.board_pointer_claim.is_none()
+            && self.board_pointer_owned_claim.is_none()
             && self.board_pointer_controller_id.is_none()
             && self.editor_source.is_none()
             && self.editor_scene_pack.is_none()

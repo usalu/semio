@@ -2,8 +2,7 @@
 
 use semio_framework_actor::PackageId;
 use semio_framework_async::{Lane, WorkerPool};
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
 use super::completion_sink::CompletionSink;
@@ -44,9 +43,8 @@ struct TimerEntry {
     pub(super) actor: u64,
     pub(super) generation: u16,
     pub(super) lane: u8,
-    expiry_ms: u64,
     repeat_ms: Option<u64>,
-    pub(super) cancelled: bool,
+    heap_index: usize,
 }
 
 /// ⏲️ Pure timer-wheel arithmetic: no tokio, no clock of its own — every `now_ms` is caller-supplied
@@ -56,14 +54,14 @@ pub struct WheelCore {
     pub(super) next_id: u64,
     next_seq: u64,
     entries: HashMap<TimerId, TimerEntry>,
-    pub(super) order: BinaryHeap<Reverse<(u64, u64, TimerId)>>,
+    pub(super) order: Vec<(u128, u64, TimerId)>,
     per_plugin_counts: HashMap<PackageId, u32>,
     quota_per_plugin: u32,
 }
 
 impl WheelCore {
     pub async fn new(quota_per_plugin: u32) -> WheelCore {
-        WheelCore { next_id: 1, next_seq: 0, entries: HashMap::new(), order: BinaryHeap::new(), per_plugin_counts: HashMap::new(), quota_per_plugin }
+        WheelCore { next_id: 1, next_seq: 0, entries: HashMap::new(), order: Vec::new(), per_plugin_counts: HashMap::new(), quota_per_plugin }
     }
 
     /// ⏲️ Arms a timer for `plugin`/`actor` firing at `at_ms`, optionally repeating every
@@ -79,32 +77,70 @@ impl WheelCore {
         self.next_id += 1;
         let seq = self.next_seq;
         self.next_seq += 1;
-        self.entries.insert(id, TimerEntry { plugin: plugin.clone(), actor, generation, lane, expiry_ms: at_ms, repeat_ms, cancelled: false });
-        self.order.push(Reverse((at_ms, seq, id)));
+        self.entries.insert(id, TimerEntry { plugin: plugin.clone(), actor, generation, lane, repeat_ms, heap_index: self.order.len() });
+        self.push_deadline((u128::from(at_ms), seq, id));
         *self.per_plugin_counts.entry(plugin).or_insert(0) += 1;
         Ok(id)
     }
 
-    /// 🔕️ Disarms `id`, returning whether it was actually armed. Lazy: the heap entry is left in
-    /// place and skipped when eventually popped by [`WheelCore::pop_expired`], since a `BinaryHeap`
-    /// cannot remove an arbitrary interior element faster than O(n).
-    pub fn disarm(&mut self, id: TimerId) -> bool {
-        match self.entries.get_mut(&id) {
-            Some(entry) if !entry.cancelled => {
-                entry.cancelled = true;
-                if let Some(count) = self.per_plugin_counts.get_mut(&entry.plugin) {
-                    *count = count.saturating_sub(1);
-                }
-                true
-            }
-            _ => false,
+    fn swap_deadlines(&mut self, a: usize, b: usize) {
+        self.order.swap(a, b);
+        let first = self.order[a].2;
+        let second = self.order[b].2;
+        self.entries.get_mut(&first).expect("timer heap owner").heap_index = a;
+        self.entries.get_mut(&second).expect("timer heap owner").heap_index = b;
+    }
+
+    fn sift_up(&mut self, mut at: usize) {
+        while at > 0 {
+            let parent = (at - 1) / 2;
+            if self.order[parent] <= self.order[at] { break; }
+            self.swap_deadlines(parent, at);
+            at = parent;
         }
+    }
+
+    fn sift_down(&mut self, mut at: usize) {
+        loop {
+            let left = at * 2 + 1;
+            if left >= self.order.len() { break; }
+            let right = left + 1;
+            let child = if right < self.order.len() && self.order[right] < self.order[left] { right } else { left };
+            if self.order[at] <= self.order[child] { break; }
+            self.swap_deadlines(at, child);
+            at = child;
+        }
+    }
+
+    fn push_deadline(&mut self, deadline: (u128, u64, TimerId)) {
+        let at = self.order.len();
+        self.order.push(deadline);
+        self.entries.get_mut(&deadline.2).expect("timer heap owner").heap_index = at;
+        self.sift_up(at);
+    }
+
+    fn remove_deadline(&mut self, at: usize) -> (u128, u64, TimerId) {
+        let last = self.order.len() - 1;
+        if at != last { self.swap_deadlines(at, last); }
+        let removed = self.order.pop().expect("timer heap slot");
+        if at < self.order.len() {
+            if at > 0 && self.order[at] < self.order[(at - 1) / 2] { self.sift_up(at); }
+            else { self.sift_down(at); }
+        }
+        removed
+    }
+
+    /// 🔕️ Removes one exact armed timer and its deadline, returning whether it was live.
+    pub fn disarm(&mut self, id: TimerId) -> bool {
+        let Some(at) = self.entries.get(&id).map(|entry| entry.heap_index) else { return false };
+        self.remove_deadline(at);
+        let entry = self.entries.remove(&id).expect("timer heap owner");
+        if let Some(count) = self.per_plugin_counts.get_mut(&entry.plugin) { *count = count.saturating_sub(1); }
+        true
     }
 
     /// 🔔️ Pops every timer whose expiry is `<= now_ms`, rearming repeaters at `expiry + repeat_ms`
     /// and catching up (rather than drifting) if more than one repeat period has actually elapsed.
-    /// Cancelled entries are dropped here rather than rearmed — this is where lazy
-    /// [`WheelCore::disarm`] deletion actually reclaims heap/map space.
     pub fn pop_expired(&mut self, now_ms: u64) -> Vec<TimerFired> {
         self.pop_expired_batch(now_ms, usize::MAX)
     }
@@ -114,28 +150,22 @@ impl WheelCore {
         let mut fired = Vec::new();
         let mut processed_items = 0usize;
         while processed_items < max_items {
-            let Some(&Reverse((expiry, _seq, id))) = self.order.peek() else { break };
+            let Some(&(expiry, _seq, id)) = self.order.first() else { break };
+            let Ok(expiry) = u64::try_from(expiry) else { break };
             if expiry > now_ms {
                 break;
             }
-            self.order.pop();
+            self.remove_deadline(0);
             processed_items += 1;
             let Some(entry) = self.entries.get_mut(&id) else { continue };
-            if entry.cancelled {
-                self.entries.remove(&id);
-                continue;
-            }
             fired.push(TimerFired { id, plugin: entry.plugin.clone(), actor: entry.actor, generation: entry.generation, lane: entry.lane });
             match entry.repeat_ms {
                 Some(repeat) if repeat > 0 => {
-                    let mut next_expiry = entry.expiry_ms + repeat;
-                    while next_expiry <= now_ms {
-                        next_expiry += repeat;
-                    }
-                    entry.expiry_ms = next_expiry;
+                    let elapsed = now_ms - expiry;
+                    let next_expiry = u128::from(now_ms) + u128::from(repeat - elapsed % repeat);
                     let seq = self.next_seq;
                     self.next_seq += 1;
-                    self.order.push(Reverse((next_expiry, seq, id)));
+                    self.push_deadline((next_expiry, seq, id));
                 }
                 _ => {
                     let plugin = entry.plugin.clone();
@@ -149,10 +179,9 @@ impl WheelCore {
         fired
     }
 
-    /// ⏰️ The earliest heaped expiry. A cancelled head may cause one harmless early driver turn;
-    /// bounded expiry processing discards it without an unbounded scan here.
+    /// ⏰️ The earliest armed expiry representable by the clock. Later entries retain their cancellation identity.
     pub fn next_expiry_ms(&self) -> Option<u64> {
-        self.order.peek().map(|Reverse((expiry, _, _))| *expiry)
+        self.order.first().and_then(|(expiry, _, _)| u64::try_from(*expiry).ok())
     }
 
     pub fn armed_count(&self, plugin: &PackageId) -> u32 {
@@ -205,7 +234,8 @@ impl TimerWheel {
 
 fn schedule_timer_driver_turn(pool: &WorkerPool, core: Arc<Mutex<WheelCore>>, sink: Arc<dyn CompletionSink>) {
     let now_ms = pool.now_ms();
-    let deadline_ms = core.lock().expect("TimerWheel core mutex poisoned").next_expiry_ms().unwrap_or(now_ms + TIMER_DRIVER_MAX_IDLE_MS).min(now_ms + TIMER_DRIVER_MAX_IDLE_MS);
+    let idle_limit = now_ms.saturating_add(TIMER_DRIVER_MAX_IDLE_MS);
+    let deadline_ms = core.lock().expect("TimerWheel core mutex poisoned").next_expiry_ms().unwrap_or(idle_limit).min(idle_limit);
     let turn_pool = pool.clone();
     pool.submit_at(
         deadline_ms,

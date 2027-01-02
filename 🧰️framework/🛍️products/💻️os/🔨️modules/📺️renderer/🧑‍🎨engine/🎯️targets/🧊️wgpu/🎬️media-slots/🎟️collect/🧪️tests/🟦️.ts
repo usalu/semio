@@ -2,11 +2,24 @@ import{test,expect}from"bun:test";
 import{readFileSync}from"node:fs";
 import{createHash}from"node:crypto";
 import Ajv from"ajv";
+import Ajv2020 from "ajv/dist/2020";
+import mediaTransportContract from "../../../../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/🔣️.json";
+import resourceScope from "./resource-scope.json";
 import{Database}from"bun:sqlite";
 import schema from"../🧬️schema/🔣️.json";
 import law from"../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/🎬️media-slots/🎟️collect/🔣️.json";
 import accepted from"../../../../../🧪️tests/🧫️fixtures/🎬️presented-media-slots/🔣️.json";
 import { readModuleTreeSource, readSourceFamilySource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
+test("window-scoped and unscoped media follow the same declared transport contract", () => {
+  const validate = new Ajv2020({ strict: true }).compile(mediaTransportContract);
+  for (const { scope, accepted } of resourceScope.cases) {
+    const resource = {
+      ...resourceScope.props.resource,
+      ...(scope === null ? {} : scope === "extra" ? { other: true } : { windowConfigGeneration: scope }),
+    };
+    expect(validate({ ...resourceScope.props, resource })).toBe(accepted);
+  }
+});
 test("original roster source owns its typed grammar, paid coverage and original collection until close",()=>{
  expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);
  expect(createHash("sha256").update(JSON.stringify(accepted.tokenIdentity)).digest("hex")).toBe(law.token);

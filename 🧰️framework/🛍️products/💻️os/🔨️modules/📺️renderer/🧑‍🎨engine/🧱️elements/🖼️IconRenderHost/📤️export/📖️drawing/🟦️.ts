@@ -6,8 +6,10 @@ export type DrawingStep = { readonly command: "M" | "L"; readonly to: DrawingPoi
 
 /** 🔢️ Parse a finite drawing number. */
 export function drawingNumber(value: string | undefined): number {
-  if (value === undefined || !value.trim() || !Number.isFinite(Number(value))) throw new Error(`Drawing export: not a number: ${value}`);
-  return Number(value);
+  const text = value?.trim();
+  const number = Number(text);
+  if (!text || !Number.isFinite(number)) throw new Error(`Drawing export: not a number: ${value}`);
+  return number;
 }
 
 const NAMED: Readonly<Record<string, string>> = { black: "#000000", white: "#ffffff", gray: "#808080", grey: "#808080", red: "#ff0000", green: "#008000", blue: "#0000ff" };
@@ -24,38 +26,42 @@ export function drawingColor(value: string): readonly [number, number, number] {
 }
 
 /** 🖊️ Decode the explicit absolute path commands emitted by the drawing renderer. */
-export function drawingPath(data: string): readonly DrawingStep[] {
-  const tokens: string[] = [];
-  const pattern = /[A-Za-z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
+export function* drawingPath(data: string): Generator<DrawingStep, void> {
+  const tokens = data.matchAll(/[A-Za-z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g);
   let end = 0;
-  for (const match of data.matchAll(pattern)) {
-    if (!/^[\s,]*$/.test(data.slice(end, match.index))) throw new Error("Drawing export: invalid path");
-    tokens.push(match[0]);
-    end = match.index + match[0].length;
-  }
-  if (!/^[\s,]*$/.test(data.slice(end))) throw new Error("Drawing export: invalid path");
-  const steps: DrawingStep[] = [];
-  let at = 0;
-  const point = (): DrawingPoint => [drawingNumber(tokens[at++]), drawingNumber(tokens[at++])];
-  while (at < tokens.length) {
-    const command = tokens[at++];
-    if (command === "M") steps.push({ command, to: point() });
-    else if (command === "L" && steps.length) steps.push({ command, to: point() });
-    else if (command === "Q" && steps.length) steps.push({ command, control: point(), to: point() });
-    else if (command === "Z" && steps.length) steps.push({ command });
+  const token = () => {
+    const { value: match } = tokens.next();
+    const start = match?.index ?? data.length;
+    if (start !== end && !/^[\s,]*$/.test(data.slice(end, start))) throw new Error("Drawing export: invalid path");
+    if (match) end = start + match[0].length;
+    return match?.[0];
+  };
+  const point = (): DrawingPoint => [drawingNumber(token()), drawingNumber(token())];
+  let started = false;
+  for (;;) {
+    const command = token();
+    if (command === undefined) return;
+    if (command === "M") {
+      started = true;
+      yield { command, to: point() };
+    } else if (command === "L" && started) yield { command, to: point() };
+    else if (command === "Q" && started) yield { command, control: point(), to: point() };
+    else if (command === "Z" && started) yield { command };
     else throw new Error(`Drawing export: unsupported path command ${command}`);
   }
-  return steps;
 }
 
-/** 📐️ Read a drawing sheet and its millimetre size and view box. */
-export function drawingSheet(markup: string): { readonly root: DrawingElement; readonly millimetres: readonly [number, number]; readonly view: readonly [number, number, number, number] } {
+type DrawingSheet = { readonly root: DrawingElement; readonly millimetres: readonly [number, number]; readonly view: readonly [number, number, number, number] };
+
+/** 📐️ Read a drawing sheet in bounded steps and recover its millimetre size and view box. */
+export function* scanDrawingSheet(markup: string): Generator<void, DrawingSheet> {
   const root: DrawingElement = { name: "", attributes: {}, children: [] };
   const open = [root];
   let end = 0;
   for (const match of markup.matchAll(/<(\/?)([\w:-]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g)) {
     if (match.index !== end) throw new Error("Drawing export: invalid SVG");
     end += match[0].length;
+    yield;
     if (match[1]) {
       if (match[3] || match[4] || open.length <= 1 || open.pop()!.name !== match[2]) throw new Error("Drawing export: invalid SVG");
       continue;
@@ -80,4 +86,42 @@ export function drawingSheet(markup: string): { readonly root: DrawingElement; r
   const values = (svg.attributes.viewBox ?? "").trim().split(/[\s,]+/).map(drawingNumber);
   if (values.length !== 4 || values[2]! <= 0 || values[3]! <= 0) throw new Error("Drawing export needs a viewBox");
   return { root: svg, millimetres: [mm(svg.attributes.width), mm(svg.attributes.height)], view: [values[0]!, values[1]!, values[2]!, values[3]!] };
+}
+
+/** 🚰️ Runs a drawing scan without handing control back to the host. */
+export function completeDrawingScan<T>(scan: Generator<void, T>): T {
+  for (;;) {
+    const step = scan.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** 📄️ Read a drawing sheet synchronously for a synchronous writer. */
+export function drawingSheet(markup: string): DrawingSheet {
+  return completeDrawingScan(scanDrawingSheet(markup));
+}
+
+export type DrawingWork = Readonly<{ signal: AbortSignal; yieldToHost: () => Promise<void> }>;
+
+/** 🪶 Runs bounded drawing work while preserving host yields and cancellation. */
+export async function runDrawingWork<T>(scan: Generator<void, T>, { signal, yieldToHost }: DrawingWork, batch: number): Promise<T> {
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const started = performance.now();
+      for (let count = 1; count <= batch; count++) {
+        const step = scan.next();
+        if (step.done) {
+          signal.throwIfAborted();
+          return step.value;
+        }
+        if (count % 64 === 0 && performance.now() - started >= 4) break;
+      }
+      signal.throwIfAborted();
+      await yieldToHost();
+    }
+  } catch (error) {
+    try { Reflect.apply(scan.return, scan, []); } catch {}
+    throw error;
+  }
 }

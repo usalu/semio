@@ -36,6 +36,10 @@
       }
     }
   },
+  "taskLifecycle": [
+    { "phase": "track", "first": "failed", "second": "opened", "imports": 1 },
+    { "phase": "finish", "first": "opened", "second": "opened", "imports": 2 }
+  ],
   "cases": [
     {
       "name": "deferred persistence accepted",

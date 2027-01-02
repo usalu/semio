@@ -1,0 +1,32 @@
+{
+  "width": 96,
+  "height": 48,
+  "orientation": 6,
+  "colours": [
+    [
+      212,
+      32,
+      55
+    ],
+    [
+      14,
+      140,
+      165
+    ],
+    [
+      30,
+      55,
+      195
+    ],
+    [
+      218,
+      168,
+      28
+    ]
+  ],
+  "tolerance": 8,
+  "imageOption": {
+    "en": "Image",
+    "de": "Bild"
+  }
+}

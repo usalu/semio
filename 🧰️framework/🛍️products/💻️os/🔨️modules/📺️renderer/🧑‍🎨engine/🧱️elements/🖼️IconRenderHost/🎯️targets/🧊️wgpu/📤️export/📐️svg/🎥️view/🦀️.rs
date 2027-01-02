@@ -49,10 +49,11 @@ impl DrawingView {
 
     /// 🧢️ Whether the viewer is on the side of a world plane its normal points to, so that a cut face shows.
     pub(super) fn sees(&self, origin: [f64; 3], normal: [f64; 3]) -> bool {
+        let Some(normal) = semio_renderer_projected_linework::section::normalize_normal(normal) else { return false };
         let origin = self.posed(origin);
         let towards: [f64; 3] = if self.parallel { self.towards } else { std::array::from_fn(|axis| self.eye[axis] - origin[axis]) };
         let along = (0..3).map(|axis| normal[axis] * towards[axis]).sum::<f64>();
-        along > if self.parallel { 1e-6 * normal.iter().map(|value| value * value).sum::<f64>().sqrt() } else { 0.0 }
+        along > if self.parallel { 1e-6 } else { 0.0 }
     }
 
     /// 📦️ Homogeneous clip coordinates of a point of the posed subject frame.
@@ -120,4 +121,22 @@ pub(super) fn transform_clip_precise(matrix: ClipMatrix, point: Vec3) -> [f64; 4
 
 pub(super) fn project_precise(point: [f64; 4], dimensions: (u32, u32)) -> [f64; 3] {
     [point[0] / point[3] * f64::from(dimensions.0) * 0.5, -point[1] / point[3] * f64::from(dimensions.1) * 0.5, point[2] / point[3]]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn section_visibility_is_independent_of_normal_scale() {
+        for parallel in [true, false] {
+            let view = DrawingView { model: [[0.0; 4]; 4], view_proj: [[0.0; 4]; 4], dimensions: (1, 1), towards: [1.0, 0.0, 0.0], eye: [1.0, 0.0, 0.0], parallel };
+            for scale in [1.0, 1.7e308, 1e-320] {
+                assert!(view.sees([0.0; 3], [scale, scale, 0.0]));
+                assert!(!view.sees([0.0; 3], [-scale, -scale, 0.0]));
+            }
+            assert!(!view.sees([0.0; 3], [0.0; 3]));
+            assert!(!view.sees([0.0; 3], [f64::INFINITY, 0.0, 0.0]));
+        }
+    }
 }

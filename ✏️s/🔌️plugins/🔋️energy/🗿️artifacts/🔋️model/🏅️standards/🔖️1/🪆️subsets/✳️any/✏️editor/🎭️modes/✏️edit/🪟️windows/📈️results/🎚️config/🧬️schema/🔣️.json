@@ -29,7 +29,10 @@
         "otherFuelPerKwh",
         "factors",
         "kept",
-        "keptCount"
+        "keptCount",
+        "pricePresence",
+        "parametricAxes",
+        "parametricJournal"
       ],
       "properties": {
         "section": {
@@ -262,7 +265,9 @@
             },
             "group": "view",
             "order": 140
-          }
+          },
+          "maxLength": 8192,
+          "description": "Semicolon-separated name:thirteen-figures:basis records. Basis is UTF-8 currency hex, slash, and eight comma-separated optional price slots; - denotes no basis or an absent rate."
         },
         "keptCount": {
           "type": "integer",
@@ -277,6 +282,22 @@
             "group": "view",
             "order": 145
           }
+        },
+        "pricePresence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Eight authored price presence bits in tariff order; an entered zero remains present."
+        },
+        "parametricAxes": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Three bounded variation draft slots."
+        },
+        "parametricJournal": {
+          "type": "string",
+          "maxLength": 8192,
+          "description": "Bounded journal of this window’s parametric run events."
         }
       },
       "x-semio-ui": {

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "faces",
+    "positions": [
+      0,
+      0,
+      0,
+      2,
+      1,
+      1
+    ],
+    "edges": []
+  },
+  {
+    "name": "edges",
+    "positions": [],
+    "edges": [
+      0,
+      0,
+      0,
+      10,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "mixed",
+    "positions": [
+      0,
+      0,
+      0,
+      2,
+      1,
+      1
+    ],
+    "edges": [
+      -4,
+      2,
+      0,
+      8,
+      -2,
+      3
+    ]
+  },
+  {
+    "name": "boxed mixed",
+    "positions": [
+      0,
+      0,
+      0,
+      2,
+      1,
+      1
+    ],
+    "edges": [
+      -4,
+      2,
+      0,
+      8,
+      -2,
+      3
+    ],
+    "boxed": true
+  }
+]

@@ -836,3 +836,18 @@ fn mounted_spatial_setup_yields_and_rebinds_live_inventory() {
     work(&mut synchronous, 800);
     assert_eq!(session.best_rows(), synchronous.best_rows());
 }
+
+#[test]
+fn physical_preview_source_is_guarded_before_decoding() {
+    use semio_framework_tool_run::{ToolRunId, ToolRunIdentity};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/preview-source.json")).unwrap();
+    let revision = |value: &serde_json::Value| value.as_u64().map(|seed| [seed as u8; 32]);
+    for case in fixture["cases"].as_array().unwrap() {
+        let run = ToolRunIdentity { id: ToolRunId { app_instance_id: case["instance"].as_u64().unwrap() as u32, run: case["run"].as_u64().unwrap() }, generation: case["generation"].as_u64().unwrap() as u32, base_revision: [9; 32] };
+        let source = ToolRunIdentity { id: ToolRunId { app_instance_id: case["payloadInstance"].as_u64().unwrap() as u32, run: case["payloadRun"].as_u64().unwrap() }, generation: case["payloadGeneration"].as_u64().unwrap() as u32, base_revision: revision(&case["payloadRevision"]).unwrap() };
+        let requested = revision(&case["requested"]);
+        let physical = super::preview_source_matches(run.id, source, requested);
+        assert_eq!(physical, case["physical"].as_bool().unwrap(), "{case}");
+        assert_eq!(physical && super::preview_revision_matches(revision(&case["decoded"]), requested), case["visible"].as_bool().unwrap(), "{case}");
+    }
+}

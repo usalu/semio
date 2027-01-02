@@ -107,6 +107,7 @@ pub struct EngineSurface {
     pub board_retiring_events: Option<infinite_canvas::BoardEventQueue>,
     pub board_pointer_inside: bool,
     pub board_pointer_claim: Option<semio_ui_action::BoundedActionClaim>,
+    pub board_pointer_owned_claim: Option<semio_ui_action::OwnedStringActionClaim>,
     pub board_pointer_controller_id: Option<String>,
     /// 🐁️ The hover target last published on this board's `interactionHover` lane — outer `None` is
     /// "never published", `Some(None)` the explicit clear. React's `createCoalescingActionDispatcher`
@@ -235,22 +236,151 @@ pub struct EngineSurfaceSlot {
     pub exhausted: bool,
     pub value: Option<Box<EngineSurface>>,
     pub retirement: Option<Box<EngineSurfaceRetirement>>,
+    pub board_selection_receipt: Option<(std::num::NonZeroU64, bool)>,
+    pub board_selection_recovery: bool,
+    pub board_selection_recovery_revision: Option<u64>,
+    pub board_selection_recovery_faulted: bool,
 }
 
 pub struct EngineSurfaceRegistry {
     pub slots: Box<[EngineSurfaceSlot; ENGINE_SURFACE_CAPACITY]>,
     pub next_text_editor_receipt: u64,
+    pub next_board_selection_receipt: u64,
     pub text_editor_outbox_cursor: usize,
     pub faulted: bool,
 }
 
 impl Default for EngineSurfaceRegistry {
     fn default() -> Self {
-        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| EngineSurfaceSlot { id: None, generation: 0, exhausted: false, value: None, retirement: None }), next_text_editor_receipt: 1, text_editor_outbox_cursor: 0, faulted: false }
+        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| EngineSurfaceSlot { id: None, generation: 0, exhausted: false, value: None, retirement: None, board_selection_receipt: None, board_selection_recovery: false, board_selection_recovery_revision: None, board_selection_recovery_faulted: false }), next_text_editor_receipt: 1, next_board_selection_receipt: 1, text_editor_outbox_cursor: 0, faulted: false }
     }
 }
 
 impl EngineSurfaceRegistry {
+    /// 🚦️ Reports retained Board claims while live or owned by surface retirement.
+    pub fn board_pointer_owned_claims_pending(&self) -> bool {
+        self.slots.iter().any(|slot| {
+            slot.value.as_deref().is_some_and(|surface| surface.board_pointer_owned_claim.is_some())
+                || slot.retirement.as_deref().is_some_and(|retirement| retirement.board_pointer_owned_claim.is_some())
+        })
+    }
+
+    /// 🚦️ Reports retained Board claims transferred to surface retirement.
+    pub fn board_pointer_owned_claims_retiring(&self) -> bool {
+        self.slots.iter().any(|slot| slot.retirement.as_deref().is_some_and(|retirement| retirement.board_pointer_owned_claim.is_some()))
+    }
+
+    /// 🚦️ Reports a retained Board claim for the exact live or retiring surface.
+    pub fn board_pointer_owned_claim_pending(&self, id: &str) -> bool {
+        self.slot_index(id).is_some_and(|index| {
+            let slot = &self.slots[index];
+            slot.value.as_deref().is_some_and(|surface| surface.board_pointer_owned_claim.is_some())
+                || slot.retirement.as_deref().is_some_and(|retirement| retirement.board_pointer_owned_claim.is_some())
+        })
+    }
+
+    /// 🎫️ Reserves a unique receipt identity for an accepted live Board surface.
+    pub fn reserve_board_selection_receipt(&mut self, id: &str) -> Option<std::num::NonZeroU64> {
+        let index = self.slot_index(id)?;
+        if self.slots[index].value.is_none() || self.slots[index].board_selection_receipt.is_some() { return None; }
+        let token = std::num::NonZeroU64::new(self.next_board_selection_receipt)?;
+        self.next_board_selection_receipt = self.next_board_selection_receipt.checked_add(1)?;
+        self.slots[index].board_selection_receipt = Some((token, false));
+        Some(token)
+    }
+
+    /// 🎫️ Returns the receipt associated with this exact surface.
+    pub fn board_selection_receipt(&self, id: &str) -> Option<(std::num::NonZeroU64, bool)> {
+        self.slots.get(self.slot_index(id)?)?.board_selection_receipt
+    }
+
+    /// 📤️ Keeps the input gate after a reserved action is published.
+    pub fn publish_board_selection_receipt(&mut self, token: std::num::NonZeroU64) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|slot| slot.board_selection_receipt == Some((token, false))) else { return false };
+        slot.board_selection_receipt = Some((token, true));
+        true
+    }
+
+    /// 🛑️ Releases a receipt whose action has not been published.
+    pub fn cancel_board_selection_receipt(&mut self, id: &str) {
+        if let Some(index) = self.slot_index(id) {
+            if self.slots[index].board_selection_receipt.is_some_and(|(_, published)| !published) {
+                self.slots[index].board_selection_receipt = None;
+            }
+        }
+    }
+
+    /// ✅️ Releases the matching receipt, ignoring stale or duplicate settlement.
+    pub fn settle_board_selection_receipt(&mut self, token: std::num::NonZeroU64) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|slot| !slot.board_selection_recovery && slot.board_selection_receipt == Some((token, true))) else { return false };
+        slot.board_selection_receipt = None;
+        slot.board_selection_recovery = false;
+        true
+    }
+
+    /// 🛠️ Marks a refused live Board action for paid reconciliation.
+    pub fn refuse_board_selection_receipt(&mut self, token: std::num::NonZeroU64) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|slot| !slot.board_selection_recovery && slot.board_selection_receipt == Some((token, true))) else { return false };
+        if slot.value.is_some() || slot.retirement.is_some() {
+            slot.board_selection_recovery = true;
+            slot.board_selection_recovery_revision = None;
+            slot.board_selection_recovery_faulted = false;
+        } else {
+            slot.board_selection_receipt = None;
+            slot.board_selection_recovery = false;
+        }
+        true
+    }
+
+    /// 🛠️ Returns the rejected receipt requiring reconciliation on this live surface.
+    pub fn board_selection_recovery(&self, id: &str) -> Option<std::num::NonZeroU64> {
+        let slot = self.slots.get(self.slot_index(id)?)?;
+        (slot.board_selection_recovery && !slot.board_selection_recovery_faulted).then_some(slot.board_selection_receipt?.0)
+    }
+
+    /// ✅️ Releases only an exact receipt whose reconciliation has completed.
+    pub fn finish_board_selection_recovery(&mut self, token: std::num::NonZeroU64) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|slot| slot.board_selection_recovery && slot.board_selection_receipt == Some((token, true))) else { return false };
+        slot.board_selection_receipt = None;
+        slot.board_selection_recovery = false;
+        true
+    }
+
+    /// 🛠️ Returns the revision currently being reconciled.
+    pub fn board_selection_recovery_revision(&self, id: &str) -> Option<u64> {
+        self.slots.get(self.slot_index(id)?)?.board_selection_recovery_revision
+    }
+
+    /// 🛠️ Records or restarts a paid reconciliation.
+    pub fn set_board_selection_recovery_revision(&mut self, id: &str, revision: Option<u64>) {
+        if let Some(index) = self.slot_index(id) { self.slots[index].board_selection_recovery_revision = revision; }
+    }
+
+    /// 🚫️ Holds the gate without retry-spinning after a failed reconciliation.
+    pub fn fault_board_selection_recovery(&mut self, id: &str) {
+        if let Some(index) = self.slot_index(id) { self.slots[index].board_selection_recovery_faulted = true; }
+    }
+
+    /// 🚦️ Reports all live rejected actions, including faulted reconciliation.
+    pub fn board_selection_recovery_exists(&self) -> bool {
+        self.slots.iter().any(|slot| slot.board_selection_recovery)
+    }
+
+    /// 🚦️ Reports a refused action whose Board surface is closing.
+    pub fn board_selection_recovery_retiring(&self) -> bool {
+        self.slots.iter().any(|slot| slot.retirement.is_some() && slot.board_selection_recovery)
+    }
+
+    /// 🚦️ Reports live rejected actions awaiting reconciliation.
+    pub fn board_selection_rollback_pending(&self) -> bool {
+        self.slots.iter().any(|slot| slot.value.is_some() && slot.board_selection_recovery && !slot.board_selection_recovery_faulted)
+    }
+
+    /// 🚦️ Reports published selection actions awaiting guest settlement.
+    pub fn board_selection_gate_pending(&self) -> bool {
+        self.slots.iter().any(|slot| slot.board_selection_receipt.is_some_and(|(_, published)| published))
+    }
+
     fn slot_index(&self, id: &str) -> Option<usize> {
         self.slots.iter().position(|slot| slot.id.as_ref().is_some_and(|stored| stored.as_str() == id))
     }
@@ -293,7 +423,7 @@ impl EngineSurfaceRegistry {
             self.faulted = true;
             return None;
         }
-        let Some(index) = self.slots.iter().position(|slot| !slot.exhausted && slot.value.is_none() && slot.retirement.is_none() && slot.id.is_none()) else {
+        let Some(index) = self.slots.iter().position(|slot| !slot.exhausted && slot.value.is_none() && slot.retirement.is_none() && slot.id.is_none() && slot.board_selection_receipt.is_none()) else {
             self.faulted = true;
             return None;
         };
@@ -377,6 +507,8 @@ impl EngineSurfaceRegistry {
             return false;
         }
         slot.retirement = None;
+        if slot.board_selection_recovery { slot.board_selection_receipt = None; slot.board_selection_recovery = false; }
+        if slot.board_selection_receipt.is_some_and(|(_, published)| !published) { slot.board_selection_receipt = None; }
         slot.id = None;
         let Some(generation) = slot.generation.checked_add(1) else {
             slot.exhausted = true;

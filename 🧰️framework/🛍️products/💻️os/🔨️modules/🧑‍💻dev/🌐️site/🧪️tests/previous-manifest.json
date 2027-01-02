@@ -1,5 +1,5 @@
 {
-  "preview": "{\"channel\":\"preview\",\"generation\":1}\n",
-  "release": "{\"channel\":\"release\",\"generation\":2}\n",
-  "altered": "{\"channel\":\"preview\",\"generation\":9}\n"
+  "preview": "{\"kind\":\"preview\",\"label\":\"previous\"}\n",
+  "altered": "{\"kind\":\"preview\",\"label\":\"different\"}\n",
+  "release": "{\"kind\":\"release\",\"label\":\"accepted\"}\n"
 }

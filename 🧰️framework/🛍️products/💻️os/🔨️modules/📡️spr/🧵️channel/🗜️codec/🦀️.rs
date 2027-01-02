@@ -6,6 +6,8 @@ use super::{AppCommand, AppDocumentIdentity, AppFrame, ChildHeadPackEntry, Child
 #[path = "🧩️wire-combinators-and-writers/🦀️.rs"]
 mod wire_combinators_and_writers;
 pub(super) use wire_combinators_and_writers::*;
+#[cfg(feature = "testkit")]
+pub use wire_combinators_and_writers::{command_field_fits, CommandPageWriter};
 
 #[path = "📤️command-encoder/🦀️.rs"]
 mod command_encoder;

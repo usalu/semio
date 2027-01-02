@@ -24,7 +24,7 @@ pub enum Inspected {
     Rules,
     Copies(Vec<String>),
     Waiting(Nest2dInstanceKey),
-    Linear(String),
+    Linear { index: usize, quantity: usize },
     Part(String),
     Stock(String),
 }
@@ -40,8 +40,9 @@ pub fn inspected(document: &Nest2dSnapshot, selection: &[String]) -> Inspected {
     if let Some(plan) = &document.rules.linear {
         let selected_linear: std::collections::BTreeSet<_> = selection.iter().filter_map(|id| parse_linear(id)).collect();
         if !selected_linear.is_empty() {
-            if let Some(element) = plan.elements.iter().find(|element| selected_linear.contains(&(element.part_id.as_str(), element.copy))) {
-                return Inspected::Linear(element.part_id.clone());
+            if let Some((index, element)) = plan.elements.iter().enumerate().find(|(_, element)| selected_linear.contains(&(element.part_id.as_str(), element.copy))) {
+                let quantity = plan.elements.iter().filter(|row| row.part_id == element.part_id).count();
+                return Inspected::Linear { index, quantity };
             }
         }
     }
@@ -112,7 +113,7 @@ fn text_value(value: impl AsRef<str>) -> UiAssemblyResult<UiText> {
     UiText::try_from_str(value.as_ref()).ok_or_else(|| refused(()))
 }
 
-fn args(entries: &[(&'static str, &str)]) -> UiAssemblyResult<UiValue> {
+pub(super) fn args(entries: &[(&'static str, &str)]) -> UiAssemblyResult<UiValue> {
     let mut sorted = entries.to_vec();
     sorted.sort_by_key(|(key, _)| *key);
     let mut builder = UiMapBuilder::try_new().ok_or_else(|| refused(()))?;
@@ -174,7 +175,9 @@ fn rule_choice<const N: usize>(id: &'static str, caption: &str, value: &str, cho
     let mut control: BuiltNode = select.try_build().map_err(refused)?;
     control.key = text_value(format!("{path}.control"))?;
     control.accessibility.label = Some(label(caption)?);
-    let (action, args) = ActionFactory::new(CONTROLLER_ID).action("change-rules", Some(args(&[("field", id)])?))?;
+    let mut entries = vec![("field", id)];
+    if id == "linearPriority" { entries.push(("expectedValue", value)); }
+    let (action, args) = ActionFactory::new(CONTROLLER_ID).action("change-rules", Some(args(&entries)?))?;
     control.bindings.try_push(ui::ActionBinding { trigger: ui::Trigger::Change, action, args, capability: None }).map_err(refused)?;
     ui::tree_item(label(caption)?).try_id(path).map_err(refused)?.try_child(control).map_err(refused)?.try_build().map_err(refused)
 }
@@ -214,12 +217,9 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                 out.push(row?);
             }
         }
-        Inspected::Linear(id) => {
-            if let Some(plan) = &document.rules.linear {
-                let group: Vec<_> = plan.elements.iter().filter(|element| element.part_id == id).collect();
-                let Some(selected) = group.iter().find(|element| selection.contains(&crate::scene::interaction::linear_id(&element.part_id, element.copy))) else {
-                    return Ok(out);
-                };
+        Inspected::Linear { index, quantity } => {
+            if let Some(selected) = document.rules.linear.as_ref().and_then(|plan| plan.elements.get(index)) {
+                let id = &selected.part_id;
                 let placement = result.and_then(|result| result.placements.iter().find(|placement| {
                     placement.instance.part_id == selected.part_id && placement.instance.copy == selected.copy
                 }));
@@ -237,14 +237,17 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                 if placement.is_some() { out.push(copy_action(say("Pin at displayed position", "An angezeigter Position fixieren"), "pin", &copy_id)?); }
                 if selected.pinned_distance.is_some() || placement.is_some() { out.push(copy_action(say("Unpin", "Lösen"), "unpin", &copy_id)?); }
                 for (name, en, de, value) in [
-                    ("Quantity", "Quantity", "Anzahl", group.len().to_string()),
-                    ("StartX", "Start X (mm)", "Start X (mm)", selected.start[0].to_string()),
-                    ("StartY", "Start Y (mm)", "Start Y (mm)", selected.start[1].to_string()),
-                    ("EndX", "End X (mm)", "Ende X (mm)", selected.end[0].to_string()),
-                    ("EndY", "End Y (mm)", "Ende Y (mm)", selected.end[1].to_string()),
+                    ("Quantity", "Quantity", "Anzahl", quantity.to_string()),
+                    ("StartX", "Group start X (mm)", "Gruppenstart X (mm)", selected.start[0].to_string()),
+                    ("StartY", "Group start Y (mm)", "Gruppenstart Y (mm)", selected.start[1].to_string()),
+                    ("EndX", "Group end X (mm)", "Gruppenende X (mm)", selected.end[0].to_string()),
+                    ("EndY", "Group end Y (mm)", "Gruppenende Y (mm)", selected.end[1].to_string()),
                 ] {
                     let rule = format!("linearGroup{name}:{id}");
-                    out.push(field(&format!("linear-group-{name}"), say(en, de), Number, &value, "change-rules", &[("field", &rule)])?);
+                    let mut entries = vec![("field", rule.as_str())];
+                    let expected = format!("{}:{value}", selected.copy);
+                    if name != "Quantity" { entries.push(("expectedValue", &expected)); }
+                    out.push(field(&format!("linear-group-{name}"), say(en, de), Number, &value, "change-rules", &entries)?);
                 }
                 out.push(action_row("linear-group-remove", say("Remove group", "Gruppe entfernen"), "change-rules", &[("field", &format!("linearGroupQuantity:{id}")), ("value", "0")])?);
             }
@@ -392,16 +395,13 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                     ("ShortestFirst", say("Shortest first", "Kürzeste zuerst")),
                 ])?);
                 out.push(field("linearCurve", say("Target points: x,y; x,y", "Zielpunkte: x,y; x,y"), Text, &curve, "change-rules", &[("field", "linearCurve")])?);
-                out.push(field("linearVertex", say("Set target point: number (from 1),x,y", "Zielpunkt setzen: Nummer (ab 1),x,y"), Text, "", "change-rules", &[("field", "linearVertex")])?);
+                out.push(field("linearVertex", say("Set target point: number (from 1),x,y", "Zielpunkt setzen: Nummer (ab 1),x,y"), Text, "", "change-rules", &[("field", "linearVertex"), ("expectedValue", &crate::schema::snapshot::linear_curve_identity(&linear.curve))])?);
                 out.push(field("linearNewGroup", say("Add linear group (name)", "Lineare Gruppe hinzufügen (Name)"), Text, "", "change-rules", &[("field", "linearNewGroup")])?);
                 if selection.iter().any(|id| id == "linear:target") {
                     out.push(fact("linear-target-edit", say("Target curve", "Zielkurve"), say("Drag the cross to move the curve or drag a point handle to adjust it. Focus the Nesting layout and use the arrow keys to nudge the target.", "Ziehe das Kreuz, um die Kurve zu verschieben, oder ziehe einen Punktgriff, um die Kurve anzupassen. Setze den Fokus auf die Verschachtelung und verschiebe die Zielkurve mit den Pfeiltasten.").to_string())?);
                 }
                 if let Some(result) = result {
                     out.push(fact("linear-result", say("Linear placements", "Lineare Platzierungen"), format!("{} / {}", result.placements.len(), linear.elements.len()))?);
-                    for (index, placement) in result.placements.iter().filter(|placement| selection.contains(&crate::scene::interaction::linear_id(&placement.instance.part_id, placement.instance.copy))).enumerate() {
-                        out.push(fact(&format!("linear-selected-{index}"), &placement.instance.to_string(), format!("{:.1} mm · ({:.1}, {:.1}) · {:.1}°", placement.distance, placement.translation[0], placement.translation[1], placement.angle.to_degrees()))?);
-                    }
                 }
             }
         }

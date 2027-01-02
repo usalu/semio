@@ -155,19 +155,39 @@ fn jpeg_density(source: &[u8]) -> Option<Density> {
 }
 
 /// 🧼️ The cleaned file as runs over its source.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CleanImage {
     parts: Vec<ImagePart>,
+    ends: Vec<usize>,
 }
 
 impl CleanImage {
+    fn push(&mut self, part: ImagePart) {
+        let end = self.len() + part.len();
+        self.parts.push(part);
+        self.ends.push(end);
+    }
+
+    fn keep(&mut self, start: usize, end: usize) {
+        if end <= start {
+            return;
+        }
+        match self.parts.last_mut() {
+            Some(ImagePart::Kept { end: last, .. }) if *last == start => {
+                *last = end;
+                *self.ends.last_mut().expect("kept image part has an end") += end - start;
+            }
+            _ => self.push(ImagePart::Kept { start, end }),
+        }
+    }
+
     /// 🧩️ The runs in file order.
     pub fn parts(&self) -> &[ImagePart] {
         &self.parts
     }
     /// 📏️ Length of the cleaned file.
     pub fn len(&self) -> usize {
-        self.parts.iter().map(ImagePart::len).sum()
+        self.ends.last().copied().unwrap_or(0)
     }
     /// 🫙️ Whether the source was empty.
     pub fn is_empty(&self) -> bool {
@@ -175,20 +195,24 @@ impl CleanImage {
     }
     /// 📖️ Copies from offset `at` into `output` and answers how many bytes were written.
     pub fn read_at(&self, source: &[u8], at: usize, output: &mut [u8]) -> usize {
-        let (mut offset, mut written) = (0, 0);
-        for part in &self.parts {
-            let next = offset + part.len();
-            if written < output.len() && at + written < next {
-                let bytes = match part {
-                    ImagePart::Kept { start, end } => &source[*start..*end],
-                    ImagePart::Written(bytes) => bytes,
-                };
-                let from = at + written - offset;
-                let count = (bytes.len() - from).min(output.len() - written);
-                output[written..written + count].copy_from_slice(&bytes[from..from + count]);
-                written += count;
+        if output.is_empty() || at >= self.len() {
+            return 0;
+        }
+        let first = self.ends.partition_point(|end| *end <= at);
+        let mut skip = at - if first == 0 { 0 } else { self.ends[first - 1] };
+        let mut written = 0;
+        for part in &self.parts[first..] {
+            let bytes = match part {
+                ImagePart::Kept { start, end } => &source[*start..*end],
+                ImagePart::Written(bytes) => bytes,
+            };
+            let count = (bytes.len() - skip).min(output.len() - written);
+            output[written..written + count].copy_from_slice(&bytes[skip..skip + count]);
+            written += count;
+            if written == output.len() {
+                break;
             }
-            offset = next;
+            skip = 0;
         }
         written
     }
@@ -224,13 +248,23 @@ impl ByteReadSource for CleanImageBytes<'_> {
     }
 }
 
+struct WebpFrame {
+    start: usize,
+    body: usize,
+    end: usize,
+    header: Option<usize>,
+    kept_chunks: usize,
+    kept_bytes: usize,
+}
+
 /// 🧽️ Finds the runs to keep, a bounded stretch of source per call, so the caller shows progress and cancels by dropping it.
 /// Every call takes the same source.
 pub struct MetadataRemovalJob {
     format: Format,
     orientation: Orientation,
     density: Option<Density>,
-    parts: Vec<ImagePart>,
+    cleaned: CleanImage,
+    frame: Option<WebpFrame>,
     at: usize,
     end: usize,
     length: usize,
@@ -259,7 +293,7 @@ impl MetadataRemovalJob {
         };
         let orientation = encoded_orientation(source);
         let density = if format == Format::Jpeg { jpeg_density(source) } else { None };
-        let mut job = Self { format, orientation, density, parts: Vec::new(), at: 0, end: source.len(), length: source.len(), done: false, scanning: false, image: false, exif_pending: false, turned: Orientation::NoTransforms, extended: None, control: None };
+        let mut job = Self { format, orientation, density, cleaned: CleanImage::default(), frame: None, at: 0, end: source.len(), length: source.len(), done: false, scanning: false, image: false, exif_pending: false, turned: Orientation::NoTransforms, extended: None, control: None };
         match format {
             Format::Jpeg => {
                 job.keep(0, 2);
@@ -271,7 +305,7 @@ impl MetadataRemovalJob {
                 job.at = 8;
             }
             Format::Webp => {
-                job.parts.push(ImagePart::Written(b"RIFF\0\0\0\0WEBP".to_vec()));
+                job.write(b"RIFF\0\0\0\0WEBP".to_vec());
                 job.at = 12;
                 job.end = source.len().min(little32(source, 4).saturating_add(8));
             }
@@ -299,7 +333,7 @@ impl MetadataRemovalJob {
         assert_eq!(source.len(), self.length, "metadata removal source changed");
         let stop = self.at.saturating_add(maximum_bytes.max(1));
         while !self.done && self.at < stop {
-            if self.parts.len() >= METADATA_PART_LIMIT {
+            if self.frame.is_none() && self.cleaned.parts.len() >= METADATA_PART_LIMIT {
                 self.finish();
             } else {
                 match self.format {
@@ -315,21 +349,15 @@ impl MetadataRemovalJob {
 
     /// 🏁️ The cleaned file, `None` until `advance` has answered `true`.
     pub fn finish_image(self) -> Option<CleanImage> {
-        self.done.then_some(CleanImage { parts: self.parts })
+        self.done.then_some(self.cleaned)
     }
 
     fn keep(&mut self, start: usize, end: usize) {
-        if end <= start {
-            return;
-        }
-        match self.parts.last_mut() {
-            Some(ImagePart::Kept { end: last, .. }) if *last == start => *last = end,
-            _ => self.parts.push(ImagePart::Kept { start, end }),
-        }
+        self.cleaned.keep(start, end);
     }
 
     fn write(&mut self, bytes: Vec<u8>) {
-        self.parts.push(ImagePart::Written(bytes));
+        self.cleaned.push(ImagePart::Written(bytes));
     }
 
     fn finish(&mut self) {
@@ -349,12 +377,12 @@ impl MetadataRemovalJob {
                 chunk.extend(block);
                 self.write(chunk);
             }
-            if let ImagePart::Written(header) = &mut self.parts[index] {
+            if let ImagePart::Written(header) = &mut self.cleaned.parts[index] {
                 header[8] = (header[8] & !0x0c) | if turned { 0x08 } else { 0 };
             }
         }
-        let size = (self.parts.iter().map(ImagePart::len).sum::<usize>() - 8) as u32;
-        if let ImagePart::Written(header) = &mut self.parts[0] {
+        let size = (self.cleaned.len() - 8) as u32;
+        if let ImagePart::Written(header) = &mut self.cleaned.parts[0] {
             header[4..8].copy_from_slice(&size.to_le_bytes());
         }
     }
@@ -474,6 +502,9 @@ impl MetadataRemovalJob {
     }
 
     fn webp_step(&mut self, source: &[u8]) {
+        if let Some(frame) = self.frame.take() {
+            return self.webp_frame_step(source, frame);
+        }
         let at = self.at;
         if at + 8 > self.end {
             return self.finish();
@@ -495,46 +526,64 @@ impl MetadataRemovalJob {
             return;
         }
         if kind == b"VP8X" && length == 10 && self.extended.is_none() {
-            self.extended = Some(self.parts.len());
+            self.extended = Some(self.cleaned.parts.len());
             self.write(source[at..end].to_vec());
             return;
         }
         if kind == b"ANMF" && length >= 16 {
-            self.webp_frame(source, at, body);
-        } else {
-            self.keep(at, end);
+            self.frame = Some(WebpFrame { start: at, body, end, header: None, kept_chunks: 0, kept_bytes: 0 });
+            self.at = at + 24;
+            return;
         }
+        self.keep(at, end);
         if end == body && length & 1 == 1 {
             self.write(vec![0]);
         }
     }
 
-    fn webp_frame(&mut self, source: &[u8], at: usize, body: usize) {
-        let (mut kept, mut next, mut dropped) = (Vec::new(), at + 24, false);
-        while next + 8 <= body {
-            let length = little32(source, next + 4);
-            let end = (next + 8).saturating_add(length).saturating_add(length & 1);
-            if end > body {
-                break;
+    fn rewrite_webp_frame(&mut self, frame: &mut WebpFrame) {
+        if frame.header.is_some() {
+            return;
+        }
+        frame.header = Some(self.cleaned.parts.len());
+        frame.kept_bytes = self.at - (frame.start + 8);
+        self.write(b"ANMF\0\0\0\0".to_vec());
+        self.keep(frame.start + 8, self.at);
+    }
+
+    fn webp_frame_step(&mut self, source: &[u8], mut frame: WebpFrame) {
+        let at = self.at;
+        if frame.body - at >= 8 {
+            let length = little32(source, at + 4);
+            let end = (at + 8).saturating_add(length).saturating_add(length & 1);
+            if end <= frame.body {
+                if WEBP_FRAME_KEPT.contains(&&source[at..at + 4]) && frame.kept_chunks < METADATA_PART_LIMIT {
+                    frame.kept_chunks += 1;
+                    if frame.header.is_some() {
+                        self.keep(at, end);
+                        frame.kept_bytes += end - at;
+                    }
+                } else {
+                    self.rewrite_webp_frame(&mut frame);
+                }
+                self.at = end;
+                self.frame = Some(frame);
+                return;
             }
-            if WEBP_FRAME_KEPT.contains(&&source[next..next + 4]) && kept.len() < METADATA_PART_LIMIT {
-                kept.push((next, end));
-            } else {
-                dropped = true;
-            }
-            next = end;
         }
-        if !dropped && next == body {
-            return self.keep(at, body + usize::from(body & 1 == 1 && body < self.end));
+        if at != frame.body {
+            self.rewrite_webp_frame(&mut frame);
         }
-        let size = 16 + kept.iter().map(|(start, end)| end - start).sum::<usize>();
-        let mut header = b"ANMF".to_vec();
-        header.extend((size as u32).to_le_bytes());
-        self.write(header);
-        self.keep(at + 8, at + 24);
-        for (start, end) in kept {
-            self.keep(start, end);
+        if let Some(index) = frame.header {
+            let ImagePart::Written(header) = &mut self.cleaned.parts[index] else { unreachable!("WebP frame owns its generated header") };
+            header[4..8].copy_from_slice(&(frame.kept_bytes as u32).to_le_bytes());
+        } else {
+            self.keep(frame.start, frame.end);
         }
+        if frame.end == frame.body && frame.body & 1 == 1 {
+            self.write(vec![0]);
+        }
+        self.at = frame.end;
     }
 
     fn gif_step(&mut self, source: &[u8], stop: usize) {

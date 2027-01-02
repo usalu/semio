@@ -4,7 +4,7 @@ import type { Asset, Language } from "@teaching/staffage";
 import { houseAppearance, housePlantingPlan } from "../../../../../🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts";
 import { getHouseSite, type HousePlantRole } from "../../../../../🔨️modules/🗂️catalog/🏠️house/🌍️context/🟦️.ts";
 import type { Translate } from "../../🌐️i18n/🟦️.ts";
-import { Section, SectionTitle } from "../../🪟️chrome/🟦️.tsx";
+import { Disclosure, Section, SectionTitle } from "../../🪟️chrome/🟦️.tsx";
 import { DataTable, Row } from "../🧱️tables/🟦️.tsx";
 
 const roles: readonly HousePlantRole[] = ["tree", "shrub", "grass", "flower", "groundcover", "accent"];
@@ -56,12 +56,11 @@ export function GardenSection({ asset, language, t }: { readonly asset: Asset; r
           );
         })}
       </DataTable>
-      <details className="text-xs">
-        <summary className="cursor-pointer">{t("detail.garden.references")}</summary>
+      <Disclosure label={t("detail.garden.references")} grouped={false} summaryClassName="min-h-6 text-xs" className="text-xs">
         <ul className="list-disc space-y-single pl-double">
           {site.references.map((reference) => <li key={reference}><a className="break-all underline" href={reference}>{new URL(reference).hostname + new URL(reference).pathname}</a></li>)}
         </ul>
-      </details>
+      </Disclosure>
     </Section>
   );
 }

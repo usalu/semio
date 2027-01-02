@@ -25,7 +25,7 @@
     "command": "exportPlaybackFile",
     "outputPort": "playback:out",
     "filename": "headphone-preview.wav",
-    "formatKind": "stdio.wav",
+    "formatKind": "s.stdio.wav@riff-pcm",
     "mediaType": "audio/wav",
     "type": {
       "class": "presentation",

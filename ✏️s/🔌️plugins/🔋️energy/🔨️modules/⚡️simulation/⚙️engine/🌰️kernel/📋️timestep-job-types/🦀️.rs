@@ -421,6 +421,7 @@ impl TimestepBuilder {
 pub enum TimestepFault {
     Dense(DenseSolveFault),
     Solar { entity: u32, error: crate::solar::ShadowError },
+    PlantFluid { entity: u32 },
 }
 
 impl TimestepFault {
@@ -428,6 +429,7 @@ impl TimestepFault {
         match self {
             Self::Dense(fault) => fault.name(),
             Self::Solar { .. } => "solarGeometry",
+            Self::PlantFluid { .. } => "plantFluid",
         }
     }
 }
@@ -562,7 +564,11 @@ impl TimestepWork {
             TimestepStage::Air=>return self.step_air(model,config,pre,state,grant),
             TimestepStage::Balance=>return self.step_balance(model,pre,state,budget),
             TimestepStage::ZoneCommit=>self.step_zone_commit(pre,state),
-            TimestepStage::SecondaryPlant=>self.step_plant_bounded(model,pre,state),
+            TimestepStage::SecondaryPlant => {
+                if let Err(fault) = self.step_plant_bounded(model, pre, state) {
+                    return TimestepStep { progress: RetainedCloneProgress { copied_items: 1, ..Default::default() }, fault: Some(fault) };
+                }
+            },
             TimestepStage::SecondaryPv=>self.step_pv(model,state),
             TimestepStage::SecondaryBattery=>self.step_battery_bounded(model,pre,state),
             TimestepStage::SecondaryServiceHotWater=>self.step_service_hot_water(model,config,state),

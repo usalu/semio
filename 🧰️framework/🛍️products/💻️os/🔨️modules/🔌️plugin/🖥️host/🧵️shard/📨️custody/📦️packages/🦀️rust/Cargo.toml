@@ -1,0 +1,35 @@
+[package]
+name = "semio-plugin-host-shard-custody"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[features]
+testkit = ["semio-plugin-host-guest-runtime/testkit"]
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-ui-runtime = { path = "../../../../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust" }
+semio-os-vcs = { path = "../../../../../../🌿️vcs/📦️packages/🦀️rust" }
+semio-plugin-host-guest-runtime = { path = "../../../../🎭️guest-runtime/📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-os-services = { workspace = true }
+semio-plugin-guest-contract = { workspace = true }
+semio-framework-async = { workspace = true, features = ["entrypoint"] }
+serde_json = "1.0.140"
+
+[dev-dependencies]
+semio-framework-trace = { workspace = true }

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "phase": "incoming identity", "restoreCalls": 0 },
+    { "phase": "shown identity", "restoreCalls": 1 }
+  ],
+  "originalAttached": true,
+  "originalAbandoned": false
+}

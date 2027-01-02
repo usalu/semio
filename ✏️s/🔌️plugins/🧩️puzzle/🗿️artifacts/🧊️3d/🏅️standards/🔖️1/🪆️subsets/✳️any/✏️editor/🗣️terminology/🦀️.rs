@@ -37,6 +37,7 @@ semio_ui_locale::app_labels! {
     pub struct Puzzle3dLabels {
         objects: native_en "Objects", native_de "Objekte", reuse_en "Building components", reuse_de "Baukomponenten";
         object: native_en "Object", native_de "Objekt", reuse_en "Building component", reuse_de "Baukomponente";
+        representations: native_en "Representations", native_de "Darstellungen", reuse_en "Representations", reuse_de "Darstellungen";
         vortices: native_en "Vortices", native_de "Vortices", reuse_en "Connection points", reuse_de "Verbindungspunkte";
         vortex: native_en "Vortex", native_de "Vortex", reuse_en "Connection point", reuse_de "Verbindungspunkt";
         attractions: native_en "Attractions", native_de "Anziehungen", reuse_en "Connections", reuse_de "Verbindungen";

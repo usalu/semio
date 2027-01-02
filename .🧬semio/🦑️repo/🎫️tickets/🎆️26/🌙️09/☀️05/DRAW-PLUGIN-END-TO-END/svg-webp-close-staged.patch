@@ -1,0 +1,322 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs
+@@ -767,6 +767,9 @@
+     fuel: u128,
+ }
+ impl WebpPictureValidation {
++    /// 📦️ Moves decoder custody to the caller’s original retirement frontier.
++    pub fn into_verifier(self) -> WebpPictureVerifier { self.verifier }
++
+     pub fn new(asset: DrawingImageAsset) -> Result<Self, PictureFault> {
+         let verifier = WebpPictureVerifier::new(asset).map_err(|(error, _)| error)?;
+         let stock = RetainedCloneGrant {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@ -1,7 +1,9 @@
+ //! 📄️ Incremental SVG hierarchy construction with retained progress and cancellation; what Draw cannot represent is left out and counted.
+ use std::collections::{BTreeMap,BTreeSet};
+ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+-use semio_s_artifact_draw_drawing_model::picture_pixels::{AdmissionJob,WebpPictureValidation};
++use semio_s_artifact_draw_drawing_model::picture_pixels::{AdmissionJob,WebpPictureValidation,WebpPictureVerifier};
++use semio_framework_value::{AuthoringWallet,RetainedCloneGrant,OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,retained_clone::retained_clone_grant_admits,retirement::controlled::ControlledRetirement};
++
+ use semio_s_artifact_draw_drawing_model::typography::{DrawingTextTypography, TextAlignment};
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, DrawingLayerBase, DrawingGroupBody, DrawingPathBody, DrawingTextBody, DrawingImageBody, DrawingImageAsset, DrawingAttributes, FillStyle, StrokeStyle, PathSegment};
+ use semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily;
+@@ -507,8 +509,24 @@
+ const PICTURE_TEXT_STEP:usize=65_536;
+ 
+ /// 📷️ The embedded pictures of one source, admitted a bounded turn at a time before the elements that show them are built.
++#[derive(semio_framework_value::RetireOwned)]
++struct ClosingWebpPicture { data: String, verifier: WebpPictureVerifier }
++
++const WEBP_CLOSE_BODY:usize=PICTURE_TEXT_STEP;
++
++fn svg_close_outcome(result:Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>,work:u128)->OriginalRetirementPoll{
++    RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})
++}
++
++fn svg_owner_handoff<S,T:semio_framework_value::retirement::RetireOwned>()->RetirementDemand{
++    RetirementDemand{copy_bytes:std::mem::size_of::<S>()+std::mem::size_of::<ControlledRetirement<T>>(),depth:1,..Default::default()}
++}
++
++#[derive(semio_framework_value::RetireOwned)]
++struct VerifiedWebpPicture { data:String, asset:DrawingImageAsset }
++
+ #[derive(Default)]
+-struct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,verifying:Option<(String,WebpPictureValidation)>,admitted:BTreeMap<String,DrawingImageAsset>}
++struct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,verifying:Option<(String,WebpPictureValidation)>,retiring_webp:Option<ControlledRetirement<ClosingWebpPicture>>,verification_finished:bool,verified_webp:Option<VerifiedWebpPicture>,retiring_verified:Option<ControlledRetirement<VerifiedWebpPicture>>,close_wallet:Option<AuthoringWallet>,admitted:BTreeMap<String,DrawingImageAsset>}
+ 
+ impl Pictures {
+     fn of(nodes:&[Node])->Self {
+@@ -516,15 +534,20 @@
+         queue.sort_unstable();queue.dedup();
+         Self {queue,..Default::default()}
+     }
+-    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())+usize::from(self.verifying.is_some())}
++    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())+usize::from(self.verifying.is_some()||self.verification_finished)}
+     /// 👣️ One turn: a run of base64 or one admission step; `None` once no picture is left, `true` when this turn finished one.
+     fn turn(&mut self)->Option<bool> {
+-        if let Some((data,mut job))=self.verifying.take() {
+-            return Some(match job.advance() {
+-                Ok(None)=>{self.verifying=Some((data,job));false}
+-                Ok(Some(asset))=>{self.admitted.insert(data,asset);true}
+-                Err(_)=>true
+-            });
++        if let Some((mut data,mut job))=self.verifying.take() {
++            match job.advance() {
++                Ok(None)=>{}
++                Ok(Some(asset))=>{
++                    self.verified_webp=Some(VerifiedWebpPicture{data:std::mem::take(&mut data),asset});
++                    self.verification_finished=true;
++                }
++                Err(_)=>self.verification_finished=true,
++            }
++            self.verifying=Some((data,job));
++            return Some(false);
+         }
+         if let Some((data,mut job))=self.admitting.take() {
+             return Some(match job.advance() {
+@@ -622,19 +645,134 @@
+     /// 📢️ What the source holds that the built drawing does not, counted by kind.
+     pub fn dropped(&self)->&SvgDropped {&self.dropped}
+     fn release(&mut self){self.pending.clear();self.groups.clear();self.definitions.nodes.clear();self.definitions.ids.clear();self.images.clear();self.pictures=Pictures::default();}
+-    pub fn cancel(&mut self){self.cancelled=true;self.release();self.document=None;}
++    pub fn cancel(&mut self){self.begin_close();if self.webp_owners_are_empty(){self.release();self.document=None;}}
++
++    /// 🛑️ Seals the importer against further parsing while retaining any active WebP decoder.
++    pub fn begin_close(&mut self){self.cancelled=true;}
++
++    /// 📏️ Quotes the selected original WebP handoff or retirement before spending the caller’s grant.
++    pub fn close_demands(&self, _body:usize)->Result<RetirementDemand,ValueError>{
++        if let Some(owner)=self.pictures.retiring_webp.as_ref(){return owner.next_demand(WEBP_CLOSE_BODY);}
++        if self.pictures.verifying.is_some(){return Ok(svg_owner_handoff::<(String,WebpPictureValidation),ClosingWebpPicture>());}
++        if let Some(owner)=self.pictures.retiring_verified.as_ref(){return owner.next_demand(WEBP_CLOSE_BODY);}
++        if self.cancelled&&self.pictures.verified_webp.is_some(){return Ok(svg_owner_handoff::<VerifiedWebpPicture,VerifiedWebpPicture>());}
++        Ok(RetirementDemand::default())
++    }
++
++    fn webp_scratch_is_empty(&self)->bool{self.pictures.verifying.is_none()&&self.pictures.retiring_webp.is_none()}
++    fn webp_owners_are_empty(&self)->bool{self.webp_scratch_is_empty()&&self.pictures.verified_webp.is_none()&&self.pictures.retiring_verified.is_none()}
++
++    fn retire_finished_webp(&mut self)->Result<bool,String>{
++        let demand=self.close_demands(WEBP_CLOSE_BODY).map_err(|error|error.to_string())?;
++        let work=self.pictures.retiring_webp.as_ref().map_or(Ok(1),|owner|owner.next_computational_work(WEBP_CLOSE_BODY))
++            .map_err(|error|error.to_string())?.max(1);
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++        let mut wallet=self.pictures.close_wallet.take().unwrap_or_else(||AuthoringWallet::new(
++            RetainedCloneGrant{maximum_items:32_000_000,maximum_copy_bytes:1<<31,maximum_capacity_bytes:1<<29,maximum_release_bytes:1<<30,maximum_depth:64},1<<33
++        ));
++        let turn=wallet.run_settled(grant,work,|effect|self.close_decoder_unit(effect));
++        let posted=(||{
++            let (turn,_)=turn.map_err(|error|error.to_string())?.ok_or("SVG WebP close was denied")?;
++            let step=turn.result.map_err(|error|format!("{error:?}"))?;
++            let progress=step.progress();
++            wallet.post(progress).map_err(|error|error.to_string())
++        })();
++        if self.webp_scratch_is_empty(){
++            posted?;
++            self.pictures.verification_finished=false;
++            if let Some(ready)=self.pictures.verified_webp.take(){self.pictures.admitted.insert(ready.data,ready.asset);}
++            return Ok(true);
++        }
++        self.pictures.close_wallet=Some(wallet);
++        posted?;
++        Ok(false)
++    }
++
++    /// 🧾️ Moves and retires one original decoder under the host’s existing close effect.
++    pub fn close_step(&mut self, _body:usize, effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++        if !self.cancelled{return svg_close_outcome(Ok(RetainedCloneStep::Progress(Default::default())),0);}
++        let turn=if !self.webp_scratch_is_empty(){self.close_decoder_unit(effect)}else if !self.webp_owners_are_empty(){self.close_verified_unit(effect)}
++            else{svg_close_outcome(Ok(RetainedCloneStep::Complete(Default::default())),0)};
++        if self.webp_owners_are_empty(){self.release();self.document=None;return turn;}
++        match turn{
++            RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(progress)),work})=>
++                svg_close_outcome(Ok(RetainedCloneStep::Progress(progress)),work),
++            pending=>pending,
++        }
++    }
++
++    fn close_decoder_unit(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++        let complete=|result|svg_close_outcome(result,0);
++        if let Some(owner)=self.pictures.retiring_webp.as_mut(){
++            let turn=owner.step(WEBP_CLOSE_BODY,effect);
++            if owner.terminal_is_empty(){self.pictures.retiring_webp=None;}
++            return turn;
++        }
++        if self.pictures.verifying.is_some(){
++            let demand=svg_owner_handoff::<(String,WebpPictureValidation),ClosingWebpPicture>();
++            if effect.grant().maximum_items==0||!retained_clone_grant_admits(effect.grant(),demand){
++                return complete(Ok(RetainedCloneStep::Progress(Default::default())));
++            }
++            match effect.performed(1){
++                Ok(false)=>return complete(Ok(RetainedCloneStep::Progress(Default::default()))),
++                Err(error)=>return complete(Err(error.into())),
++                Ok(true)=>{}
++            }
++            if let Some((data,validation))=self.pictures.verifying.take(){
++                let owner=ClosingWebpPicture{data,verifier:validation.into_verifier()};
++                self.pictures.retiring_webp=Some(ControlledRetirement::retain(owner));
++                let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
++                return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(progress)),work:1});
++            }
++            return complete(Err(ValueError::invariant("SVG close lost the active WebP decoder").into()));
++        }
++        complete(Ok(RetainedCloneStep::Complete(Default::default())))
++    }
++
++    fn close_verified_unit(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++        if let Some(owner)=self.pictures.retiring_verified.as_mut(){
++            let turn=owner.step(WEBP_CLOSE_BODY,effect);
++            if owner.terminal_is_empty(){self.pictures.retiring_verified=None;}
++            return turn;
++        }
++        let demand=svg_owner_handoff::<VerifiedWebpPicture,VerifiedWebpPicture>();
++        if effect.grant().maximum_items==0||!retained_clone_grant_admits(effect.grant(),demand){
++            return svg_close_outcome(Ok(RetainedCloneStep::Progress(Default::default())),0);
++        }
++        match effect.performed(1){
++            Ok(false)=>return svg_close_outcome(Ok(RetainedCloneStep::Progress(Default::default())),0),
++            Err(error)=>return svg_close_outcome(Err(error.into()),0),
++            Ok(true)=>{}
++        }
++        let Some(verified)=self.pictures.verified_webp.take() else{
++            return svg_close_outcome(Err(ValueError::invariant("SVG close lost the verified WebP image").into()),1);
++        };
++        self.pictures.retiring_verified=Some(ControlledRetirement::retain(verified));
++        let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
++        svg_close_outcome(Ok(RetainedCloneStep::Progress(progress)),1)
++    }
++
++    /// 🏁️ Reports that no SVG document or active WebP decoder remains in the importer.
++    pub fn terminal_is_empty(&self)->bool{self.document.is_none()&&self.webp_owners_are_empty()}
+     pub fn step(&mut self,budget:usize)->Result<SvgImportProgress,String> {
+         if self.cancelled||self.failed||self.document.is_none(){return Err("SVG import is not available".into());}
+         if budget==0{return Err("SVG import budget must be positive".into());}
++        if self.pictures.verification_finished{
++            match self.retire_finished_webp(){
++                Ok(complete)=>self.completed+=usize::from(complete),
++                Err(error)=>{self.failed=true;return Err(error);}
++            }
++            return Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len()+self.pictures.left(),done:false});
++        }
+         for _ in 0..budget {
+             if let Some(admitted)=self.pictures.turn(){self.completed+=usize::from(admitted);break;}
+             let Some(work)=self.pending.pop() else{break;};
+             if let Err(error)=self.visit(work){self.failed=true;self.release();self.document=None;return Err(error);}
+         }
+-        Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len()+self.pictures.left(),done:self.pending.is_empty()})
++        Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len()+self.pictures.left(),done:self.pending.is_empty()&&self.pictures.left()==0})
+     }
+     pub fn take(&mut self)->Result<DrawingSnapshot,String> {
+-        if self.cancelled||self.failed||!self.pending.is_empty(){return Err("SVG import is incomplete".into());}
++        if self.cancelled||self.failed||!self.pending.is_empty()||self.pictures.left()!=0{return Err("SVG import is incomplete".into());}
+         self.release();
+         let mut document=self.document.take().ok_or_else(||String::from("SVG import is incomplete"))?;
+         self.keeps_group_name=unwrap_lone_group(&mut document,&self.anonymous);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
+@@ -374,10 +374,101 @@
+     let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#, "UklGRs4CAABXRUJQVlA4WAoAAAA4AAAAFwAADwAASUNDUOABAAAAAAHgbGNtcwQgAABtbnRyUkdCIFhZWiAH4gADABQACQAOAB1hY3NwTVNGVAAAAABzYXdzY3RybAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLWhhbmR56b9WWj4BtoMjhVVG90+qAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApkZXNjAAAA/AAAACRjcHJ0AAABIAAAACJ3dHB0AAABRAAAABRjaGFkAAABWAAAACxyWFlaAAABhAAAABRnWFlaAAABmAAAABRiWFlaAAABrAAAABRyVFJDAAABwAAAACBnVFJDAAABwAAAACBiVFJDAAABwAAAACBtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAYAAAAcAEMAQwAwAABYWVogAAAAAAAA9tYAAQAAAADTLXNmMzIAAAAAAAEMPwAABd3///MmAAAHkAAA/ZL///uh///9ogAAA9wAAMBxWFlaIAAAAAAAAG+gAAA48gAAA49YWVogAAAAAAAAYpYAALeJAAAY2lhZWiAAAAAAAAAkoAAAD4UAALbEcGFyYQAAAAAAAwAAAAJmaQAA8qcAAA1ZAAAT0AAACltWUDhMBQAAAC8XwAMQAEVYSUa6AAAARXhpZgAASUkqAAgAAAAGABIBAwABAAAABgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABgAAAADoAQAAQAAABAAAAAAAAAA");
+     let mut job=super::SvgImportJob::new(&source,"webp").unwrap();
+     let mut turns=0;
+-    while !job.step(1).unwrap().done {turns+=1;assert!(turns<100_000);}
++    let mut retired_refusal=false;
++    while !job.step(1).unwrap().done {
++        if job.pictures.verification_finished {
++            retired_refusal=true;
++            assert!(job.pictures.verified_webp.is_none());
++            assert!(job.pictures.admitted.is_empty());
++        }
++        turns+=1;
++        assert!(turns<100_000);
++    }
++    assert!(retired_refusal);
++    assert!(job.webp_owners_are_empty());
+     assert!(job.dropped().iter().any(|(kind,count)|kind.key()=="image"&&*count>0));
+     assert!(job.take().unwrap().assets.is_empty());
+     let mut job=super::SvgImportJob::new(&source,"webp").unwrap();
+     job.step(1).unwrap();job.cancel();
+     assert!(job.step(1).is_err());assert!(job.take().is_err());
+ }
++
++#[test]
++fn svg_cancel_retires_a_partly_decoded_webp_under_the_close_grant() {
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#,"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");
++    let mut job=super::SvgImportJob::new(&source,"funded-svg-close").unwrap();
++    for _ in 0..256 {
++        job.step(1).unwrap();
++        if job.pictures.verifying.is_some(){break;}
++    }
++    assert!(job.pictures.verifying.is_some());
++    job.step(1).unwrap();
++    assert!(job.pictures.verifying.is_some());
++    job.begin_close();
++    assert!(job.step(1).is_err());
++    assert!(job.take().is_err());
++    let body=1<<20;
++    let mut wallet=AuthoringWallet::self_funded();
++    let turn=wallet.run_settled(RetainedCloneGrant::default(),1,|effect|job.close_step(body,effect)).unwrap().unwrap().0;
++    assert!(turn.result.is_ok());
++    assert!(job.pictures.verifying.is_some());
++    let mut steps=0;
++    while !job.terminal_is_empty() {
++        let d=job.close_demands(body).unwrap();
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
++        let turn=wallet.run_settled(grant,1<<20,|effect|job.close_step(body,effect)).unwrap().unwrap().0;
++        assert!(turn.result.is_ok());
++        steps+=1;
++        assert!(steps<100_000);
++    }
++    assert!(steps>1);
++}
++
++#[test]
++fn svg_retires_webp_scratch_before_publishing_a_verified_image() {
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#,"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");
++    let mut job=super::SvgImportJob::new(&source,"verify-before-publish").unwrap();
++    let mut closing_turns=0;
++    for _ in 0..100_000 {
++        if job.pictures.verification_finished {
++            assert!(job.pictures.admitted.is_empty());
++            assert!(job.take().is_err());
++            closing_turns+=1;
++        }
++        if job.step(1).unwrap().done{break;}
++    }
++    assert!(closing_turns>1);
++    assert!(job.webp_owners_are_empty());
++    assert_eq!(job.take().unwrap().assets.len(),1);
++}
++
++#[test]
++fn svg_cancels_after_one_local_retirement_turn_without_publishing() {
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#,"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");
++    let mut job=super::SvgImportJob::new(&source,"close-after-local-retirement").unwrap();
++    for _ in 0..100_000 {
++        if job.pictures.verified_webp.is_some(){break;}
++        assert!(!job.step(1).unwrap().done);
++    }
++    assert!(job.pictures.verified_webp.is_some());
++    job.step(1).unwrap();
++    job.step(1).unwrap();
++    assert!(job.pictures.retiring_webp.is_some());
++    assert!(job.pictures.admitted.is_empty());
++    job.begin_close();
++    assert!(job.take().is_err());
++    let mut external=AuthoringWallet::self_funded();
++    for _ in 0..100_000 {
++        if job.terminal_is_empty(){break;}
++        let d=job.close_demands(0).unwrap();
++        let body=1<<20;
++        assert_eq!(d,job.close_demands(body).unwrap());
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
++        let turn=external.run_settled(grant,1<<20,|effect|job.close_step(body,effect)).unwrap().unwrap().0;
++        assert!(turn.result.is_ok(),"{:?}",turn.result);
++    }
++    assert!(job.terminal_is_empty());
++    assert!(job.pictures.admitted.is_empty());
++}

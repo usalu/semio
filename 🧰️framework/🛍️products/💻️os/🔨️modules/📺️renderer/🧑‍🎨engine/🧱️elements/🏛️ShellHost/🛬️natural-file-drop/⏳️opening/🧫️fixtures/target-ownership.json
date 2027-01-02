@@ -1,0 +1,44 @@
+[
+  {
+    "name": "window survived all routing phases",
+    "live": [
+      true,
+      true,
+      true
+    ],
+    "continues": [
+      true,
+      true,
+      true
+    ],
+    "refusals": 0
+  },
+  {
+    "name": "window missing at first drop",
+    "live": [
+      false,
+      false
+    ],
+    "continues": [
+      false,
+      false
+    ],
+    "refusals": 1
+  },
+  {
+    "name": "window retired during media admission",
+    "live": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "continues": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "refusals": 1
+  }
+]

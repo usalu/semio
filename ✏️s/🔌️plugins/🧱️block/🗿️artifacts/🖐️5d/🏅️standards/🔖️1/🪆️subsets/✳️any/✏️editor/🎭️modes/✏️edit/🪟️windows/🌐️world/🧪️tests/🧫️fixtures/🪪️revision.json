@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "committed": false,
+      "byte": 171,
+      "expected": null
+    },
+    {
+      "committed": true,
+      "byte": 171,
+      "expected": "abababababababababababababababababababababababababababababababab"
+    }
+  ]
+}

@@ -85,3 +85,14 @@ test("nothing inside an open ticket is removed, not even a cargo incremental cac
   expect(refused.every(row=>openTicket.expect.reasons.includes(row.reason))).toBe(true);
   expect(rows.every(row=>row.text.en!==row.text.de)).toBe(true);
 });
+
+test.skipIf(process.platform==="win32")("cleanup preserves an indexed Windows-illegal path and its Git entry",()=>{
+ const root=world(),relative=corpus.indexedIllegalPath,path=join(root,relative);
+ expect(spawnSync("git",["add","--",relative],{cwd:root}).status).toBe(0);
+ const index=()=>spawnSync("git",["ls-files","-z","--",relative],{cwd:root}).stdout.toString();
+ const before=index();
+ expect(before).toBe(relative+"\0");
+ for(const dry of [true,false])expect(cleanRemovePath(root,path,dry,[],true,false)).toBe(false);
+ expect(existsSync(path)).toBe(true);
+ expect(index()).toBe(before);
+});

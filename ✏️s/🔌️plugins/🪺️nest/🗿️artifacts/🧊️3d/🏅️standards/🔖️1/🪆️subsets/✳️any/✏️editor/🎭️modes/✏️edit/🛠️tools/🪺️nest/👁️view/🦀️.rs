@@ -144,13 +144,13 @@ impl Nest3dRunView {
                 && targets.get(row.container_id.as_str()).is_some_and(|count| row.container_copy < *count)
         };
         let before = self.live.len();
-        let reserved = |row: &Placement3d| {
-            document.waiting_reservations.binary_search_by(|key|
-                (key.part_id.as_str(), key.copy).cmp(&(row.part_id.as_str(), row.copy))
-            ).is_ok()
+        let listed = |keys: &[PlacementKey], row: &Placement3d| {
+            let copy = (row.part_id.as_str(), row.copy);
+            keys.binary_search_by(|key| (key.part_id.as_str(), key.copy).cmp(&copy)).is_ok()
         };
-        let held = &self.held_reservations_in_targets;
-        self.live.retain(|row| admitted(row) && (!reserved(row) || held.binary_search(&row.placement_key()).is_ok()));
+        let reserved = |row: &Placement3d| listed(&document.waiting_reservations, row);
+        let visible = |row: &Placement3d| admitted(row) && (!reserved(row) || listed(&self.held_reservations_in_targets, row));
+        self.live.retain(visible);
         if before != self.live.len() && !self.held_box_volumes.is_empty() {
             let projected: std::collections::BTreeSet<_> = self.live.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
             self.held_box_volumes.retain(|volume| projected.contains(&(volume.instance.part_id.as_str(), volume.instance.copy)));
@@ -159,11 +159,9 @@ impl Nest3dRunView {
         self.waiting_drag.retain(|drag| parts.get(drag.key.part_id.as_str()).is_some_and(|count| drag.key.copy < *count));
         if self.phase == "preparing" && (!self.retained_live.is_empty() || !self.waiting_drag.is_empty()) {
             let mut retained = BTreeMap::new();
-            for row in std::mem::take(&mut self.retained_live).into_iter().chain(document.placements.iter().cloned()) {
-                if admitted(&row) && (!reserved(&row) || held.binary_search(&row.placement_key()).is_ok()) {
-                    retained.insert(row.placement_key(), row);
-                }
-            }
+            let previous = std::mem::take(&mut self.retained_live).into_iter().filter(visible);
+            let authored = document.placements.iter().filter(|row| visible(row)).cloned();
+            for row in previous.chain(authored) { retained.insert(row.placement_key(), row); }
             self.retained_live = retained.into_values().collect();
         }
     }

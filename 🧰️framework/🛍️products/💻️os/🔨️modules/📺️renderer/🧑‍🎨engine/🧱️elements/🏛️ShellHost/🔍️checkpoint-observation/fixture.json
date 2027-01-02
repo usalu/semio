@@ -1,0 +1,8 @@
+{
+  "spaceId": "space",
+  "documentId": "document",
+  "checkpointId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "descriptorDigestV1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "head": 4,
+  "aggregateSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}

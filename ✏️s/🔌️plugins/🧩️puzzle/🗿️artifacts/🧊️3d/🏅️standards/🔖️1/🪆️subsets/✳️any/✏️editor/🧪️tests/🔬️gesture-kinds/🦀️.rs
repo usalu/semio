@@ -14,7 +14,7 @@ fn vortex(id: &str) -> Puzzle3dVortex {
 }
 
 fn object(id: &str, origin: [f64; 3]) -> Puzzle3dObject {
-    Puzzle3dObject { anchor: Default::default(), id: id.into(), label: None, object_kind: Some("Object".into()), origin, orientation: None, scale: None, mesh_url: None, vortices: vec![vortex("v0")], hidden: false, locked: false }
+    Puzzle3dObject { representation_id: None, anchor: Default::default(), id: id.into(), label: None, object_kind: Some("Object".into()), origin, orientation: None, scale: None, mesh_url: None, vortices: vec![vortex("v0")], hidden: false, locked: false }
 }
 
 fn base() -> Puzzle3dSnapshot {

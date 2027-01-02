@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "directSvgEncoding": {"prefix": "<svg xmlns=\"http://www.w3.org/2000/svg\"><desc>", "asciiBeforePair": 65535, "character": "📐", "tailRepeat": 620000, "tailCharacter": "ü", "suffix": "</desc></svg>", "byteLength": 1305552, "sha256": "54cb46a8df7b9d65f6862de6815f3a2acda8b78bc0e40bc9e6410aabc195e0cb"},
   "byteLease": { "content": "replicated model bytes", "sources": ["first", "second"], "outcomes": ["rendered", "failed"] },
   "cases": [
     {

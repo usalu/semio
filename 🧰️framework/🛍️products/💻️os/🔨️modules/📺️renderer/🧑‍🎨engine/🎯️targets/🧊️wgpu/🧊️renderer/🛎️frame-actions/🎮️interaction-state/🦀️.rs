@@ -39,6 +39,25 @@ pub struct AppTextStream {
     pub token: ui_contract::TextIngressToken,
 }
 
+/// 🖱️ The pointer that can cancel a Board selection after its capture was released.
+pub struct PendingBoardPointer {
+    pub pointer: ui_render::PointerId,
+    surface_id: [u8; 256],
+    len: u16,
+    cancelling: bool,
+}
+
+impl PendingBoardPointer {
+    fn new(pointer: ui_render::PointerId, surface_id: &str) -> Option<Self> {
+        if surface_id.is_empty() || surface_id.len() > 256 { return None; }
+        let mut bytes=[0;256];
+        bytes[..surface_id.len()].copy_from_slice(surface_id.as_bytes());
+        Some(Self { pointer, surface_id: bytes, len: surface_id.len() as u16, cancelling: false })
+    }
+
+    fn surface_id(&self) -> &str { std::str::from_utf8(&self.surface_id[..usize::from(self.len)]).expect("surface identity is valid UTF-8") }
+}
+
 pub struct AppInteractionState {
     pub shell: ShellState,
     pub input: InputState<ActionDescriptor>,
@@ -54,6 +73,7 @@ pub struct AppInteractionState {
     /// chrome keeps every move and the release away from the canvas underneath it, whatever the
     /// pointer travels over in between.
     pub pointer_capture: PointerCapture,
+    pub pending_board_pointer: Option<PendingBoardPointer>,
     pub modifiers: PointerModifiers,
     pub space_pressed: bool,
     pub wheel_zoom_deadline_ms: f64,
@@ -65,6 +85,24 @@ pub struct AppInteractionState {
 }
 
 impl AppInteractionState {
+    /// ♻️ Releases the post-up pointer identity when its Board claim reaches terminal.
+    pub fn clear_settled_board_pointer(&mut self) {
+        if self.pending_board_pointer.as_ref().is_some_and(|owner| !semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending(owner.surface_id())) {
+            self.pending_board_pointer = None;
+        }
+    }
+
+    fn cancel_pending_board_pointer(&mut self, pointer: Option<ui_render::PointerId>) -> bool {
+        self.clear_settled_board_pointer();
+        let Some(owner) = self.pending_board_pointer.as_mut() else { return false };
+        if pointer.is_some_and(|pointer| pointer != owner.pointer) { return false; }
+        if !owner.cancelling {
+            semio_renderer_wgpu_engine_board::board2d::board2d_pointer_cancel_into(owner.surface_id(), &mut self.input);
+            owner.cancelling = true;
+        }
+        true
+    }
+
     /// 🖐️ The touch profile of the app that owns the addressed window.
     fn touch_profile(&self, window_id: &str) -> semio_framework::ShellTouchProfile {
         self.shell.dock.input_session(&self.shell.docs, Some(window_id), &self.shell.plugins)
@@ -162,7 +200,7 @@ impl AppInteractionState {
     }
 
     pub fn has_pending_text_work(&self) -> bool {
-        self.input.text_buffer.runnable_work_pending() || self.input.retained_action_pending() || self.text_cancel_pending || semio_renderer_wgpu_engine_text::text_editor::has_pending_text_editor_outbox()
+        self.input.text_buffer.runnable_work_pending() || self.input.queued_action_runnable() || self.input.retained_action_pending() || self.text_cancel_pending || semio_renderer_wgpu_engine_text::text_editor::has_pending_text_editor_outbox()
     }
 
     pub fn drive_text_operation(&mut self) {
@@ -316,6 +354,7 @@ impl AppInteractionState {
 
     /// 🛑️ Clears pointer ownership without manufacturing a successful release.
     pub fn handle_pointer_cancel(&mut self, pointer: ui_render::PointerInfo) {
+        self.cancel_pending_board_pointer(Some(pointer.id));
         if let Some([x, y]) = self.pointer_capture.position(pointer.id) {
             self.input.pointer_x = x;
             self.input.pointer_y = y;
@@ -351,7 +390,16 @@ impl AppInteractionState {
                         .map(|surface| semio_renderer_wgpu_scene_text_vfs::board2d_touch_pointer_up_into(&target.host_id, &surface.controller_id, pointer.id, &mut self.input)),
                     _ => None,
                 };
-                if let Some(Err(fault)) = outcome {
+                if !down && target.kind == SurfaceKind::Board2d && outcome.as_ref().is_some_and(Result::is_ok) && semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending(host_id) {
+            match PendingBoardPointer::new(pointer.id, host_id) {
+                Some(owner) => self.pending_board_pointer = Some(owner),
+                None => {
+                    semio_renderer_wgpu_engine_board::board2d::board2d_pointer_cancel_into(host_id, &mut self.input);
+                    self.input.record_action_fault(semio_ui_action::BoundedActionFault::ByteCredits);
+                }
+            }
+        }
+        if let Some(Err(fault)) = outcome {
                     self.input.record_action_fault(fault);
                 }
             }
@@ -775,6 +823,7 @@ impl AppInteractionState {
 /// (`dispatch_actions`/world3d/graph/map/board call sites all branch on `0`/`1`/`2` verbatim).
 /// 📤️ P3a: the runtime mailbox invokes this for one retained cursor item per worker turn.
 pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mut DispatchEvent) {
+    app.clear_settled_board_pointer();
     semio_renderer_wgpu_host_base::log_debug(&format!("[TRACE] os_host dispatch_normalized_event {event:?}"));
     match event {
         DispatchEvent::PointerMove { pointer, x, y, modifiers } => {
@@ -821,6 +870,7 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
         }
         DispatchEvent::KeyDown { key, modifiers, repeat, physical } => {
             app.modifiers = event_modifiers_to_pointer(*modifiers);
+            if key.as_str() == "Escape" && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && app.cancel_pending_board_pointer(None) { return; }
             if (modifiers.ctrl || modifiers.meta) && key.eq_ignore_ascii_case("z") && !semio_renderer_wgpu_scene_state::canvas_text_active() && app.undo_text_operation() {
                 return;
             }
@@ -957,5 +1007,18 @@ mod paint2d_projection_tests {
         assert!(!paint2d_projection_current(None, Some("paintEraser"), "panCanvas"));
         assert!(paint2d_projection_current(None, Some("paintBrush"), "paintBrush"));
         assert!(paint2d_projection_current(None, None, "selectLayers"));
+    }
+}
+
+#[cfg(test)]
+mod pending_board_pointer_tests {
+    use super::*;
+
+    #[test]
+    fn pointer_owner_keeps_exact_bounded_identity() {
+        let owner=PendingBoardPointer::new(ui_render::PointerId(7), "board-α").unwrap();
+        assert_eq!(owner.pointer, ui_render::PointerId(7));
+        assert_eq!(owner.surface_id(), "board-α");
+        assert!(PendingBoardPointer::new(ui_render::PointerId(8), &"x".repeat(257)).is_none());
     }
 }

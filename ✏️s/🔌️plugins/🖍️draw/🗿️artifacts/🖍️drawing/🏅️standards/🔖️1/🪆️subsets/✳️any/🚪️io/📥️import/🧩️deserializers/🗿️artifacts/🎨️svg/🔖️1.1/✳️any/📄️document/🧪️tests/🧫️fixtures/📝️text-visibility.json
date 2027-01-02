@@ -1,0 +1,52 @@
+[
+  {
+    "name": "span-hidden",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text x=\"2\" y=\"25\" font-family=\"monospace\" font-size=\"20\"><tspan visibility=\"hidden\">H</tspan></text></svg>",
+    "visible": [
+      false
+    ]
+  },
+  {
+    "name": "span-visible-override",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text x=\"2\" y=\"25\" font-family=\"monospace\" font-size=\"20\" visibility=\"hidden\"><tspan visibility=\"visible\">H</tspan></text></svg>",
+    "visible": [
+      true
+    ]
+  },
+  {
+    "name": "positioned-override",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text font-family=\"monospace\" font-size=\"20\" visibility=\"hidden\"><tspan x=\"2\" y=\"20\" visibility=\"visible\">H</tspan><tspan x=\"2\" y=\"42\" visibility=\"hidden\">H</tspan></text></svg>",
+    "visible": [
+      true,
+      false
+    ]
+  },
+  {
+    "name": "parent-display-none",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text x=\"2\" y=\"25\" font-family=\"monospace\" font-size=\"20\" display=\"none\"><tspan visibility=\"visible\">H</tspan></text></svg>",
+    "visible": [
+      false
+    ]
+  },
+  {
+    "name": "path-hidden",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text font-family=\"monospace\" font-size=\"20\"><textPath href=\"#p\" visibility=\"hidden\">H</textPath></text></svg>",
+    "visible": [
+      false
+    ]
+  },
+  {
+    "name": "path-visible-override",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text font-family=\"monospace\" font-size=\"20\" visibility=\"hidden\"><textPath href=\"#p\" visibility=\"visible\">H</textPath></text></svg>",
+    "visible": [
+      true
+    ]
+  },
+  {
+    "name": "path-display-none",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"50\"><defs><path id=\"p\" d=\"M2 25 H78\"/></defs><text font-family=\"monospace\" font-size=\"20\"><textPath href=\"#p\" display=\"none\">H</textPath></text></svg>",
+    "visible": [
+      false
+    ]
+  }
+]

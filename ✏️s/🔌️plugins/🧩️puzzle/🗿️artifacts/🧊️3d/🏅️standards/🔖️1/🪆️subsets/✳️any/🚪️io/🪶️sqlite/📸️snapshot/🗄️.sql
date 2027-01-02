@@ -29,7 +29,7 @@ CREATE TABLE puzzle3_object (id INTEGER PRIMARY KEY, document_id INTEGER NOT NUL
  orientation_y REAL, orientation_y_ieee754_bits INTEGER, orientation_y_numeric_class TEXT,
  orientation_z REAL, orientation_z_ieee754_bits INTEGER, orientation_z_numeric_class TEXT,
  orientation_w REAL, orientation_w_ieee754_bits INTEGER, orientation_w_numeric_class TEXT,
- mesh_url TEXT, hidden INTEGER NOT NULL, locked INTEGER NOT NULL);
+ mesh_url TEXT, representation_id TEXT, hidden INTEGER NOT NULL, locked INTEGER NOT NULL);
 CREATE TABLE puzzle3_object_scale (id INTEGER PRIMARY KEY, object_id INTEGER NOT NULL REFERENCES puzzle3_object(id), kind TEXT NOT NULL,
  uniform_value REAL, uniform_value_ieee754_bits INTEGER, uniform_value_numeric_class TEXT,
  x REAL, x_ieee754_bits INTEGER, x_numeric_class TEXT,

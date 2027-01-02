@@ -21,6 +21,19 @@ pub const SNAPSHOT_PACK_SCHEMA:&str="semio.snapshot.pack.v1";
 pub fn snapshot_pack_output_port() -> semio_framework::MediaPortSpec {
  semio_framework::MediaPortSpec { id: SNAPSHOT_PACK_PORT.into(), label: crate::LocalizedLabel::native("Snapshot", "Momentaufnahme"), direction: semio_framework::MediaPortDirection::Out, media_type: MediaType { class: MediaClass::Data, form: MediaForm::Document }, kind_id: None, required: false, multiplicity: semio_framework::PortMultiplicity::Many }
 }
+
+/// 📦️ Declares the shell command that exports the current snapshot through the Pack output port.
+pub fn snapshot_pack_export_command(filename: &str) -> crate::CommandDefinition {
+    crate::plugin_app_close_prelude::media_file_export_command_definition(
+        semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID,
+        crate::LocalizedLabel::native("Export Snapshot", "Momentaufnahme exportieren"),
+        SNAPSHOT_PACK_PORT,
+        filename,
+        SNAPSHOT_PACK_MIME,
+        SNAPSHOT_PACK_SCHEMA,
+    ).with_in_palette(true)
+}
+
 pub const SNAPSHOT_PACK_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,262_144,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,4000,64,1);
 const BATCH_EVENTS:usize=4096;
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}

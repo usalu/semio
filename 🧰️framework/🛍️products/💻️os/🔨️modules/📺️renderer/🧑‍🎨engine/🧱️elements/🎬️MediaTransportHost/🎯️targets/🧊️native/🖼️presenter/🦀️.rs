@@ -99,6 +99,7 @@ pub struct MediaSlotProps {
     pub has_resource: bool,
     pub host_content_height: f32,
     pub trim: Option<SlotTrim>,
+    pub keep_artifact: Option<String>,
 }
 
 /// 🇩🇪️ React's text for props that fail the contract: by the locale the value names, else the extension id and the code.
@@ -127,7 +128,7 @@ pub fn parse_slot_props(value: &DslValue) -> Result<MediaSlotProps, String> {
 fn parse_inner(value: &DslValue) -> Option<MediaSlotProps> {
     let DslValue::Object(entries) = value else { return None };
     let keys = ["schemaVersion", "kind", "mediaType", "revision", "durationMs", "positionMs", "selectionStartMs", "selectionEndMs", "locale", "labels", "resource", "capability", "hostContentHeight", "trim"];
-    if entries.len() != keys.len() || !keys.iter().all(|key| value.get(key).is_some()) || whole(value.get("schemaVersion")) != Some(1) {
+    if entries.len() != keys.len() + usize::from(value.get("keepArtifact").is_some()) || !keys.iter().all(|key| value.get(key).is_some()) || whole(value.get("schemaVersion")) != Some(1) {
         return None;
     }
     let kind = match text(value.get("kind"))? {
@@ -196,7 +197,11 @@ fn parse_inner(value: &DslValue) -> Option<MediaSlotProps> {
             })
         }
     };
-    Some(MediaSlotProps { kind, media_type, revision, generation, duration_ms, position_ms, selection, is_de, labels: MediaLabels(labels), capability, capability_reason, has_resource, host_content_height, trim })
+    let keep_artifact = match value.get("keepArtifact") {
+        None => None,
+        Some(value) => Some(value.as_str().filter(|label| !label.is_empty() && label.chars().count() <= 128)?.to_owned()),
+    };
+    Some(MediaSlotProps { kind, media_type, revision, generation, duration_ms, position_ms, selection, is_de, labels: MediaLabels(labels), capability, capability_reason, has_resource, host_content_height, trim, keep_artifact })
 }
 
 /// 🗣️ Spells a media time out for assistive technology from the label table (`mediaTimeValueText`).
@@ -235,6 +240,7 @@ pub enum ControlKind {
     Status,
     Progress,
     CancelLoad,
+    Retry,
     PlayPause,
     Seek,
     Position,
@@ -242,6 +248,7 @@ pub enum ControlKind {
     SelectionStart,
     SelectionEnd,
     Cut,
+    KeepArtifact,
 }
 
 /// ♿️ The accessible role a control exposes.
@@ -339,6 +346,7 @@ struct Slot {
     draining: bool,
     last_frame: Option<usize>,
     cancel: Arc<AtomicBool>,
+    retry_allowed: bool,
     selection: Option<(u64, u64)>,
     focus: Option<ControlKind>,
     identity: String,
@@ -402,7 +410,7 @@ impl MediaSlotPresenter {
                 None => {
                     let selection = descriptor.props.as_ref().ok().and_then(|props| props.selection);
                     let load = initial_load(&descriptor.props);
-                    self.slots.insert(descriptor.token, Slot { rect: descriptor.rect, occluded: descriptor.occluded, props: descriptor.props, load, player: None, audio: None, carry: Vec::new(), draining: false, last_frame: None, cancel: Arc::new(AtomicBool::new(false)), selection, focus: None, identity: id });
+                    self.slots.insert(descriptor.token, Slot { rect: descriptor.rect, occluded: descriptor.occluded, props: descriptor.props, load, player: None, audio: None, carry: Vec::new(), draining: false, last_frame: None, cancel: Arc::new(AtomicBool::new(false)), retry_allowed: true, selection, focus: None, identity: id });
                 }
             }
         }
@@ -454,6 +462,27 @@ impl MediaSlotPresenter {
             slot.cancel.store(true, Ordering::Relaxed);
             slot.load = SlotLoad::Cancelled;
         }
+    }
+
+    /// 🔁️ Starts a fresh transfer owner for a failed or cancelled preview.
+    pub fn retry_load(&mut self, token: &str) {
+        if let Some(slot) = self.slots.get_mut(token).filter(|slot| matches!(slot.load, SlotLoad::Failed(_) | SlotLoad::Cancelled) && slot.retry_allowed && slot.props.as_ref().is_ok_and(|props| props.has_resource)) {
+            slot.cancel.store(true, Ordering::Release);
+            slot.cancel = Arc::new(AtomicBool::new(false));
+            slot.load = SlotLoad::Loading { done: 0, total: 0, detail: String::new() };
+        }
+    }
+
+    /// 🚧️ Retains a failed close as non-retryable until the owning slot is retired.
+    pub fn refuse_retry(&mut self, token: &str) -> bool {
+        let Some(slot) = self.slots.get_mut(token).filter(|slot| slot.retry_allowed) else { return false };
+        slot.retry_allowed = false;
+        if matches!(slot.load, SlotLoad::Loading { .. }) {
+            slot.cancel.store(true, Ordering::Release);
+            let german = slot.props.as_ref().is_ok_and(|props| props.is_de);
+            slot.load = SlotLoad::Failed(if german { "Der vorherige Ladevorgang konnte nicht beendet werden." } else { "The previous load could not be stopped." }.to_owned());
+        }
+        true
     }
 
     /// 📦️ The transfer ended without bytes (cancelled or failed).
@@ -651,7 +680,7 @@ impl MediaSlotPresenter {
             return false;
         }
         let (target_tag, target_type) = match slot.focus {
-            Some(ControlKind::PlayPause | ControlKind::Cut | ControlKind::CancelLoad) => ("BUTTON", None),
+            Some(ControlKind::PlayPause | ControlKind::Cut | ControlKind::CancelLoad | ControlKind::KeepArtifact) => ("BUTTON", None),
             Some(ControlKind::Seek | ControlKind::SelectionStart | ControlKind::SelectionEnd) => ("INPUT", Some("range")),
             _ => ("DIV", None),
         };
@@ -704,6 +733,7 @@ impl MediaSlotPresenter {
         match control {
             ControlKind::PlayPause => self.toggle(token),
             ControlKind::CancelLoad => self.cancel_load(token),
+            ControlKind::Retry => self.retry_load(token),
             _ => {}
         }
     }
@@ -733,7 +763,7 @@ impl MediaSlotPresenter {
         let props = slot.props.as_ref().ok();
         let known = Self::duration(slot).is_some();
         let cut = can_apply && props.is_some_and(|props| props.trim.is_some());
-        ROW + if known { ROW } else { 0.0 } + if known && cut { ROW } else { 0.0 } + 2.0 * GAP
+        ROW + if known { ROW } else { 0.0 } + if known && cut { ROW } else { 0.0 } + if props.is_some_and(|props| props.keep_artifact.is_some()) { ROW + GAP } else { 0.0 } + 2.0 * GAP
     }
 
     fn video_area(slot: &Slot, can_apply: bool) -> SlotRect {
@@ -757,16 +787,41 @@ impl MediaSlotPresenter {
         let line = |row: usize| SlotRect::new(inner.x, inner.y + row as f32 * (ROW + GAP), inner.w, ROW);
         match &slot.load {
             SlotLoad::Invalid(label) => vec![plain(ControlKind::Status, ControlRole::Alert, inner, label, label)],
-            SlotLoad::Unsupported(detail) | SlotLoad::Failed(detail) => {
+            SlotLoad::Unsupported(detail) => {
                 let shown = if detail.is_empty() { props.labels.get("unsupported") } else { detail };
-                vec![plain(ControlKind::Status, ControlRole::Status, inner, shown, shown)]
+                let mut status = plain(ControlKind::Status, ControlRole::Status, inner, shown, shown);
+                status.lang = lang;
+                vec![status]
             }
-            SlotLoad::Cancelled => vec![plain(ControlKind::Status, ControlRole::Status, inner, props.labels.get("cancelled"), props.labels.get("cancelled"))],
+            SlotLoad::Failed(_) | SlotLoad::Cancelled => {
+                let shown = match &slot.load {
+                    SlotLoad::Failed(detail) if !detail.is_empty() => detail.as_str(),
+                    SlotLoad::Failed(_) => props.labels.get("unsupported"),
+                    _ => props.labels.get("cancelled"),
+                };
+                let mut status = plain(ControlKind::Status, ControlRole::Status, line(0), shown, shown);
+                status.lang = lang;
+                let mut rows = vec![status];
+                if props.has_resource {
+                    let label = if props.is_de { "Erneut versuchen" } else { "Retry" };
+                    let mut retry = plain(ControlKind::Retry, ControlRole::Button, line(1), label, label);
+                    retry.lang = lang;
+                    retry.enabled = slot.retry_allowed;
+                    rows.push(retry);
+                }
+                rows
+            }
             SlotLoad::Loading { done, total, detail } => {
                 let shown = if detail.is_empty() { props.labels.get("loading") } else { detail };
+                let percent = (*total != 0).then(|| (u128::from(*done).min(u128::from(*total)) * 100 / u128::from(*total)) as u8);
+                let announced = percent.map_or_else(|| shown.to_owned(), |percent| format!("{shown} · {percent}%"));
+                let mut status = plain(ControlKind::Status, ControlRole::Status, line(0), &announced, &announced);
+                status.lang = lang;
                 let mut progress = plain(ControlKind::Progress, ControlRole::ProgressBar, line(1), props.labels.get("progress"), "");
-                (progress.value, progress.max) = (Some(*done), *total);
-                vec![plain(ControlKind::Status, ControlRole::Status, line(0), shown, shown), progress, plain(ControlKind::CancelLoad, ControlRole::Button, line(2), props.labels.get("cancel"), props.labels.get("cancel"))]
+                (progress.value, progress.max, progress.value_text, progress.lang) = (percent.map(|_| (*done).min(*total)), *total, percent.map(|percent| format!("{percent}%")), lang);
+                let mut cancel = plain(ControlKind::CancelLoad, ControlRole::Button, line(2), props.labels.get("cancel"), "");
+                cancel.lang = lang;
+                vec![status, progress, cancel]
             }
             SlotLoad::Ready => {
                 let known = Self::duration(slot);
@@ -805,6 +860,12 @@ impl MediaSlotPresenter {
                         rows.push(cut);
                     }
                 }
+                if let Some(label) = &props.keep_artifact {
+                    let index = 1 + u8::from(known.is_some()) + u8::from(known.is_some() && props.trim.is_some() && self.can_apply);
+                    let mut keep = plain(ControlKind::KeepArtifact, ControlRole::Button, row(index), label, label);
+                    keep.lang = lang;
+                    rows.push(keep);
+                }
                 rows
             }
         }
@@ -813,5 +874,87 @@ impl MediaSlotPresenter {
     /// 🔎️ The slot's load state.
     pub fn load_state(&self, token: &str) -> Option<&SlotLoad> {
         self.slots.get(token).map(|slot| &slot.load)
+    }
+}
+
+#[cfg(test)]
+mod progress_accessibility_tests {
+    use super::*;
+
+    fn presenter(is_de: bool) -> MediaSlotPresenter {
+        let mut labels = BTreeMap::new();
+        for key in MediaLabels::KEYS { labels.insert(key.to_owned(), key.to_owned()); }
+        labels.insert("loading".into(), if is_de { "Medium wird geladen" } else { "Loading media" }.into());
+        let props = MediaSlotProps {
+            kind: SlotMediaKind::Audio, media_type: "audio/wav".into(), revision: "1".into(), generation: Some("1".into()),
+            duration_ms: None, position_ms: 0, selection: None, is_de, labels: MediaLabels(labels), capability: SlotCapability::Loading,
+            capability_reason: None, has_resource: true, host_content_height: 200.0, trim: None, keep_artifact: None,
+        };
+        let mut presenter = MediaSlotPresenter::new(Box::new(|_| panic!("audio is not opened while loading")), true);
+        presenter.reconcile(vec![SlotDescriptor { token: "preview".into(), rect: SlotRect::new(0.0, 0.0, 400.0, 200.0), occluded: false, props: Ok(props) }]);
+        presenter
+    }
+
+    #[test]
+    fn live_progress_uses_whole_percent_and_explicit_locale() {
+        for (is_de, label, lang) in [(false, "Loading media", "en"), (true, "Medium wird geladen", "de")] {
+            let mut subject = presenter(is_de);
+            let initial = subject.controls("preview");
+            assert_eq!(initial[0].text, label);
+            assert_eq!(initial[0].lang, lang);
+            assert_eq!(initial[1].value, None);
+            subject.transfer_progress("preview", 21, 1000, "");
+            let first = subject.controls("preview");
+            assert_eq!(first[0].text, format!("{label} · 2%"));
+            assert_eq!(first[0].role, ControlRole::Status);
+            assert_eq!(first[1].lang, lang);
+            subject.transfer_progress("preview", 29, 1000, "");
+            assert_eq!(subject.controls("preview")[0].text, first[0].text);
+            subject.transfer_progress("preview", 40, 1000, "");
+            assert_eq!(subject.controls("preview")[0].text, format!("{label} · 4%"));
+            subject.transfer_ended("preview", Some("localized failure".into()));
+            let failed = subject.controls("preview");
+            assert_eq!(failed[0].text, "localized failure");
+            assert_eq!(failed[0].role, ControlRole::Status);
+            assert_eq!(failed[0].lang, lang);
+        }
+    }
+
+    #[test]
+    fn retry_rotates_the_transfer_owner_after_failure_or_cancel() {
+        for cancelled in [false, true] {
+            let mut subject = presenter(false);
+            let old = subject.cancel_flag("preview").expect("first transfer");
+            if cancelled { subject.cancel_load("preview"); } else { subject.transfer_ended("preview", Some("failed".into())); }
+            assert!(subject.controls("preview").iter().any(|control| control.kind == ControlKind::Retry && control.role == ControlRole::Button && control.lang == "en"));
+            subject.activate("preview", ControlKind::Retry);
+            let next = subject.cancel_flag("preview").expect("retry transfer");
+            assert!(old.load(Ordering::Acquire));
+            assert!(!Arc::ptr_eq(&old, &next));
+            assert!(!next.load(Ordering::Acquire));
+            assert!(matches!(subject.load_state("preview"), Some(SlotLoad::Loading { done: 0, total: 0, .. })));
+            assert_eq!(subject.awaiting_bytes(), vec!["preview".to_owned()]);
+        }
+    }
+
+    #[test]
+    fn retry_is_disabled_if_cleanup_was_not_confirmed() {
+        let mut subject = presenter(false);
+        subject.cancel_load("preview");
+        subject.activate("preview", ControlKind::Retry);
+        let current = subject.cancel_flag("preview").unwrap();
+        subject.refuse_retry("preview");
+        assert!(current.load(Ordering::Acquire));
+        assert!(matches!(subject.load_state("preview"), Some(SlotLoad::Failed(_))));
+        assert!(subject.controls("preview").iter().any(|control| control.kind == ControlKind::Retry && !control.enabled));
+        subject.activate("preview", ControlKind::Retry);
+        assert!(matches!(subject.load_state("preview"), Some(SlotLoad::Failed(_))));
+    }
+
+    #[test]
+    fn live_progress_clamps_percent_without_overflow() {
+        let mut subject = presenter(false);
+        subject.transfer_progress("preview", u64::MAX, 1, "");
+        assert_eq!(subject.controls("preview")[0].text, "Loading media · 100%");
     }
 }

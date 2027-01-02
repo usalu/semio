@@ -27,6 +27,21 @@ struct PendingSettlements {
     overflow: bool,
 }
 
+/// 🎯️ The result of examining one exact operation without draining unrelated receipts.
+pub enum ExactSettlement {
+    Missing,
+    Overflow,
+    Settled(Settlement),
+}
+
+impl PendingSettlements {
+    fn take_exact(&mut self, operation: u64, generation: u64) -> ExactSettlement {
+        if self.overflow { return ExactSettlement::Overflow; }
+        let Some(index) = self.receipts.iter().position(|receipt| receipt.token.operation == operation && receipt.token.generation == generation) else { return ExactSettlement::Missing };
+        ExactSettlement::Settled(self.receipts.remove(index).expect("located settlement"))
+    }
+}
+
 fn settlements() -> &'static Mutex<BTreeMap<u32, PendingSettlements>> {
     static SETTLEMENTS: OnceLock<Mutex<BTreeMap<u32, PendingSettlements>>> = OnceLock::new();
     SETTLEMENTS.get_or_init(Default::default)
@@ -101,6 +116,13 @@ pub fn resync(instance: u32) {
     settlements().lock().unwrap_or_else(PoisonError::into_inner).entry(instance).or_default().overflow = true;
 }
 
+/// 🎯️ Takes one exact operation receipt, preserving unrelated receipts and shared overflow.
+/// The caller must exclusively own delivery of this operation for the mounted instance.
+pub fn take_exact(instance: u32, operation: u64, generation: u64) -> ExactSettlement {
+    let mut all = settlements().lock().unwrap_or_else(PoisonError::into_inner);
+    all.get_mut(&instance).map_or(ExactSettlement::Missing, |pending| pending.take_exact(operation, generation))
+}
+
 /// 📤️ Drains one owner's settlements in order and reports any missing pages.
 pub fn take(instance: u32) -> (Vec<Settlement>, bool) {
     let pending = settlements().lock().unwrap_or_else(PoisonError::into_inner).remove(&instance).unwrap_or_default();
@@ -163,4 +185,47 @@ mod tests {
         assert!(!take(owner + 1).1);
         assert!(take(owner).1);
     }
+    #[test]
+    fn exact_custody_preserves_other_generations_and_shared_overflow() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️exact-custody.json")).unwrap();
+        let mut pending = PendingSettlements::default();
+        for row in fixture["input"].as_array().unwrap() {
+            let token = TypedOperationResultToken { receiver: 704, operation: row[0].as_u64().unwrap(), generation: row[1].as_u64().unwrap(), sequence: 0, attempt: 1 };
+            pending.receipts.push_back(Settlement { token, fault: None });
+        }
+        let query = &fixture["query"];
+        let operation = query[0].as_u64().unwrap();
+        let generation = query[1].as_u64().unwrap();
+        assert!(matches!(pending.take_exact(operation, generation + 10), ExactSettlement::Missing));
+        pending.overflow = true;
+        assert!(matches!(pending.take_exact(operation, generation), ExactSettlement::Overflow));
+        assert_eq!(pending.receipts.len(), fixture["input"].as_array().unwrap().len());
+        assert!(pending.overflow);
+        pending.overflow = false;
+        let ExactSettlement::Settled(receipt) = pending.take_exact(operation, generation) else { panic!("expected exact receipt") };
+        assert_eq!((receipt.token.operation, receipt.token.generation), (operation, generation));
+        let remaining: Vec<_> = pending.receipts.iter().map(|receipt| vec![receipt.token.operation, receipt.token.generation]).collect();
+        let expected: Vec<Vec<u64>> = serde_json::from_value(fixture["remaining"].clone()).unwrap();
+        assert_eq!(remaining, expected);
+    }
+
+    #[test]
+    fn exact_public_lookup_keeps_other_owner_and_normal_drain() {
+        let owner = 705;
+        let other = 706;
+        let page = |receiver, operation, generation| {
+            let token = TypedOperationResultToken { receiver, operation, generation, sequence: 0, attempt: 1 };
+            TypedOperationResultPage::try_copy_from(token, TERMINAL_LANE, b"typed-operation-complete").unwrap()
+        };
+        observe_background(owner, &[page(owner, 5, 1), page(owner, 5, 2)]);
+        observe_background(other, &[page(other, 5, 2)]);
+        assert!(matches!(take_exact(owner, 5, 3), ExactSettlement::Missing));
+        assert!(matches!(take_exact(owner, 5, 2), ExactSettlement::Settled(_)));
+        let (held, overflow) = take(owner);
+        assert!(!overflow);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].token.generation, 1);
+        assert_eq!(take(other).0.len(), 1);
+    }
+
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "default-preserve-default",
+    "root": "",
+    "body": "A<tspan xml:space=\"preserve\">   B  </tspan>C",
+    "expected": "A   B  C"
+  },
+  {
+    "name": "preserve-default-preserve",
+    "root": "xml:space=\"preserve\"",
+    "body": "A  <tspan xml:space=\"default\">  B   C  </tspan>  D",
+    "expected": "A   B C   D"
+  },
+  {
+    "name": "ordinary-default-spans",
+    "root": "",
+    "body": " A <tspan>  B  </tspan>  C ",
+    "expected": "A B C"
+  },
+  {
+    "name": "preserve-spaces-only",
+    "root": "",
+    "body": "A<tspan xml:space=\"preserve\">   </tspan>C",
+    "expected": "A   C"
+  }
+]

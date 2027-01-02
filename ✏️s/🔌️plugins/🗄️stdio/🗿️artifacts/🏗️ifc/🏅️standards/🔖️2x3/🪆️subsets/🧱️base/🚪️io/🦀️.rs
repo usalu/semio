@@ -22,6 +22,10 @@ use std::fmt::Write as _;
 mod exchange_boundary;
 pub use exchange_boundary::{validate_ifc2x3_exchange,validate_ifc2x3_exchange_with};
 
+#[path = "native-export-edm.rs"]
+mod native_export_edm;
+pub use native_export_edm::Ifc2x3NativeEdmPreflight;
+
 //#region 🔖️Codec
 /// 📐️ The IFC2X3 FILE_SCHEMA name a conforming Part-21 file must declare.
 pub const IFC2X3_SCHEMA_NAME: &str = "IFC2X3";
@@ -382,3 +386,50 @@ pub fn register_pilot_languages() {
 // `4`'s own `IfcSnapshot`/`IfcDiff` doc comment documents for the isomorphic shape) — filed as a
 // `mechanism_gaps` entry rather than fabricating an unrelated spec.
 //#endregion 🔖️Register
+
+#[path = "native-export-edm-stream.rs"]
+mod native_export_edm_stream;
+pub use native_export_edm_stream::{Ifc2x3NativeEdmStream,Ifc2x3EdmFragment};
+
+#[path = "native-export-prefix.rs"]
+mod native_export_prefix;
+pub use native_export_prefix::{Ifc2x3NativePrefixStream,Ifc2x3PrefixFragment};
+
+#[path = "native-export-body.rs"]
+mod native_export_body;
+pub use native_export_body::{Ifc2x3NativeBodyStream,Ifc2x3BodyFragment};
+
+#[path = "native-export-body-proof.rs"]
+mod native_export_body_proof;
+pub use native_export_body_proof::Ifc2x3NativeBodyProof;
+
+#[path = "native-export-header.rs"]
+mod native_export_header;
+pub use native_export_header::Ifc2x3NativeHeaderProof;
+
+#[path = "native-export-header-stream.rs"]
+mod native_export_header_stream;
+pub use native_export_header_stream::{Ifc2x3NativeHeaderStream,Ifc2x3HeaderFragment};
+
+#[path = "native-export-proof.rs"]
+mod native_export_proof;
+pub use native_export_proof::Ifc2x3NativeExportProof;
+
+#[path = "native-export-output.rs"]
+mod native_export_output;
+pub use native_export_output::{Ifc2x3NativeExportOutput,Ifc2x3ExportFragment};
+
+#[path = "native-export-saver.rs"]
+mod native_export_saver;
+pub use native_export_saver::Ifc2x3NaturalSaver;
+
+/// 🧭️ Supplies each IFC2X3 editor's exact natural-file identity.
+pub trait Ifc2x3NaturalEdition: semio_plugin::ArtifactEditor<Snapshot=Ifc2x3Snapshot> {
+    const FORMAT_KIND:&'static str;
+    const JOB_SCHEMA:&'static str;
+}
+#[path = "native-export-request.rs"]
+mod native_export_request;
+#[path = "native-export-job.rs"]
+mod native_export_job;
+pub use native_export_job::{Ifc2x3NaturalMediaJob,Ifc2x3NaturalMediaFactory};

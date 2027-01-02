@@ -146,6 +146,11 @@ impl BrepRegistry {
         let (id,SolidProvenance::Bore(source))=self.preview_provenance(handle)? else {return None;};
         Some((id,*source))
     }
+    /// 🌗️ Borrows only a live inward two-sphere cut certificate.
+    pub fn live_sphere_cut_preview(&self, handle:&str)->Option<(SolidId,semio_framework_3d_brep_representation::contract::SphericalCaps)>{
+        let (id,SolidProvenance::SphericalCaps(shape,_))=self.preview_provenance(handle)? else{return None};
+        (!shape.is_disk(1)&&shape.is_inward(1)).then_some((id,*shape))
+    }
     pub(super) fn preview_provenance(&self,handle:&str)->Option<(SolidId,&SolidProvenance)>{
         let Entity::Solid(id,Some(proof))=self.live.get(handle)? else{return None;};
         self.body.solids.contains(*id).then_some((*id,proof))

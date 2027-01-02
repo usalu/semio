@@ -1,0 +1,26 @@
+[
+  {
+    "source": "same",
+    "admitted": true,
+    "unused": true,
+    "accepted": true
+  },
+  {
+    "source": "foreign",
+    "admitted": true,
+    "unused": true,
+    "accepted": false
+  },
+  {
+    "source": "same",
+    "admitted": false,
+    "unused": true,
+    "accepted": false
+  },
+  {
+    "source": "same",
+    "admitted": true,
+    "unused": false,
+    "accepted": false
+  }
+]

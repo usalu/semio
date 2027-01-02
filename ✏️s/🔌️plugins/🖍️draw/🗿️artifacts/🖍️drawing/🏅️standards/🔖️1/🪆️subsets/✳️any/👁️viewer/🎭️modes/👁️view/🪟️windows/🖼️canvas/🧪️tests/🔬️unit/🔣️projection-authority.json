@@ -1,0 +1,10 @@
+[
+  {"instance":81,"revision":11,"build":41,"width":200,"pan":0,"builds":1},
+  {"instance":81,"revision":11,"build":41,"width":200,"pan":1,"builds":1},
+  {"instance":81,"revision":11,"build":42,"width":200,"pan":2,"builds":2},
+  {"instance":81,"revision":12,"build":42,"width":201,"pan":3,"builds":3},
+  {"instance":82,"revision":12,"build":42,"width":204,"pan":4,"builds":4},
+  {"close":81},
+  {"instance":82,"revision":12,"build":42,"width":204,"pan":5,"builds":4},
+  {"instance":81,"revision":12,"build":42,"width":201,"pan":6,"builds":5}
+]

@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "id": "selected-inspector", "kind": "s.stdio.ifc4.inspector", "selection": ["ifc-16"], "accepted": true },
+    { "id": "different-window-kind", "kind": "s.stdio.window.snapshot-details", "selection": ["ifc-16"], "accepted": false },
+    { "id": "different-window-instance", "kind": "s.stdio.ifc4.inspector", "tokenWindow": "other-inspector", "selection": ["ifc-16"], "accepted": false },
+    { "id": "different-selection", "kind": "s.stdio.ifc4.inspector", "selection": ["ifc-17"], "accepted": false },
+    { "id": "empty-selection", "kind": "s.stdio.ifc4.inspector", "selection": [], "accepted": false },
+    { "id": "different-first-selection", "kind": "s.stdio.ifc4.inspector", "selection": ["ifc-17", "ifc-16"], "accepted": false }
+  ]
+}

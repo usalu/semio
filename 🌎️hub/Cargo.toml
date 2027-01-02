@@ -3,11 +3,10 @@ cargo-features = ["trim-paths"]
 [workspace]
 resolver = "2"
 members = [
-    "🧩️compositions/🔊️acoustic/🧩️component/📦️packages/🦀️rust",
     "🏗️bootstrap/⚙️runtime/📦️packages/🦀️rust",
+    "🏗️bootstrap/💡️inference/📦️packages/🦀️rust",
     "🏗️bootstrap/📒️ledgers/📦️packages/🦀️rust",
     "🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust",
-    "🏗️bootstrap/💡️inference/📦️packages/🦀️rust",
     "🏗️bootstrap/🛠️admin/📦️packages/🦀️rust",
     "🏗️bootstrap/🛣️routes/📦️packages/🦀️rust",
     "🏗️bootstrap/🛰️session-routes/📦️packages/🦀️rust",
@@ -184,10 +183,11 @@ members = [
     "🧩️compositions/📜️imperative/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📸️remodel/📦️packages/🦀️rust",
     "🧩️compositions/📸️remodel/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🔊️acoustic/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🔋️energy/📦️packages/🦀️rust",
     "🧩️compositions/🔋️energy/🧩️component/📦️packages/🦀️rust",
-    "🧩️compositions/🔱️trinity/📦️packages/🦀️rust",
     "🧩️compositions/🔱️trinity/♻️rewriting/📦️packages/🦀️rust",
+    "🧩️compositions/🔱️trinity/📦️packages/🦀️rust",
     "🧩️compositions/🔱️trinity/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🕸️dag/📦️packages/🦀️rust",
     "🧩️compositions/🕸️dag/🧩️component/📦️packages/🦀️rust",

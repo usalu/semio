@@ -1,6 +1,6 @@
 /** 📷️ Measured text ink transformed into the canvas world, for fitting and coarse geometry. */
 import { drawingTextLines, DRAWING_TEXT_LINE_HEIGHT } from "@semio-tech/framework/2d";
-import type { CanvasSceneNode } from "../🎨️paint/🟦️.ts";
+import { canvasStrokeExtentV1, type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
 
 /** 📐️ The painted text bounds, measured once with the same font and line baselines as the canvas painter. */
 export function canvasTextBoundsV1(layer: CanvasSceneNode, context: CanvasRenderingContext2D): readonly [number, number, number, number] | null {
@@ -22,8 +22,7 @@ export function canvasTextBoundsV1(layer: CanvasSceneNode, context: CanvasRender
       const metrics = context.measureText(line), x = layer.x ?? 0;
       const left = x - metrics.actualBoundingBoxLeft, right = x + Math.max(metrics.width, metrics.actualBoundingBoxRight);
       const top = baseline - metrics.actualBoundingBoxAscent, bottom = baseline + metrics.actualBoundingBoxDescent;
-      const stroke = layer.stroke, width = stroke?.width ?? 0, miter = stroke?.join === undefined || stroke.join === "miter" ? stroke?.miterLimit ?? 10 : 1;
-      const pad = Number.isFinite(width) && Number.isFinite(miter) ? Math.max(0, width) * Math.max(1, miter) / 2 : 0;
+      const pad = canvasStrokeExtentV1(layer.stroke);
       for (const [px,py] of [[left-pad,top-pad],[right+pad,top-pad],[left-pad,bottom+pad],[right+pad,bottom+pad]]) {
         const wx = a*px + c*py + e, wy = b*px + d*py + f;
         if (!Number.isFinite(wx) || !Number.isFinite(wy)) continue;

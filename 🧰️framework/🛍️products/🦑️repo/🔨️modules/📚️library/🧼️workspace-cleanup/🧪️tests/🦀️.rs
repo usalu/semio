@@ -222,3 +222,20 @@ fn nothing_inside_an_open_ticket_is_removed_and_every_refusal_is_audited() {
     assert!(refused.iter().all(|row| reasons.contains(&row["reason"].as_str().unwrap()) && row["text"]["en"] != row["text"]["de"]));
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[cfg(not(windows))]
+#[test]
+fn cleanup_preserves_indexed_windows_illegal_paths(){
+    use semio_framework_repo_workspace_cleanup::tools::Tools;
+    let corpus: Value = serde_json::from_str(include_str!("../🗑️removal/🧪️tests/🔣️.json")).unwrap();
+    let relative = corpus["indexedIllegalPath"].as_str().unwrap();
+    let root = materialise(&json!({"files": [{"path": relative, "text": "source"}], "tracked": [relative]}), "indexed-illegal");
+    let (tools, never, quiet) = (SystemTools, || false, |_: &str| {});
+    let control = Control { cancelled: &never, progress: &quiet };
+    let scan = Scan { root: &root, tools: &tools, control: &control, now_ms: 0 };
+    let path = root.join(relative);
+    for dry in [true, false] { assert!(!remove_path(&scan, &path, dry, &[], true, false).unwrap()); }
+    assert_eq!(std::fs::read(path).unwrap(), b"source");
+    assert_eq!(tools.git_paths(&root, &["--cached", "--", relative], std::time::Duration::from_secs(5), &never), Some(vec![relative.to_owned()]));
+    std::fs::remove_dir_all(root).unwrap();
+}

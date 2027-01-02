@@ -1,8 +1,10 @@
 /** 📬️ What an image export batch hands to the person, read back by fflate and pdf.js. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { unzipSync } from "fflate";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import fixture from "../🧫️fixtures/📬️delivery/🔣️.json";
+import { copyIconClipboardV1 } from "../../../🏛️ShellHost/⚡️host-effects/📤️export-effects/📋️clipboard/🟦️.ts";
+import { OpenWithPromptHostV1 } from "../../../🏛️ShellHost/🧭️open-with/🟦️.tsx";
 import { deliverIconExport, type IconExportFile } from "../../📤️export/📬️delivery/🟦️.ts";
 import { cancelIconExport, iconExportJobsSnapshot, iconExportTaskId } from "../../📤️export/🟦️.ts";
 
@@ -27,7 +29,80 @@ async function deliver(items: { filename: string; request: Record<string, unknow
 
 const items = (filenames: readonly string[]) => filenames.map((filename) => ({ filename, request: { format: filename.endsWith(".png") ? "png" : "svg", name: filename } }));
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("Icon export delivery", () => {
+  it.each([{ locale: "en", label: "Copy image" }, { locale: "de", label: "Bild kopieren" }])("retries a denied image write synchronously in $locale", async ({ locale, label }) => {
+    let inGesture = false;
+    const write = vi.fn().mockRejectedValueOnce(new DOMException("denied", "NotAllowedError")).mockImplementationOnce(async () => { expect(inGesture).toBe(true); });
+    vi.stubGlobal("navigator", { clipboard: { write, writeText: async () => { throw new DOMException("denied", "NotAllowedError"); } } });
+    vi.stubGlobal("ClipboardItem", class { constructor(_items: unknown) {} });
+    const host = new OpenWithPromptHostV1(), controller = new AbortController();
+    const copy = copyIconClipboardV1(new Uint8Array([1]), svg, controller.signal, () => true, () => locale, host);
+    await vi.waitFor(() => expect(host.snapshot()).not.toBeNull());
+    expect(host.snapshot()!.text?.submit).toBe(label);
+    inGesture = true;
+    host.choose(host.snapshot()!.id, "");
+    inGesture = false;
+    await copy;
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops a denied copy when dismissed, cancelled, or its owner retires", async () => {
+    for (const reason of ["dismiss", "cancel", "retire"]) {
+      const write = vi.fn(async () => { throw new DOMException("denied", "NotAllowedError"); });
+      vi.stubGlobal("navigator", { clipboard: { write, writeText: async () => { throw new DOMException("denied", "NotAllowedError"); } } });
+      vi.stubGlobal("ClipboardItem", class { constructor(_items: unknown) {} });
+      const host = new OpenWithPromptHostV1(), controller = new AbortController();
+      let current = true;
+      const copy = copyIconClipboardV1(new Uint8Array([1]), svg, controller.signal, () => current, () => "en", host);
+      await vi.waitFor(() => expect(host.snapshot()).not.toBeNull());
+      const id = host.snapshot()!.id;
+      if (reason === "dismiss") host.cancel(id);
+      if (reason === "cancel") controller.abort();
+      if (reason === "retire") { current = false; host.choose(id, ""); }
+      await expect(copy).rejects.toMatchObject({ name: "AbortError" });
+      expect(write).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("does not replace another dialog after a denied copy", async () => {
+    vi.stubGlobal("navigator", { clipboard: { write: async () => { throw new DOMException("denied", "NotAllowedError"); }, writeText: async () => { throw new DOMException("denied", "NotAllowedError"); } } });
+    vi.stubGlobal("ClipboardItem", class { constructor(_items: unknown) {} });
+    const host = new OpenWithPromptHostV1(), controller = new AbortController();
+    const original = host.request({ name: "other", options: [], signal: controller.signal });
+    const view = host.snapshot();
+    await expect(copyIconClipboardV1(new Uint8Array([1]), svg, new AbortController().signal, () => true, () => "en", host)).rejects.toThrow();
+    expect(host.snapshot()).toBe(view);
+    controller.abort();
+    expect(await original).toBeNull();
+  });
+
+  it("does not offer a retry for an unsupported image clipboard", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => {} } });
+    vi.stubGlobal("ClipboardItem", undefined);
+    const host = new OpenWithPromptHostV1();
+    await expect(copyIconClipboardV1(new Uint8Array([1]), svg, new AbortController().signal, () => true, () => "en", host)).rejects.toThrow();
+    expect(host.snapshot()).toBeNull();
+  });
+
+  it("runs the ready action inside the submit gesture and drops it on cancellation", async () => {
+    const host = new OpenWithPromptHostV1(), controller = new AbortController();
+    let inGesture = false, calls = 0;
+    const request = host.request({ name: "", options: [], signal: controller.signal, onChoose: () => { expect(inGesture).toBe(true); calls++; } });
+    inGesture = true;
+    host.choose(host.snapshot()!.id, "");
+    inGesture = false;
+    expect(await request).toBe("");
+    expect(calls).toBe(1);
+    const cancelled = host.request({ name: "", options: [], signal: controller.signal, onChoose: () => { calls++; } });
+    const id = host.snapshot()!.id;
+    controller.abort();
+    host.choose(id, "");
+    expect(await cancelled).toBeNull();
+    expect(calls).toBe(1);
+  });
+
   it.each(fixture.batches)("$name", async (sample) => {
     const { downloads } = await deliver(items(sample.filenames), {
       locale: () => sample.locale,
@@ -75,6 +150,39 @@ describe("Icon export delivery", () => {
     });
     expect(outcome).toBe("failed");
     expect(notices.at(-1)).toBe("Kopieren der Zeichnung fehlgeschlagen: denied");
+  });
+
+  it("passes cancellation to clipboard delivery while the copy is waiting", async () => {
+    const result = await deliver([{ filename: "Front.svg", request: { delivery: "clipboard" } }], {
+      copy: async (_png, _svg, signal) => {
+        expect(signal.aborted).toBe(false);
+        cancelIconExport(iconExportTaskId(iconExportJobsSnapshot()[0]!.job));
+        expect(signal.aborted).toBe(true);
+      },
+    });
+    expect(result.outcome).toBe("cancelled");
+  });
+
+  it("retires an export even when clipboard delivery does not settle after cancellation", async () => {
+    const copying = Promise.withResolvers<AbortSignal>();
+    const result = deliver([{ filename: "Front.svg", request: { delivery: "clipboard" } }], {
+      copy: (_png, _svg, signal) => {
+        copying.resolve(signal);
+        return new Promise(() => {});
+      },
+    });
+    const signal = await copying.promise;
+    cancelIconExport(iconExportTaskId(iconExportJobsSnapshot()[0]!.job));
+    expect(signal.aborted).toBe(true);
+    expect((await result).outcome).toBe("cancelled");
+    expect(iconExportJobsSnapshot()).toHaveLength(0);
+  });
+
+  it("treats a dismissed copy as cancelled", async () => {
+    const { outcome } = await deliver([{ filename: "Front.svg", request: { delivery: "clipboard" } }], {
+      copy: async () => { throw new DOMException("dismissed", "AbortError"); },
+    });
+    expect(outcome).toBe("cancelled");
   });
 
   it("hands out nothing once cancelled", async () => {

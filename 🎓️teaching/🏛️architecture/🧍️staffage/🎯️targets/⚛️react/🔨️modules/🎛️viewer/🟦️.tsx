@@ -29,7 +29,7 @@ import { useBreakpoint } from "../🥞️levels/🟦️.tsx";
 import { useStyleLoading, useCatalog } from "../📚️catalog/🟦️.ts";
 import { useArchive } from "../🧭️context/🟦️.tsx";
 import { STYLES, drawnStyle, renditionKey, stylingOf, styleName, styleReason, styleUnavailable, type StyleUnavailable } from "../🎭️styles/🟦️.ts";
-import { Bar, Button, ButtonGroup, CheckField, Column, Group, Note, Notice, ProgressNotice, ScrollPane, Segmented, SelectField, SharedBorderRow } from "../🪟️chrome/🟦️.tsx";
+import { Disclosure, Bar, Button, ButtonGroup, CheckField, Column, Group, Note, Notice, ProgressNotice, ScrollPane, Segmented, SelectField, SharedBorderRow } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { Transport } from "../⏯️transport/🟦️.tsx";
 import { scaleChoices } from "../🧊️spatial/🟦️.ts";
@@ -261,8 +261,7 @@ export function Viewer(props: ViewerProps): ReactElement {
     ),
   } : undefined;
   const controls = (
-    <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "relative min-h-[75dvh] w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-stretch" : "w-full min-w-0"}>
-      <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
+    <Disclosure label={t("viewer.controls")} summaryHidden={breakpoint === "desktop"} summaryClassName="py-double" open={breakpoint === "desktop"} className={breakpoint === "desktop" ? "relative min-h-[75dvh] w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-stretch" : "w-full min-w-0"}>
       <ScrollPane as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className={breakpoint === "desktop" ? "absolute inset-0 min-w-0 overflow-y-auto" : "w-full min-w-0"}>
         <Column>
           {site === undefined ? null : <HouseConditions key={props.asset.id} site={site} normals={normals} onLight={setHouseLight} />}
@@ -317,7 +316,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           ) : null}
         </Column>
       </ScrollPane>
-    </details>
+    </Disclosure>
   );
   return (
     <SharedBorderRow orientation={breakpoint === "desktop" ? "horizontal" : "vertical"} data-viewer="" data-season={seasonTag(asset) || undefined} data-season-pending={seasoned.pending ? "" : undefined} data-staffage-scroll-parent="" className="items-stretch">
@@ -345,7 +344,7 @@ export function Viewer(props: ViewerProps): ReactElement {
         ) : drawing && drawingScene?.error !== undefined ? (
           <Notice kind="error" title={drawing.title[language]}>{t("viewer.drawingFailed", { reason: drawingScene.error })}</Notice>
         ) : model ? (
-          <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
+          <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full grow">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
             <FigureBoundary resetKey={spatial.asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
               <StaffageFigure asset={spatial.asset} outlook={outlook} lighting={site === undefined ? undefined : houseLight} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(spatial.styling === undefined ? {} : { styling: spatial.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera, siteOutlook: false })} toolbar="camera" background={sky ?? groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} {...(props.onCapture === undefined ? {} : { onCapture: props.onCapture })} live />

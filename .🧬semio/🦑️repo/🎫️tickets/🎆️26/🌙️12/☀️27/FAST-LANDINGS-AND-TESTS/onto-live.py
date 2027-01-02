@@ -8,7 +8,7 @@ def rd(p):
 sha=lambda b:hashlib.sha256(b).hexdigest() if b is not None else None
 if len(sys.argv)<3:sys.exit(__doc__)
 s,n=sys.argv[1],sys.argv[2]+"-stage";m=json.load(open(S+s+"/stage.json"));assert not m.get("deletes"),"deletes files";assert not os.path.exists(S+n),"there already: "+n
-stores=[d+r for d in glob.glob(S+"*-rollback-2026-12-3*") for r in("/","/tree/","/old/")]+[S+"new-names/"];out={};bases={};bad=0
+stores=[d+r for d in glob.glob(S+"*-rollback-20*") for r in("/","/tree/","/old/")]+[S+"new-names/"];out={};bases={};bad=0
 for p,b in m["bases"].items():
     mine,live=rd(S+s+"/tree/"+p),rd(L+p)
     if mine==live:print("live already     ",p[-75:]);continue

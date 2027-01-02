@@ -72,5 +72,27 @@ mod bind_epw_laws {
                 assert_eq!(payload.weather_link, wanted);
             }
         }
+        let history = HistoryView::empty();
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.window_instances = vec![semio_framework::ViewWindowInstance { id: "weather".into(), window_kind_id: crate::windows::simulation::WINDOW_KIND_ID.into() }];
+        let revision = [7; 32];
+        let context = |canonical_base_revision| semio_plugin::AppOperationContext {
+            app_instance_id: 1, parent_document_id: "energy".into(), operation_id: 2, generation: 1,
+            canonical_base_revision, retained: Default::default(), authoring_seed: "station-fixture".into(),
+        };
+        let document = ArtifactView::with_operation(&snapshot, &history, context(revision));
+        let read = reduce(&EnergyModelEditorCommand::ReadWeatherStation, &document, Some(&view)).unwrap();
+        assert_eq!((read.ephemeral_writes.len(), read.tasks.len()), (1, 1));
+        assert!(read.artifact_mutations.is_empty());
+        use crate::windows::simulation::{epw_binding::Station, transient::CapturedStation};
+        let station = Station::reading(&semio_framework_pack_json::to_json_string(&link));
+        let answer = EnergyModelEditorCommand::StoreWeatherStation {
+            windows: "weather".into(),
+            station: semio_framework_pack_json::to_json_string(&CapturedStation { revision, station }),
+        };
+        assert_eq!(reduce(&answer, &document, Some(&view)).unwrap().ephemeral_writes.len(), 1);
+        let later = ArtifactView::with_operation(&snapshot, &history, context([8; 32]));
+        assert!(reduce(&answer, &later, Some(&view)).unwrap().ephemeral_writes.is_empty());
+
     }
 }

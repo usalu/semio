@@ -84,6 +84,10 @@ pub use media_transport_and_node_from_record::{
     extension_host_rows, extension_row_key, media_transport_contract_valid, register_extension_host, retire_extension_host, ui_node_from_record, MEDIA_TRANSPORT_EXTENSION_ID,
 };
 
+#[path = "🌳️ui-tree-reconcile/staged-metadata.rs"]
+mod staged_metadata;
+pub use staged_metadata::is_nonvisual_staged_status;
+
 #[path = "🌳️ui-tree-reconcile/🦀️.rs"]
 mod ui_tree_reconcile;
 

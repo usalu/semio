@@ -289,3 +289,29 @@ fn a_stale_world3d_draw_rebuild_is_closed_and_never_quarantines_the_surface() {
     let fault_arm = &arm[arm.find("WorldDrawRebuildStep::Fault").expect("`Fault` still faults")..];
     assert!(fault_arm.contains("record_frame_fault(\"world3d retained draw rebuild faulted\")"), "a real `Fault` still records the frame fault");
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deferred_action_receipt_stays_owned_and_refusal_returns_the_incoming_receipt() {
+    let rows: Value = serde_json::from_str(include_str!("deferred-receipt.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+        let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 1, caller.alias());
+        let make = |token| semio_renderer_wgpu_frame_actions::FrameActionReceiptOwner {
+            receipt: Some(semio_ui_action::ActionQueueReceipt {
+                source: semio_ui_action::ActionQueueReceiptSource::RetainedInput,
+                token: std::num::NonZeroU64::new(token).unwrap(), member: 0, abort_correlation_on_error: false,
+            }),
+        };
+        if row["occupied"].as_bool().unwrap() { assert!(cursor.park_deferred_action_receipt(make(11)).is_ok()); }
+        let result = cursor.park_deferred_action_receipt(make(row["incoming"].as_u64().unwrap()));
+        assert_eq!(result.is_ok(), row["admitted"].as_bool().unwrap(), "{}", row["id"]);
+        if let Err(mut returned) = result { assert_eq!(returned.receipt.take().unwrap().token.get(), row["returned"].as_u64().unwrap()); }
+        let mut held = cursor.deferred_action_receipt.take().unwrap();
+        assert_eq!(held.receipt.take().unwrap().token.get(), row["held"].as_u64().unwrap());
+        assert!(cursor.park_deferred_action_receipt(semio_renderer_wgpu_frame_actions::FrameActionReceiptOwner { receipt: None }).is_ok());
+        close_original_deferred(&mut cursor, &mut caller);
+        assert!(cursor.deferred_action_receipt.is_none());
+        caller.finish();
+    }
+}

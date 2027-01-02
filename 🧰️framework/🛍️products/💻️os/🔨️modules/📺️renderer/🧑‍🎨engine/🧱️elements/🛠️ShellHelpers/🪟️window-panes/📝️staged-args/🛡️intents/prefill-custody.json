@@ -1,0 +1,10 @@
+{
+  "fragments": [
+    "Draft outline",
+    "\nGrüße ",
+    "🖍️"
+  ],
+  "prefill": "Draft outline\nGrüße 🖍️",
+  "edit": "User changed the text",
+  "path": "description"
+}

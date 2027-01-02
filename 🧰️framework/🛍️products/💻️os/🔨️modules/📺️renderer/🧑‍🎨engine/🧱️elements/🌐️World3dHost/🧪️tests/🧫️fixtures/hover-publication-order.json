@@ -234,5 +234,20 @@
         null
       ]
     ]
+  },
+  {
+    "id": "revealed nesting target routes the exact physical copy",
+    "domain": "nest3d",
+    "instances": [
+      {"id":"container:a#b@4/0", "meshId":"unit-box", "interactionId":"target-copy:a#b#4", "interactionGranularityId":"target-copy"},
+      {"id":"container:a#b@0/0", "meshId":"unit-box", "interactionId":"container:a#b", "interactionGranularityId":"container"}
+    ],
+    "steps": [["instance"], ["other"], ["settle"], ["settle"], ["instance"], ["settle"], ["leave"], ["settle"]],
+    "events": [
+      ["nest3d", "target-copy", "target-copy:a#b#4"],
+      ["nest3d", "container", "container:a#b"],
+      ["nest3d", "target-copy", "target-copy:a#b#4"],
+      ["nest3d", null, null]
+    ]
   }
 ]

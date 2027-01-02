@@ -1,0 +1,18 @@
+{
+  "typed": "Retained sketch label",
+  "cases": [
+    {
+      "name": "discard a kept draft with the pointer",
+      "mode": "discard"
+    },
+    {
+      "name": "edit a kept draft by tabbing, then dismiss from its actions",
+      "mode": "keyboard",
+      "append": " revised"
+    },
+    {
+      "name": "tabbing back to the draft does not authorize a late editor",
+      "mode": "late"
+    }
+  ]
+}

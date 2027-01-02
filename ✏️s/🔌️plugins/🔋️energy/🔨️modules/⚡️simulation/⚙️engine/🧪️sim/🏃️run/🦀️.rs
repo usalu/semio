@@ -354,8 +354,10 @@ impl EnergyJobAuthority {
         let turn=self.timestep_work.as_mut().expect("warmup timestep work exists").step_funded(&self.model,&self.config,pre,self.state.as_mut().expect("state initialized before warmup"),context.retained_grant());
         if context.consume_retained(turn.progress).is_err(){return self.begin_fault();}
         if let Some(fault)=turn.fault {
-            if let crate::kernel::TimestepFault::Solar { entity, .. } = fault {
-                self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity);
+            match fault {
+                crate::kernel::TimestepFault::Solar { entity, .. } => self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity),
+                crate::kernel::TimestepFault::PlantFluid { entity } => self.validation.refuse(crate::model::ModelRule::PlantFluid, entity),
+                _ => {}
             }
             return self.begin_fault();
         }
@@ -515,8 +517,10 @@ impl EnergyJobAuthority {
         let turn=self.timestep_work.as_mut().expect("run timestep work exists").step_funded(&self.model,&self.config,pre,self.state.as_mut().expect("state initialized before run"),context.retained_grant());
         if context.consume_retained(turn.progress).is_err(){return self.begin_fault();}
         if let Some(fault)=turn.fault {
-            if let crate::kernel::TimestepFault::Solar { entity, .. } = fault {
-                self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity);
+            match fault {
+                crate::kernel::TimestepFault::Solar { entity, .. } => self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity),
+                crate::kernel::TimestepFault::PlantFluid { entity } => self.validation.refuse(crate::model::ModelRule::PlantFluid, entity),
+                _ => {}
             }
             return self.begin_fault();
         }

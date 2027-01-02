@@ -97,6 +97,16 @@ pub fn decode_pack_value_from_source<S: semio_framework_value::ByteReadSource + 
     }
 }
 
+/// 🎒️ Starts an owned projected wire using the same intrinsic field as the message decoder.
+pub fn begin_canonical_projected_wire<T>(source: T) -> pack::record::OwnedProjectedPackWireCursor<T>
+where
+    T: semio_framework_dsl_record::native_encoding::FieldProjectionSource
+        + semio_framework_value::retirement::RetireOwned
+        + Sync,
+{
+    pack::record::OwnedProjectedPackWireCursor::with_canonical_objects(source, VALUE_BRIDGE_FIELD_ID)
+}
+
 /// 🪶️ Container-less twin of `encode_pack_value` for per-message wire payloads.
 pub fn encode_wire_value(value: &DslValue) -> Vec<u8> {
     encode_owned_wire_value(value.clone())

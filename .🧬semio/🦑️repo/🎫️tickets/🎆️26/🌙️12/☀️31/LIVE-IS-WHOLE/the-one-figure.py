@@ -1,4 +1,5 @@
 """📏️ The one figure: files named by live and missing there, code and tests apart, from fast-landings' left-behind-now.json (names sent in the last eight days), each with what the running Macs hold. Writes left-behind-kept.json (the kept list) and adds a line to left-behind-figure.tsv. Reads only on the Macs. Usage, from the checkout root: python3 -I the-one-figure.py"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import collections,json,os,subprocess,time
 D=os.path.dirname(os.path.abspath(__file__))+"/";F=os.path.expanduser("~/.local/share/semio/fast-landings/left-behind-now.json");L=json.load(open(F,encoding="utf8"));made=L["at"][11:16];L=[x for v in L["files"].values() for x in (v if isinstance(v,list) else [v])];X=collections.OrderedDict()
 for r in L:

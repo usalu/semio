@@ -1,0 +1,24 @@
+[
+  {
+    "pattern": {},
+    "expected": 0.5
+  },
+  {
+    "pattern": {
+      "opacity": 0
+    },
+    "expected": 0
+  },
+  {
+    "pattern": {
+      "opacity": 0.25
+    },
+    "expected": 0.125
+  },
+  {
+    "pattern": {
+      "opacity": 1
+    },
+    "expected": 0.5
+  }
+]

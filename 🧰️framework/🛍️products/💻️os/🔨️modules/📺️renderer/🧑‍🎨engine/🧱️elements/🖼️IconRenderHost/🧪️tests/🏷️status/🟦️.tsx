@@ -7,6 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
 import { drawnPictureV1 } from "../../🖨️drawn-picture/🟦️.ts";
 import fixture from "../🧫️fixtures/🏷️status/🔣️.json";
+import qualityNotices from "../🧫️fixtures/quality-notices.json";
 import drawingFixture from "../🧫️fixtures/📤️svg-export/🔣️.json";
 import requestSchema from "../../🧬️schema/📤️export-request/🔣️.json";
 import rasterFixture from "../🧫️fixtures/📤️raster-export/🔣️.json";
@@ -61,11 +62,13 @@ it("renders actual icon host states in each selected language", async () => {
         ? Promise.resolve({ dataUrl: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" })
         : sample.faulted || sample.assetMiss ? Promise.reject(new Error(fixture.diagnostic)) : new Promise(() => {}) } });
       try {
-        const request = { assetUrl: "mesh://status", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "png" };
+        const request = { assetUrl: "mesh://status", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
         const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "status-test", controllerId: "status-test", componentKind: "icon-render", ...(sample.request ? { iconRender: { requestJson: JSON.stringify(request) } } : {}) }} onAction={() => {}} />);
         if (sample.state === "ready") {
           await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
-          for (const label of Object.values(pack.labels).filter(Boolean)) expect(view.container.textContent).not.toContain(label!);
+          await waitFor(() => {
+            for (const label of Object.values(pack.labels).filter(Boolean)) expect(view.container.textContent).not.toContain(label!);
+          });
         } else {
           await waitFor(() => expect(view.getByText(pack.labels[sample.state as "empty" | "rendering" | "failed"])).toBeTruthy());
           expect(view.container.querySelector("img")).toBeNull();
@@ -296,6 +299,7 @@ it("refuses malformed drawing scenes before mounting controls and recovers on re
 
 it("reports source-mesh approximation for the current preview in each language", async () => {
   for (const pack of fixture.locales) {
+    if (pack.locale !== "en" && pack.locale !== "de") throw new Error(`Unknown fixture locale ${pack.locale}`);
     await uiI18n.changeLanguage(pack.locale);
     const restore = configureHostPorts({ iconRender: { render: async request => request.width === 256
       ? { dataUrl: "data:image/svg+xml,%3Csvg/%3E", diagnostics: [{ code: "source-mesh-approximation" }] }
@@ -313,11 +317,12 @@ it("reports source-mesh approximation for the current preview in each language",
 });
 
 
-it("reports native bore fallback only for the current preview", async () => {
-  for (const [locale, label] of [["en", "The exact cut was unavailable; the bore uses an analytic approximation."], ["de", "Der exakte Schnitt war nicht verfügbar; die Bohrung wird analytisch angenähert dargestellt."]] as const) {
+it("reports quality notices only for the current preview", async () => {
+  for (const sample of qualityNotices) for (const locale of ["en", "de"] as const) {
+    const label = sample[locale];
     await uiI18n.changeLanguage(locale);
     const restore = configureHostPorts({ iconRender: { render: async request => request.width === 256
-      ? { dataUrl: "data:image/svg+xml,%3Csvg/%3E", diagnostics: [{ code: "native-bore-fallback" }] }
+      ? { dataUrl: "data:image/svg+xml,%3Csvg/%3E", diagnostics: [{ code: sample.code as "native-bore-fallback" | "texture-mask-approximation" }] }
       : { dataUrl: "data:image/svg+xml,%3Csvg%20id=%22exact%22/%3E" } } });
     try {
       const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
@@ -389,6 +394,43 @@ it("offers the displayed refined raster to the picture consumer", async () => {
     expect(drawnPictureV1("refined-consumer")).toBe("later");
     await act(async () => pending.resolve({ dataUrl: sharp }));
     await waitFor(() => expect(image().getAttribute("src")).toBe(sharp));
-    expect([...drawnPictureV1("refined-consumer") as Uint8Array]).toEqual([...new Uint8Array(await (await fetch(sharp)).arrayBuffer())]);
+    expect(drawnPictureV1("refined-consumer")).toBe("later");
+    Object.defineProperty(image(), "naturalWidth", { value: shot[0] });
+    act(() => { image().dispatchEvent(new Event("load")); });
+    const pixels = [...new Uint8Array(await (await fetch(sharp)).arrayBuffer())];
+    await waitFor(() => expect([...drawnPictureV1("refined-consumer") as Uint8Array]).toEqual(pixels));
   } finally { cleanup(); restore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});
+
+
+it("ignores a late preview after the source and shot change", async () => {
+  await uiI18n.changeLanguage("en");
+  const pending = fixture.superseded.shots.map(() => Promise.withResolvers<{ dataUrl: string }>());
+  const signals: AbortSignal[] = [];
+  const received: IconRenderRequest[] = [];
+  const validate = new Ajv({ strict: false }).compile(requestSchema);
+  const restore = configureHostPorts({ iconRender: { render: (request, signal) => {
+    received.push(request);
+    signals.push(signal!);
+    return pending[received.length - 1]!.promise;
+  } } });
+  const scene = (index: number) => {
+    const shot = fixture.superseded.shots[index]!;
+    const request = { assetUrl: shot.assetUrl, camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: shot.zoom }, width: 256, height: 128, format: "svg" };
+    expect(validate(request)).toBe(true);
+    return <IconRenderHost node={{ type: "componentScene", surfaceId: "late-preview", controllerId: "late-preview", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />;
+  };
+  try {
+    const view = render(scene(0));
+    await waitFor(() => expect(received).toHaveLength(1));
+    view.rerender(scene(1));
+    await waitFor(() => expect(received).toHaveLength(2));
+    expect(signals[0]?.aborted).toBe(true);
+    expect(received.map(({ assetUrl, camera }) => ({ assetUrl, zoom: camera.zoom }))).toEqual(fixture.superseded.shots);
+    await act(async () => pending[1]!.resolve({ dataUrl: fixture.superseded.results[1]! }));
+    const image = () => view.getByRole("img", { name: "Icon shot" });
+    await waitFor(() => expect(image().getAttribute("src")).toBe(fixture.superseded.results[1]));
+    await act(async () => pending[0]!.resolve({ dataUrl: fixture.superseded.results[0]! }));
+    expect(image().getAttribute("src")).toBe(fixture.superseded.results[1]);
+  } finally { cleanup(); restore(); }
 });

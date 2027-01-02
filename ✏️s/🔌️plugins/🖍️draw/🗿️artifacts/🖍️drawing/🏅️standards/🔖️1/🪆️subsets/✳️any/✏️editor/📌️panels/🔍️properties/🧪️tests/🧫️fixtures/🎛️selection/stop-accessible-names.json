@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "slot": "fill",
+      "names": [
+        [
+          "Gradient Stops, Color Stop 1, Fill",
+          "Gradient Stops, Color Stop 1, Opacity",
+          "Gradient Stops, Color Stop 1, Position",
+          "Gradient Stops, Color Stop 1, Remove Color Stop"
+        ],
+        [
+          "Gradient Stops, Color Stop 2, Fill",
+          "Gradient Stops, Color Stop 2, Opacity",
+          "Gradient Stops, Color Stop 2, Position",
+          "Gradient Stops, Color Stop 2, Remove Color Stop"
+        ]
+      ]
+    },
+    {
+      "locale": "en",
+      "slot": "stroke",
+      "names": [
+        [
+          "Stroke Gradient Stops, Color Stop 1, Stroke Color",
+          "Stroke Gradient Stops, Color Stop 1, Opacity",
+          "Stroke Gradient Stops, Color Stop 1, Position",
+          "Stroke Gradient Stops, Color Stop 1, Remove Color Stop"
+        ],
+        [
+          "Stroke Gradient Stops, Color Stop 2, Stroke Color",
+          "Stroke Gradient Stops, Color Stop 2, Opacity",
+          "Stroke Gradient Stops, Color Stop 2, Position",
+          "Stroke Gradient Stops, Color Stop 2, Remove Color Stop"
+        ]
+      ]
+    },
+    {
+      "locale": "de",
+      "slot": "fill",
+      "names": [
+        [
+          "Verlaufspunkte, Farbpunkt 1, Füllung",
+          "Verlaufspunkte, Farbpunkt 1, Deckkraft",
+          "Verlaufspunkte, Farbpunkt 1, Position",
+          "Verlaufspunkte, Farbpunkt 1, Farbpunkt entfernen"
+        ],
+        [
+          "Verlaufspunkte, Farbpunkt 2, Füllung",
+          "Verlaufspunkte, Farbpunkt 2, Deckkraft",
+          "Verlaufspunkte, Farbpunkt 2, Position",
+          "Verlaufspunkte, Farbpunkt 2, Farbpunkt entfernen"
+        ]
+      ]
+    },
+    {
+      "locale": "de",
+      "slot": "stroke",
+      "names": [
+        [
+          "Konturverlaufspunkte, Farbpunkt 1, Konturfarbe",
+          "Konturverlaufspunkte, Farbpunkt 1, Deckkraft",
+          "Konturverlaufspunkte, Farbpunkt 1, Position",
+          "Konturverlaufspunkte, Farbpunkt 1, Farbpunkt entfernen"
+        ],
+        [
+          "Konturverlaufspunkte, Farbpunkt 2, Konturfarbe",
+          "Konturverlaufspunkte, Farbpunkt 2, Deckkraft",
+          "Konturverlaufspunkte, Farbpunkt 2, Position",
+          "Konturverlaufspunkte, Farbpunkt 2, Farbpunkt entfernen"
+        ]
+      ]
+    }
+  ]
+}

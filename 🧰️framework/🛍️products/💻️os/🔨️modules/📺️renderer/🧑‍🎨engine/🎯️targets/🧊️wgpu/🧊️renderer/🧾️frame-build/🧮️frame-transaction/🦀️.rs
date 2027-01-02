@@ -297,7 +297,7 @@ impl FrameTransaction {
             };
             return match transfer {
                 Ok(FrameInputActionStep::Pending | FrameInputActionStep::Transferred) => AppFrameTransactionStep::Pending,
-                Ok(FrameInputActionStep::Empty | FrameInputActionStep::Deferred) => {
+                Ok(FrameInputActionStep::Empty | FrameInputActionStep::Deferred | FrameInputActionStep::DeferredOwned | FrameInputActionStep::Blocked) => {
                     runtime.record_frame_fault("staged frame input action batch lost its runtime owner");
                     self.phase = AppFrameTransactionPhase::Terminal;
                     AppFrameTransactionStep::Fault
@@ -311,11 +311,23 @@ impl FrameTransaction {
         }
         match self.phase {
             AppFrameTransactionPhase::FrameDeferred => {
-                let mut deferred = app.pending_frame_deferred.take();
-                if deferred.is_some() {
-                    let original = RuntimeApply::start_frame_deferred(&mut deferred, &mut *app, handle, context);
-                    app.pending_frame_deferred = deferred;
-                    match original { Ok(true) => {}, Ok(false) => return AppFrameTransactionStep::Pending, Err(failure) => return AppFrameTransactionStep::CloseFailure(failure) }
+                let (_, _, mut recovering, mut retiring) = semio_renderer_wgpu_engine_board::board2d::board_selection_input_gate_with_retirement();
+                if recovering && !semio_renderer_wgpu_engine_board::board2d::board_selection_rollback_pending() {
+                    (_, _, recovering, retiring) = semio_renderer_wgpu_engine_board::board2d::board_selection_input_gate_with_retirement();
+                    if retiring { return self.superseded("board-surface-retiring"); }
+                    if recovering {
+                        runtime.record_frame_fault("board selection reconciliation cannot resume");
+                        self.phase = AppFrameTransactionPhase::Terminal;
+                        return AppFrameTransactionStep::Fault;
+                    }
+                }
+                if !recovering {
+                    let mut deferred = app.pending_frame_deferred.take();
+                    if deferred.is_some() {
+                        let original = RuntimeApply::start_frame_deferred(&mut deferred, &mut *app, handle, context);
+                        app.pending_frame_deferred = deferred;
+                        match original { Ok(true) => {}, Ok(false) => return AppFrameTransactionStep::Pending, Err(failure) => return AppFrameTransactionStep::CloseFailure(failure) }
+                    }
                 }
                 self.complete_deferred_admission(app.interaction_available())
             }
@@ -508,7 +520,16 @@ impl FrameTransaction {
                             }
                         }
                     }
-                    Ok(FrameInputActionStep::Deferred) => {}
+                    Ok(FrameInputActionStep::Blocked) => {
+                        self.stage = FrameTransactionStage::FlushEffects;
+                        self.phase = AppFrameTransactionPhase::BoardAuthority;
+                        return AppFrameTransactionStep::Pending;
+                    }
+                    Ok(FrameInputActionStep::Deferred | FrameInputActionStep::DeferredOwned) => {
+                        self.stage = FrameTransactionStage::ReconcileTree;
+                        self.phase = AppFrameTransactionPhase::RasterUploads(RasterDrainResume::Finish);
+                        return AppFrameTransactionStep::Pending;
+                    }
                     Err(fault) => {
                         runtime.record_frame_fault(fault);
                         self.phase = AppFrameTransactionPhase::Terminal;
@@ -538,6 +559,14 @@ impl FrameTransaction {
                 let Some(interaction) = app.interaction.as_mut() else { return AppFrameTransactionStep::Pending };
                 let Some(surface_id) = interaction.shell.surfaces.board2d_states.id_at(self.board_authority_cursor) else {
                     self.board_authority_cursor = 0;
+                    if interaction.input.action_front_kind() == semio_ui_action::ActionQueueFront::PendingRetained {
+                        if semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claims_retiring() {
+                            return self.superseded("board-pointer-retiring");
+                        }
+                        runtime.record_frame_fault("ordered board action lost its surface authority");
+                        self.phase = AppFrameTransactionPhase::Terminal;
+                        return AppFrameTransactionStep::Fault;
+                    }
                     self.phase = AppFrameTransactionPhase::World3dSnapshot;
                     return AppFrameTransactionStep::Pending;
                 };
@@ -558,6 +587,20 @@ impl FrameTransaction {
                     return AppFrameTransactionStep::Fault;
                 }
                 let controller_id = surface.controller_id.clone();
+                if semio_renderer_wgpu_engine_board::board2d::board_selection_reconciliation_pending(&surface_id) {
+                    return match semio_renderer_wgpu_engine_board::board2d::drive_board_selection_reconciliation_step(&surface_id, context) {
+                        infinite_canvas::BoardAuthorityStep::Pending => AppFrameTransactionStep::Pending,
+                        infinite_canvas::BoardAuthorityStep::Complete => {
+                            self.phase = AppFrameTransactionPhase::InputEvents;
+                            AppFrameTransactionStep::Pending
+                        }
+                        infinite_canvas::BoardAuthorityStep::Cancelled | infinite_canvas::BoardAuthorityStep::Fault => {
+                            runtime.record_frame_fault("board selection reconciliation faulted");
+                            self.phase = AppFrameTransactionPhase::Terminal;
+                            AppFrameTransactionStep::Fault
+                        }
+                    };
+                }
                 match semio_renderer_wgpu_engine_board::board2d::drive_board_authority_step(&surface_id, context) {
                     infinite_canvas::BoardAuthorityStep::Pending => AppFrameTransactionStep::Pending,
                     infinite_canvas::BoardAuthorityStep::Cancelled => {
@@ -567,6 +610,7 @@ impl FrameTransaction {
                             self.phase = AppFrameTransactionPhase::Terminal;
                             return AppFrameTransactionStep::Fault;
                         }
+                        if let Some(interaction) = app.interaction.as_mut() { interaction.clear_settled_board_pointer(); }
                         self.board_authority_cursor += 1;
                         AppFrameTransactionStep::Pending
                     }
@@ -578,6 +622,7 @@ impl FrameTransaction {
                     }
                     infinite_canvas::BoardAuthorityStep::Complete => match semio_renderer_wgpu_engine_board::board2d::publish_board_pointer_step(&surface_id, &mut app.input) {
                         Ok(true) => {
+                            if let Some(interaction) = app.interaction.as_mut() { interaction.clear_settled_board_pointer(); }
                             self.phase = AppFrameTransactionPhase::InputEvents;
                             AppFrameTransactionStep::Pending
                         }
@@ -587,6 +632,7 @@ impl FrameTransaction {
                                 AppFrameTransactionStep::Pending
                             }
                             Ok(false) => {
+                                semio_renderer_wgpu_engine_board::board2d::drive_board_selection_cache_retirement_slice(&surface_id, context);
                                 self.board_authority_cursor += 1;
                                 AppFrameTransactionStep::Pending
                             }
@@ -1078,6 +1124,7 @@ pub async fn boot_runtime(
             pointer_down: false,
             pointer_button: 0,
             pointer_capture: PointerCapture::default(),
+        pending_board_pointer: None,
             modifiers: PointerModifiers::default(),
             space_pressed: false,
             wheel_zoom_deadline_ms: 0.0,

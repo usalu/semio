@@ -2,6 +2,11 @@
   "pageBytes": 65536,
   "pagesPerTurn": 16,
   "readChunkBytes": 1048576,
+  "invalidPageReceipts": [
+    { "name": "a nonnumeric page index", "pageIndex": "NaN", "result": "accepted" },
+    { "name": "a fractional page index", "pageIndex": "0.5", "result": "accepted" },
+    { "name": "an unknown page receipt result", "pageIndex": "0", "result": "closed" }
+  ],
   "roundTrips": [
     { "name": "every page taken", "bytes": 104857600, "takes": 16, "pending": false, "pages": 1600, "turns": 104, "offered": 1600 },
     { "name": "eight pages taken", "bytes": 104857600, "takes": 8, "pending": false, "pages": 1600, "turns": 204, "offered": 1806 },

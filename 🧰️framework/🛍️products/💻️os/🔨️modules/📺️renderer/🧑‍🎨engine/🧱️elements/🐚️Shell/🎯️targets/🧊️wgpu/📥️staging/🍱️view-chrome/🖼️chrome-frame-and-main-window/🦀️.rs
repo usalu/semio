@@ -34,6 +34,7 @@ pub struct ShellChromeChildCursor {
     pub shared_border_sweep: usize,
     pub shared_border_planned: bool,
     pub document: UiDocumentFrameCursor,
+    pub pane_document_owner: Option<ui_contract::UiDocumentRootIdentity>,
     pub window: Option<UiText>,
     pub rect: Option<Rect>,
     pub path: ShellUtilityPath,

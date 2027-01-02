@@ -8,7 +8,7 @@ from threading import Thread
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parent
-BROWSER_SUITES = ("acceptance", "shell", "touch", "stdio-activation")
+BROWSER_SUITES = ("acceptance", "shell", "touch", "stdio-activation", "gpx")
 SUITES = (*BROWSER_SUITES, "offline")
 
 
@@ -33,8 +33,10 @@ def verify(directory, output, channel, offline_port, suites=None):
                     screenshots = output / suite
                     screenshots.mkdir(exist_ok=True)
                     print(f"Running {suite}", flush=True)
+                    command = ([*node, str(SITE / "dxf-map.mjs"), f"http://localhost:{server.server_port}", "gpx"]
+                               if suite == "gpx" else [*node, str(HERE / f"{suite}.mjs"), origin, str(screenshots)])
                     code = subprocess.run(
-                        [*node, str(HERE / f"{suite}.mjs"), origin, str(screenshots)],
+                        command,
                         env=env, check=False,
                     ).returncode
                     if code:

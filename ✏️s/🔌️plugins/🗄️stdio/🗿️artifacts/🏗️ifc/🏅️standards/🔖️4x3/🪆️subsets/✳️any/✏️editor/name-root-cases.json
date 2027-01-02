@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "entity": "IFCWALL", "valueKind": "String", "index": 2 },
+    { "entity": "IFCSLAB", "valueKind": "Unset", "index": 2 },
+    { "entity": "IFCDOOR", "valueKind": "String", "index": 2 },
+    { "entity": "IFCPROJECT", "valueKind": "Unset", "index": 2 },
+    { "entity": "IFCROOT", "valueKind": "String", "index": null },
+    { "entity": "IFCCARTESIANPOINT", "valueKind": "String", "index": null },
+    { "entity": "IFCUNKNOWN", "valueKind": "String", "index": null },
+    { "entity": "IFCWALL", "valueKind": "Derived", "index": null },
+    { "entity": "IFCWALL", "valueKind": "Number", "index": null },
+    { "entity": "IFCWALL", "valueKind": "String", "complex": true, "index": null }
+  ]
+}

@@ -79,6 +79,7 @@ impl Default for BoardHost {
                 event_overflow: None,
                 event_batch_overflow: None,
                 event_schema_fault: false,
+                extended_selection_enabled: false,
                 link_compat_nodes_emit_key: None,
                 link_target_ring_emit_key: None,
                 last_select_emit_sig: None,
@@ -100,6 +101,7 @@ impl Default for BoardHost {
                 queued_pointer_commit: None,
                 cancelled_pointer_plan_retirement: None,
                 pointer_publication: None,
+                retired_selection_ids: BTreeSet::new(),
             },
             closing: BoardClosingState {
                 opaque_scene_retirement: Cell::new(None),

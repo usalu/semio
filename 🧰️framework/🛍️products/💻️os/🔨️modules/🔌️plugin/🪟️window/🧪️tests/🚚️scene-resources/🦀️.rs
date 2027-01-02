@@ -492,3 +492,31 @@ fn paged_image_preserves_borrowed_utf8_and_rejects_bad_extents() {
     assert!(image_with_paged_source("preview", key, &Parts { declared: source.declared + 1, missing: false, parts: source.parts.clone() }, Label::try_from("Preview".to_owned()).unwrap()).is_err());
     assert!(image_with_paged_source("preview", key, &Parts { declared: source.declared, missing: true, parts: source.parts }, Label::try_from("Preview".to_owned()).unwrap()).is_err());
 }
+
+#[test]
+fn retained_scene_lane_borrow_matches_actual_pages_and_original_source(){
+ use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};use semio_framework_value::RetainedCloneGrant;
+ let cases:serde_json::Value=serde_json::from_str(include_str!("native-lane.json")).unwrap();let instances=r#"[{"id":"ifc-5-2","meshId":"ifc-5-2"}]"#;
+ let scene=semio_ui_scene::World3dScene::base("{}".into(),"[]".into(),instances.into(),"{}".into());let pages=prepare_scene_pages("framework.window.mesh",scene,"window").unwrap();
+ let index=(0..pages.original_lane_count()).find(|&index|pages.original_lane_key(index)==Some("framework.scene.world3d.instances")).unwrap();
+ let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(91),Generation(3),stock,||Some(1),u64::MAX,1<<20);caller.retain_dispatch().unwrap();
+ for row in cases.as_array().unwrap(){let matches=row["matches"].as_bool().unwrap();if !matches{caller.turn(grant,|cx|{assert!(pages.borrow_lane_on_original(index,row["window"].as_str().unwrap(),row["pane"].as_str().unwrap(),row["lane"].as_str().unwrap(),cx).is_err());Ok(())}).unwrap();continue}
+  let lane=caller.turn(grant,|cx|pages.borrow_lane_on_original(index,row["window"].as_str().unwrap(),row["pane"].as_str().unwrap(),row["lane"].as_str().unwrap(),cx)).unwrap().unwrap();assert_eq!(lane.len(),instances.len());
+  let denied=RetainedCloneGrant{maximum_items:0,..grant};caller.turn(denied,|cx|{assert_eq!(lane.read_byte(0,cx)?,OriginalSceneLaneRead::Pending);Ok(())}).unwrap();
+  let mut observed=Vec::new();for offset in 0..lane.len(){caller.turn(grant,|cx|{let OriginalSceneLaneRead::Byte(byte)=lane.read_byte(offset,cx)? else{panic!("funded byte missing")};observed.push(byte);Ok(())}).unwrap();}assert_eq!(observed,instances.as_bytes());caller.turn(grant,|cx|{assert_eq!(lane.read_byte(lane.len(),cx)?,OriginalSceneLaneRead::End);Ok(())}).unwrap();
+  let mut foreign=OriginalJobFixtureCaller::admit(OperationId(91),Generation(3),stock,||Some(1),u64::MAX,1<<20);foreign.retain_dispatch().unwrap();foreign.turn(grant,|cx|{assert!(lane.read_byte(0,cx).is_err());Ok(())}).unwrap();foreign.retire(stock);
+ }
+ caller.retire(stock);
+}
+
+#[test]
+fn actual_scene_lane_frames_original_instance_objects_before_grammar(){
+ use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};use semio_framework_value::RetainedCloneGrant;
+ let cases:serde_json::Value=serde_json::from_str(include_str!("native-frame.json")).unwrap();let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+ for row in cases.as_array().unwrap(){let source=row["source"].as_str().unwrap();let scene=semio_ui_scene::World3dScene::base("{}".into(),"[]".into(),source.into(),"{}".into());let pages=prepare_scene_pages("framework.window.mesh",scene,"window").unwrap();let index=(0..pages.original_lane_count()).find(|&index|pages.original_lane_key(index)==Some("framework.scene.world3d.instances")).unwrap();
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(91),Generation(3),stock,||Some(1),u64::MAX,1<<20);caller.retain_dispatch().unwrap();let mut lane=caller.turn(grant,|cx|pages.borrow_lane_on_original(index,"window","framework.window.mesh","framework.scene.world3d.instances",cx)).unwrap();let mut frames=None;caller.turn(grant,|cx|{assert!(OriginalSceneRecordFrames::admit(&mut lane,&mut frames,cx)?);Ok(())}).unwrap();let mut frames=frames.unwrap();let mut span=None;let mut observed=0;let mut grammar=true;let mut framing=true;
+  for _ in 0..10000{match caller.turn(grant,|cx|frames.advance(cx)){Ok(OriginalSceneRecordStep::Pending)=>{},Ok(OriginalSceneRecordStep::Complete)=>break,Ok(OriginalSceneRecordStep::Record)=>{let record=caller.turn(grant,|cx|frames.borrow_record(cx)).unwrap().unwrap();let mut bytes=Vec::new();for offset in 0..record.len(){caller.turn(grant,|cx|{let OriginalSceneLaneRead::Byte(byte)=record.read_byte(offset,cx)? else{panic!("paid scene byte missing")};bytes.push(byte);Ok(())}).unwrap();}drop(record);caller.turn(grant,|cx|{assert!(frames.take(&mut span,cx)?);Ok(())}).unwrap();let range=span.take().unwrap();assert_eq!(range.end-range.start,bytes.len());grammar &= serde_json::from_slice::<serde_json::Value>(&bytes).is_ok();observed+=1;},Err(_)=>{framing=false;break}}}
+  assert_eq!(framing,row["framing"].as_bool().unwrap());assert_eq!(observed,row["frames"].as_u64().unwrap());if framing{assert_eq!(grammar,row["grammar"].as_bool().unwrap())}caller.retire(stock);
+ }
+}

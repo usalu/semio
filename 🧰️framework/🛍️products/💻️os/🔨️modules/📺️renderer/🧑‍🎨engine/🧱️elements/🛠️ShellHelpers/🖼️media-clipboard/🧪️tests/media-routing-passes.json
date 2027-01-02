@@ -1,0 +1,10 @@
+{
+  "name": "placed-image.bin",
+  "mimeType": "image/png",
+  "lastModified": 1718139540000,
+  "stricterBytes": 12,
+  "expectedReads": [
+    1,
+    0
+  ]
+}

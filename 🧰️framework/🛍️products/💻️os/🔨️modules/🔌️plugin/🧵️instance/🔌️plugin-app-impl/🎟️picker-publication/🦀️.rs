@@ -5,16 +5,48 @@ use semio_plugin_decl_media::original_media::{FormatResult, RawMediaPicker};
 use semio_plugin_instance_natural_publication::picker::PickerPublication;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
-    pub(super) fn observe_picker_commit(&mut self, picker: &mut RawMediaPicker, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    pub(super) fn observe_picker_commit_ready(&mut self, picker: &mut RawMediaPicker, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         let Some(work) = self.media.original_picker.as_mut() else { return Ok(()); };
         if work.committed.is_some() {
-            if let Some(receipt) = work.receipt.take() {
-                if !picker.publish_format_receipt(receipt, FormatResult::Published, cx)? {
+            if work.has_replacement() {
+                let (commit, _, incarnation, finished) = work.replacement_lookup(cx)
+                    .ok_or_else(|| ValueError::invariant("committed picker replacement changed its operation or source"))?;
+                let current = commit.generation == self.stores.store.generation_now() && commit.revision == self.stores.store.content_revision_now()
+                    && incarnation == self.child_composition.document_incarnation;
+                if current && !finished && !cx.is_cancelled() { return Ok(()); }
+            }
+            if work.receipt.is_some() {
+                let committed = work.committed.expect("checked picker commit");
+                if work.mount_id != Some(committed.operation) || !work.source.matches(cx) {
+                    return Err(ValueError::invariant("picker commit changed its mounted operation or source").into());
+                }
+                let replacement = work.observed_replacement(cx, self.stores.store.generation_now(), self.stores.store.content_revision_now(), self.child_composition.document_incarnation)
+                    .map(|(_, replacement)| *replacement);
+                let commit = semio_plugin_decl_media::original_media::PickerPublishedCommit {
+                    operation: committed.operation.0, generation: committed.generation, revision: committed.revision, replacement,
+                };
+                if !picker.publish_committed_receipt(&mut work.receipt, commit, cx)? {
                     return Err(ValueError::invariant("picker Store receipt lost its Original destination").into());
                 }
             }
         }
         Ok(())
+    }
+
+    pub(super) fn observe_picker_commit(&mut self, picker: &mut RawMediaPicker, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if let Some(work) = self.media.original_picker.as_mut().filter(|work| work.committed.is_some() && work.has_replacement()) {
+            let (commit, _, incarnation, finished) = work.replacement_lookup(cx)
+                .ok_or_else(|| ValueError::invariant("committed picker replacement changed its operation or source"))?;
+            let current = commit.generation == self.stores.store.generation_now() && commit.revision == self.stores.store.content_revision_now()
+                && incarnation == self.child_composition.document_incarnation;
+            if current && !finished && !cx.is_cancelled() {
+                cx.set_stage("picker-replacement-lookup");
+                let snapshot = self.stores.store.snapshot_ref();
+                if !work.advance_replacement_lookup(cx, |id| A::original_picker_replacement_present(snapshot, id))? { return Ok(false); }
+            }
+        }
+        self.observe_picker_commit_ready(picker, cx)?;
+        Ok(true)
     }
 
     /// 💰 Quotes the picker close once the mounted typed operation has released its loan.
@@ -35,7 +67,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
     pub(super) async fn advance_picker_publication(&mut self, picker: &mut RawMediaPicker, view: Option<&ViewModel>, cx: &mut StepContext<'_>)
         -> Result<(), OriginalTurnFailure>
     {
-        self.observe_picker_commit(picker, cx)?;
+        if !self.observe_picker_commit(picker, cx)? { return Ok(()); }
         if self.media.original_picker.is_none() {
             if picker.format_input().is_none() { return Ok(()); }
             self.media.original_picker = PickerPublication::admit(picker, &self.stores.store.local_actor_id().0, cx)?;

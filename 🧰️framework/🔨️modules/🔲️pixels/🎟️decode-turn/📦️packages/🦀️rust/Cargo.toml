@@ -24,3 +24,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-pixels-raster = { path = "../../../🖼️image/🧱️raster/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
+serde_json = { workspace = true }

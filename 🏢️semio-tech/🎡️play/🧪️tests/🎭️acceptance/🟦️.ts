@@ -22,6 +22,11 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { awaitBeacon, clickCommandRow, clickUncovered, dismissIntroduction, unfoldActionsRail } from "@semio-tech/framework-os-dev/testing/program-matrix";
 import { detailsControlSelector, detailsRowId } from "../../../../✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🎯️details/🟦️.ts";
 import ifcWorkflow from "./🧫️fixtures/🏗️ifc/🔣️.json" with { type: "json" };
+import { nativeIfcTransfers } from "./ifc-file-transfers.ts";
+import selectedNameWorkflow from "./🧫️fixtures/🏗️ifc/selected-name.json" with { type: "json" };
+import { selectedNameStepEditV1 } from "./🧫️fixtures/🏗️ifc/selected-name.ts";
+import officialColumnName from "./🧫️fixtures/🏗️ifc/official-column-name.json" with { type: "json" };
+import { replaceOfficialColumnNameV1 } from "./🧫️fixtures/🏗️ifc/official-column-name.ts";
 import generation3dWorkflow from "./🧫️fixtures/🧊️generation3d/🔣️.json" with { type: "json" };
 import flowWorkflow from "./🧫️fixtures/🌊️flow/🔣️.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
@@ -406,47 +411,21 @@ async function exerciseSurfaceRoundTrip(page: Page, pane: PlayPane): Promise<voi
   }
 }
 
-/** 📤️ Opens and exports native IFC through the shell file actions. */
-function nativeIfcTransfers(page: Page, paneSelector: string) {
+/** 🌐️ Opens the actual IFC shell in the selected Play route. */
+async function openNativeIfcJourney(page: Page, { variant, dialect }: { variant: string; dialect: string } = ifcWorkflow) {
+  const standalone = process.env.PLAY_E2E_IFC_ROUTE;
+  await page.goto(standalone ?? `./#${variant}`);
+  const paneSelector = standalone ? "body" : `[data-layered-pane="${variant}"]`;
   const scope = page.locator(paneSelector);
-  const action = async (id: string) => {
-    const selector = `${paneSelector} [data-slot="window-action-pane"] [id="action.${id}"]`;
-    if (await page.locator(selector).count() === 0) await unfoldActionsRail(page);
-    if (await clickUncovered(page, selector) === "absent") {
-      expect(await clickCommandRow(page, id), `Missing IFC action ${id}`).not.toBe("absent");
-    }
-  };
-  const currentDocumentId = () => scope.locator('[data-semio-local-document-id][aria-current="true"]')
-    .evaluateAll(entries => entries[0]?.getAttribute("data-semio-local-document-id") ?? null);
-  const waitForDocumentAfter = (previous: string | null) => expect.poll(async () => {
-    const current = await currentDocumentId();
-    return current !== null && current !== previous;
-  }, { timeout: SHELL_READY_TIMEOUT_MS }).toBe(true);
-  const open = async (name: string, buffer: Buffer) => {
-    const previous = await currentDocumentId();
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), action("openArtifactFile")]);
-    await chooser.setFiles({ name, mimeType: "application/x-ifc", buffer });
-    await waitForDocumentAfter(previous);
-    await expect(scope.locator('[data-notice-code="shell.documentTransfer.file-opened"]').last()).toBeVisible();
-  };
-
-  const exported = async (): Promise<Buffer> => {
-    const [download] = await Promise.all([page.waitForEvent("download"), action("saveArtifactFile")]);
-    expect(download.suggestedFilename()).toMatch(/\.ifc$/i);
-    const chunks: Buffer[] = [];
-    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-    return Buffer.concat(chunks);
-  };
-  const create = async () => {
-    const previous = await currentDocumentId();
-    expect(await clickCommandRow(page, "os.newDocument")).not.toBe("absent");
-    await waitForDocumentAfter(previous);
-  };
-  const historyCursor = async (): Promise<number> => {
-    const current = await scope.locator("[data-history-json]").last().getAttribute("data-history-json");
-    return JSON.parse(current ?? "{}").cursor;
-  };
-  return { action, open, exported, create, historyCursor };
+  if (standalone) {
+    expect(await awaitBeacon(page, Date.now() + SHELL_READY_TIMEOUT_MS)).toMatch(/^ready:/u);
+    await dismissIntroduction(page);
+  } else {
+    expect(await waitForPaneShellOutcome(page, variant)).toBe("ready");
+    await dismissPaneIntroduction(page, playPanes().find(item => item.variant === variant)!);
+    await expect(scope.locator(`[data-app-id="${dialect}"][aria-pressed="true"]`)).toBeVisible();
+  }
+  return { standalone, paneSelector, scope };
 }
 
 /** 🪟️ Selects the app window without closing a panel that already shows it. */
@@ -630,23 +609,12 @@ test.describe("semio-tech play", () => {
 
   test("edits a native IFC wall and reopens its exported STEP file", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT_MS);
-    const { variant, dialect, sample, wall } = ifcWorkflow;
+    const { sample, wall } = ifcWorkflow;
     const proofOfConcept = process.env.PLAY_E2E_IFC_POC === "1";
     const errors = collectErrors(page);
     const fallbackAssets = collectSpaFallbackAssets(page);
-    const standalone = process.env.PLAY_E2E_IFC_ROUTE;
-    await page.goto(standalone ?? `./#${variant}`);
-    const paneSelector = standalone ? "body" : `[data-layered-pane="${variant}"]`;
-    const scope = page.locator(paneSelector);
-    if (standalone) {
-      expect(await awaitBeacon(page, Date.now() + SHELL_READY_TIMEOUT_MS)).toMatch(/^ready:/u);
-      await dismissIntroduction(page);
-    } else {
-      expect(await waitForPaneShellOutcome(page, variant)).toBe("ready");
-      await dismissPaneIntroduction(page, playPanes().find(item => item.variant === variant)!);
-      await expect(scope.locator(`[data-app-id="${dialect}"][aria-pressed="true"]`)).toBeVisible();
-    }
-    const { action, open, exported, create, historyCursor } = nativeIfcTransfers(page, paneSelector);
+    const { standalone, paneSelector, scope } = await openNativeIfcJourney(page);
+    const { action, open, exported, create, historyCursor, currentDocumentId } = nativeIfcTransfers(page, paneSelector);
     const elapsed = (start: number) => Math.round(performance.now() - start);
     const timings: Record<string, number> = {};
     const field = scope.locator(detailsControlSelector(wall.field, "text")).last();
@@ -660,7 +628,7 @@ test.describe("semio-tech play", () => {
     await open("round-trip.ifc", readFileSync(new URL(`../../../../${sample}`, import.meta.url)));
     await value(wall.originalName);
     timings.openToEditableFieldMs = elapsed(openStarted);
-    const baseline = await exported();
+    const baseline = await exported(!proofOfConcept);
     const baselineCursor = await historyCursor();
     expect(baselineCursor).toEqual(expect.any(Number));
     const editStarted = performance.now();
@@ -726,6 +694,81 @@ test.describe("semio-tech play", () => {
       await expect(nameRow.getByRole("textbox")).toHaveCount(0);
       expect(await exported()).toEqual(edited);
     });
+    if (!proofOfConcept) await test.step("edits the selected IFC wall Name through its native staged action", async () => {
+      const fixture = selectedNameWorkflow;
+      await open("selected-wall.ifc", readFileSync(new URL(`../../../../${fixture.sample}`, import.meta.url)));
+      await value(fixture.originalName);
+      const inspector = scope.locator('[data-ui-node-key="ifc-semantic-inspector"]').last();
+      const heading = inspector.getByRole("treeitem", { name: `IFCWALL #${fixture.entityId}`, exact: true });
+      const rowId = detailsRowId(wall.selectedNameField);
+      const selectedName = inspector.locator(`[data-ui-node-key="${rowId}-read-only"]`);
+      const inspect = async (expected: string, pick: boolean = false) => {
+        await showIfcWindow(scope, "s.stdio.ifc4.inspector");
+        if (pick || !(await heading.isVisible())) {
+          await expect(canvas).toBeVisible();
+          await canvas.click();
+        }
+        await expect(heading).toBeVisible();
+        if (await heading.getAttribute("aria-expanded") === "false") await heading.locator("button[aria-expanded]").first().click();
+        await expect(selectedName).toHaveText(expected);
+      };
+      await inspect(fixture.originalName, true);
+      const source = await exported();
+      const sourceCursor = await historyCursor();
+      const sourceDocumentId = await currentDocumentId();
+      expect(sourceDocumentId).toBeTruthy();
+      const opener = inspector.getByRole("button", { name: /^(Edit selected Name|Name der Auswahl bearbeiten)$/u });
+      const dialog = page.getByRole("dialog", { name: /^(Complete Action|Aktion Vervollständigen)$/u });
+      const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+      const execute = dialog.getByRole("button", { name: /^(Execute|Ausführen)$/u });
+      const stage = async () => {
+        await expect(opener).toHaveAttribute("data-ui-node-key", "ifc-edit-selected-name");
+        await opener.focus();
+        await expect(opener).toBeFocused();
+        await opener.press("Enter");
+        await expect(name).toHaveValue(fixture.originalName);
+        await expect(execute).toBeDisabled();
+        await name.fill(fixture.editedName);
+        await expect(execute).toBeEnabled();
+        expect(await currentDocumentId()).toBe(sourceDocumentId);
+        expect(await historyCursor()).toBe(sourceCursor);
+      };
+      await stage();
+      await dialog.getByRole("button", { name: /^(Cancel|Abbrechen)$/u }).click();
+      await expect(dialog).toBeHidden();
+      await inspect(fixture.originalName);
+      expect(await historyCursor()).toBe(sourceCursor);
+      expect(await exported()).toEqual(source);
+
+      const editStarted = performance.now();
+      await stage();
+      await execute.focus();
+      await expect(execute).toBeFocused();
+      await execute.press("Enter");
+      await expect(dialog).toBeHidden();
+      await expect.poll(historyCursor).toBeGreaterThan(sourceCursor);
+      expect(await currentDocumentId()).toBe(sourceDocumentId);
+      const savedCursor = await historyCursor();
+      await inspect(fixture.editedName);
+      timings.selectedNameToHistoryAndInspectorMs = elapsed(editStarted);
+      const saved = await exported();
+      expect(selectedNameStepEditV1(source, saved, fixture)).toBe(true);
+      await action("undo");
+      await expect.poll(historyCursor).toBe(sourceCursor);
+      await inspect(fixture.originalName);
+      expect(await exported()).toEqual(source);
+      await action("redo");
+      await expect.poll(historyCursor).toBe(savedCursor);
+      await inspect(fixture.editedName);
+      expect(await exported()).toEqual(saved);
+      await open("selected-wall-edited.ifc", saved);
+      expect(await currentDocumentId()).not.toBe(sourceDocumentId);
+      await value(fixture.editedName);
+      await inspect(fixture.editedName, true);
+      expect(await exported()).toEqual(saved);
+      const selectedExport = process.env.PLAY_E2E_IFC_SELECTED_EXPORT;
+      if (selectedExport) writeFileSync(selectedExport, saved);
+    });
     if (standalone && !proofOfConcept) await test.step("creates and reopens a blank native IFC document", async () => {
       await create();
       const blank = await exported();
@@ -747,6 +790,55 @@ test.describe("semio-tech play", () => {
   });
 
 
+  test.describe("German locale", () => {
+    test.use({ locale: "de-DE" });
+    test("opens the native IFC wall Name editor in German", async ({ page }) => {
+      test.setTimeout(TEST_TIMEOUT_MS);
+      const errors = collectErrors(page);
+      const fallbackAssets = collectSpaFallbackAssets(page);
+      const { paneSelector, scope } = await openNativeIfcJourney(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "de");
+      const { open, exported, historyCursor } = nativeIfcTransfers(page, paneSelector);
+      const fixture = selectedNameWorkflow;
+      await open("selected-wall-de.ifc", readFileSync(new URL(`../../../../${fixture.sample}`, import.meta.url)));
+      const canvas = scope.locator('canvas[data-world-geometry-drawn]').last();
+      await expect(canvas).toBeVisible();
+      const baseline = await exported();
+      const cursor = await historyCursor();
+      expect(cursor).toEqual(expect.any(Number));
+      await showIfcWindow(scope, "s.stdio.ifc4.inspector");
+      await canvas.click();
+      const inspector = scope.locator('[data-ui-node-key="ifc-semantic-inspector"]').last();
+      await expect(inspector.getByRole("treeitem", { name: `IFCWALL #${fixture.entityId}`, exact: true })).toBeVisible();
+      const opener = inspector.getByRole("button", { name: "Name der Auswahl bearbeiten", exact: true });
+      await expect(opener).toHaveAttribute("data-ui-node-key", "ifc-edit-selected-name");
+      await opener.click();
+      const dialog = page.getByRole("dialog", { name: "Aktion Vervollständigen", exact: true });
+      const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+      const execute = dialog.getByRole("button", { name: "Ausführen", exact: true });
+      await expect(name).toHaveValue(fixture.originalName);
+      await expect(execute).toBeDisabled();
+      await name.fill("Geänderte Wand");
+      await expect(execute).toBeEnabled();
+      expect(await historyCursor()).toBe(cursor);
+      await dialog.getByRole("button", { name: "Name entfernen", exact: true }).click();
+      await expect(name).toHaveValue("");
+      await expect(dialog.getByRole("button", { name: "Name setzen", exact: true })).toBeVisible();
+      await expect(execute).toBeEnabled();
+      expect(await historyCursor()).toBe(cursor);
+      await dialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      expect(await historyCursor()).toBe(cursor);
+      expect(await exported()).toEqual(baseline);
+      errors.stop();
+      expect(errors.pageErrors).toEqual([]);
+      expect(errors.consoleErrors).toEqual([]);
+      expect(errors.refusedInputs).toEqual([]);
+      expect(errors.resourceErrors).toEqual([]);
+      expect(fallbackAssets).toEqual([]);
+    });
+  });
+
   test("draws and selects native IFC geometry from the official I-profile column", async ({ page }) => {
     const route = process.env.PLAY_E2E_IFC_ROUTE;
     test.skip(!route || process.env.PLAY_E2E_IFC_POC === "1", "Runs against the standalone native IFC editor");
@@ -756,9 +848,8 @@ test.describe("semio-tech play", () => {
     await page.goto(route!);
     expect(await awaitBeacon(page, Date.now() + SHELL_READY_TIMEOUT_MS)).toMatch(/^ready:/u);
     await dismissIntroduction(page);
-    const { open, exported } = nativeIfcTransfers(page, "body");
-    const official = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/column-extruded-solid.ifc";
-    const fixture = readFileSync(new URL(`../../../../${official}`, import.meta.url));
+    const { action, open, exported, historyCursor, currentDocumentId } = nativeIfcTransfers(page, "body");
+    const fixture = readFileSync(new URL(`../../../../${officialColumnName.sample}`, import.meta.url));
     await open("official-i-profile.ifc", fixture);
     const view = page.locator("body");
     const canvas = view.locator("canvas[data-world-geometry-drawn]").last();
@@ -773,6 +864,120 @@ test.describe("semio-tech play", () => {
     const inspector = view.locator('[data-ui-node-key="ifc-semantic-inspector"]').last();
     await expect(inspector.getByRole("treeitem", { name: "IFCCOLUMN #210", exact: true })).toBeVisible();
     expect(await exported()).toEqual(imported);
+    await test.step("assigns and undoes an unset Name on the selected IFC column", async () => {
+      const fixture = officialColumnName;
+      const unnamed = replaceOfficialColumnNameV1(imported, fixture, fixture.originalName, null);
+      expect(unnamed).toBeDefined();
+      await open("official-i-profile-unnamed.ifc", unnamed!);
+      await showIfcWindow(view, "s.stdio.ifc4.inspector");
+      await canvas.click();
+      await expect(inspector.getByRole("treeitem", { name: `IFCCOLUMN #${fixture.entityId}`, exact: true })).toBeVisible();
+      const baseline = await exported();
+      const cursor = await historyCursor();
+      const sourceDocumentId = await currentDocumentId();
+      expect(sourceDocumentId).toBeTruthy();
+      expect(cursor).toEqual(expect.any(Number));
+      const expected = replaceOfficialColumnNameV1(baseline, fixture, null, fixture.assignedName);
+      expect(expected).toBeDefined();
+
+      const opener = inspector.getByRole("button", { name: "Edit selected Name", exact: true });
+      await expect(opener).toHaveAttribute("data-ui-node-key", "ifc-edit-selected-name");
+      await opener.click();
+      const dialog = page.getByRole("dialog", { name: "Complete Action", exact: true });
+      const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+      const execute = dialog.getByRole("button", { name: "Execute", exact: true });
+      await expect(name).toHaveValue("");
+      await expect(execute).toBeDisabled();
+      await name.fill(fixture.assignedName);
+      await expect(execute).toBeEnabled();
+      expect(await historyCursor()).toBe(cursor);
+      await execute.click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(historyCursor).toBeGreaterThan(cursor);
+      expect(await currentDocumentId()).toBe(sourceDocumentId);
+      const assignedCursor = await historyCursor();
+      const saved = await exported();
+      expect(saved).toEqual(expected);
+      await action("undo");
+      await expect.poll(historyCursor).toBe(cursor);
+      expect(await exported()).toEqual(baseline);
+      await action("redo");
+      await expect.poll(historyCursor).toBe(assignedCursor);
+      expect(await exported()).toEqual(saved);
+      await open("official-i-profile-assigned.ifc", saved);
+      expect(await currentDocumentId()).not.toBe(sourceDocumentId);
+      await showIfcWindow(view, "s.stdio.ifc4.inspector");
+      await canvas.click();
+      await expect(inspector.getByRole("treeitem", { name: `IFCCOLUMN #${fixture.entityId}`, exact: true })).toBeVisible();
+      await opener.click();
+      await expect(name).toHaveValue(fixture.assignedName);
+      await expect(execute).toBeDisabled();
+      const reopenedCursor = await historyCursor();
+      await dialog.getByRole("button", { name: "Unset Name", exact: true }).click();
+      await expect(name).toHaveValue("");
+      await expect(execute).toBeEnabled();
+      expect(await historyCursor()).toBe(reopenedCursor);
+      await execute.click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(historyCursor).toBeGreaterThan(reopenedCursor);
+      const clearedCursor = await historyCursor();
+      const cleared = await exported();
+      expect(cleared).toEqual(replaceOfficialColumnNameV1(saved, fixture, fixture.assignedName, null));
+
+      await showIfcWindow(view, "s.stdio.ifc4.inspector");
+      await expect(inspector.getByRole("treeitem", { name: `IFCCOLUMN #${fixture.entityId}`, exact: true })).toBeVisible();
+      await opener.click();
+      await expect(name).toHaveValue("");
+      await expect(execute).toBeDisabled();
+      await dialog.getByRole("button", { name: "Set Name", exact: true }).click();
+      await expect(name).toHaveValue("");
+      await expect(execute).toBeEnabled();
+      expect(await historyCursor()).toBe(clearedCursor);
+      await execute.click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(historyCursor).toBeGreaterThan(clearedCursor);
+      const empty = await exported();
+      expect(empty).toEqual(replaceOfficialColumnNameV1(cleared, fixture, null, ""));
+      await action("undo");
+      await expect.poll(historyCursor).toBe(clearedCursor);
+      expect(await exported()).toEqual(cleared);
+      await action("undo");
+      await expect.poll(historyCursor).toBe(reopenedCursor);
+      expect(await exported()).toEqual(saved);
+      const outputs = [
+        [process.env.PLAY_E2E_IFC_COLUMN_EXPORT, saved],
+        [process.env.PLAY_E2E_IFC_COLUMN_UNSET_EXPORT, cleared],
+        [process.env.PLAY_E2E_IFC_COLUMN_EMPTY_EXPORT, empty],
+      ] as const;
+      for (const [path, bytes] of outputs) if (path) writeFileSync(path, bytes);
+    });
+
+    errors.stop();
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.refusedInputs).toEqual([]);
+    expect(errors.resourceErrors).toEqual([]);
+    expect(fallbackAssets).toEqual([]);
+  });
+
+  test("opens the declared IFC edition from another active IFC editor", async ({ page }) => {
+    test.skip(process.env.PLAY_E2E_IFC_POC === "1", "Requires the mounted s IFC catalog");
+    test.setTimeout(TEST_TIMEOUT_MS);
+    const edition = ifcWorkflow.otherEditions.find(entry => entry.schema === "IFC4")!;
+    const errors = collectErrors(page);
+    const fallbackAssets = collectSpaFallbackAssets(page);
+    const { paneSelector, scope } = await openNativeIfcJourney(page);
+    const { open, exported } = nativeIfcTransfers(page, paneSelector);
+    const source = readFileSync(new URL(`../../../../${edition.sample}`, import.meta.url), "utf8");
+    const decoy = "/* FILE_SCHEMA(('IFC2X3')); " + "x".repeat(5300) + " */";
+    const picked = source.replace(/HEADER\s*;/u, "  for (const edition of ifcWorkflow.otherEditions) test(\n" + decoy);
+    expect(picked).not.toBe(source);
+    await open("edition-from-header.ifc", Buffer.from(picked));
+    const app = `[data-app-id="${edition.dialect}"][data-role="editor"]`;
+    await expect(scope.locator(`${app}[aria-pressed="true"], ${app}[data-slot="surface-role-chip"]`).first()).toBeVisible();
+    const saved = await exported(true);
+    expect(saved.toString("utf8")).toMatch(/FILE_SCHEMA\s*\(\s*\(\s*'IFC4'\s*\)\s*\)/u);
+    expect(saved.toString("utf8")).toMatch(new RegExp(`#${edition.productId}\\s*=\\s*IFCCOLUMN\\s*\\(`, "u"));
     errors.stop();
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
@@ -782,20 +987,18 @@ test.describe("semio-tech play", () => {
   });
 
   for (const edition of ifcWorkflow.otherEditions) test(`round-trips the native IFC edition ${edition.schema} and creates a new document`, async ({ page }) => {
-    const route = process.env.PLAY_E2E_IFC_ROUTE;
-    test.skip(!route, "Runs against the standalone IFC editor");
     test.setTimeout(TEST_TIMEOUT_MS);
     const errors = collectErrors(page);
     const fallbackAssets = collectSpaFallbackAssets(page);
-    await page.goto(route!);
-    expect(await awaitBeacon(page, Date.now() + SHELL_READY_TIMEOUT_MS)).toMatch(/^ready:/u);
-    await dismissIntroduction(page);
-    const { action, open, exported, create, historyCursor } = nativeIfcTransfers(page, "body");
+    const { paneSelector, scope } = await openNativeIfcJourney(page, edition);
+    const { action, open, exported, create, historyCursor, currentDocumentId } = nativeIfcTransfers(page, paneSelector);
     const app = `[data-app-id="${edition.dialect}"][data-role="editor"]`;
-    const editor = page.locator(`${app}[aria-pressed="true"], ${app}[data-slot="surface-role-chip"]`).first();
+    const editor = scope.locator(`${app}[aria-pressed="true"], ${app}[data-slot="surface-role-chip"]`).first();
     const fileSchema = new RegExp(`FILE_SCHEMA\\s*\\(\\s*\\(\\s*'${edition.schema}'\\s*\\)\\s*\\)`, "u");
     await open(`sample-${edition.schema}.ifc`, readFileSync(new URL(`../../../../${edition.sample}`, import.meta.url)));
     await expect(editor).toBeVisible();
+    const importedDocument = await currentDocumentId();
+    expect(importedDocument).toEqual(expect.any(String));
     const saved = await exported();
     const source = saved.toString("utf8");
     expect(source).toMatch(fileSchema);
@@ -805,18 +1008,18 @@ test.describe("semio-tech play", () => {
     const nameEnd = nameStart + edition.originalName.length;
     expect(source.slice(nameStart, nameEnd + 1)).toBe(`${edition.originalName}'`);
 
-    await showIfcWindow(page.locator("body"), "s.stdio.window.snapshot-details");
+    await showIfcWindow(scope, "s.stdio.window.snapshot-details");
     const segments = edition.nameField.split("/").slice(1);
     for (let depth = 1; depth < segments.length; depth++) {
       const pointer = `/${segments.slice(0, depth).join("/")}`;
-      const row = page.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(pointer)}"]`).last();
+      const row = scope.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(pointer)}"]`).last();
       await expect(row).toBeVisible();
       if (await row.getAttribute("aria-expanded") === "false") {
         await row.locator("button[aria-expanded]").first().click();
         await expect(row).toHaveAttribute("aria-expanded", "true");
       }
     }
-    const field = page.locator(detailsControlSelector(edition.nameField, "text")).last();
+    const field = scope.locator(detailsControlSelector(edition.nameField, "text")).last();
     await expect(field).toHaveValue(edition.originalName);
     const baselineCursor = await historyCursor();
     expect(baselineCursor).toEqual(expect.any(Number));
@@ -825,6 +1028,7 @@ test.describe("semio-tech play", () => {
     await field.blur();
     await expect.poll(historyCursor).toBeGreaterThan(baselineCursor);
     const editedCursor = await historyCursor();
+    expect(await currentDocumentId()).toBe(importedDocument);
     await expect(field).toHaveValue(edition.editedName);
     let edited = await exported();
     expect(edited.toString("utf8")).toBe(source.slice(0, nameStart) + edition.editedName + source.slice(nameEnd));
@@ -837,14 +1041,20 @@ test.describe("semio-tech play", () => {
     await expect(field).toHaveValue(edition.editedName);
     expect(await exported()).toEqual(edited);
 
-    const selectedName = async (pick = false) => {
-      await showIfcWindow(page.locator("body"), edition.inspectorBody);
-      const canvas = page.locator("canvas[data-world-geometry-drawn]").last();
+    const selectProductName = async () => {
+      await showIfcWindow(scope, edition.inspectorBody);
+      const canvas = scope.locator("canvas[data-world-geometry-drawn]").last();
       await expect(canvas).toBeVisible();
-      await expect.poll(async () => Number(await canvas.getAttribute("data-world-geometry-vertices"))).toBeGreaterThan(0);
-      const inspector = page.locator(`[data-ui-node-key="${edition.inspectorNode}"]`).last();
+      await expect.poll(() => canvas.evaluate((element, product) => {
+        const owner = element.closest("[data-meshes-json]");
+        const revision = element.getAttribute("data-world-geometry-revision");
+        const drawn: string[] = JSON.parse(element.getAttribute("data-world-geometry-drawn-ids") ?? "[]");
+        return !!revision && revision === owner?.getAttribute("data-world-geometry-revision") &&
+          Number(element.getAttribute("data-world-geometry-vertices")) > 0 && drawn.includes(product);
+      }, `ifc-${edition.productId}`)).toBe(true);
+      const inspector = scope.locator(`[data-ui-node-key="${edition.inspectorNode}"]`).last();
       const selectedRow = inspector.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(`/ifc-${edition.productId}`)}"]`).last();
-      if (pick || !(await selectedRow.isVisible())) await canvas.click();
+      await canvas.click();
       await expect(inspector).toBeVisible();
       await expect(selectedRow).toBeVisible();
       const segments = edition.entityNameField.split("/").slice(1);
@@ -861,7 +1071,7 @@ test.describe("semio-tech play", () => {
       await expect(field).toBeVisible();
       return field;
     };
-    const productField = await selectedName(true);
+    const productField = await selectProductName();
     await expect(productField).toHaveValue(edition.entityOriginalName);
     const productBaseline = edited;
     const productBaselineCursor = await historyCursor();
@@ -870,6 +1080,7 @@ test.describe("semio-tech play", () => {
     await productField.blur();
     await expect.poll(historyCursor).toBeGreaterThan(productBaselineCursor);
     const productEditedCursor = await historyCursor();
+    expect(await currentDocumentId()).toBe(importedDocument);
     await expect(productField).toHaveValue(edition.entityEditedName);
     edited = await exported();
     const productSource = productBaseline.toString("utf8");
@@ -889,18 +1100,25 @@ test.describe("semio-tech play", () => {
 
     await open(`reopened-${edition.schema}.ifc`, edited);
     await expect(editor).toBeVisible();
-    const canvas = page.locator("canvas[data-world-geometry-drawn]").last();
+    const canvas = scope.locator("canvas[data-world-geometry-drawn]").last();
     await expect(canvas).toBeVisible();
-    await expect.poll(async () => Number(await canvas.getAttribute("data-world-geometry-vertices"))).toBeGreaterThan(0);
+    await expect(await selectProductName()).toHaveValue(edition.entityEditedName);
     await expect.poll(async () => distinctInteriorColors(await canvas.screenshot())).toBeGreaterThan(1);
-    expect(await exported()).toEqual(edited);
-    await expect(await selectedName()).toHaveValue(edition.entityEditedName);
+    const reopenedDocument = await currentDocumentId();
+    expect(reopenedDocument).toEqual(expect.any(String));
+    expect(reopenedDocument).not.toBe(importedDocument);
+    const reexported = await exported();
+    expect(reexported).toEqual(edited);
 
     await create();
     await expect(editor).toBeVisible();
+    expect(await currentDocumentId()).not.toBe(reopenedDocument);
     const blank = await exported();
     expect(blank.toString("utf8")).toMatch(fileSchema);
     expect(blank.toString("utf8")).toMatch(/\bDATA;\s*ENDSEC;/u);
+    await expect.poll(() => scope.locator("canvas[data-world-geometry-drawn-ids]:visible").evaluateAll((canvases, product) =>
+      canvases.some(canvas => JSON.parse(canvas.getAttribute("data-world-geometry-drawn-ids") ?? "[]").includes(product)),
+    `ifc-${edition.productId}`)).toBe(false);
     await open(`blank-${edition.schema}.ifc`, blank);
     await expect(editor).toBeVisible();
     expect(await exported()).toEqual(blank);
@@ -910,6 +1128,8 @@ test.describe("semio-tech play", () => {
     expect(errors.refusedInputs).toEqual([]);
     expect(errors.resourceErrors).toEqual([]);
     expect(fallbackAssets).toEqual([]);
+    const exportFile = process.env[`IFC_BROWSER_EXPORT_${edition.schema}`];
+    if (exportFile) writeFileSync(exportFile, reexported);
   });
 
   test("VDI source correction is retained by the hosted editor", async ({ page }) => {

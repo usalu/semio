@@ -197,6 +197,66 @@ impl std::task::Wake for ShellPoolFuture {
     }
 }
 
+/// 🗂️ The approved catalog location and exact plugin generation for a stored artifact read.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeLinkedFile {
+    pub document_id: String,
+    pub schema: String,
+    pub name: String,
+    pub target: String,
+    pub plugin_id: String,
+    pub app_id: String,
+    pub admitted_at_ms: u64,
+    pub artifact: semio_framework_artifact_reference::ArtifactRef,
+    pub program: semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativeLinkedFile {
+    pub fn matches_row(&self, document_id: &str, schema: &str, name: &str, target: &str, plugin_id: &str, app_id: &str, admitted_at_ms: u64) -> bool {
+        self.document_id == document_id && self.schema == schema && self.name == name &&
+            self.target == target && self.plugin_id == plugin_id && self.app_id == app_id && self.admitted_at_ms == admitted_at_ms
+    }
+
+    pub fn matches_runtime_descriptor(&self, program: &semio_renderer_wgpu_program_bridge::ProgramBridgeEntry) -> bool {
+        program.plugin_id == self.plugin_id && program.package_id == self.program.package_id &&
+            program.component_sha256.is_some() && program.component_sha256 == self.program.component_sha256 &&
+            program.wasm_artifact_path() == self.program.wasm_artifact_path() && program.manifest == self.program.manifest &&
+            program.native_consumes() == self.program.native_consumes() && program.native_artifact_kinds() == self.program.native_artifact_kinds()
+    }
+
+    pub fn matches_program(&self, program: &semio_renderer_wgpu_program_bridge::ProgramBridgeEntry) -> bool {
+        let mut apps = program.manifest.apps.iter().filter(|app| app.id == self.app_id);
+        program.plugin_id == self.plugin_id && program.native_generation_is_active() && program.same_native_identity(&self.program) &&
+            apps.next().is_some_and(|app| app.role == semio_framework::manifest::AppRole::Editor && app.io.artifact_schema == self.schema && app.dialect == self.artifact.dialect) &&
+            apps.next().is_none()
+    }
+}
+
+/// 🪪️ A live mounted source whose complete identity was captured by the linked reader.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct NativeLinkedActor {
+    pub program: semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+    pub app_id: String,
+    pub instance: u32,
+}
+
+/// 🗺️ The shell's selected local runtime manifest for a reader that is not resident.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeLinkedRuntime {
+    pub modules_root: std::path::PathBuf,
+    pub plugin_filter: String,
+}
+
+/// 🔏️ What the shell must still own before it can return the detached snapshot.
+#[cfg(not(target_arch = "wasm32"))]
+pub enum NativeLinkedReadSource {
+    Blob(crate::NativeCatalogDocument),
+    Mounted(NativeLinkedActor),
+    Kept { file: Box<NativeLinkedFile>, observed_actors: Vec<NativeLinkedActor>, runtime: Option<NativeLinkedRuntime> },
+}
+
 /// 📬️ What one detached shell I/O operation answers with; the shell takes it on a later frame, so no operation ever holds the interaction while a person is still choosing.
 pub enum ShellIoCompletion {
     Actions(Vec<ActionDescriptor>),
@@ -211,13 +271,14 @@ pub enum ShellIoCompletion {
         capture: Option<(String, u32)>,
         controller_id: String,
         request: u64,
-        answer: Result<Vec<u8>, &'static str>,
+        answer: Result<(Vec<u8>, NativeLinkedReadSource), &'static str>,
     },
     #[cfg(not(target_arch = "wasm32"))]
     LinkedArtifact {
         owner: (String, u32),
         capture: Option<(String, u32)>,
         controller_id: String,
+        source: Option<NativeLinkedReadSource>,
         answer: Result<semio_framework::kernel::InvocationResult, semio_renderer_wgpu_program_bridge::ProgramFault>,
     },
     Program(Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>),

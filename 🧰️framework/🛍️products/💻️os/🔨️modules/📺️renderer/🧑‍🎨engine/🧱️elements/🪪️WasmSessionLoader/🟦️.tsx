@@ -278,7 +278,7 @@ export type ScopedBoardSessionFactory = {
   readonly scope: BoardPeerScope;
 };
 
-export type Board2dPeer = { readonly session: Board2dWasmSession; readonly onPeerGestureEnded: (flushed: boolean) => void };
+export type Board2dPeer = { readonly session: Board2dWasmSession; readonly onPeerGestureEnded: (settlement: Promise<void> | null) => void };
 export type BoardPeerScope = {
   readonly peers: Map<string, Map<string, Board2dPeer>>;
   readonly gestures: Map<string, { readonly surfaceId: string; readonly peer: Board2dPeer }>;

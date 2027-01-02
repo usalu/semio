@@ -50,3 +50,7 @@ serde = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+
+[[test]]
+name = "plant-water"
+path = "../../🧪️tests/🏭️plant-water/🦀️.rs"

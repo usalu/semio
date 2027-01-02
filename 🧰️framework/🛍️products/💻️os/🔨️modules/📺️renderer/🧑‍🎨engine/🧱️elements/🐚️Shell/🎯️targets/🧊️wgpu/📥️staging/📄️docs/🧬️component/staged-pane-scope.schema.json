@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "required": [
+    "plugin",
+    "app",
+    "window",
+    "mount",
+    "surface",
+    "instance",
+    "witness",
+    "lease",
+    "receipt"
+  ],
+  "properties": {
+    "plugin": {
+      "const": "plugin-a"
+    },
+    "app": {
+      "const": "app-a"
+    },
+    "window": {
+      "const": "window-a"
+    },
+    "mount": {
+      "const": "mount-a"
+    },
+    "surface": {
+      "const": "pane-a"
+    },
+    "instance": {
+      "const": 17
+    },
+    "witness": {
+      "const": true
+    },
+    "lease": {
+      "const": true
+    },
+    "receipt": {
+      "const": true
+    }
+  }
+}

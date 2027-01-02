@@ -1,0 +1,53 @@
+[
+  {
+    "name": "plain-g",
+    "open": "<g>",
+    "close": "</g>",
+    "clip": false
+  },
+  {
+    "name": "hidden-g",
+    "open": "<g overflow=\"hidden\">",
+    "close": "</g>",
+    "clip": true
+  },
+  {
+    "name": "visible-g",
+    "open": "<g overflow=\"visible\">",
+    "close": "</g>",
+    "clip": false
+  },
+  {
+    "name": "root-svg",
+    "open": "",
+    "close": "",
+    "clip": true
+  },
+  {
+    "name": "nested-svg",
+    "open": "<svg width=\"40\" height=\"40\">",
+    "close": "</svg>",
+    "clip": true
+  },
+  {
+    "name": "symbol-default",
+    "symbol": true,
+    "extra": "",
+    "use": "",
+    "clip": true
+  },
+  {
+    "name": "symbol-inherit",
+    "symbol": true,
+    "extra": "overflow=\"inherit\"",
+    "use": "",
+    "clip": false
+  },
+  {
+    "name": "symbol-inherit-hidden-use",
+    "symbol": true,
+    "extra": "overflow=\"inherit\"",
+    "use": "overflow=\"hidden\"",
+    "clip": true
+  }
+]

@@ -2,6 +2,7 @@
 use super::driver::{NativeMediaFormat, NativeMediaPeer, NativeSaveOutcome, CHUNK, MAX_TOTAL};
 use super::sink::NativeDownloadSink;
 use semio_framework::NATURAL_FILE_PORT_ID;
+use semio_renderer_wgpu_contracts::ProgramFault;
 use semio_framework_value::FromValue;
 use semio_os_kernel::{AppCommand, AppDocumentIdentity, AppFrame, pack_rt};
 use semio_plugin::app::{MediaArtifactDescriptor, MediaWireFormat};
@@ -14,7 +15,7 @@ pub(super) async fn save_reference(
     path: &Path,
     current: &impl Fn() -> bool,
     progress: &mut impl FnMut(u64),
-) -> Result<NativeSaveOutcome, String> {
+) -> Result<NativeSaveOutcome, ProgramFault> {
     if !current() || peer.current(owner.app_instance_id).await? != *owner || !current() {
         return Ok(NativeSaveOutcome::Cancelled);
     }

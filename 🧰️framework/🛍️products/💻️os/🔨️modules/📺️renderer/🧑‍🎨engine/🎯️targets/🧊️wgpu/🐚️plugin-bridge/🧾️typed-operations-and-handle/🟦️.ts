@@ -449,6 +449,8 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   readonly importAppMedia: (instanceId: number, port: string, descriptor: unknown, data: Uint8Array) => Promise<void>;
   /** 📚️ Captures the complete drawing, history and owned members before a surface transfer. */
   readonly readAppDocumentArchive: (instanceId: number, signal?: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<Uint8Array>;
+  readonly readDecodedState: (instanceId: number, query: unknown) => Promise<unknown>;
+  readonly inspectPortableArchive: (appId: string, archive: Uint8Array, signal: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<readonly string[]>;
   /** 🧾️ The instance's whole history projection (`AppCommand::ReadHistory` → `HistorySnapshot`), the browser twin of the
    * native shell's `read_history` — what a restored document archive re-reads its rows and head from. */
   readonly readHistory: (instanceId: number) => Promise<unknown>;

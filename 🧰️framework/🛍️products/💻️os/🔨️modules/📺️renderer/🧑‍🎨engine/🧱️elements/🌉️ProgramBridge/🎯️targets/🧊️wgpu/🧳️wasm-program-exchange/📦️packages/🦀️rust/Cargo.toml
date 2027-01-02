@@ -26,6 +26,7 @@ flow = { path = "../../../../../../../../../🌊️flow/📦️packages/🦀️r
 semio-framework-async = { workspace = true }
 semio-renderer-wgpu-contracts = { path = "../../../../../../../🎯️targets/🧊️wgpu/🤝️contracts/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-plugin = { path = "../../../../../../../../../🔌️plugin/📦️packages/🦀️rust" }

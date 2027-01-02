@@ -24,11 +24,20 @@ function hashFrom(hash: bigint, bytes: Uint8Array): bigint {
   return (BigInt(((v3 << 16) | v2) >>> 0) << 32n) | BigInt(((v1 << 16) | v0) >>> 0);
 }
 
+/** 🧵️ Hashes ordered resource bytes without retaining any fragment. */
+export function createWindowResourceDigestV1(): Readonly<{ append(bytes: Uint8Array): void; hex(): string }> {
+  let hash = OFFSET;
+  return {
+    append(bytes) { hash = hashFrom(hash, bytes); },
+    hex() { return hash.toString(16).padStart(16, "0"); },
+  };
+}
+
 /** 🔢️ Hashes the UTF-8 bytes of contiguous resource fragments. */
 export function windowResourceTextDigest(fragments: readonly string[]): string {
-  let hash = OFFSET;
-  for (const fragment of fragments) hash = hashFrom(hash, encoder.encode(fragment));
-  return hash.toString(16).padStart(16, "0");
+  const digest = createWindowResourceDigestV1();
+  for (const fragment of fragments) digest.append(encoder.encode(fragment));
+  return digest.hex();
 }
 
 export type WindowResource = Readonly<{ key: string; owner: bigint; digest: bigint; bytes: number; pages: number }>;

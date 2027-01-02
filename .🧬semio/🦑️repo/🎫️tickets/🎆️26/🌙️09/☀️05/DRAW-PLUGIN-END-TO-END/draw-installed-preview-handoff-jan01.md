@@ -1,0 +1,13 @@
+# Installed preview and release handoff
+
+The actual checkout at `/Users/ueli/Documents/draw.semio-tech.com` was served through the loopback Pages upgrade server. Chromium fetched the exact pinned preview manifest and entry, started Draw and rendered a visible 1440 × 842 canvas on cold boot and reload. The preview version was `7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20`. Both navigations passed in `20270101T122331563Z-69095-8jsbiv`.
+
+The existing smoke journey also passed on that preview in `20270101T122549822Z-82946-94dnw2`. It created one rectangle from a blank document, undid and redid it, exported a 1024 × 1024 PDF, showed the viewer and restored the edited document after reload. The observed cold startup was 3,360 ms and transferred 42,128,402 bytes. The cached startup observation was 1,564 ms with no transfer in the measured resource window. The diagnostic array included aborted cold requests, and the script's application failure array was empty. These measurements and results describe the installed preview. A fresh production candidate, offline eviction and cross-version upgrade are separate gates.
+
+The full acceptance driver now re-verifies candidate source and inventory, checks the exact candidate manifest pin again, and rechecks the preview pin after the last browser journey before printing success. Its test failed before the change for each of the three changed inputs and the full driver suite passed seven tests after it (`20270101T122454569Z-77389-rvk333`). The waiting acceptance process had already loaded its Python code, so these changes apply to future invocations. The existing active promotion process performs its own fresh inventory and installed-byte verification before recording success.
+
+The ordinary build's [catalog generation guard](draw-catalog-generation-guard-jan01.md) now checks the prepared session projection as well as the catalog. Seven focused tests passed in `20270101T122629945Z-86839-xeyjw5`. This still awaits a complete native plus Vite run.
+
+## Capacity
+
+The independent remote SVG regression request `20270101T122402834Z-72196-7fnizr` was refused by the fleet hold, and no remote worker took it. On the local worker the scoped official collector verified and reaped six stranded repository processes, reporting 777,158,656 bytes in `de9d2addce69` (`20270101T122648693Z-88251-lcgltd`). It retained owned, granted and excluded process kinds. Local waiting requests temporarily fell from thirteen to seven. The original Draw native producer, the native regression and the three downstream watchers were still live at `20270101T122654493Z-88662-2y7gqo`. No production build or Pages checkout change occurred in these checks.

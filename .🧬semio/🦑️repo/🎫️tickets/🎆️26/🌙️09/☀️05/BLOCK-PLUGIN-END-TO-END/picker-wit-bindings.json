@@ -1,0 +1,60 @@
+{
+  "records": {
+    "OriginalMediaComplete": {
+      "preview": {
+        "kind": "boolean",
+        "optional": false
+      },
+      "published": {
+        "kind": "boolean",
+        "optional": false
+      }
+    },
+    "OriginalMediaAck": {
+      "published": {
+        "kind": "OriginalMediaPublished",
+        "optional": true
+      },
+      "commit": {
+        "kind": "OriginalMediaCommit",
+        "optional": true
+      }
+    },
+    "OriginalMediaPublished": {
+      "operation": {
+        "kind": "bigint",
+        "optional": false
+      },
+      "generation": {
+        "kind": "bigint",
+        "optional": false
+      },
+      "revision": {
+        "kind": "Uint8Array",
+        "optional": false
+      },
+      "replacement": {
+        "kind": "OriginalMediaReplacement",
+        "optional": true
+      }
+    },
+    "OriginalMediaReplacement": {
+      "incarnation": {
+        "kind": "bigint",
+        "optional": false
+      },
+      "id": {
+        "kind": "string",
+        "optional": false
+      }
+    }
+  },
+  "absentFromBaseline": {
+    "OriginalMediaComplete": [
+      "published"
+    ],
+    "OriginalMediaAck": [
+      "published"
+    ]
+  }
+}

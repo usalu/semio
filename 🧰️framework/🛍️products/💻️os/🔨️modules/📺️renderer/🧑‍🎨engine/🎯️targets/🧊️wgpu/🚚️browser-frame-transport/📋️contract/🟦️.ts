@@ -5,7 +5,7 @@ import type { NativeCatalogV1 } from "@semio-tech/plugin-registry/runtime";
 import type { WgpuPluginModule, WgpuPluginRegistrySelection } from "../../🧩️plugin-modules/🛂️admission/🟦️.ts";
 import type { WgpuBootDescriptor, WgpuHostAppearance, WgpuHostPlatform, WgpuHostPlatformPrefs, WgpuHostStorageSnapshot } from "../../🧭️boot-descriptor/🟦️.ts";
 import type { OriginalBootstrapRequest, OriginalBootstrapResponse } from "@semio-tech/framework-actor/retained-turn/bootstrap/port";
-import type { BrowserMediaCommand, BrowserMediaRelease, BrowserMediaResult, PresentedMediaSlot } from "@semio-tech/framework-os/modules/renderer/engine/media/browser";
+import type { BrowserMediaCommand, BrowserMediaRelease, BrowserMediaResult, BrowserMediaProgress, PresentedMediaSlot } from "@semio-tech/framework-os/modules/renderer/engine/media/browser";
 import type { TutorialVideoOverlayPlan } from "@semio-tech/framework-os/modules/renderer/engine/media/browser/tutorial-video";
 import type { InteractiveJobUiMessage, InteractiveJobWorkerMessage } from "../../🔌️browser-interactive-job-port/🟦️.ts";
 import type { ReferenceImageDimensions } from "../../🖼️reference-image-decode/🟦️.ts";
@@ -284,6 +284,7 @@ export type BrowserFrameWorkerStepReport = {
 export type BrowserFrameWorkerMessage =
   | OriginalBootstrapRequest
   | BrowserMediaResult
+  | BrowserMediaProgress
   | { readonly kind: "boot-progress"; readonly lifecycle: number; readonly stage: string; readonly progress: number; readonly worker: BrowserFrameWorkerStepReport }
   | { readonly kind: "boot-liveness"; readonly lifecycle: number }
   /** 🧭️ The Worker DECLARING that it is about to block on one browser-owned phase, posted while its

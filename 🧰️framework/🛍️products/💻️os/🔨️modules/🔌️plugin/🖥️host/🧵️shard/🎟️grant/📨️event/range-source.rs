@@ -72,7 +72,7 @@ pub(super) struct RangeCapture {
 
 /// 🫴️ Borrows the actual issued shard recipient and its still-owned original Effect together.
 #[allow(dead_code)]
-pub(crate) struct OriginRangeRecipient<'a> {
+pub struct OriginRangeRecipient<'a> {
     recipient: super::super::IssuedShardRetainedRecipient<'a>,
     effect: &'a Effect,
     expected: &'a [u8; RANGE_SOURCE_BYTES],
@@ -90,7 +90,7 @@ pub(crate) struct OriginRangeRecipient<'a> {
 
 #[allow(dead_code)]
 impl<'a> OriginRangeRecipient<'a> {
-    pub(crate) fn begin(turn: &'a mut super::super::IssuedShardTurn, event: &'a OriginalShardEvent, input: RetainedTurnInput, sequence: u64) -> Result<Self, ValueError> {
+    pub fn begin(turn: &'a mut super::super::IssuedShardTurn, event: &'a OriginalShardEvent, input: RetainedTurnInput, sequence: u64) -> Result<Self, ValueError> {
         let capture = event.range.as_ref().ok_or_else(|| mesh_refusal("originating range source is absent"))?;
         if capture.phase != RangePhase::Sent || capture.input != input || capture.sequence != sequence { return Err(mesh_refusal("originating range checkout or sequence differs")); }
         if event.input.issued_input() != Some(turn.original_input()) { return Err(mesh_refusal("originating actor Source differs from issued batch")); }
@@ -132,14 +132,14 @@ impl<'a> OriginRangeRecipient<'a> {
 #[allow(dead_code)]
 #[path = "range-recipient-wire.rs"]
 mod recipient_wire;
-pub(crate) use recipient_wire::FixedNativeRangeSlot;
+pub use recipient_wire::FixedNativeRangeSlot;
 pub(super) use recipient_wire::fixed_wire_reserve_demand;
 
 #[allow(dead_code)]
 #[path = "range-recipient-copy.rs"]
 mod recipient_copy;
 #[cfg(any(test, feature = "testkit"))]
-pub(super) use recipient_copy::{OriginRangeCopy, OriginRangeCopyReceipt};
+pub use recipient_copy::{OriginRangeCopy, OriginRangeCopyReceipt};
 
 #[cfg(test)]
 #[path = "range-source-tests.rs"]

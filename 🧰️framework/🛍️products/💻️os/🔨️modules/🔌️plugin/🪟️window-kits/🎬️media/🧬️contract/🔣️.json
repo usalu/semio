@@ -251,6 +251,11 @@
         }
       }
     },
+    "keepArtifact": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
     "hostContentHeight": {
       "type": "number",
       "minimum": 0,

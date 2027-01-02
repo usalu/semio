@@ -1,0 +1,33 @@
+{
+  "limit": 256,
+  "cases": [
+    {
+      "name": "root",
+      "depth": 1,
+      "admitted": true
+    },
+    {
+      "name": "below",
+      "depth": 255,
+      "admitted": true
+    },
+    {
+      "name": "at-limit",
+      "depth": 256,
+      "admitted": true
+    },
+    {
+      "name": "over-limit",
+      "depth": 257,
+      "admitted": false
+    },
+    {
+      "name": "deep",
+      "depth": 1000,
+      "admitted": false
+    }
+  ],
+  "open": "<g data-note=\"&lt;g&gt;\">",
+  "content": "<!-- <g> --><![CDATA[<g>]]>",
+  "close": "</g>"
+}

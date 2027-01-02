@@ -1,9 +1,10 @@
 import {expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {join,posix,win32} from "node:path";
+import inventory from "../../📋️inventory/🔣️.json" with {type:"json"};
 import fixture from "./journal.json" with {type:"json"};
-import {snapshotProgressRowsV1,snapshotReplayProgressV1} from "../📒️journal.ts";
+import {snapshotProgressRowsV1,snapshotReplayProgressV1,withSnapshotProgressJournalV1,type SnapshotProgressRowV1} from "../📒️journal.ts";
 
 async function collectJournal(path:string,signal?:AbortSignal):Promise<Readonly<{entries:Record<string,[string,string|null]>;written:ReadonlyMap<string,string>}>|undefined>{
  const entries:Record<string,[string,string|null]>=Object.create(null),written=new Map<string,string>();
@@ -23,7 +24,7 @@ const oracle=(path:string)=>{
    if (!Array.isArray(row) || row.length !== 4) continue;
    const [file,print,hash,left] = row;
    if ([file,print,left].some(value => typeof value !== "string") || (hash !== null && typeof hash !== "string")) continue;
-   if (file.includes("\0") || /(?:^|\/)(?:\.|\.\.)?(?:\/|$)/u.test(file)) continue;
+   if (file.includes("\0") || file.includes(win32.sep) || win32.parse(file).root || posix.normalize(file) !== file || !posix.resolve("/capture",file).startsWith("/capture/")) continue;
    entries[file]=[print,hash];written.set(file,left);
   }catch{}
  }
@@ -75,4 +76,27 @@ test("replay reports an unreadable journal and preserves an entry-store failure"
  const seen: unknown[]=[];
  expect(await snapshotReplayProgressV1(path,row=>seen.push(row))).toBe(true);
  expect(seen).toEqual([["foo","fingerprint",null,"17"]]);
+}));
+
+
+test("appending after a torn journal record preserves the next complete copy",()=>scratch(async path=>{
+ const {prior,torn,next}=fixture.reopened;
+ writeFileSync(path,JSON.stringify(prior)+"\n"+torn);
+ const expected=[prior,next];
+ await withSnapshotProgressJournalV1(path,async append=>{append!(next as SnapshotProgressRowV1);});
+ const actual=[];
+ for await(const row of snapshotProgressRowsV1(path))actual.push(row);
+ expect(actual).toEqual(expected);
+ expect(await collectJournal(path)).toEqual(oracle(path));
+}));
+
+
+test("an over-budget copy record cannot hide the next valid UTF-8 record",()=>scratch(async path=>{
+ const limit=inventory.definitions.Protocol.const.maximumRecordBytes;
+ const accepted=["src/🧬","kept",null,"17"];
+ const oversized=["too-long", "🧬".repeat(limit/4), null, "16"];
+ writeFileSync(path,[oversized,accepted].map(row=>JSON.stringify(row)).join("\n"));
+ const received=[];
+ for await(const row of snapshotProgressRowsV1(path))received.push(row);
+ expect(received).toEqual([accepted]);
 }));

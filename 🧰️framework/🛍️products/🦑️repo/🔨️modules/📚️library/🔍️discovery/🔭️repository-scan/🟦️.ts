@@ -123,7 +123,7 @@ export function fixedSourceDispositionDecision(contractId: string | undefined, c
  * can drift. A markerless manifest is skipped silently in a `legacy`/`mixed`/`exempt`/undeclared area (not yet
  * migrated) but always shows up in `discoverBurndown`, so nothing vanishes unnoticed.
  */
-export function scanRepo(repoRoot: string, taxonomy: Taxonomy, catalog?: { readonly view: RegistryCatalogInputView; readonly inputs: Set<string>; readonly ownerIndex?: RegistryCatalogOwnerIndex }): DiscoveryScan {
+export function scanRepo(repoRoot: string, taxonomy: Taxonomy, catalog?: { readonly view: RegistryCatalogInputView; readonly inputs: Set<string>; readonly ownerIndex?: RegistryCatalogOwnerIndex; readonly roots?: readonly string[] }): DiscoveryScan {
   if (typeof taxonomy.packagesDirName !== "string" || typeof taxonomy.targetsDirName !== "string" || !taxonomy.roles || !taxonomy.areas || !taxonomy.configurableEntryContracts) throw new Error("Catalog discovery requires the complete validated taxonomy vocabulary.");
   const packagesDirName = taxonomy.packagesDirName;
   const targetsDirName = taxonomy.targetsDirName;
@@ -376,7 +376,25 @@ export function scanRepo(repoRoot: string, taxonomy: Taxonomy, catalog?: { reado
       walk(path, stack);
     }
   };
-  walk(repoRoot, []);
+  if (catalog?.roots === undefined) walk(repoRoot, []);
+  else {
+    const roots = [...new Set(catalog.roots)];
+    for (const root of roots) {
+      if (!root || root.length > 256 || root !== root.normalize("NFC") || root.startsWith("/") || /^[a-z]:/iu.test(root) || /[\\\u0000-\u001f]/u.test(root) || root.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid catalog discovery root");
+    }
+    for (const root of roots.filter(root => !roots.some(other => other !== root && root.startsWith(other + "/")))) {
+      let absolute = repoRoot, scanRoot: string | undefined, admitted = true;
+      for (const part of root.split("/")) {
+        if (part === packagesDirName && scanRoot === undefined) scanRoot = absolute;
+        absolute = join(absolute, part);
+        if (part.startsWith(".") || (part !== packagesDirName && isDiscoverySkipDirectory(part)) || forbiddenSegments.has(part) || pathIsExcluded(repoRoot, absolute, taxonomy)) { admitted = false; break; }
+        const kind = catalog.view.kind(rel(absolute));
+        if (kind === "symlink") throw new Error(`Registry catalog input is a symlink: ${rel(absolute)}`);
+        if (kind !== "directory") { admitted = false; break; }
+      }
+      if (admitted) walk(scanRoot ?? absolute, []);
+    }
+  }
 
   const discoveredOwners: DiscoveredOwner[] = [...owners.values()].map((owner) => {
     const maturity: PackageMaturity = owner.residualImplDirs === 0 && owner.entryFilesAtOwnerRoot.length === 0 ? "clean" : "mixed";

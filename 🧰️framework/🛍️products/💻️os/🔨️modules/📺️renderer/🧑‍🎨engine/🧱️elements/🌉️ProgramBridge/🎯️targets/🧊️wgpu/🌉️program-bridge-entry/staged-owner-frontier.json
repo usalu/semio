@@ -1,0 +1,220 @@
+{
+  "base": {
+    "instance": 7,
+    "window": "ifc-inspector",
+    "action": "editSelectedName",
+    "generation": "11",
+    "revision": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "plugin": "stdio",
+    "app": "stdio-ifc-4x3"
+  },
+  "cases": [
+    {
+      "id": "exact mounted source",
+      "allowed": true
+    },
+    {
+      "id": "foreign instance",
+      "instance": 8,
+      "allowed": false
+    },
+    {
+      "id": "foreign window",
+      "window": "ifc-viewer",
+      "allowed": false
+    },
+    {
+      "id": "changed document revision",
+      "revision": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "allowed": false
+    },
+    {
+      "id": "abbreviated document revision",
+      "revision": "a1",
+      "allowed": false
+    },
+    {
+      "id": "uppercase noncanonical revision",
+      "revision": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+      "allowed": false
+    },
+    {
+      "id": "malformed stage generation",
+      "generation": "011",
+      "allowed": false
+    },
+    {
+      "id": "interaction generation changed after request",
+      "after": "generation",
+      "allowed": false
+    },
+    {
+      "id": "interaction content changed after request",
+      "after": "interaction",
+      "allowed": false
+    },
+    {
+      "id": "topology changed after request",
+      "after": "topology",
+      "allowed": false
+    },
+    {
+      "id": "document changed after request",
+      "after": "document",
+      "allowed": false
+    }
+  ],
+  "windowCases": [
+    {
+      "id": "exact mounted actor and scope",
+      "allowed": true
+    },
+    {
+      "id": "foreign component",
+      "plugin": "other",
+      "allowed": false
+    },
+    {
+      "id": "foreign actor instance",
+      "instance": 8,
+      "allowed": false
+    },
+    {
+      "id": "foreign application",
+      "app": "stdio-ifc4",
+      "allowed": false
+    },
+    {
+      "id": "foreign window",
+      "window": "ifc-viewer",
+      "allowed": false
+    },
+    {
+      "id": "original window revoked",
+      "revoked": "ifc-inspector",
+      "allowed": false
+    },
+    {
+      "id": "unrelated window revoked",
+      "revoked": "ifc-viewer",
+      "allowed": true
+    }
+  ],
+  "scopeCases": [
+    {"id":"born-with-document-binding","peer":"clone","revoked":false,"bound":true,"allowed":true},
+    {"id":"same-window-but-different-document-backing","peer":"separate-document","revoked":false,"allowed":false},
+    {
+      "id": "live clone of original issue",
+      "peer": "clone",
+      "revoked": false,
+      "allowed": true
+    },
+    {
+      "id": "separately issued same address",
+      "peer": "separate",
+      "revoked": false,
+      "allowed": false
+    },
+    {
+      "id": "foreign registry same address",
+      "peer": "foreign",
+      "revoked": false,
+      "allowed": false
+    },
+    {
+      "id": "revoked original clone",
+      "peer": "clone",
+      "revoked": true,
+      "allowed": false
+    }
+  ],
+  "sequenceCases": [
+    {
+      "id": "initial staged pane",
+      "first": "1",
+      "names": [
+        "framework.staged-action-1",
+        "framework.staged-action-2"
+      ]
+    },
+    {
+      "id": "sequence exhaustion refuses instead of recycling",
+      "first": "18446744073709551614",
+      "names": [
+        "framework.staged-action-18446744073709551614",
+        null
+      ]
+    },
+    {
+      "id": "invalid zero sequence refuses",
+      "first": "0",
+      "names": [
+        null,
+        null
+      ]
+    }
+  ],
+  "retirementCases": [
+    {
+      "id": "never dispatched",
+      "before": "fresh",
+      "after": "requested",
+      "send": false
+    },
+    {
+      "id": "submitted pane",
+      "before": "submitted",
+      "after": "retiring",
+      "send": true
+    },
+    {
+      "id": "failed or interrupted hide can retry",
+      "before": "retiring",
+      "after": "retiring",
+      "send": true
+    },
+    {
+      "id": "settled hide cannot send twice",
+      "before": "requested",
+      "after": "requested",
+      "send": false
+    }
+  ],
+  "publicationCases": [
+    {
+      "id": "exact ready publication",
+      "issued": 5,
+      "current": 5,
+      "allowed": true
+    },
+    {
+      "id": "replacement pending or pane retired",
+      "issued": 5,
+      "current": 0,
+      "allowed": false
+    },
+    {
+      "id": "replaced publication",
+      "issued": 5,
+      "current": 6,
+      "allowed": false
+    },
+    {
+      "id": "zero is never a publication",
+      "issued": 0,
+      "current": 0,
+      "allowed": false
+    }
+  ],
+  "seedTextCases": [["0",[0],"0000000000000000000000000000000000000000000000000000000000000000"],["1",[1,35,69,103],"0123456701234567012345670123456701234567012345670123456701234567"],["10",[137,171,205,239],"89abcdef89abcdef89abcdef89abcdef89abcdef89abcdef89abcdef89abcdef"],["9007199254740993",[161],"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],["18446744073709551615",[255],"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"]],
+  "receiptRevisionCases": [["reserved",false],["observed",false],["sealed",true]],
+  "sourceRetirementCases": [
+    ["exact-source-roots","original",true,true,false,true],
+    ["revoked-mount-may-return","original",true,true,true,true],
+    ["next-source-dispatch","next",true,true,false,false],
+    ["foreign-source-issuer","foreign",true,true,false,false],
+    ["unbound-effect","none",true,true,false,false],
+    ["replacement-program","original",false,true,false,true],
+    ["same-name-reissued-window","original",true,false,false,false]
+  ]
+}

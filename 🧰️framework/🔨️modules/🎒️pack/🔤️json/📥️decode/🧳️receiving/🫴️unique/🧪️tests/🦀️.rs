@@ -248,3 +248,333 @@ fn unique_json_source_quotes_the_selected_close_owner(){
  let receiver=source.receiver().expect("actual receiver was admitted");assert_eq!(source.close_demands(4096).unwrap(),receiver.close_demands(4096).unwrap());
  caller.cancel().cancel_now();for at in 0..100_000{drain(&mut caller,grant,&mut source,&mut receipts);if source.terminal_is_empty(){break}if let OriginalJsonOutputClose::Producer(Some(receipt))=funded(&mut caller,grant,|cx|source.close_step(cx)){assert!(receipt.receiving_refusal.is_none());receipt.value.unwrap();}assert!(at<99_999)}assert!(receipts.is_empty());assert!(source.terminal_is_empty());caller.retire(grant);
 }
+
+
+#[test]
+fn original_paid_receiver_admission_preserves_controlled_slot_and_source(){
+ use std::cell::Cell;
+ use semio_framework_pack_json::{JsonPaidGrammarReceiver,JsonReadSource,Value};
+ struct Counted<'a>{bytes:&'a [u8],reads:Cell<usize>}
+ impl JsonReadSource for Counted<'_>{
+  fn byte_len(&self)->usize{self.bytes.len()}
+  fn byte_at(&self,index:usize)->Option<u8>{self.reads.set(self.reads.get()+1);self.bytes.get(index).copied()}
+ }
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+ let wire=corpus["cases"].as_array().unwrap().iter().find(|row|row["accepted"]==true).unwrap()["wire"].as_str().unwrap();
+ assert!(serde_json::from_str::<Projection>(wire).is_ok());
+ let input=Counted{bytes:wire.as_bytes(),reads:Cell::new(0)};
+ let grant=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:64};
+ let limits=JsonReadLimits{maximum_bytes:2048,maximum_allocation_bytes:grant.maximum_capacity_bytes,maximum_depth:16,maximum_items:10000};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(944),Generation(1),grant,clock,100000000,1000000);
+ caller.retain_dispatch().unwrap();
+ let mut state=OriginalJsonOutputSource::<Projection>::new(OriginalNativeDecodePolicy{maximum_owned_bytes:grant.maximum_capacity_bytes},limits);
+ let mut owner=ControlledRetirement::<JsonPaidGrammarReceiver<Value>>::empty();
+ let (demand,work)=OriginalJsonOutputSource::<Projection>::paid_receiver_demand::<Value>().unwrap();
+ let mut denied=grant;denied.maximum_copy_bytes=demand.copy_bytes-1;
+ let mut closes=Vec::new();
+ if let Some(outcome)=funded(&mut caller,denied,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if owner.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   if owner.original().is_some(){assert_eq!(outcome.progress.copied_bytes,demand.copy_bytes);assert!(outcome.work>=work)}
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.original().is_some());assert_eq!(input.reads.get(),0);
+ let mut session=ControlledRetirement::<semio_framework_pack_json::JsonPaidGrammarSession<Value>>::empty();
+ let (session_demand,_)=OriginalJsonOutputSource::<Projection>::paid_session_demand::<Value>().unwrap();
+ let mut short=grant;short.maximum_copy_bytes=session_demand.copy_bytes-1;
+ if let Some(outcome)=funded(&mut caller,short,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_some());assert!(session.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if session.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.terminal_is_empty());assert!(session.original().is_some());
+ for _ in 0..1000{
+  if input.reads.get()>0{break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   let mut close=ControlledRetirement::retain(outcome);
+   for _ in 0..100000{
+    if close.terminal_is_empty(){break}
+    if let Some(settled)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut close,cx)){assert!(settled.receiving_refusal.is_none());settled.value.unwrap();}
+   }
+   assert!(close.terminal_is_empty());
+  }
+ }
+ assert!(input.reads.get()>0);
+ caller.cancel().cancel_now();
+ assert!(funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)).is_none());
+ for _ in 0..100000{
+  if session.terminal_is_empty(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut session,cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(session.terminal_is_empty());
+ for _ in 0..100000{
+  drain(&mut caller,grant,&mut state,&mut closes);
+  if state.terminal_is_empty(){break}
+  if let OriginalJsonOutputClose::Producer(Some(outcome))=funded(&mut caller,grant,|cx|state.close_step(cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(closes.is_empty());assert!(state.terminal_is_empty());caller.retire(grant);
+}
+
+#[test]
+fn original_paid_session_output_is_transferred_once_only_when_funded(){
+ use std::cell::Cell;
+ use semio_framework_pack_json::{JsonPaidGrammarReceiver,JsonReadSource,Value};
+ struct Counted<'a>{bytes:&'a [u8],reads:Cell<usize>}
+ impl JsonReadSource for Counted<'_>{
+  fn byte_len(&self)->usize{self.bytes.len()}
+  fn byte_at(&self,index:usize)->Option<u8>{self.reads.set(self.reads.get()+1);self.bytes.get(index).copied()}
+ }
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+ let wire=corpus["cases"].as_array().unwrap().iter().find(|row|row["accepted"]==true).unwrap()["wire"].as_str().unwrap();
+ assert!(serde_json::from_str::<Projection>(wire).is_ok());
+ let input=Counted{bytes:wire.as_bytes(),reads:Cell::new(0)};
+ let grant=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:64};
+ let limits=JsonReadLimits{maximum_bytes:2048,maximum_allocation_bytes:grant.maximum_capacity_bytes,maximum_depth:16,maximum_items:10000};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(944),Generation(1),grant,clock,100000000,1000000);
+ caller.retain_dispatch().unwrap();
+ let mut state=OriginalJsonOutputSource::<Projection>::new(OriginalNativeDecodePolicy{maximum_owned_bytes:grant.maximum_capacity_bytes},limits);
+ let mut owner=ControlledRetirement::<JsonPaidGrammarReceiver<Value>>::empty();
+ let (demand,work)=OriginalJsonOutputSource::<Projection>::paid_receiver_demand::<Value>().unwrap();
+ let mut denied=grant;denied.maximum_copy_bytes=demand.copy_bytes-1;
+ let mut closes=Vec::new();
+ if let Some(outcome)=funded(&mut caller,denied,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if owner.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   if owner.original().is_some(){assert_eq!(outcome.progress.copied_bytes,demand.copy_bytes);assert!(outcome.work>=work)}
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.original().is_some());assert_eq!(input.reads.get(),0);
+ let mut session=ControlledRetirement::<semio_framework_pack_json::JsonPaidGrammarSession<Value>>::empty();
+ let (session_demand,_)=OriginalJsonOutputSource::<Projection>::paid_session_demand::<Value>().unwrap();
+ let mut short=grant;short.maximum_copy_bytes=session_demand.copy_bytes-1;
+ if let Some(outcome)=funded(&mut caller,short,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_some());assert!(session.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if session.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.terminal_is_empty());assert!(session.original().is_some());
+ for _ in 0..1000{
+  if input.reads.get()>0{break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   let mut close=ControlledRetirement::retain(outcome);
+   for _ in 0..100000{
+    if close.terminal_is_empty(){break}
+    if let Some(settled)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut close,cx)){assert!(settled.receiving_refusal.is_none());settled.value.unwrap();}
+   }
+   assert!(close.terminal_is_empty());
+  }
+ }
+ assert!(input.reads.get()>0);
+ for at in 0..100000 {
+  if session.original().unwrap().phase()=="ready" {break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   let mut close=ControlledRetirement::retain(outcome);
+   for _ in 0..100000 {if close.terminal_is_empty(){break} if let Some(settled)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut close,cx)){assert!(settled.receiving_refusal.is_none());settled.value.unwrap();}}
+   assert!(close.terminal_is_empty());
+  }
+  assert!(at<99999);
+ }
+ let (demand,_)=session.original().unwrap().slot_handoff_demand().unwrap().unwrap();
+ let mut output=ControlledRetirement::<Value>::empty();
+ let mut short=grant;short.maximum_copy_bytes=demand.copy_bytes-1;
+ if let Some(outcome)=funded(&mut caller,short,|cx|state.paid_session_output_step(&mut session,&mut output,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(output.original().is_none());assert_eq!(session.original().unwrap().phase(),"ready");
+ for at in 0..1000 {
+  if output.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_output_step(&mut session,&mut output,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+  assert!(at<999);
+ }
+ assert_eq!(session.original().unwrap().phase(),"published");
+ let reads=input.reads.get();
+ if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_output_step(&mut session,&mut output,cx)){
+  assert!(outcome.receiving_refusal.is_none());assert!(outcome.value.is_err());closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert_eq!(session.original().unwrap().phase(),"published");assert!(output.original().is_some());assert_eq!(input.reads.get(),reads);
+ let expected:serde_json::Value=serde_json::from_str(wire).unwrap();
+ assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_string(output.original().unwrap())).unwrap(),expected);
+ caller.cancel().cancel_now();
+ for _ in 0..100000 {if output.terminal_is_empty(){break}if let Some(outcome)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut output,cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}}
+ assert!(output.terminal_is_empty());
+ assert!(funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)).is_none());
+ for _ in 0..100000{
+  if session.terminal_is_empty(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut session,cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(session.terminal_is_empty());
+ for _ in 0..100000{
+  drain(&mut caller,grant,&mut state,&mut closes);
+  if state.terminal_is_empty(){break}
+  if let OriginalJsonOutputClose::Producer(Some(outcome))=funded(&mut caller,grant,|cx|state.close_step(cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(closes.is_empty());assert!(state.terminal_is_empty());caller.retire(grant);
+}
+
+#[test]
+fn typed_source_birth_requires_the_original_paid_session_and_bytes(){
+ use std::cell::Cell;
+ use semio_framework_pack_json::{JsonPaidGrammarReceiver,JsonReadSource,Value};
+ struct Counted<'a>{bytes:&'a [u8],reads:Cell<usize>}
+ impl JsonReadSource for Counted<'_>{
+  fn byte_len(&self)->usize{self.bytes.len()}
+  fn byte_at(&self,index:usize)->Option<u8>{self.reads.set(self.reads.get()+1);self.bytes.get(index).copied()}
+ }
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+ let wire=corpus["cases"].as_array().unwrap().iter().find(|row|row["accepted"]==true).unwrap()["wire"].as_str().unwrap();
+ assert!(serde_json::from_str::<Projection>(wire).is_ok());
+ let input=Counted{bytes:wire.as_bytes(),reads:Cell::new(0)};
+ let grant=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:64};
+ let limits=JsonReadLimits{maximum_bytes:2048,maximum_allocation_bytes:grant.maximum_capacity_bytes,maximum_depth:16,maximum_items:10000};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(944),Generation(1),grant,clock,100000000,1000000);
+ caller.retain_dispatch().unwrap();
+ let mut state=OriginalJsonOutputSource::<Projection>::new(OriginalNativeDecodePolicy{maximum_owned_bytes:grant.maximum_capacity_bytes},limits);
+ let mut owner=ControlledRetirement::<JsonPaidGrammarReceiver<Value>>::empty();
+ let (demand,work)=OriginalJsonOutputSource::<Projection>::paid_receiver_demand::<Value>().unwrap();
+ let mut denied=grant;denied.maximum_copy_bytes=demand.copy_bytes-1;
+ let mut closes=Vec::new();
+ if let Some(outcome)=funded(&mut caller,denied,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if owner.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_receiver_step(&input,JsonMemberPolicy::Reject,limits,&mut owner,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   if owner.original().is_some(){assert_eq!(outcome.progress.copied_bytes,demand.copy_bytes);assert!(outcome.work>=work)}
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.original().is_some());assert_eq!(input.reads.get(),0);
+ let mut session=ControlledRetirement::<semio_framework_pack_json::JsonPaidGrammarSession<Value>>::empty();
+ let (session_demand,_)=OriginalJsonOutputSource::<Projection>::paid_session_demand::<Value>().unwrap();
+ let mut short=grant;short.maximum_copy_bytes=session_demand.copy_bytes-1;
+ if let Some(outcome)=funded(&mut caller,short,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+  closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(owner.original().is_some());assert!(session.original().is_none());assert_eq!(input.reads.get(),0);
+ for _ in 0..1000{
+  if session.original().is_some(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_step(&mut owner,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+ }
+ assert!(owner.terminal_is_empty());assert!(session.original().is_some());
+ for _ in 0..1000{
+  if input.reads.get()>0{break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   let mut close=ControlledRetirement::retain(outcome);
+   for _ in 0..100000{
+    if close.terminal_is_empty(){break}
+    if let Some(settled)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut close,cx)){assert!(settled.receiving_refusal.is_none());settled.value.unwrap();}
+   }
+   assert!(close.terminal_is_empty());
+  }
+ }
+ assert!(input.reads.get()>0);
+ for at in 0..100000 {
+  if session.original().unwrap().phase()=="ready" {break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_advance(&input,&mut session,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();
+   let mut close=ControlledRetirement::retain(outcome);
+   for _ in 0..100000 {if close.terminal_is_empty(){break} if let Some(settled)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut close,cx)){assert!(settled.receiving_refusal.is_none());settled.value.unwrap();}}
+   assert!(close.terminal_is_empty());
+  }
+  assert!(at<99999);
+ }
+ let mut staged=OriginalJsonStagedSource::<Value>::empty();
+ let other=Counted{bytes:wire.as_bytes(),reads:Cell::new(0)};
+ let mut refused=false;
+ for at in 0..1000 {
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_typed_source_step(&other,&mut session,&mut staged,cx)){
+   assert!(outcome.receiving_refusal.is_none());assert!(outcome.value.is_err());closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);refused=true;break
+  }
+  assert!(at<999);
+ }
+ assert!(refused);assert!(!staged.is_admitted());assert_eq!(session.original().unwrap().phase(),"ready");assert_eq!(other.reads.get(),0);
+ let (demand,_)=OriginalJsonOutputSource::<Projection>::paid_session_typed_source_demand(session.original().unwrap()).unwrap().unwrap();
+ let mut short=grant;short.maximum_copy_bytes=demand.copy_bytes-1;
+ if let Some(outcome)=funded(&mut caller,short,|cx|state.paid_session_typed_source_step(&input,&mut session,&mut staged,cx)){
+  assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+ }
+ assert!(!staged.is_admitted());assert_eq!(session.original().unwrap().phase(),"ready");
+ for at in 0..1000 {
+  if staged.is_admitted(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.paid_session_typed_source_step(&input,&mut session,&mut staged,cx)){
+   assert!(outcome.receiving_refusal.is_none());outcome.value.as_ref().unwrap();closes.push(ControlledRetirement::retain(outcome));drain(&mut caller,grant,&mut state,&mut closes);
+  }
+  assert!(at<999);
+ }
+ assert_eq!(session.original().unwrap().phase(),"published");
+ let expected:serde_json::Value=serde_json::from_str(wire).unwrap();
+ let encoded=caller.turn(grant,|cx|{
+  let(value,_)=cx.with_original_source_effect(grant,|_,effect|{
+   staged.with_original(effect,|owner,_|semio_framework_pack_json::to_string(owner.original_authority().unwrap()))
+  })?.expect("original Source value inspection");
+  Ok(value?.expect("staged parsed value"))
+ }).unwrap();
+ assert_eq!(serde_json::from_str::<serde_json::Value>(&encoded).unwrap(),expected);
+ let mut foreign=OriginalJobFixtureCaller::admit(OperationId(944),Generation(1),grant,clock,100000000,1000000);
+ foreign.retain_dispatch().unwrap();
+ let refused=foreign.turn(grant,|cx|{
+  let(result,_)=cx.with_original_source_effect(grant,|_,effect|{
+   staged.with_original(effect,|_,_| -> () { panic!("foreign Source read a staged value") })
+  })?.expect("foreign original Source turn");
+  Ok(result.is_err())
+ }).unwrap();
+ assert!(refused);
+ assert!(foreign.turn(grant,|cx|state.close_staged_source_step(&mut staged,cx)).is_err());
+ assert!(staged.is_admitted());
+ foreign.retire(grant);
+ caller.cancel().cancel_now();
+ for _ in 0..100000 {if staged.terminal_is_empty(){break}if let Some(outcome)=funded(&mut caller,grant,|cx|state.close_staged_source_step(&mut staged,cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}}
+ assert!(staged.terminal_is_empty());
+ for _ in 0..100000{
+  if session.terminal_is_empty(){break}
+  if let Some(outcome)=funded(&mut caller,grant,|cx|state.close_owned_step(&mut session,cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(session.terminal_is_empty());
+ for _ in 0..100000{
+  drain(&mut caller,grant,&mut state,&mut closes);
+  if state.terminal_is_empty(){break}
+  if let OriginalJsonOutputClose::Producer(Some(outcome))=funded(&mut caller,grant,|cx|state.close_step(cx)){assert!(outcome.receiving_refusal.is_none());outcome.value.unwrap();}
+ }
+ assert!(closes.is_empty());assert!(state.terminal_is_empty());caller.retire(grant);
+}

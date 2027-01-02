@@ -38,3 +38,7 @@ impl Mesh3dResourceReceiving{
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.token.is_none()&&self.lease.is_none()&&self.owner.is_none()&&self.labels.capacity()==0&&self.label.is_none()&&self.scratch_close.is_none()}
 }
 impl Drop for Mesh3dResourceReceiving{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"native mesh receiver dropped before original paid source and destination close")}}
+
+#[cfg(test)]
+#[path = "ifc-wire-tests.rs"]
+mod ifc_wire_tests;

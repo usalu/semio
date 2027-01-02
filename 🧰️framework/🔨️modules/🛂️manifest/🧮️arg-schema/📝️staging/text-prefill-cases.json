@@ -1,0 +1,61 @@
+[
+  {
+    "id": "ordered Unicode fragments",
+    "parts": [
+      "first",
+      "\nGr\u00fc\u00dfe ",
+      "\ud83d\udd8d\ufe0f",
+      "\r\n"
+    ],
+    "text": "first\nGr\u00fc\u00dfe \ud83d\udd8d\ufe0f\r\n"
+  },
+  {
+    "id": "explicit empty value",
+    "parts": [
+      "",
+      ""
+    ],
+    "text": ""
+  },
+  {
+    "id": "empty fragments",
+    "parts": [],
+    "text": ""
+  },
+  {
+    "id": "scalar is not fragments",
+    "parts": "text"
+  },
+  {
+    "id": "null is not fragments",
+    "parts": null
+  },
+  {
+    "id": "only text fragments",
+    "parts": [
+      "text",
+      42
+    ]
+  },
+  {
+    "id": "unpaired surrogate",
+    "parts": [
+      "\ud800"
+    ]
+  },
+  {
+    "id": "encoded reservation exact fit",
+    "parts": [
+      "x"
+    ],
+    "repeat": 1048572,
+    "textBytes": 1048572
+  },
+  {
+    "id": "escaped text exceeds reservation",
+    "parts": [
+      "\n"
+    ],
+    "repeat": 524287
+  }
+]

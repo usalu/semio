@@ -1,0 +1,9 @@
+# Draw VP8L preparation and release evidence
+
+The single prefix arena now reserves and initializes its code headers, symbols and lookup entries separately. Each initialization turn writes at most 1 KiB and reports the bytes it can write. The color cache is allocated only when requested by the bitstream and is cleared and initialized in bounded turns, including when returning from the entropy subimage. Prefix construction separately quotes its full alphabet, lookup writes, and work. See [the prefix funding checks](webp-prefix-build-funding-jan01.md).
+
+The new language-neutral still WebP case declares the maximum 2,048-entry color cache and produces one pixel with RGBA 17, 33, 65, 255. Sharp independently reproduced it in `20270101T180339710Z-83094-narycq`. The neutral policy and existing WebP reference checks passed ten tests and 98 assertions in `20270101T180403163Z-84236-5tze7u`. The independent Rust syntax scan passed in `20270101T180403162Z-84237-qpb6j7`. The new native tests check the actual initialized span on every turn. They still require execution through the governed compiler. An isolated diagnostic compile was cancelled after it queued for the same capacity and did not produce native evidence.
+
+The live SVG writer can still embed an identity-oriented WebP that the Draw SVG reader drops. The full fix requires funded WebP admission in the SVG reader. See [the round-trip audit](svg-webp-roundtrip.md). Independent Chrome checks for partial-alpha and equal-offset gradients are recorded in [the renderer audit](gradient-color-audit.md).
+
+The pinned native release producer `20270101T175823340Z-67310-jfjha4` still waits for host capacity. The two free fleet hosts reported unverified or disabled readiness, so neither supplied a valid replacement runner. The existing native, frontend, signed browser and signed crop chain remains pinned. The Pages checkout still contains the prior preview.

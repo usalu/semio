@@ -1,4 +1,5 @@
 """🧑‍🤝‍🧑️ For each file code on live names and that is nowhere (🗑️generated/nowhere-on-live.json): which Macs have it, with size and time; running ones first, resting ones marked with (off). Groups by single owner, several owners, nobody. Reads only. Writes 🗑️generated/missing-owners.json. Usage, from the checkout root: python3 -I who-has-the-missing.py"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import collections,concurrent.futures as cf,json,os,subprocess,time
 D=os.path.dirname(os.path.abspath(__file__))+"/🗑️generated/";R=json.load(open(D+"nowhere-on-live.json",encoding="utf8"));X=collections.defaultdict(list)
 for k,t,p,n,x,m in R:

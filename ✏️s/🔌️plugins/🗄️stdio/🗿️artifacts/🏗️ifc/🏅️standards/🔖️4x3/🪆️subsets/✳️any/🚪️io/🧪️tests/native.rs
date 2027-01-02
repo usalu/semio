@@ -114,7 +114,7 @@ fn source_limits_cover_headers_escaped_text_and_complete_framing() {
     let mut records = Records { text: &source, at: 0, max_record_bytes: MAX_RECORD_BYTES };
     let mut largest = 0;
     while let Some(record) = records.next(&mut |_| true).unwrap() {
-        largest = largest.max(record.len());
+        largest = largest.max(record.text.len());
     }
     assert!(write_with_limits(&snapshot, &mut |_| true, source.len(), largest).is_ok());
     assert_eq!(write_with_limits(&snapshot, &mut |_| true, source.len(), largest - 1).unwrap_err().code, "step.record-limit");
@@ -160,4 +160,62 @@ fn native_lexical_source_offsets_and_scanner_cancellation_are_original() {
         assert!(seen); assert_eq!(result.unwrap_err().code, "io.cancelled");
     }
     assert!(parse_ifc4x3_step(&minimal("#1=IFCLABEL(1E5);")).is_err());
+}
+
+#[test]
+fn original_step_syntax_keeps_coordinates_and_physical_fault_bytes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("original-step-syntax-cases.json")).unwrap();
+    let prefix = fixture["prefix"].as_str().unwrap();
+    let end = fixture["end"].as_str().unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let header = if let Some(replacement) = row["headerReplacement"].as_array() {
+            prefix.replacen(replacement[0].as_str().unwrap(), replacement[1].as_str().unwrap(), 1)
+        } else {
+            prefix.to_owned()
+        };
+        let source = format!("{header}{}{end}", row["body"].as_str().unwrap());
+        if let Some(code) = row["fault"]["code"].as_str() {
+            let error = parse_ifc4x3_step(&source).unwrap_err();
+            assert_eq!(error.code, code, "{}", row["id"]);
+            assert_eq!(error.offset, source.find(row["fault"]["token"].as_str().unwrap()).unwrap(), "{}", row["id"]);
+        } else {
+            let graph = parse_ifc4x3_step(&source).unwrap();
+            let generic = part21::parse_part21(&source).unwrap();
+            assert_eq!(graph, snapshot::from_part21_document(snapshot::STDIO_IFC_DOCUMENT_SCHEMA, &generic));
+            let id = row["entity"].as_u64().unwrap();
+            let entity = graph.entities.iter().find(|entity| entity.id == id).unwrap();
+            assert_eq!(entity.name, "IFCCARTESIANPOINT");
+            let expected: Vec<_> = row["coordinates"].as_array().unwrap().iter().map(|value| IfcValue::Real(value.as_f64().unwrap())).collect();
+            assert_eq!(entity.args.as_slice(), [IfcValue::Aggregate(expected)]);
+        }
+    }
+}
+
+#[test]
+fn physical_syntax_cancellation_reports_the_original_byte_frontier() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("original-step-syntax-cases.json")).unwrap();
+    let prefix = vectors["prefix"].as_str().unwrap();
+    let end = vectors["end"].as_str().unwrap();
+    for row in vectors["cancellation"].as_array().unwrap() {
+        let phase = row["phase"].as_str().unwrap();
+        let marker = row["marker"].as_str().unwrap();
+        let fill = "a".repeat(row["length"].as_u64().unwrap() as usize);
+        let body = row["body"].as_str().unwrap_or_default();
+        let before = row["before"].as_str().unwrap_or_default();
+        let source = format!("{prefix}{before}{body}{end}");
+        let start = if phase == "parse" { prefix.len() + before.len() } else { 0 };
+        let source = format!("{}{}", &source[..start], source[start..].replacen(marker, &fill, 1));
+        let mut offsets = Vec::new();
+        let fault = parse_ifc4x3_step_controlled(&source, &mut |event| {
+            if event.phase != phase || event.completed < start { return true; }
+            offsets.push(event.completed);
+            offsets.len() < 2
+        }).unwrap_err();
+        let expected = start + row["stride"].as_u64().unwrap() as usize;
+        assert_eq!(offsets, [start, expected]);
+        assert_eq!(fault.code, "io.cancelled");
+        assert_eq!(fault.offset, expected);
+        assert!(source.is_char_boundary(expected));
+        assert!(parse_ifc4x3_step(&source).is_ok());
+    }
 }

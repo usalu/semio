@@ -50,3 +50,24 @@ fn a_refused_picture_answers_its_code_with_english_and_german_text() {
         assert!(!refusal.notice().en.is_empty() && !refusal.notice().de.is_empty());
     }
 }
+
+#[test]
+fn webp_still_inspection_follows_shared_cases() {
+    let fixtures: serde_json::Value = serde_json::from_str(FIXTURES).unwrap();
+    for row in fixtures["webpInspection"].as_array().unwrap() {
+        let bytes = file(row["file"].as_str().unwrap(), 0);
+        let result = probe_picture(&bytes).map(|h| [h.stored_width, h.stored_height]);
+        let width = row["width"].as_u64().unwrap() as u32;
+        let expected = (width > 0).then(|| [width, row["height"].as_u64().unwrap() as u32]);
+        assert_eq!(result, expected, "{}", row["name"]);
+        if let Some(value) = row["orientation"].as_u64() { let header = probe_picture(&bytes).unwrap(); assert_eq!(Some(header.orientation), Orientation::from_exif(value as u16)); assert_eq!([header.width, header.height], [header.stored_height, header.stored_width]); }
+    }
+}
+
+#[test]
+fn webp_metadata_does_not_admit_a_picture_before_renderer_support() {
+    let fixtures: serde_json::Value = serde_json::from_str(FIXTURES).unwrap();
+    let bytes = file(fixtures["webpInspection"][0]["file"].as_str().unwrap(), 0);
+    assert_eq!(probe_picture(&bytes).unwrap().media_type, PictureMediaType::Webp);
+    assert!(matches!(PictureAdmissionJob::new(&bytes, limits(&fixtures["limits"], &serde_json::Value::Null)), Err(PictureRefusal::Unreadable)));
+}

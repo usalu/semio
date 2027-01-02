@@ -12,11 +12,20 @@
       "label": "Name"
     }
   ],
+  "readiness": [
+    { "baseline": "String", "name": "Demo Wall", "ready": false },
+    { "baseline": "String", "name": "Selected Wall", "ready": true },
+    { "baseline": "String", "name": null, "ready": true },
+    { "baseline": "Unset", "name": null, "seed": true, "ready": false },
+    { "baseline": "Unset", "name": "", "ready": true },
+    { "baseline": "Unset", "name": "Restored", "ready": true }
+  ],
   "commitKeys": [
     "entityId",
     "expectedRevision",
     "instanceId",
-    "name"
+    "nameParts"
   ],
-  "displayOnly": "baseName"
+  "displayOnly": "baseName",
+  "instanceId": { "kind": "uint", "value": 7 }
 }

@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../.."
+name = "semio-s-plugin-nest-subset-priority"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Resumable stable subset prioritization for nesting"
+
+[package.metadata.semio]
+role = "s-module"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../⏱️priority/🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

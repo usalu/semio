@@ -308,3 +308,17 @@ async fn original_indexed_results_paint_the_real_scene_with_localized_bounded_re
  for repaint in 0..law["repaints"].as_u64().unwrap(){let locale_index=repaint as usize%law["locales"].as_array().unwrap().len();let locale=match law["locales"][locale_index].as_str().unwrap(){"en"=>Locale::En,"de"=>Locale::De,_=>unreachable!()};let interaction=EnergyModelInteractionSnapshot{selected_ids:Vec::new(),hovered_ids:vec![id.to_string()]};let node=render_indexed(&model,&interaction,Some(&result),crate::editor_config::ResultField::ConductionLoss,locale,None,crate::editor_config::display_units::UnitSystem::Si,None).unwrap();assert_eq!(scene_of(surface_node(&node)).meshes_json,expected);let labels=text_values(&node);assert!(labels.iter().any(|value|value.contains(law["captions"][locale_index].as_str().unwrap())));assert!(labels.iter().any(|value|value==law["upperLabels"][locale_index].as_str().unwrap()));assert_sibling_keys_unique(&node,"original indexed scene");}
  assert_eq!(bytes.as_ptr(),original);assert!(reads.get()<3000,"repaint probes remain bounded by binary-search paths");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_ranked_result_legend_explains_its_scale_in_both_languages() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("legend-rank.json")).unwrap();
+    let model = bestest_600();
+    let overlay: HashMap<u32, [f64; 3]> = model.surfaces.iter().map(|surface| (surface.id.0, [0.5, 0.5, 0.5])).collect();
+    for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let with_bounds = render_with_legend(&model, &EnergyModelInteractionSnapshot::default(), Some(&overlay), Some("result"), Some((0.0, 100.0)), None, locale).expect("legend");
+        let labels = text_values(&with_bounds);
+        assert!(labels.contains(&fixture[language].as_str().unwrap().to_string()), "{labels:?}");
+        let no_bounds = render_with_legend(&model, &EnergyModelInteractionSnapshot::default(), Some(&overlay), Some("result"), None, None, locale).expect("caption");
+        assert!(!text_values(&no_bounds).contains(&fixture[language].as_str().unwrap().to_string()));
+    }
+}

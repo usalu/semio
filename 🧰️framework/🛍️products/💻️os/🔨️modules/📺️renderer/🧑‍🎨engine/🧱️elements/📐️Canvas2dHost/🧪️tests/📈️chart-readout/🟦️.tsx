@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/te
 import Ajv from "ajv";
 import viewportCases from "./viewport.json" with { type: "json" };
 import cameraFollow from "./camera-follow.json" with { type: "json" };
+import inputFollow from "./input-follow.json" with { type: "json" };
+import metadataAdmission from "./metadata-admission.json" with { type: "json" };
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
 import { leastIndex } from "d3-array";
 import { createElement } from "react";
@@ -21,6 +23,12 @@ describe("chart readout", () => {
     const found = chartNearestV1(shown, at[0]!, at[1]!);
     expect(found).toEqual(cursor);
     if (found) expect(chartSentenceV1(shown, found)).toBe(sentence);
+  });
+
+  it.each(metadataAdmission)("admits chart metadata: $name", ({records, label, series}) => {
+    const shown = chartReadoutV1(records);
+    expect(shown?.label ?? null).toBe(label);
+    expect(shown?.series.map(row => row.name) ?? []).toEqual(series);
   });
 
   it("agrees with d3-array along x", () => {
@@ -50,6 +58,27 @@ describe("chart readout", () => {
     expect(document.querySelector("[data-chart-readout-tip]")?.textContent).toBe(fixture.pointer[0]!.sentence);
     rerender(createElement(CanvasChartReadoutV1, { ...props, layersJson: JSON.stringify(fixture.charts[1]!.records) }));
     expect(document.querySelector("[data-chart-readout-tip]")).toBeNull();
+  });
+
+  it("keeps pointer, touch and keyboard on the same accessible reading", () => {
+    const surface = document.createElement("div");
+    surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 320, right: 640, bottom: 320, x: 0, y: 0, toJSON: () => ({}) });
+    const touchTap: { current: ((x: number, y: number) => void) | null } = { current: null };
+    render(createElement(CanvasChartReadoutV1, { layersJson: JSON.stringify(fixture.charts[0]!.records), camera: observedCameraRefV1({ x: 320, y: 160, zoom: 1 }), surface: { current: surface }, touchTap, viewportWidth: 640, viewportHeight: 320 }));
+    const slider = screen.getByRole("slider"), chart = chartOf("monthly-columns-de");
+    for (const step of inputFollow) {
+      const [x, y] = step.pointer === undefined ? [] : fixture.pointer[step.pointer]!.at;
+      if (step.event === "focus") fireEvent.focus(slider);
+      if (step.event === "key") fireEvent.keyDown(slider, { key: step.key });
+      if (step.event === "hover") fireEvent.pointerMove(surface, { clientX: x, clientY: y, buttons: 0 });
+      if (step.event === "leave") fireEvent.pointerLeave(surface);
+      if (step.event === "tap") act(() => touchTap.current!(x!, y!));
+      const [series, point] = step.expected as [number, number];
+      const sentence = chartSentenceV1(chart, { series, point });
+      expect(document.querySelector("[data-chart-readout-tip]")?.textContent).toBe(sentence);
+      expect(slider.getAttribute("aria-valuetext")).toBe(sentence);
+      expect(slider.getAttribute("aria-valuenow")).toBe(String(point + 1));
+    }
   });
 
   it("reads a recognized touch tap and clears it outside the plot or on chart replacement", () => {

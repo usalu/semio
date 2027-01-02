@@ -19,7 +19,7 @@ def main(words):
         print(("TAKEN,   " if taken else "REFUSED OR REPLACED SINCE, ")+("joins   " if j is not None else "collides"),r["at"][11:],r["sender"],"over",r["author"],"|",p[-110:])
         if j is not None:out[p]=(live,j,r);(print("\n".join("    "+x[:200] for x in list(difflib.unified_diff(live.decode().split("\n"),j.decode().split("\n"),lineterm="",n=0))[2:26])) if "-v" in words else None)
     if words[:1]!=["lay"]:return 0
-    shut={p for p,_ in tool("place-open").shut(out,open(T+"/closed-places.txt",encoding="utf8").read().split("\n"))};pick={p:v for p,v in out.items() if p not in shut and any(w in p for w in words[1:])}
+    shut={p for p,_ in tool("place-open").shut(out,open(T+"/closed-places.txt",encoding="utf8").read().split("\n"))};pick={p:v for p,v in out.items() if p not in shut and any(w in p for w in words[1:] if w!="-v")}
     if not pick:print("nothing to lay");return 1
     n="joined-again-"+time.strftime("%d-%H%M%S");d=S+n+"-stage/";subprocess.run([sys.executable,"-I",T+"/held.py","--hold",n,"laid by join-stale.py, to be looked at"],capture_output=True)
     for p,(l,j,r) in pick.items():os.makedirs(os.path.dirname(d+"tree/"+p),exist_ok=True);open(d+"tree/"+p,"wb").write(j)

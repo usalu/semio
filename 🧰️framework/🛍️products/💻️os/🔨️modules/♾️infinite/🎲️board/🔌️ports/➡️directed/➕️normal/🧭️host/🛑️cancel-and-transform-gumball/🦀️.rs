@@ -24,6 +24,7 @@ impl BoardHost {
     }
 
     pub fn pointer_cancel_screen(&mut self) -> bool {
+        let cancelled_retained_selection = self.commit.pending_pointer_commit.as_ref().is_some_and(|operation| operation.plan.is_retained_selection_commit());
         begin_pointer_cancel(&mut self.scene, &mut self.commit);
         let cancelled_region = cancel_region_paint(&mut self.scene, &mut self.gestures) | cancel_region_drag(&mut self.scene, &mut self.focus, &mut self.gestures) | self.cancel_transform_preview();
         let cancelled_brush = self.brush.brush_preview.is_some() || self.brush.brush_slot_source_id.is_some();
@@ -65,7 +66,7 @@ impl BoardHost {
             }
             Interaction::Pan { .. } | Interaction::None => {}
         }
-        cancelled_region || cancelled_brush || cancelled_interaction
+        cancelled_retained_selection || cancelled_region || cancelled_brush || cancelled_interaction
     }
 
     /// ↩️ Aborts an in‑flight rectangle/lasso drag and restores the selection snapshot from when the gesture began.

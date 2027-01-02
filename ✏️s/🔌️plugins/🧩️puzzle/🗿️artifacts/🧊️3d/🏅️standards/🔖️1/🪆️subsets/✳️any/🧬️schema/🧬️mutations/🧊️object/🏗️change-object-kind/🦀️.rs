@@ -35,7 +35,7 @@ where
 }
 impl<Op> protocol::ColdMutationKind<Puzzle3dSnapshot, Op> for ChangeObjectKind
 where
-    Op: protocol::ColdMutation<Puzzle3dSnapshot, ReferenceDiff = Puzzle3dDiff> + From<ChangeObjectKind>,
+    Op: protocol::ColdMutation<Puzzle3dSnapshot, ReferenceDiff = Puzzle3dDiff> + From<ChangeObjectKind> + From<crate::change_object_mesh::mutation::ChangeObjectMesh>,
  {
 fn diff(&self, base: &Puzzle3dSnapshot) -> protocol::MutationOutcome<Puzzle3dDiff> {
         super::diff::diff(self, base)

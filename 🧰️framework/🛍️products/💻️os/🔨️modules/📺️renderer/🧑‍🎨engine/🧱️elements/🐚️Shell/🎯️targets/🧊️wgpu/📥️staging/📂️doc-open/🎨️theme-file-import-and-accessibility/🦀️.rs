@@ -22,7 +22,7 @@ pub use native_original_media::{NativeOriginalMediaPoll, NativeOriginalMediaTask
 #[path = "📂️open.rs"]
 mod native_file_open;
 #[cfg(not(target_arch = "wasm32"))]
-pub use native_file_open::{native_local_documents, NativeOpenedFile};
+pub use native_file_open::{native_local_documents, NativeMediaArtifactTarget, NativeOpenedFile};
 #[path = "🗂️kept-open.rs"]
 mod kept_file_open;
 pub use kept_file_open::KeptFileRequest;

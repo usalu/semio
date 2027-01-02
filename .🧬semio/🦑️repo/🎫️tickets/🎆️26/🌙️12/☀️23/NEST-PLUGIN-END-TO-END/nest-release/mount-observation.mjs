@@ -21,6 +21,7 @@ import { inspectTarget2d, Target2dInconclusive } from "./target-2d-live.mjs";
 import { inspectLiveContourTarget, ContourTargetInconclusive } from "./live-contour-target.mjs";
 import { inspectTarget3d, Target3dInconclusive } from "./target-3d-live.mjs";
 import { inspectSpatialWaiting, SpatialWaitingInconclusive } from "./spatial-waiting-live.mjs";
+import { inspectCurveFillLive, CurveFillLiveInconclusive } from "./curve-fill-live-observation.mjs";
 import { inspectCurveLivePin, CurveLivePinInconclusive } from "./curve-live-pin-observation.mjs";
 import { inspectStationaryCurveHover } from "./curve-stationary-hover.mjs";
 import assert from "node:assert/strict";
@@ -192,7 +193,7 @@ export async function inspectMountedNest(site, output, {
         await landing.close();
       }
     }
-    const curveDiagnostic = diagnostic === "curve" || diagnostic === "curve-ready" || diagnostic === "curve-structure-live" || diagnostic === "curve-pin-live" || diagnostic?.startsWith("curve-pointer")
+    const curveDiagnostic = diagnostic === "curve" || diagnostic === "curve-ready" || diagnostic === "curve-structure-live" || diagnostic === "curve-pin-live" || diagnostic === "curve-fill-live" || diagnostic?.startsWith("curve-pointer")
       || diagnostic === "curve-move-live" || diagnostic === "curve-order-live" || diagnostic === "curve-hover-stationary" || diagnostic === "curve-remove-live";
     const spatialWaitingDiagnostic = diagnostic === "waiting-3d-live" || diagnostic === "waiting-3d-drag-live";
     for (const [dimension, inventory, example, target, part] of [
@@ -274,6 +275,7 @@ export async function inspectMountedNest(site, output, {
           if (diagnostic === "curve") observed.curve = await inspectCurve(page, { startupTimeout, awaitReady });
           else if (diagnostic === "curve-ready") observed.curve = await inspectCurveReady(page, { startupTimeout, startNest });
           else if (diagnostic === "curve-structure-live") observed.curve = await inspectCurveStructure(page, { startupTimeout, startNest });
+          else if (diagnostic === "curve-fill-live") observed.curve = await inspectCurveFillLive(page, { startupTimeout, startNest });
           else if (diagnostic === "curve-pin-live") observed.curve = await inspectCurveLivePin(page, { startupTimeout, startNest });
           else if (diagnostic === "curve-hover-stationary") observed.curve = await inspectStationaryCurveHover(page, { startupTimeout, awaitReady });
           else observed.curve = await inspectCurvePointer(page, {
@@ -532,7 +534,7 @@ export async function inspectMountedNest(site, output, {
           console.warn(`INCONCLUSIVE canvas-3d: ${error.message}`);
         }
         if (timingActive) await finishTiming("interrupted").catch(failure => { observed.interactionTimingError = String(failure); });
-        if (error instanceof CurvePointerInconclusive || error instanceof CurveStructureInconclusive || error instanceof CurveLivePinInconclusive) {
+        if (error instanceof CurvePointerInconclusive || error instanceof CurveStructureInconclusive || error instanceof CurveLivePinInconclusive || error instanceof CurveFillLiveInconclusive) {
           observed.curve = { ...error.evidence, outcome: "inconclusive", reason: error.message };
           console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
         }

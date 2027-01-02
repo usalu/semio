@@ -8,8 +8,8 @@ import type {HostRequestV1} from "../../📏️decision/🟦️.ts";
 
 /** 📜️ The closed times, variable names and texts. */
 export const HOST_OUTSIDE_POLICY_V1=policy;
-/** 🎟️ What the small program needs to stand in the same place: the ledger, the request as it was made, when it arrived and for which session. */
-export type HostOutsideTicketV1=Readonly<{version:1;directory:string;request:HostRequestV1;arrivedAtMs:number;session?:Readonly<{address:string;weight:number}>}>;
+/** 🎟️ What the small program needs to stand in the same place under the same rules: the ledger, the request as it was made, when it arrived, for which session, and whether it asks the memory warden, so that a request the warden holds back is held outside too. */
+export type HostOutsideTicketV1=Readonly<{version:2;directory:string;request:HostRequestV1;arrivedAtMs:number;session?:Readonly<{address:string;weight:number}>;warden?:true}>;
 type EnvironmentV1=Readonly<Record<string,string|undefined>>;
 /** 🔌️ What a command that may wait outside hangs up for the gate, the restart wrapper and the preparations to ask. They look for it by its name on the process and import nothing of this folder, because they run live on every start: without the port, or while this folder has not arrived on a machine, they do exactly what they did before. */
 export type HostQueuePortV1=Readonly<{
@@ -78,11 +78,11 @@ export function hostQueueTicketOfV1(error:unknown):HostOutsideTicketV1|undefined
  for(let value=error,depth=0;value!==null&&typeof value==="object"&&depth<8;value=(value as {cause?:unknown}).cause,depth++)if((value as {code?:unknown}).code===policy.errorCode)return (value as HostQueueLeftErrorV1).ticket;
  return undefined;
 }
-/** 📥️ Reads a ticket from the variable the front door got; anything else than the declared shape is no ticket. */
-export function readHostQueueTicketV1(text:string|undefined):HostOutsideTicketV1|undefined{
+/** 📥️ Reads a ticket from the variable the front door got; anything else than the declared shape is no ticket, one of a later version included: what this text does not know, it must not leave out. */
+export function hostQueueTicketFromTextV1(text:string|undefined):HostOutsideTicketV1|undefined{
  try{
   const row=JSON.parse(text??"null") as HostOutsideTicketV1|null;
-  return row?.version===1&&typeof row.directory==="string"&&row.directory!==""&&Number.isSafeInteger(row.arrivedAtMs)&&row.arrivedAtMs>=0&&typeof row.request?.id==="string"&&typeof row.request.operation==="string"?row:undefined;
+  return row?.version===2&&(row.warden===undefined||row.warden===true)&&typeof row.directory==="string"&&row.directory!==""&&Number.isSafeInteger(row.arrivedAtMs)&&row.arrivedAtMs>=0&&typeof row.request?.id==="string"&&typeof row.request.operation==="string"?row:undefined;
  }catch{return undefined;}
 }
 /** 🪦️ Whether a command waits for nobody any more: its caller lived when the watch began, has been gone for the declared time, and its output can no longer be written. A caller that is gone is no proof by itself: a command detached on purpose looks the same, and an output into a file is still wanted. */

@@ -29,6 +29,7 @@ type Open = Readonly<{ id: string; handle: PluginWasmHandle; picture: PictureOut
  * had verified against its saved revision before leaving. */
 export function createDocumentPictureTrackerV1(documentLibraryViewV1: { snapshot(): Readonly<{ activeId: string | null; failure?: unknown; unsaved?: boolean }>; captureRevision(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, key: string): Promise<() => boolean> }, openStore: () => Promise<BrowserStoreV1>, paint: PicturePainterV1 = paintPictureV1) {
   let open: Open | null = null;
+  let newestRevision: number | null = null;
   let activeKeeper: ReturnType<typeof createThumbnailKeeperV1> | null = null;
   let proof: Readonly<{ shown: Open; head: BrowserSavedHeadV1; current: () => boolean; source: Uint8Array }> | null = null;
   let started: Promise<Readonly<{ keeper: ReturnType<typeof createThumbnailKeeperV1>; begin(shown: Open): Promise<void>; leave(id: string, head: BrowserSavedHeadV1, source: Uint8Array): Promise<void> }>> | null = null;
@@ -78,14 +79,22 @@ export function createDocumentPictureTrackerV1(documentLibraryViewV1: { snapshot
       report: (error) => console.warn("[os-shell] no thumbnail of the document", error),
     });
     activeKeeper = keeper;
-    store.subscribe((change) => { if (change.revision !== null && change.id === open?.id) keeper.saved(change.id, change.revision); }, { local: true });
+    const queue = (shown: Open, revision: number): void => {
+      if (open !== shown || (newestRevision !== null && revision < newestRevision)) return;
+      newestRevision = revision;
+      keeper.saved(shown.id, revision);
+    };
+    store.subscribe(change => {
+      const shown = open;
+      if (shown?.id === change.id && change.revision !== null) queue(shown, change.revision);
+    }, {local: true});
     const leave = async (id: string, head: BrowserSavedHeadV1, source: Uint8Array): Promise<void> => {
       const thumbnail = await thumbnailV1(source, paint, new AbortController().signal);
       if (thumbnail !== null) await store.setThumbnailForHead(id, head, thumbnail);
     };
     const begin = async (shown: Open) => {
       const revision = await store.unpicturedRevision(shown.id);
-      if (open === shown && revision !== null) keeper.saved(shown.id, revision);
+      if (revision !== null) queue(shown, revision);
     };
     return { keeper, leave, begin };
   })();
@@ -97,7 +106,10 @@ export function createDocumentPictureTrackerV1(documentLibraryViewV1: { snapshot
     const departure = left && left.id !== id && captured?.shown === left && captured.current() ? captured : null;
     const next = document && picture ? { id, handle: document.handle, app: document.app, instanceId: document.instanceId, picture } : null;
     const same = left !== null && next !== null && left.id === next.id && left.handle === next.handle && left.app === next.app && left.instanceId === next.instanceId && left.picture.port === next.picture.port && left.picture.mediaType === next.picture.mediaType;
-    if (!same) activeKeeper?.cancel();
+    if (!same) {
+      activeKeeper?.cancel();
+      newestRevision = null;
+    }
     open = same ? left : next;
     if (!same) proof = null;
     if (departure !== null) void started?.then(({ leave }) => leave(left!.id, departure.head, departure.source)).catch((error: unknown) => console.warn("[os-shell] no thumbnail of the document that was left", error));

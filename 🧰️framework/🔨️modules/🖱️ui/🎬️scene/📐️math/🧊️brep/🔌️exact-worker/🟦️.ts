@@ -1,35 +1,34 @@
-import schema from "./🧬️schema/🔣️.json";
 import { isBrepSourceCarrier } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import schema from "./🧬️schema/🔣️.json";
 
 export const MAX_EXACT_CUTTERS = schema.properties.cutters.maxItems;
-export const MAX_EXACT_PREVIEW_SCALARS = schema.$defs.floats.maxItems;
-export const MAX_EXACT_PREVIEW_LABELS = schema.$defs.result.properties.labels.properties.edges.maxItems;
+
+export const MAX_EXACT_PAIRED_SOURCE_BYTES = schema.$defs.pairedSourceBudget.const;
 export const MAX_EXACT_SOURCE_BYTES = schema.$defs.sourceBytes.maxItems;
 export const MAX_EXACT_SOURCE_PACK_BYTES = schema.$defs.sourcePackBytes.const;
-export const MAX_EXACT_PAIRED_SOURCE_BYTES = schema.$defs.pairedSourceBudget.const;
+export const MAX_EXACT_PREVIEW_SCALARS = schema.$defs.floats.maxItems;
+export const MAX_EXACT_PREVIEW_LABELS = schema.$defs.result.properties.labels.properties.faces.maxItems;
 
-/** 📦️ Checks the bounded SBRP envelope admitted to paired native intake. */
+/** 🧾️ Checks the source carrier against the exact renderer's independent evidence budget. */
 export function isExactPairedSource(value: unknown): value is Uint8Array {
-  if (!(value instanceof Uint8Array) || !(value.buffer instanceof ArrayBuffer) ||
-    value.byteLength < schema.$defs.sourceBytes.minItems || value.byteLength > MAX_EXACT_SOURCE_BYTES) return false;
+  if (!(value instanceof Uint8Array) || !(value.buffer instanceof ArrayBuffer)
+    || value.byteLength < schema.$defs.sourceBytes.minItems || value.byteLength > MAX_EXACT_SOURCE_BYTES) return false;
   try {
     return isBrepSourceCarrier(value) && new DataView(value.buffer, value.byteOffset, value.byteLength).getUint32(9, true) <= MAX_EXACT_SOURCE_PACK_BYTES;
   } catch { return false; }
 }
 
-/** 🪚️ Exact GLB or topology operands and placements in the stock's coordinate system. */
+/** 🪚️ Exact input bytes and placements in the stock's coordinate system. */
 export interface ExactCutWorkerRequest {
   readonly stock: Uint8Array;
   readonly stockFormat?: "topology";
   readonly stockSource?: Uint8Array;
-  readonly cutters: readonly { readonly bytes: Uint8Array; readonly relativeTransform: Float64Array; readonly format?: "topology"; readonly source?: Uint8Array }[];
+  readonly cutters: readonly { readonly bytes: Uint8Array; readonly format?: "topology"; readonly source?: Uint8Array; readonly relativeTransform: Float64Array }[];
   readonly tolerance: number;
 }
-/** 🧬️ A separation proof can admit original topology bytes directly in an operand's local frame. */
-export type ExactSeparationWorkerRequest = ExactCutWorkerRequest;
 /** 🧾️ Identity of the live native solid that supplied this preview and its role proof. */
 export interface ExactPreviewCertificate {
-  readonly family: "bore" | "multi-bore" | "orthogonal" | "sphere";
+  readonly family: "bore" | "orthogonal" | "sphere" | "multi-bore";
   readonly solidLabel: string;
   readonly cutterCount: number;
 }
@@ -73,38 +72,36 @@ export interface ExactWorkerEndpoint {
   close?(): void;
 }
 type ExactWorkerOperation = "run" | "separation";
-export type ExactWorkerCommand = { readonly kind: "run"; readonly id: number; readonly request: ExactCutWorkerRequest } | { readonly kind: "separation"; readonly id: number; readonly request: ExactSeparationWorkerRequest } | { readonly kind: "cancel"; readonly id: number } | { readonly kind: "close" };
+export type ExactWorkerCommand = { readonly kind: ExactWorkerOperation; readonly id: number; readonly request: ExactCutWorkerRequest } | { readonly kind: "cancel"; readonly id: number } | { readonly kind: "close" };
 type ExactWorkerSuccess = { readonly kind: "result"; readonly id: number; readonly result: ExactCutWorkerResult } | { readonly kind: "separation"; readonly id: number; readonly disjoint: boolean };
 export type ExactWorkerReply = { readonly kind: "ready"; readonly id: number } | { readonly kind: "progress"; readonly id: number; readonly progress: ExactCutProgress } | ExactWorkerSuccess | { readonly kind: "error"; readonly id: number; readonly error: string } | { readonly kind: "closed" };
 
 /** 📏️ Rejects unbounded or malformed inputs before any transfer or native admission. */
 export function validateExactCutRequest(request: ExactCutWorkerRequest): void {
-  validateOperands(request);
-}
-
-/** 🔬️ Bounds mixed exact GLB and canonical topology operands before transfer or native decoding. */
-export function validateExactSeparationRequest(request: ExactSeparationWorkerRequest): void {
-  validateOperands(request);
-}
-
-function validateOperands(request: ExactCutWorkerRequest): void {
-  let pairedBytes = 0;
-  const paired = (value: Uint8Array | undefined, format: unknown) => {
-    if (value === undefined) return true;
-    if (format !== "topology" || !isExactPairedSource(value)) return false;
-    pairedBytes += value.byteLength;
-    return pairedBytes <= MAX_EXACT_PAIRED_SOURCE_BYTES;
-  };
-  const bytes = (value: Uint8Array, format: unknown) => {
-    if (format !== undefined && format !== "topology") return false;
+  const fields = (value: object, properties: object) => Reflect.ownKeys(value).every(key => Object.hasOwn(properties, key));
+  const operand = (bytes: Uint8Array, format: unknown, source: unknown) => {
     const bounds = format === "topology" ? schema.$defs.topologyBytes : schema.$defs.bytes;
-    return value instanceof Uint8Array && value.byteLength >= bounds.minItems && value.byteLength <= bounds.maxItems;
+    return (format === undefined || format === "topology") && bytes instanceof Uint8Array
+      && bytes.byteLength >= bounds.minItems && bytes.byteLength <= bounds.maxItems
+      && (source === undefined || format === "topology" && isExactPairedSource(source));
   };
-  if (!request || !bytes(request.stock, request.stockFormat) || !paired(request.stockSource, request.stockFormat) || !Array.isArray(request.cutters) || request.cutters.length < schema.properties.cutters.minItems || request.cutters.length > MAX_EXACT_CUTTERS || !Number.isFinite(request.tolerance) || request.tolerance <= 0) throw new Error("geometry.exact-worker-request");
+  const cutterSchema = schema.properties.cutters;
+  if (!request || !fields(request, schema.properties) || !operand(request.stock, request.stockFormat, request.stockSource)
+    || !Array.isArray(request.cutters) || request.cutters.length < cutterSchema.minItems || request.cutters.length > MAX_EXACT_CUTTERS
+    || !Number.isFinite(request.tolerance) || request.tolerance <= 0) throw new Error("geometry.exact-worker-request");
+  let sourceBytes = request.stockSource?.byteLength ?? 0;
   for (const cutter of request.cutters) {
-    if (!cutter || !bytes(cutter.bytes, cutter.format) || !paired(cutter.source, cutter.format) || !(cutter.relativeTransform instanceof Float64Array) || cutter.relativeTransform.length !== schema.properties.cutters.items.properties.relativeTransform.minItems || !cutter.relativeTransform.every(Number.isFinite)) throw new Error("geometry.exact-worker-request");
+    if (!cutter || !fields(cutter, cutterSchema.items.properties) || !operand(cutter.bytes, cutter.format, cutter.source)
+      || !(cutter.relativeTransform instanceof Float64Array)
+      || cutter.relativeTransform.length !== cutterSchema.items.properties.relativeTransform.minItems
+      || !cutter.relativeTransform.every(Number.isFinite)) throw new Error("geometry.exact-worker-request");
+    sourceBytes += cutter.source?.byteLength ?? 0;
   }
+  if (sourceBytes > MAX_EXACT_PAIRED_SOURCE_BYTES) throw new Error("geometry.exact-worker-request");
 }
+
+/** 📏️ Checks separation requests before admission to the exact worker. */
+export function validateExactSeparationRequest(request: ExactCutWorkerRequest): void { validateExactCutRequest(request); }
 
 /** 🏷️ Checks a persistent unsigned nonzero native topology label without narrowing it to a JS number. */
 export function isExactPreviewLabel(value: unknown): value is string {
@@ -113,12 +110,7 @@ export function isExactPreviewLabel(value: unknown): value is string {
 
 /** 🔐️ Ensures each used ordinal has one persistent label in its own topology domain. */
 export function validateExactPreviewIdentity({ certificate, labels, faceIds, triangleSources, edgeIds, edgeSeams, edgeSources, edgeFeatures, sphereRim }: ExactCutWorkerResult, expectedCutterCount?: number): void {
-  if (faceIds.length > schema.$defs.result.properties.triangleSources.maxItems
-    || edgeIds.length > schema.$defs.flags.maxItems || edgeSeams.length > schema.$defs.flags.maxItems
-    || (labels && (labels.faces?.length > MAX_EXACT_PREVIEW_LABELS || labels.edges?.length > MAX_EXACT_PREVIEW_LABELS))) {
-    throw new Error("geometry.exact-preview-size");
-  }
-  if (!certificate || (certificate.family !== "bore" && certificate.family !== "multi-bore" && certificate.family !== "orthogonal" && certificate.family !== "sphere")
+  if (!certificate || (certificate.family !== "bore" && certificate.family !== "orthogonal" && certificate.family !== "sphere" && certificate.family !== "multi-bore")
     || !isExactPreviewLabel(certificate.solidLabel) || !Number.isInteger(certificate.cutterCount)
     || certificate.cutterCount < 1 || certificate.cutterCount > MAX_EXACT_CUTTERS
     || (expectedCutterCount !== undefined && certificate.cutterCount !== expectedCutterCount)
@@ -159,17 +151,15 @@ export function validateExactPreviewIdentity({ certificate, labels, faceIds, tri
     const exposed = new Set(triangleSources);
     if (edgeSources.some(source => !exposed.has(source))) throw new Error("geometry.exact-preview-edges");
     if (certificate.family === "multi-bore") {
-      if (!(edgeSeams instanceof Uint8Array) || edgeSeams.length !== edgeIds.length
-        || edgeSeams.some((seam, at) => seam !== Number(edgeFeatures[at] === 0) || seam === 1 && edgeSources[at] === 0)) {
-        throw new Error("geometry.exact-preview-edges");
-      }
-      const rims = new Map<number, number>();
+      if (edgeSeams.length !== edgeIds.length || edgeSeams.some((seam, index) => seam !== 1 - edgeFeatures[index]!)) throw new Error("geometry.exact-preview-edges");
+      const rims = new Uint32Array(certificate.cutterCount + 1);
       for (const flags of edgeRoles.values()) {
-        const source = flags >> 1;
-        if (source > 0 && (flags & 1) !== 0) rims.set(source, (rims.get(source) ?? 0) + 1);
+        if (flags % 2 === 0) continue;
+        const source = Math.floor(flags / 2);
+        rims[source] = rims[source]! + 1;
       }
       for (let source = 1; source <= certificate.cutterCount; source++) {
-        if (!exposed.has(source) || rims.get(source) !== 2) throw new Error("geometry.exact-preview-edges");
+        if (!exposed.has(source) || rims[source] !== 2) throw new Error("geometry.exact-preview-edges");
       }
     }
   } else if (edgeSources !== undefined || edgeFeatures !== undefined) {
@@ -197,7 +187,7 @@ export function createExactSolidWorkerPort(factory: () => ExactWorkerEndpoint, c
   const idleTimeout = configuration.idleTimeoutMs ?? 90000;
   if ([startupTimeout, idleTimeout, timeout].some(value => !Number.isFinite(value) || value <= 0)) throw new RangeError("geometry.exact-worker-timeout");
   const worker = factory();
-  type Pending = { kind: ExactWorkerOperation; id: number; request: ExactSeparationWorkerRequest; transfer: Transferable[]; receive: (reply: ExactWorkerSuccess) => void; reject: (error: Error) => void; progress?: (value: ExactCutProgress) => void; callbackError?: Error; ready: boolean; cancelled: boolean; cleanup: () => void };
+  type Pending = { kind: ExactWorkerOperation; id: number; request: ExactCutWorkerRequest; transfer: Transferable[]; receive: (reply: ExactWorkerSuccess) => void; reject: (error: Error) => void; progress?: (value: ExactCutProgress) => void; callbackError?: Error; ready: boolean; cancelled: boolean; cleanup: () => void };
   let next = 0, closed = false, closing: Promise<void> | undefined, broken: Error | undefined;
   let active: Pending | undefined, timer: ReturnType<typeof setTimeout> | undefined, startupTimer: ReturnType<typeof setTimeout> | undefined;
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -266,20 +256,20 @@ export function createExactSolidWorkerPort(factory: () => ExactWorkerEndpoint, c
     pump();
   };
   worker.addEventListener("message", listener); worker.addEventListener("error", fault); worker.addEventListener("messageerror", fault); worker.start?.();
-  const enqueue = <T>(kind: ExactWorkerOperation, request: ExactSeparationWorkerRequest, options: ExactCutOptions, interpret: (reply: ExactWorkerSuccess) => T | undefined): Promise<T> => {
+  const enqueue = <T>(kind: ExactWorkerOperation, request: ExactCutWorkerRequest, options: ExactCutOptions, interpret: (reply: ExactWorkerSuccess) => T | undefined): Promise<T> => {
     if (closed) return Promise.reject(broken ?? new Error("geometry.exact-worker-closed"));
     if (queue.length >= 8) return Promise.reject(new Error("geometry.exact-worker-queue-full"));
-    try { validateOperands(request); } catch (error) { return Promise.reject(error); }
+    try { validateExactCutRequest(request); } catch (error) { return Promise.reject(error); }
     if (options.signal?.aborted) return Promise.reject(new Error("geometry.exact-solid-cancelled"));
     const stock = new Uint8Array(request.stock);
     const stockSource = request.stockSource && new Uint8Array(request.stockSource);
     const cutters = request.cutters.map(cutter => ({
-      ...(cutter.format === "topology" ? { format: cutter.format } : {}),
-      ...(cutter.source === undefined ? {} : { source: new Uint8Array(cutter.source) }),
       bytes: new Uint8Array(cutter.bytes),
+      ...(cutter.format && { format: cutter.format }),
+      ...(cutter.source && { source: new Uint8Array(cutter.source) }),
       relativeTransform: new Float64Array(cutter.relativeTransform),
     }));
-    const copy: ExactSeparationWorkerRequest = { stock, cutters, tolerance: request.tolerance, ...(request.stockFormat === "topology" ? { stockFormat: request.stockFormat } : {}), ...(stockSource ? { stockSource } : {}) };
+    const copy: ExactCutWorkerRequest = { stock, ...(request.stockFormat && { stockFormat: request.stockFormat }), ...(stockSource && { stockSource }), cutters, tolerance: request.tolerance };
     const transfer = [stock.buffer, ...(stockSource ? [stockSource.buffer] : []), ...cutters.flatMap(cutter => [cutter.bytes.buffer, cutter.relativeTransform.buffer, ...(cutter.source ? [cutter.source.buffer] : [])])];
     const id = ++next;
     return new Promise((resolve, reject) => {
@@ -302,7 +292,7 @@ export function createExactSolidWorkerPort(factory: () => ExactWorkerEndpoint, c
     render(request: ExactCutWorkerRequest, options: ExactCutOptions = {}): Promise<ExactCutWorkerResult> {
       return enqueue("run", request, options, reply => reply.kind === "result" ? reply.result : undefined);
     },
-    proveSeparation(request: ExactSeparationWorkerRequest, options: ExactCutOptions = {}): Promise<boolean> {
+    proveSeparation(request: ExactCutWorkerRequest, options: ExactCutOptions = {}): Promise<boolean> {
       return enqueue("separation", request, options, reply => reply.kind === "separation" ? reply.disjoint : undefined);
     },
     close(): Promise<void> {

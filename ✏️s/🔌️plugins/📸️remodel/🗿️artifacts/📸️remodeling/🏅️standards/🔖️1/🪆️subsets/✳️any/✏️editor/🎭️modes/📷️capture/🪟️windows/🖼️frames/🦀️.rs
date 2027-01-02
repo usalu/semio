@@ -529,7 +529,7 @@ fn detail_frame<'a>(scene: &'a RemodelingSnapshot, cursor: &RemodelingFrameCurso
 }
 
 /// 📐️ The camera centre fields for the photo currently displayed in Frames.
-pub(crate) fn camera_position_measure(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, locale: semio_plugin::Locale) -> Option<WindowMeasure> {
+pub fn camera_position_measure(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, locale: semio_plugin::Locale) -> Option<WindowMeasure> {
     let (stream, frame) = detail_frame(scene, &config.frame_cursor)?;
     crate::editor::remodeling::modes::model::windows::model::camera_position_measure_for_frame(scene, stream, frame, locale)
 }

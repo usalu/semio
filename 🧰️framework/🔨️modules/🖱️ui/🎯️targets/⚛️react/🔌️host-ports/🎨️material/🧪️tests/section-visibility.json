@@ -26,5 +26,10 @@
       1
     ],
     "hatch": "solid"
-  }
+  },
+  "occlusion": { "size": [2, 2, 2], "coverSize": [4, 4, 1], "coverCenter": [0, 0, -3], "viewDistance": 10, "projections": ["orthographic", "perspective"], "sample": [1, 0, 0], "cases": [
+    { "cameraSide": -1, "stockOpacity": 1, "coverOpacity": 1, "visible": false },
+    { "cameraSide": -1, "stockOpacity": 0.4, "coverOpacity": 0.4, "visible": true },
+    { "cameraSide": 1, "stockOpacity": 1, "coverOpacity": 1, "visible": true }
+  ], "partial": { "coverSize": [3, 4, 1], "coverCenter": [1.5, 0, -3], "visibleX": [0, 12.5], "raySamples": [[-0.5, 1, 0], [0.5, 1, 0]] } }
 }

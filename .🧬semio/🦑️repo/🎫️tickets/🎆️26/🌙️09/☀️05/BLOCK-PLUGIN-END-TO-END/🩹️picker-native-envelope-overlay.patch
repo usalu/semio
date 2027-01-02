@@ -1,0 +1,215 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+@@ -119,7 +119,7 @@
+             (OriginalMediaWireControl::CustodyAck(_),_)=>(OriginalMediaWirePhase::CustodyAck,OriginalMediaWireResult::Stale,None),
+             _=>unreachable!("custody control only"),
+         };
+-        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,custody,preview:None,result}))
++        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,published:None,custody,preview:None,result}))
+     }
+ 
+     pub fn page(
+@@ -157,7 +157,7 @@
+         if let Some((owner, preview)) = self.picker.take_preview(offered, cx)? {
+             return Ok(Some(OriginalMediaWireAck { loan: self.pending_receipt.take().expect("funded raw preview receipt"),
+                 owner: owner.owner, seq: owner.seq, kind: owner.kind, extent: owner.extent,
+-                phase: OriginalMediaWirePhase::Complete, page_index: None, commit: None, custody: None,
++                phase: OriginalMediaWirePhase::Complete, page_index: None, commit: None, published: None, custody: None,
+                 preview: Some(preview), result: OriginalMediaWireResult::Pending }));
+         }
+         Ok(None)
+@@ -251,7 +251,7 @@
+         ResultCode::Refused => OriginalMediaWireResult::Refused,
+     };
+     let Transport { owner, seq, kind, extent } = ack.transport;
+-    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, custody:None, preview:None }
++    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, published:None, custody:None, preview:None }
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
+@@ -44,7 +44,7 @@
+ }
+ 
+ #[derive(Clone,Copy)]
+-enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Octets(&'a[u8]),Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalAction(&'a NaturalSourceWireAction),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),RawComplete(bool),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
++enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Octets(&'a[u8]),Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalAction(&'a NaturalSourceWireAction),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),RawComplete(bool,bool),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
+ 
+ fn absent()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed Event JSON path is absent")}
+ fn uint<'a,T:Into<u64>>(value:T)->Node<'a>{Node::UInt(value.into())}
+@@ -63,7 +63,7 @@
+   Self::Outcome(value)=>match value{RequestOutcome::Ok(_)=>"ok",RequestOutcome::Err(_)=>"err"},_=>return None})}
+  fn unit(self)->bool{matches!(self,Self::Event(Event::SuspendRequest|Event::Wake)|Self::Activation(ActivationEvent::OnStartupFinished)|Self::Purpose(ActorInstanceOpenPurpose::Ordinary)|Self::RawControl(OriginalMediaWireControl::Cancel|OriginalMediaWireControl::CustodyPage))}
+  fn field(self,index:usize)->Option<(&'static str,Self)>{
+-  if let Some(tag)=self.tag(){if self.unit(){return None}return(index==0).then(||(tag,match self{Self::Event(Event::InstanceClose(v))=>Self::Close(*v),Self::Event(Event::InstanceLifecycleAck(v))=>Self::Ack(*v),Self::Event(Event::ColdDocumentPairPage(v))=>Self::ColdPage(v),Self::Event(Event::OriginalMediaControl(v))=>Self::Raw(v),Self::Event(Event::NaturalSourcePrepare(v))=>Self::NaturalPrepare(v),Self::Event(Event::NaturalSourceControl(v))=>Self::NaturalControl(v),Self::Event(Event::FolderArchiveLoad(v))=>Self::Folder(v),Self::Event(Event::MountedDownloadControl(v))=>Self::Download(v),Self::Event(Event::WindowSelectionControl(v))=>Self::Selection(v),Self::Purpose(ActorInstanceOpenPurpose::NaturalSource{declaration,extent})=>Self::NaturalLaunch(declaration,*extent),Self::RawControl(OriginalMediaWireControl::Begin{name,media_type})=>Self::RawBegin(name,media_type),Self::RawControl(OriginalMediaWireControl::Complete{preview})=>Self::RawComplete(*preview),Self::RawControl(OriginalMediaWireControl::CustodyAck(origin))=>Self::ActionOrigin(origin.activation_generation,origin.action_sequence),Self::Event(v)=>Self::Body(v),Self::Activation(v)=>Self::ActivationBody(v),Self::Change(v)=>Self::ChangeBody(v),Self::Endpoint(v)=>Self::EndpointBody(v),Self::Outcome(RequestOutcome::Ok(v)|RequestOutcome::Err(v))=>Self::Bytes(v),_=>unreachable!()}))}
++  if let Some(tag)=self.tag(){if self.unit(){return None}return(index==0).then(||(tag,match self{Self::Event(Event::InstanceClose(v))=>Self::Close(*v),Self::Event(Event::InstanceLifecycleAck(v))=>Self::Ack(*v),Self::Event(Event::ColdDocumentPairPage(v))=>Self::ColdPage(v),Self::Event(Event::OriginalMediaControl(v))=>Self::Raw(v),Self::Event(Event::NaturalSourcePrepare(v))=>Self::NaturalPrepare(v),Self::Event(Event::NaturalSourceControl(v))=>Self::NaturalControl(v),Self::Event(Event::FolderArchiveLoad(v))=>Self::Folder(v),Self::Event(Event::MountedDownloadControl(v))=>Self::Download(v),Self::Event(Event::WindowSelectionControl(v))=>Self::Selection(v),Self::Purpose(ActorInstanceOpenPurpose::NaturalSource{declaration,extent})=>Self::NaturalLaunch(declaration,*extent),Self::RawControl(OriginalMediaWireControl::Begin{name,media_type})=>Self::RawBegin(name,media_type),Self::RawControl(OriginalMediaWireControl::Complete{preview,published})=>Self::RawComplete(*preview,*published),Self::RawControl(OriginalMediaWireControl::CustodyAck(origin))=>Self::ActionOrigin(origin.activation_generation,origin.action_sequence),Self::Event(v)=>Self::Body(v),Self::Activation(v)=>Self::ActivationBody(v),Self::Change(v)=>Self::ChangeBody(v),Self::Endpoint(v)=>Self::EndpointBody(v),Self::Outcome(RequestOutcome::Ok(v)|RequestOutcome::Err(v))=>Self::Bytes(v),_=>unreachable!()}))}
+   match self{
+    Self::Poll(v)=>fields!(index;"events"=>Self::Events(v.events),"command_page"=>Self::Null,"cold_pair_page"=>Self::Null,"limits"=>Self::Limits(v.limits)),
+    Self::Body(v)=>match v{
+@@ -92,7 +92,7 @@
+    Self::Raw(v)=>fields!(index;"loan"=>Self::RawLoan(&v.loan),"owner"=>uint(v.owner),"seq"=>uint(v.seq),"kind"=>uint(v.kind),"extent"=>uint(v.extent),"control"=>Self::RawControl(&v.control)),
+    Self::RawLoan(v)=>fields!(index;"operationId"=>Self::Text(&v.operation_id),"generation"=>Self::Text(&v.generation),"instanceId"=>uint(v.instance_id),"documentId"=>Self::Text(&v.document_id),"baseRevision"=>Self::Text(&v.base_revision)),
+    Self::RawBegin(name,media_type)=>fields!(index;"name"=>Self::Text(name),"mediaType"=>Self::Text(media_type)),
+-   Self::RawComplete(preview)=>fields!(index;"preview"=>Self::Bool(preview)),
++   Self::RawComplete(preview,published)=>fields!(index;"preview"=>Self::Bool(preview),"published"=>Self::Bool(published)),
+    Self::ActionOrigin(activation,sequence)=>fields!(index;"activationGeneration"=>uint(activation),"actionSequence"=>uint(sequence)),
+    Self::Open(v)=>fields!(index;"activationGeneration"=>quoted(v.activation_generation),"instanceId"=>uint(v.instance_id),"requestSequence"=>uint(v.request_sequence)),
+    Self::Close(v)=>fields!(index;"lifetime"=>Self::Lifetime(v.lifetime),"requestSequence"=>uint(v.request_sequence)),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
+@@ -149,7 +149,7 @@
+             name: bounded_media_text(begin, "name", 255)?,
+             media_type: bounded_media_text(begin, "mediaType", 255)?,
+         }),
+-        ("complete", Some(complete)) => { closed_natural_fields(complete, &["preview"])?; ev::OriginalMediaControl::Complete(ev::OriginalMediaComplete { preview: flag(complete, "preview")? }) },
++        ("complete", Some(complete)) => { closed_natural_fields(complete, &["preview", "published"])?; ev::OriginalMediaControl::Complete(ev::OriginalMediaComplete { preview: flag(complete, "preview")?, published: flag(complete, "published")? }) },
+         ("cancel", None) => ev::OriginalMediaControl::Cancel,
+         ("custody-page", None) => ev::OriginalMediaControl::CustodyPage,
+         ("custody-ack", Some(origin)) => {closed_natural_fields(origin,&["activationGeneration","actionSequence"])?;ev::OriginalMediaControl::CustodyAck(ev::PickerCustodyIdentity{activation_generation:word64(origin,"activationGeneration")?,action_sequence:word64(origin,"actionSequence")?})},
+@@ -342,7 +342,7 @@
+             let result = event_from_value(&DslValue::from(event));
+             let observed = match result {
+                 Ok(ev::Event::OriginalMediaControl(event)) => match event.control {
+-                    ev::OriginalMediaControl::Complete(complete) => serde_json::json!(complete.preview),
++                    ev::OriginalMediaControl::Complete(complete) => serde_json::json!({"preview":complete.preview,"published":complete.published}),
+                     _ => panic!("expected completion"),
+                 },
+                 Ok(_) => panic!("expected original media control"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🧪️tests/original-media-preview.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🧪️tests/original-media-preview.json
+@@ -22,20 +22,28 @@
+       "control": {
+         "tag": "complete",
+         "val": {
+-          "preview": false
++          "preview": false,
++          "published": false
+         }
+       },
+-      "expected": false
++      "expected": {
++        "preview": false,
++        "published": false
++      }
+     },
+     {
+       "name": "opted in",
+       "control": {
+         "tag": "complete",
+         "val": {
+-          "preview": true
++          "preview": true,
++          "published": true
+         }
+       },
+-      "expected": true
++      "expected": {
++        "preview": true,
++        "published": true
++      }
+     },
+     {
+       "name": "missing payload",
+@@ -68,7 +76,29 @@
+         "tag": "complete",
+         "val": {
+           "preview": true,
+-          "other": true
++          "other": true,
++          "published": false
++        }
++      },
++      "expected": null
++    },
++    {
++      "name": "missing published",
++      "control": {
++        "tag": "complete",
++        "val": {
++          "preview": false
++        }
++      },
++      "expected": null
++    },
++    {
++      "name": "wrong published",
++      "control": {
++        "tag": "complete",
++        "val": {
++          "preview": false,
++          "published": 1
+         }
+       },
+       "expected": null
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
+@@ -85,3 +85,14 @@
+  let mut events=vec![intent];for control in controls{events.push(Event::OriginalMediaControl(OriginalMediaControlEvent{loan:loan.clone(),owner:4,seq:7,kind:240,extent:0,control}));}
+  assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());
+ }
++
++#[test]
++fn original_complete_projects_both_negotiated_flags_without_allocation() {
++ for preview in [false,true] { for published in [false,true] {
++  let event=Event::OriginalMediaControl(OriginalMediaControlEvent {
++   loan:OriginalMediaWireLoan{operation_id:"0000000000000001".into(),generation:"0000000000000002".into(),instance_id:1,document_id:"fixture".into(),base_revision:"0".repeat(64)},
++   owner:1,seq:1,kind:240,extent:1,control:OriginalMediaWireControl::Complete{preview,published}
++  });
++  let events=[event];assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());
++ }}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -162,12 +162,13 @@
+         return semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(semio_framework::kernel::NaturalSourceWireAck { notice: ack.notice, loan: ack.loan.map(|loan| semio_framework::kernel::NaturalSourceWireLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { wit_reactor::NaturalSourcePhase::Prepare => semio_framework::kernel::NaturalSourceWirePhase::Prepare, wit_reactor::NaturalSourcePhase::Begin => semio_framework::kernel::NaturalSourceWirePhase::Begin, wit_reactor::NaturalSourcePhase::Page => semio_framework::kernel::NaturalSourceWirePhase::Page, wit_reactor::NaturalSourcePhase::Complete => semio_framework::kernel::NaturalSourceWirePhase::Complete, wit_reactor::NaturalSourcePhase::Cancel => semio_framework::kernel::NaturalSourceWirePhase::Cancel }, page_index: ack.page_index, result: match ack.result { wit_reactor::NaturalSourceResult::Retry => semio_framework::kernel::NaturalSourceWireResult::Retry, wit_reactor::NaturalSourceResult::Pending => semio_framework::kernel::NaturalSourceWireResult::Pending, wit_reactor::NaturalSourceResult::Accepted => semio_framework::kernel::NaturalSourceWireResult::Accepted, wit_reactor::NaturalSourceResult::Stale => semio_framework::kernel::NaturalSourceWireResult::Stale, wit_reactor::NaturalSourceResult::Refused => semio_framework::kernel::NaturalSourceWireResult::Refused } });
+     }
+     if let Some(ack) = status.original_media_ack {
++        if ack.published.is_some() { return semio_framework::kernel::CommandIngressStatus::Fault { cursor: wit_command_cursor_to_kernel(status.cursor), fault: b"plugin.original-media-unadmitted-published".to_vec() }; }
+         return semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(semio_framework::kernel::OriginalMediaWireAck {
+             loan: semio_framework::kernel::OriginalMediaWireLoan {
+         operation_id: ack.loan.operation_id, generation: ack.loan.generation,
+         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id, base_revision: ack.loan.base_revision,
+     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
+-            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel, wit_reactor::OriginalMediaPhase::CustodyPage => semio_framework::kernel::OriginalMediaWirePhase::CustodyPage, wit_reactor::OriginalMediaPhase::CustodyAck => semio_framework::kernel::OriginalMediaWirePhase::CustodyAck }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| semio_framework::kernel::OriginalMediaWireCommit { operation: commit.operation, revision: commit.revision }), custody:ack.custody.map(|origin|semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|semio_framework::kernel::OriginalMediaWirePreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
++            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel, wit_reactor::OriginalMediaPhase::CustodyPage => semio_framework::kernel::OriginalMediaWirePhase::CustodyPage, wit_reactor::OriginalMediaPhase::CustodyAck => semio_framework::kernel::OriginalMediaWirePhase::CustodyAck }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| semio_framework::kernel::OriginalMediaWireCommit { operation: commit.operation, revision: commit.revision }), published:None, custody:ack.custody.map(|origin|semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|semio_framework::kernel::OriginalMediaWirePreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
+         });
+     }
+     let cursor = wit_command_cursor_to_kernel(status.cursor);
+@@ -583,7 +584,7 @@
+         let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack:None, window_selection_ack:None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
+             loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
+             owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None,
+-            commit: Some(wit_reactor::OriginalMediaCommit { operation: 42, revision: 43 }), custody:None, preview:None, result: wit_reactor::OriginalMediaResult::Accepted,
++            commit: Some(wit_reactor::OriginalMediaCommit { operation: 42, revision: 43 }), published:None, custody:None, preview:None, result: wit_reactor::OriginalMediaResult::Accepted,
+         }) };
+         let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = wit_command_ingress_to_kernel(status) else { panic!("expected original media receipt") };
+         let commit = ack.commit.expect("commit receipt");
+@@ -595,7 +596,7 @@
+         let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
+         let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack: None, window_selection_ack: None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
+             loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
+-            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None, custody: None,
++            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None, published: None, custody: None,
+             preview: Some(wit_reactor::OriginalMediaPreview { extent: 3, offset: 0, bytes: vec![4,5,6] }), result: wit_reactor::OriginalMediaResult::Pending,
+         }) };
+         let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = wit_command_ingress_to_kernel(status) else { panic!("expected preview receipt") };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+@@ -254,7 +254,7 @@
+         operation_id: ack.loan.operation_id, generation: ack.loan.generation,
+         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id, base_revision: ack.loan.base_revision,
+     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
+-                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel, semio_framework::kernel::OriginalMediaWirePhase::CustodyPage => wit::OriginalMediaPhase::CustodyPage, semio_framework::kernel::OriginalMediaWirePhase::CustodyAck => wit::OriginalMediaPhase::CustodyAck }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }), custody:ack.custody.map(|origin|wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|wit::OriginalMediaPreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
++                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel, semio_framework::kernel::OriginalMediaWirePhase::CustodyPage => wit::OriginalMediaPhase::CustodyPage, semio_framework::kernel::OriginalMediaWirePhase::CustodyAck => wit::OriginalMediaPhase::CustodyAck }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }), published:None, custody:ack.custody.map(|origin|wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|wit::OriginalMediaPreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
+             }),
+         };
+     }
+@@ -517,6 +517,7 @@
+     _budget: semio_plugin_abi::wasip2::exports::semio::framework::reactor::Budget,
+ ) -> Result<semio_plugin_abi::wasip2::exports::semio::framework::reactor::TurnResult, semio_framework::Fault> {
+     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
++    if matches!(&result.command_ingress, semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) if ack.published.is_some()) { return Err(staging_fault("unadmitted picker published receipt")); }
+     Ok(wit::TurnResult {
+         retained_receipt:kernel_retained_receipt_to_wit(result.retained_receipt),
+         ui_patches: result.ui_patches.iter().map(kernel_ui_patch_to_wit).collect(),

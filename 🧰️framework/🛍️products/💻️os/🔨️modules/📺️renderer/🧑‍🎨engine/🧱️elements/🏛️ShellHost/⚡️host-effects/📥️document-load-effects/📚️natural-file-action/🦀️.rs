@@ -13,6 +13,8 @@ const EXTENSIONS: &[(&str, &[&str])] = &[
     ("image/svg+xml", &[".svg"]),
     ("application/pdf", &[".pdf"]),
     ("application/json", &[".json"]),
+    ("model/obj", &[".obj"]),
+    ("model/stl", &[".stl"]),
 ];
 
 /// 📎️ One declared file route; with `maximum_count` one operation takes several files and `maximum_bytes` bounds their total.
@@ -22,6 +24,21 @@ pub struct NaturalFileAction {
     pub media_type: String,
     pub maximum_bytes: u64,
     pub maximum_count: Option<u32>,
+}
+
+impl NaturalFileAction {
+    /// 🎛️ Allows the browser picker to offer a declared model type matching the accepted suffixes.
+    pub fn browser_accept(&self) -> String {
+        let media_type = self.media_type.to_ascii_lowercase();
+        let mut accept = self.accept.join(",");
+        if media_type.starts_with("model/") && EXTENSIONS.iter().any(|(mime, extensions)| {
+            *mime == media_type && extensions.iter().all(|extension| self.accept.iter().any(|accepted| accepted.as_str() == *extension))
+        }) {
+            accept.push(',');
+            accept.push_str(&media_type);
+        }
+        accept
+    }
 }
 
 /// 🔎️ Reads the argument defaults `fileAccept`, `fileMediaType`, `fileMaximumBytes` and `fileMaximumCount`.

@@ -1,0 +1,7 @@
+# Draw hosted import publication status
+
+The hosted natural-file sender previously discarded the shell publisher's `unavailable` result. The picker could report success and advance to the next file after the guest had accepted a change that the open editor could not confirm. A thrown publication error also interrupted the transport before it could record the already accepted completion.
+
+The sender now requires the shell's `applied` status and retains publication errors separately from authenticated guest receipts. The transport can consume the guest's completion and retire its loan before the sender reports a typed publication failure. A publication failure suppresses the successful import notice, stops the batch, and reports interruption even when cancellation arrived during completion. If the transport fails as well, both causes remain available on the interruption.
+
+The two shell regressions failed in `20270101T124746618Z-99854-ir37jl`. The updated shell suites passed 16 tests and 68 assertions in `20270101T124817449Z-1495-5zszt1`. Chrome and WebKit both reproduced the false success with the previous browser bundle (`20270101T124844035Z-2928-q2t6c3`), then both passed the updated fixture (`20270101T124900900Z-3873-qjfcbg`, release-boundary Vite build `20270101T124855335Z-3632-74ibtu`). Both checks assert exactly one attempted publication and no cancellation request after the accepted guest completion. Browser verification uses a deterministic actor double. The scoped whitespace check passed (`20270101T124855329Z-3631-vizajv`).

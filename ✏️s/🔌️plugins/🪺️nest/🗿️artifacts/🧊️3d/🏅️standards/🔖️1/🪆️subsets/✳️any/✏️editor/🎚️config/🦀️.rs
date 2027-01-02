@@ -22,6 +22,7 @@ pub struct Nest3dConfig {
     pub section_axis: String,
     pub section_fraction: f64,
     pub load_step: u64,
+    pub target_reveal: String,
 }
 
 /// 🛠️ The default tool id.
@@ -29,7 +30,7 @@ pub const DEFAULT_TOOL: &str = "transform";
 
 impl Default for Nest3dConfig {
     fn default() -> Self {
-        Self { orbit_target_x: 0.0, orbit_target_y: 0.0, orbit_target_z: 0.0, orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_distance: 0.0, pin_on_drop: true, snapping: true, show_labels: true, active_tool: DEFAULT_TOOL.into(), section_axis: "none".into(), section_fraction: 0.5, load_step: 0 }
+        Self { orbit_target_x: 0.0, orbit_target_y: 0.0, orbit_target_z: 0.0, orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_distance: 0.0, pin_on_drop: true, snapping: true, show_labels: true, active_tool: DEFAULT_TOOL.into(), section_axis: "none".into(), section_fraction: 0.5, load_step: 0, target_reveal: String::new() }
     }
 }
 
@@ -115,17 +116,18 @@ pub struct Nest3dConfigDiff {
     pub section_axis: Option<String>,
     pub section_fraction: Option<f64>,
     pub load_step: Option<u64>,
+    pub target_reveal: Option<String>,
 }
 
 impl protocol::DiffAlgebra<Nest3dConfig> for Nest3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.orbit_target_x.is_none() && self.orbit_target_y.is_none() && self.orbit_target_z.is_none() && self.orbit_yaw.is_none() && self.orbit_pitch.is_none() && self.orbit_distance.is_none() && self.pin_on_drop.is_none() && self.snapping.is_none() && self.show_labels.is_none() && self.active_tool.is_none() && self.section_axis.is_none() && self.section_fraction.is_none() && self.load_step.is_none()
+        self.orbit_target_x.is_none() && self.orbit_target_y.is_none() && self.orbit_target_z.is_none() && self.orbit_yaw.is_none() && self.orbit_pitch.is_none() && self.orbit_distance.is_none() && self.pin_on_drop.is_none() && self.snapping.is_none() && self.show_labels.is_none() && self.active_tool.is_none() && self.section_axis.is_none() && self.section_fraction.is_none() && self.load_step.is_none() && self.target_reveal.is_none()
     }
 }
 
 impl protocol::ColdDiffAlgebra<Nest3dConfig> for Nest3dConfigDiff {
     fn inverse(&self, base: &Nest3dConfig) -> Self {
-        Self { orbit_target_x: self.orbit_target_x.as_ref().map(|_| base.orbit_target_x.clone()), orbit_target_y: self.orbit_target_y.as_ref().map(|_| base.orbit_target_y.clone()), orbit_target_z: self.orbit_target_z.as_ref().map(|_| base.orbit_target_z.clone()), orbit_yaw: self.orbit_yaw.as_ref().map(|_| base.orbit_yaw.clone()), orbit_pitch: self.orbit_pitch.as_ref().map(|_| base.orbit_pitch.clone()), orbit_distance: self.orbit_distance.as_ref().map(|_| base.orbit_distance.clone()), pin_on_drop: self.pin_on_drop.as_ref().map(|_| base.pin_on_drop.clone()), snapping: self.snapping.as_ref().map(|_| base.snapping.clone()), show_labels: self.show_labels.as_ref().map(|_| base.show_labels.clone()), active_tool: self.active_tool.as_ref().map(|_| base.active_tool.clone()), section_axis: self.section_axis.as_ref().map(|_| base.section_axis.clone()), section_fraction: self.section_fraction.as_ref().map(|_| base.section_fraction.clone()), load_step: self.load_step.as_ref().map(|_| base.load_step.clone()) }
+        Self { orbit_target_x: self.orbit_target_x.as_ref().map(|_| base.orbit_target_x.clone()), orbit_target_y: self.orbit_target_y.as_ref().map(|_| base.orbit_target_y.clone()), orbit_target_z: self.orbit_target_z.as_ref().map(|_| base.orbit_target_z.clone()), orbit_yaw: self.orbit_yaw.as_ref().map(|_| base.orbit_yaw.clone()), orbit_pitch: self.orbit_pitch.as_ref().map(|_| base.orbit_pitch.clone()), orbit_distance: self.orbit_distance.as_ref().map(|_| base.orbit_distance.clone()), pin_on_drop: self.pin_on_drop.as_ref().map(|_| base.pin_on_drop.clone()), snapping: self.snapping.as_ref().map(|_| base.snapping.clone()), show_labels: self.show_labels.as_ref().map(|_| base.show_labels.clone()), active_tool: self.active_tool.as_ref().map(|_| base.active_tool.clone()), section_axis: self.section_axis.as_ref().map(|_| base.section_axis.clone()), section_fraction: self.section_fraction.as_ref().map(|_| base.section_fraction.clone()), load_step: self.load_step.as_ref().map(|_| base.load_step.clone()), target_reveal: self.target_reveal.as_ref().map(|_| base.target_reveal.clone()) }
     }
 }
 
@@ -172,6 +174,9 @@ impl protocol::ColdMutationDiff<Nest3dConfig> for Nest3dConfigDiff {
         if later.load_step.is_some() {
             self.load_step = later.load_step;
         }
+        if later.target_reveal.is_some() {
+            self.target_reveal = later.target_reveal;
+        }
     }
 
     fn apply(&self, unpublished: &mut Nest3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -214,6 +219,9 @@ impl protocol::ColdMutationDiff<Nest3dConfig> for Nest3dConfigDiff {
         }
         if let Some(value) = &self.load_step {
             next.load_step.clone_from(value);
+        }
+        if let Some(value) = &self.target_reveal {
+            next.target_reveal.clone_from(value);
         }
         *unpublished = next;
         Ok(())

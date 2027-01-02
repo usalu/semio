@@ -6,13 +6,13 @@ T=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,T);import macs
 L=os.path.expanduser("~/Documents/semio/");A="🧰️framework/🛍️products/🦑️repo/🔨️modules/";H="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/"
 SERVICES=[A+"📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",A+"📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/🟦️.ts",H+"🛡️warden/⌨️main/🟦️.ts",A+"🔋️power/🛰️sidecar.ts",A+"🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs","📜️script.ts","🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🪶️front/🟦️.ts"];ROOT=["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts"];LATE={ROOT[0],"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts"}
 def imports(path,text,late=LATE):
-    """🔗️ (file, names) of every static import and re-export; types are gone at run time."""
+    """🔗️ (file, names) of every static import and re-export; types are gone at run time. A late import that stands directly in a `try` may be missing (lean-builds' state folder, 1 January 2027, 23:26: a false alarm)."""
     out=[]
     t=re.sub(r"/\*.*?\*/","",text,flags=re.S)
     for kind,names,x in re.findall(r"""(?:^|[;}\n])\s*(?:import|export)\s*(type\b)?\s*(?:[\w$]+\s*,\s*)?(?:\*\s*(?:as\s+[\w$]+)?|\{([^}]*)\}|[\w$]+)?\s*(?:from\s*)?["'](\.\.?/[^"']+)["']""",t):
         if kind:continue
         out.append((os.path.normpath(os.path.join(os.path.dirname(path),x)),[re.split(r"\s+as\s+",y.strip())[0] for y in names.split(",") if y.strip() and not y.strip().startswith("type ")]))
-    if path in late:out+=[(os.path.normpath(os.path.join(os.path.dirname(path),x)),[]) for x in re.findall(r'''\bimport\(\s*["'](\.\.?/[^"']+)["']''',t)]
+    if path in late:out+=[(os.path.normpath(os.path.join(os.path.dirname(path),x)),[]) for x in re.findall(r'''(?<!try\{\(await )(?<!try\{await )\bimport\(\s*["'](\.\.?/[^"']+)["']''',t)]
     return out
 def shows(text,n):return n=="default" or bool(re.search(r"\b"+re.escape(n)+r"\b",text)) or bool(re.search(r"export\s*\*",text))
 def walk(read,roots=ROOT+SERVICES):
@@ -45,6 +45,7 @@ def stage(name):
     for p,q,n in out:print("HALF ARRIVED IT STOPS EVERY COMMAND:",p[-80:],"→",q[-80:],"|",n)
     print(f"DOOR: {len(hit)} of {len(b)} files are loaded at every start of a repo command or a service, {len(out)} ask at once for something new of this stage");return 1 if out else 0
 def test():
+    k=sorted(LATE)[0];assert [p for p,_ in imports(k,'try{(await import("./a.ts")).b();}catch{}\nconst x=await import("./c.ts");try{await import("./d.ts");}catch{}')]==[os.path.normpath(os.path.join(os.path.dirname(k),"c.ts"))]
     assert half({"a.ts":'import {n} from "./b.ts";import {o} from "./b.ts";import "./new.ts"',"b.ts":"export const o=1,n=2","new.ts":"","z.ts":'import "./new.ts"'},{"a.ts":'import {o} from "./b.ts"',"b.ts":"export const o=1","new.ts":None,"z.ts":""},{"a.ts","b.ts"})==[("a.ts","b.ts","n"),("a.ts","new.ts","the file")] and half({"a.ts":'const x=await import("./new.ts")',"new.ts":""},{"a.ts":"","new.ts":None},{"a.ts"})==[]
     f={"a/s.ts":'import {x,type U} from "./b.ts";import type {V} from "./gone.ts"\nimport "../c.ts";const z=await import("./late.ts")',"a/b.ts":"export const y=1","c.ts":'export * from "./d.ts";import p from "./e.json" with {type:"json"}',"e.json":"{}"}
     have,bad=walk(lambda ps:{p:f.get(p) for p in ps},["a/s.ts"]);assert sorted(have)==["a/b.ts","a/s.ts","c.ts","d.ts","e.json"] and bad==[("a/s.ts","a/b.ts","x"),("c.ts","d.ts","NOT THERE")],(have,bad);print("all good")

@@ -139,14 +139,14 @@ impl World3dShadowProfile {
     }
 }
 
-/// 🌑️ Resolves only the controls React consumes: enabled plus the consumer's map profile.
+/// 🌑️ Resolves normalized shadow controls and the consumer's map profile.
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 pub fn environment_scene_shadow(environment: &WorldEnvironmentRecord, light_dir: [f32; 3], profile: World3dShadowProfile) -> SceneShadow3d {
     let record = environment.shadow.as_ref();
     let enabled = matches!(profile, World3dShadowProfile::World | World3dShadowProfile::IconPng)
         && record.and_then(|shadow| shadow.enabled) == Some(true)
         && environment.sun.as_ref().and_then(|sun| sun.enabled) == Some(true);
-    SceneShadow3d { enabled, map_size: profile.map_size(), view_proj: directional_shadow_view_projection(light_dir) }
+    SceneShadow3d { enabled, map_size: profile.map_size(), opacity: record.and_then(|shadow| shadow.opacity).unwrap_or(1.0).clamp(0.0, 1.0) as f32, radius: (1.0 + 7.0 * record.and_then(|shadow| shadow.softness).unwrap_or(0.0).clamp(0.0, 1.0)) as f32, view_proj: directional_shadow_view_projection(light_dir) }
 }
 
 //#region Terrain

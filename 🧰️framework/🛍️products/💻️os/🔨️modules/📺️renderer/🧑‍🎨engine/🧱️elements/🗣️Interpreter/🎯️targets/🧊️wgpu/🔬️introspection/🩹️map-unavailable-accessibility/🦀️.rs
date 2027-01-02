@@ -45,6 +45,7 @@ pub(super) fn append_map_unavailable_accessibility_nodes(tree: &semio_ui_retaine
             break;
         }
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,

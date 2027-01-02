@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const base="✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/";
+const {drawingSelectionActionAvailable}=await import(process.cwd()+"/"+base+"✏️editor/📌️panels/🔍️properties/🎬️actions/🟦️.ts");
+const selection={count:2,complete:true,arrangementCount:2,arrangeable:true,locked:false,sameParent:true,convertibleShapes:false,ungroupableGroups:false,geometric:false,booleanCombinable:true};
+assert.equal(drawingSelectionActionAvailable(selection,"combineBoolean"),true);
+assert.equal(drawingSelectionActionAvailable(selection,"offsetPath"),false);
+assert.equal(drawingSelectionActionAvailable(selection,"combinePaths"),false);
+assert.equal(drawingSelectionActionAvailable({...selection,geometric:true},"combineBoolean"),true);
+const actions=readFileSync(base+"✏️editor/📌️panels/🔍️properties/🎬️actions/🦀️.rs","utf8");
+const command=readFileSync(base+"✏️editor/🎮️commands/🔀️combine-boolean/🦀️.rs","utf8");
+const preview=readFileSync(base+"✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs","utf8");
+assert.ok(actions.includes("geometric:selected.iter().all(|layer|matches!(layer,DrawingLayerNode::Shape(_)|DrawingLayerNode::Path(_)))"));
+assert.ok(actions.includes("boolean_combinable:selected.iter().all(|layer|matches!(layer,DrawingLayerNode::Shape(_)|DrawingLayerNode::Path(_)|DrawingLayerNode::Boolean(_)))"));
+assert.ok(command.includes("DrawingLayerNode::Shape(_)|DrawingLayerNode::Path(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_)"));
+assert.ok(preview.includes("matches!(child, DrawingLayerNode::Group(_) | DrawingLayerNode::Boolean(_))"));
+console.log("mixed Boolean/path eligible; shape/path-only commands remain unavailable");

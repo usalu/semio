@@ -27,12 +27,18 @@ fn cancel_exact_effect(linked:bool) {
     let instance=law["instance"].as_u64().unwrap() as u32;let other=law["otherInstance"].as_u64().unwrap() as u32;
     let grant=RetainedCloneGrant{maximum_items:100000,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
     let registry=RequestRegistry::new();let scoped=registry.for_instance(instance);let foreign=registry.for_instance(other);let host=crate::Host::new(scoped.clone());let foreign_host=crate::Host::new(foreign.clone());
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(941),Generation(1),grant,semio_framework_job::logical_now_us,u64::MAX,100000);
     let link=&law["linkedArtifact"];
     let mut receiver=if linked {
         let maximum=link["maximumBytes"].as_u64().unwrap() as usize;
-        assert!(host.resolve_link_retained_inert(String::new()).is_err());
-        assert!(host.resolve_link_retained_inert("x".repeat(maximum+1)).is_err());
-        host.resolve_link_retained_inert(link["link"].as_str().unwrap().into()).unwrap()
+        let oversized = "x".repeat(maximum + 1);
+        for rejected in ["", oversized.as_str()] {
+            let result = caller.with_source_effect(grant, |effect| host.resolve_link_retained_funded(rejected, effect)).ok().unwrap();
+            assert!(result.is_err());
+        }
+        let address = link["link"].as_str().unwrap();
+        let admitted = caller.with_source_effect(grant, |effect| host.resolve_link_retained_funded(address, effect)).ok().unwrap();
+        admitted.unwrap().expect("funded link request").0
     } else {
         scoped.request_retained_inert(|req|Effect::BlobWrite{req,media_type:semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value},bytes:vec![7;law["payloadBytes"].as_u64().unwrap() as usize]}).unwrap()
     };
@@ -40,7 +46,6 @@ fn cancel_exact_effect(linked:bool) {
     let mut unrelated=foreign.request_retained_inert(|req|Effect::BlobLoad{req,hash:law["otherHash"].as_str().unwrap().into()}).unwrap();
     assert_eq!(host.owns_retained_receiver(&receiver),Some(true));assert_eq!(foreign_host.owns_retained_receiver(&receiver),Some(false));assert!(!receiver.register_wake(futures_test_waker()));
     let partial=receiver.with_reply_lock(||{registry.append_chunk(RequestId(1),b"xy",false,16).unwrap();registry.take_pending_partial(RequestId(1))});assert_eq!(partial.as_deref(),Some(&b"xy"[..]));
-    let mut caller=OriginalJobFixtureCaller::admit(OperationId(941),Generation(1),grant,semio_framework_job::logical_now_us,u64::MAX,100000);
     let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};let blocked=caller.with_source_effect(grant,|effect|{let mut nested=effect.nested_within(denied,1000);receiver.request_cancel(&mut nested)}).ok().unwrap().unwrap();assert_eq!(blocked.progress(),Default::default());assert_eq!(receiver.cancellation_requested(),Some(false));
     caller.with_source_effect(grant,|effect|receiver.request_cancel(effect)).ok().unwrap().unwrap();assert_eq!(receiver.cancellation_requested(),Some(true));
     let (identity,_)=caller.with_source_effect(grant,|effect|receiver.cancellation_identity(effect)).ok().unwrap().unwrap().unwrap();

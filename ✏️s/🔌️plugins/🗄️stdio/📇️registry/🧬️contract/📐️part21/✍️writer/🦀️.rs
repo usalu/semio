@@ -196,37 +196,15 @@ fn write_value(out: &mut String, v: &Part21Value) {
 /// unambiguous with `\X..` on reparse), other non-printable ASCII uses `\X2\` for BMP runs and `\X4\` for full Unicode scalars.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn escape_part21_string(s: &str) -> String {
-    let mut out = String::new();
-    let mut run: Vec<char> = Vec::new();
-    fn flush(run: &mut Vec<char>, out: &mut String) {
-        if run.is_empty() {
-            return;
-        }
-        let wide = run.iter().any(|c| (*c as u32) > 0xFFFF);
-        out.push_str(if wide { r"\X4\" } else { r"\X2\" });
-        for c in run.drain(..) {
-            if wide { let _ = write!(out, "{:08X}", c as u32); } else { let _ = write!(out, "{:04X}", c as u32); }
-        }
-        out.push_str(r"\X0\");
-    }
-    for c in s.chars() {
-        if c == '\'' {
-            flush(&mut run, &mut out);
-            out.push_str("''");
-        } else if c == '\\' {
-            flush(&mut run, &mut out);
-            run.push(c);
-            flush(&mut run, &mut out);
-        } else if (0x20..=0x7E).contains(&(c as u32)) {
-            flush(&mut run, &mut out);
-            out.push(c);
-        } else {
-            run.push(c);
-        }
-    }
-    flush(&mut run, &mut out);
-    out
+    let mut out=String::new();
+    let mut cursor=Part21EscapedTextCursor::new(s);
+    loop { match cursor.step(s).expect("retained Part21 string source") {
+        Part21TextStep::Pending=>{},
+        Part21TextStep::Fragment(fragment)=>out.push_str(std::str::from_utf8(fragment.bytes()).expect("ASCII Part21 escape")),
+        Part21TextStep::Complete=>return out,
+    }}
 }
+
 //#endregion 🔖️Write
 
 /// 🧵️ Canonical opening records through DATA, for callers that retain and emit one bounded entity at a time.
@@ -235,3 +213,7 @@ pub fn write_part21_header(header:&Part21Header)->String{let mut out=String::fro
 pub fn write_part21_instance(instance:&Part21Instance)->String{let mut out=String::new();write_instance(&mut out,instance,"\n",false);out}
 /// 🏁️ Canonical closing records after the last DATA instance.
 pub fn write_part21_footer()->&'static str{"ENDSEC;\nEND-ISO-10303-21;\n"}
+
+#[path = "retained-text.rs"]
+mod retained_text;
+pub use retained_text::{Part21EscapedTextCursor,Part21TextFragment,Part21TextStep};

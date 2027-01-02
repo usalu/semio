@@ -1,0 +1,2 @@
+const root=process.argv[2]+"/",A="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/",H="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/";
+let bad=0;for(const f of[A+"🚪️door/📜️script.ts",A+"🚪️door/🟦️.ts",A+"🏛️sealed/🚦️trampoline/🟦️.ts",H+"🎫️gate/🟦️.ts"]){try{await import(root+f);console.log("loads",f.slice(-40));}catch(e){bad++;console.log("DOES NOT LOAD",f.slice(-40),String(e.message).slice(0,170));}}process.exit(bad?1:0);

@@ -1,0 +1,5 @@
+# Media port scope restoration
+
+The channel root declared and re-exported a missing Rust module. The live TypeScript twin and an existing shared JSON corpus define the wire grammar; current consumers require a borrowed base port plus optional borrowed window and u64 generation, or a qualified owned string. Added the missing Rust module with bounded UTF-8 bytes, canonical decimal generation, Unicode control and scalar limits, and the same marker behavior.
+
+The existing Rust unit test already consumes the shared corpus. Expanded it with the 512/513 supplementary-character boundary, C1 control, a leading-zero generation and a marker embedded in the window. The actual TypeScript twin passed the expanded corpus and wire test (2 tests / 24 assertions, 20270101T133552942Z-16926-4xmw9e). This is not a native Rust execution. A standalone rustc harness was prepared in the ticket, but its managed invocation queued a 3.5 GB Cargo reservation; that own queued attempt was cancelled without changing any other process. No Rust parser was available on the light route. The next controlled native build must establish Rust compilation and run the already-mounted corpus test.

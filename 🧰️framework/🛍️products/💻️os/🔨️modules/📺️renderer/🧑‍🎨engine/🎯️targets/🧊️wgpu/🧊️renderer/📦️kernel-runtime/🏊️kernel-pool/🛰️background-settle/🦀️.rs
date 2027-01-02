@@ -5,14 +5,7 @@
 
 use super::*;
 use std::collections::VecDeque;
-use super::publication_barrier::{PublicationLease, PublicationStore};
-
-#[allow(dead_code)]
-#[path = "range-escrow.rs"]
-mod range_escrow;
-#[allow(dead_code)]
-#[path = "range-turn-resident.rs"]
-mod range_turn_resident;
+use semio_renderer_wgpu_kernel_retained::{PublicationLease, PublicationStore};
 
 /// ⏱️ How long a request settles its command before the rest runs in the background.
 pub const INLINE_SETTLE_SLICE: std::time::Duration = std::time::Duration::from_millis(50);
@@ -425,7 +418,7 @@ mod tests {
     fn background_retained_terminal_keeps_the_exact_revocable_handoff() {
         use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
         let owner = std::sync::Arc::new(());
-        let windows = super::super::window_custody::WindowRegistry::default();
+        let windows = WindowRegistry::default();
         let instance = 1_940_041;
         assert!(super::super::operation_custody::activate(instance, &owner, "app"));
         assert!(super::super::operation_custody::birth(instance, &owner, "app", 42, 3));

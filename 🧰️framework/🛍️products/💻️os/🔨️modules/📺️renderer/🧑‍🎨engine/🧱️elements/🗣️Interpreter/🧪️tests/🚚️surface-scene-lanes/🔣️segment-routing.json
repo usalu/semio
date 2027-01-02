@@ -1,0 +1,6 @@
+{
+  "count": 2048,
+  "token": "segment-ä-",
+  "order": "reverse",
+  "maxKeyReadsPerSegment": 8
+}

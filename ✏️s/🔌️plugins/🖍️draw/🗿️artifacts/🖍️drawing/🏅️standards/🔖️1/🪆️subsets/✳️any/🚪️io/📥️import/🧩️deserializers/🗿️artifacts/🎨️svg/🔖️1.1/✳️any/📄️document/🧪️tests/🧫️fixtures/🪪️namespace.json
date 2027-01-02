@@ -1,0 +1,91 @@
+[
+  {
+    "name": "prefixed-root",
+    "source": "<n:svg xmlns:n=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><n:rect width=\"10\" height=\"10\" fill=\"red\"/></n:svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "prefixed-child",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:draw=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><draw:rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "foreign-prefix-rebinding",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:svg=\"http://www.w3.org/1999/xhtml\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/><svg:rect width=\"10\" height=\"10\" fill=\"blue\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "shadowed-prefix",
+    "source": "<n:svg xmlns:n=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><n:rect width=\"10\" height=\"10\" fill=\"red\"/><n:g xmlns:n=\"http://www.w3.org/1999/xhtml\"><n:rect width=\"10\" height=\"10\" fill=\"blue\"/></n:g></n:svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "default-namespace-reset",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/><g xmlns=\"\"><rect width=\"10\" height=\"10\" fill=\"blue\"/></g></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "xlink-alias-use",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:asset=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"10\"><defs><rect id=\"red\" width=\"10\" height=\"10\" fill=\"red\"/></defs><use asset:href=\"#red\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "href-precedence",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:asset=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"10\"><defs><rect id=\"red\" width=\"10\" height=\"10\" fill=\"red\"/><rect id=\"blue\" width=\"10\" height=\"10\" fill=\"blue\"/></defs><use href=\"#red\" asset:href=\"#blue\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "foreign-xlink-prefix",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xhtml\" width=\"10\" height=\"10\"><defs><rect id=\"blue\" width=\"10\" height=\"10\" fill=\"blue\"/></defs><rect width=\"10\" height=\"10\" fill=\"red\"/><use xlink:href=\"#blue\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "shadowed-xlink-alias",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:asset=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"10\"><defs><rect id=\"blue\" width=\"10\" height=\"10\" fill=\"blue\"/></defs><rect width=\"10\" height=\"10\" fill=\"red\"/><g xmlns:asset=\"http://www.w3.org/1999/xhtml\"><use asset:href=\"#blue\"/></g></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1
+  },
+  {
+    "name": "xlink-alias-gradient",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:asset=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"10\"><defs><linearGradient id=\"base\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/></linearGradient><linearGradient id=\"g\" asset:href=\"#base\"/></defs><rect width=\"10\" height=\"10\" fill=\"url(#g)\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1,
+    "gradients": 1
+  },
+  {
+    "name": "xlink-alias-image",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:asset=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"10\"><image width=\"10\" height=\"10\" preserveAspectRatio=\"none\" asset:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><image width=\"10\" height=\"10\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
+    "paths": 0,
+    "images": 1
+  },
+  {
+    "name": "foreign-use-duplicate-id",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:h=\"http://www.w3.org/1999/xhtml\" width=\"10\" height=\"10\"><defs><h:rect id=\"target\" width=\"10\" height=\"10\" fill=\"blue\"/><rect id=\"target\" width=\"10\" height=\"10\" fill=\"blue\"/></defs><rect width=\"10\" height=\"10\" fill=\"red\"/><use href=\"#target\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1,
+    "solidRed": 1
+  },
+  {
+    "name": "foreign-gradient-duplicate-id",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:h=\"http://www.w3.org/1999/xhtml\" width=\"10\" height=\"10\"><defs><h:linearGradient id=\"g\"><h:stop stop-color=\"blue\"/></h:linearGradient><linearGradient id=\"g\"><stop stop-color=\"blue\"/></linearGradient></defs><rect width=\"10\" height=\"10\" fill=\"url(#g) red\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1,
+    "solidRed": 1
+  },
+  {
+    "name": "foreign-clip-duplicate-id",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:h=\"http://www.w3.org/1999/xhtml\" width=\"10\" height=\"10\"><defs><h:clipPath id=\"c\"><h:rect width=\"0\" height=\"10\"/></h:clipPath><clipPath id=\"c\"><rect width=\"0\" height=\"10\"/></clipPath></defs><rect width=\"10\" height=\"10\" fill=\"red\" clip-path=\"url(#c)\"/></svg>",
+    "reference": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></svg>",
+    "paths": 1,
+    "solidRed": 1
+  }
+]

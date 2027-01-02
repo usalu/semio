@@ -98,9 +98,10 @@ function renderPath(context, impulse, path, bands, heading, scale) {
     previous = previous.connect(shelf);
   }
   previous.connect(panner);
+  return panner;
 }
 
-function renderTail(context, late, bands, scale, sourceIndex) {
+function renderTail(context, late, bands, scale, sourceIndex, outputs) {
   if (!late.some((band) => band.energy > 0 && band.rt60 > 0)) return;
   const noise = context.createBuffer(2, 2 * context.sampleRate, context.sampleRate);
   for (let channel = 0; channel < 2; channel += 1) {
@@ -128,6 +129,7 @@ function renderTail(context, late, bands, scale, sourceIndex) {
     envelope.gain.exponentialRampToValueAtTime(peak * Math.exp(-decay * (duration - fade)), fall);
     envelope.gain.linearRampToValueAtTime(0, start + duration);
     source.connect(filterAt(context, frequency)).connect(envelope).connect(context.destination);
+    outputs.push(envelope);
     source.start(start, 0.17 * index);
     source.stop(start + duration);
   }
@@ -162,19 +164,25 @@ function impulseKey(pairs, bands, { heading = 0, mode = "room", sampleRate = 480
   });
 }
 
+function completedImpulse(Offline, key) {
+  const index = impulseCache.findIndex((entry) => entry.Offline === Offline && entry.key === key);
+  if (index < 0) return undefined;
+  const [entry] = impulseCache.splice(index, 1);
+  impulseCache.push(entry);
+  return entry.buffer;
+}
+
 function queueImpulse(target, bands, options) {
+  const Offline = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+  if (!Offline) throw new Error("Offline audio rendering is unavailable.");
+  const pairs = pairsForListener(target);
+  const key = impulseKey(pairs, bands, options);
+  const cached = completedImpulse(Offline, key);
+  if (cached) return Promise.resolve(cached);
   const request = offlineRender.then(async () => {
     options.signal?.throwIfAborted();
-    const Offline = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
-    if (!Offline) throw new Error("Offline audio rendering is unavailable.");
-    const pairs = pairsForListener(target);
-    const key = impulseKey(pairs, bands, options);
-    const index = impulseCache.findIndex((entry) => entry.Offline === Offline && entry.key === key);
-    if (index >= 0) {
-      const [entry] = impulseCache.splice(index, 1);
-      impulseCache.push(entry);
-      return entry.buffer;
-    }
+    const cached = completedImpulse(Offline, key);
+    if (cached) return cached;
     const buffer = await renderImpulse(pairs, bands, options, Offline);
     options.signal?.throwIfAborted();
     const bytes = buffer.length * (buffer.numberOfChannels ?? 2) * 4;
@@ -191,7 +199,7 @@ function queueImpulse(target, bands, options) {
   return request;
 }
 
-async function renderImpulse(pairs, bands, { heading = 0, mode = "room", sampleRate = 48000 } = {}, Offline) {
+async function renderImpulse(pairs, bands, { heading = 0, mode = "room", sampleRate = 48000, signal }, Offline) {
   const paths = pairs.flatMap((pair) => (mode === "room" ? [pair.direct, ...pair.reflections] : [pair.direct]));
   const tails = mode === "room" ? pairs.map((pair) => pair.late ?? []) : [];
   const duration = Math.max(0.08, ...paths.map((path) => path.delay + 0.06), ...tails.flatMap((tail) => tail.map((band) => band.start + Math.min(maxTailSeconds, (band.rt60 || 0) * 1.15) + 0.06)));
@@ -201,10 +209,32 @@ async function renderImpulse(pairs, bands, { heading = 0, mode = "room", sampleR
   const impulse = context.createBuffer(1, 1, sampleRate);
   impulse.getChannelData(0)[0] = 1;
   source.buffer = impulse;
-  for (const path of paths) renderPath(context, source, path, bands, heading, scale);
-  for (const [index, tail] of tails.entries()) renderTail(context, tail, bands, scale, index);
+  const outputs = [];
+  for (const path of paths) {
+    const panner = renderPath(context, source, path, bands, heading, scale);
+    if (panner) outputs.push(panner);
+  }
+  for (const [index, tail] of tails.entries()) renderTail(context, tail, bands, scale, index, outputs);
   source.start();
-  return context.startRendering();
+  const rendering = context.startRendering();
+  if (!signal) return rendering;
+
+  let abort;
+  const closed = new Promise((_, reject) => {
+    abort = () => {
+      for (const output of outputs) output.disconnect();
+      if (typeof context.close === "function") {
+        Promise.resolve().then(() => context.close()).then(() => reject(signal.reason), () => undefined);
+      }
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+  });
+  try {
+    return await Promise.race([rendering, closed]);
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 export function encodeWave(buffer) {

@@ -2,7 +2,7 @@
 
 use crate::schema::snapshot::{Nest2dInstanceKey, Nest2dLinearElement, Nest2dLinearPriority, Nest2dLinearSnapshot, Nest2dPoint};
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_s_plugin_nest_engine::linear::{Element, Nester, NesterWarmPreparation, Pin, Point, Priority, Problem, Refusal, Step, WarmPlacement};
+use semio_s_plugin_nest_engine::linear::{Element, Nester, NesterPreparation, NesterWarmPreparation, Pin, Point, Priority, Problem, Refusal, Step, WarmPlacement};
 use semio_s_plugin_nest_engine::foundation::InstanceId;
 use std::collections::BTreeMap;
 
@@ -42,9 +42,9 @@ impl LinearSolveSource for BorrowedLinearSolveSource<'_> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum InputPhase { Elements, Warm, Curve, Finish, WarmAdmission, Ordering, Done }
+enum InputPhase { Elements, Warm, Curve, StartEngine, PrepareEngine, WarmAdmission, Ordering, Done }
 
-/// ⏱️ Logical input-row preparation; final engine setup and allocation are synchronous.
+/// ⏱️ Prepares the input rows and the solver under the same cooperative credits.
 pub struct LinearSolvePreparation<S: LinearSolveSource> {
     source: S,
     phase: InputPhase,
@@ -56,6 +56,7 @@ pub struct LinearSolvePreparation<S: LinearSolveSource> {
     elements: Vec<Element>,
     pins: Vec<Pin>,
     warm: Vec<WarmPlacement>,
+    setup: Option<NesterPreparation>,
     warm_engine: Option<NesterWarmPreparation<std::vec::IntoIter<WarmPlacement>>>,
     warm_total: usize,
     ordering_engine: Option<Nester>,
@@ -66,13 +67,17 @@ impl<S: LinearSolveSource> LinearSolvePreparation<S> {
     /// 🆕️ Starts without copying input rows.
     pub fn new(source: S) -> Self {
         let total = source.plan().elements.len().saturating_add(source.accepted_len()).saturating_add(source.plan().curve.len());
-        Self { source, phase: InputPhase::Elements, next: 0, processed: 0, total, ids: BTreeMap::new(), names: Vec::new(), elements: Vec::new(), pins: Vec::new(), warm: Vec::new(), warm_engine: None, warm_total: 0, ordering_engine: None, curve: Vec::new() }
+        Self { source, phase: InputPhase::Elements, next: 0, processed: 0, total, ids: BTreeMap::new(), names: Vec::new(), elements: Vec::new(), pins: Vec::new(), warm: Vec::new(), setup: None, warm_engine: None, warm_total: 0, ordering_engine: None, curve: Vec::new() }
     }
 
     /// 🧹️ Retires prepared rows per credit while retaining the source until this owner is dropped.
     pub fn retire(&mut self, credits: usize) -> bool {
         for _ in 0..credits {
             if self.ids.pop_first().is_some() || self.names.pop().is_some() || self.elements.pop().is_some() || self.pins.pop().is_some() || self.warm.pop().is_some() || self.curve.pop().is_some() { continue; }
+            if let Some(setup) = self.setup.as_mut() {
+                if setup.retire(1) { self.setup = None; }
+                continue;
+            }
             if let Some(engine) = self.ordering_engine.as_mut() {
                 if engine.retire(1) { self.ordering_engine = None; }
                 continue;
@@ -94,13 +99,13 @@ impl<S: LinearSolveSource> LinearSolvePreparation<S> {
         self.phase = InputPhase::Ordering;
     }
 
-    /// 📊️ Input rows processed and captured total; engine setup may still be pending.
+    /// 📊️ Completed and total work from input preparation through ordering.
     pub fn progress(&self) -> (usize, usize) { (self.processed, self.total) }
 
     /// 📌️ Warm rows and occupancy intervals completed during replay.
     pub fn warm_progress(&self) -> Option<(usize, usize)> { self.warm_engine.as_ref().map(|engine| { let (done, total) = engine.occupancy_progress().unwrap_or_default(); (engine.progress() + done, self.warm_total + total) }) }
 
-    /// ⏭️ Spends credits on input rows or transitions; part of engine setup remains synchronous.
+    /// ⏭️ Spends credits on input rows, solver preparation, warm admission and ordering.
     pub fn advance(&mut self, credits: usize) -> Result<Option<LinearSolve>, Refusal> {
         for _ in 0..credits {
             match self.phase {
@@ -119,21 +124,31 @@ impl<S: LinearSolveSource> LinearSolvePreparation<S> {
                     }
                 }
                 InputPhase::Curve => {
-                    let Some(&vertex) = self.source.plan().curve.get(self.next) else { self.phase = InputPhase::Finish; self.next = 0; continue };
+                    let Some(&vertex) = self.source.plan().curve.get(self.next) else { self.phase = InputPhase::StartEngine; self.next = 0; continue };
                     self.curve.push(point(vertex));
                 }
-                InputPhase::Finish => {
+                InputPhase::StartEngine => {
                     let problem = Problem { curve: std::mem::take(&mut self.curve), elements: std::mem::take(&mut self.elements), gap: self.source.plan().gap };
-                    let pins = std::mem::take(&mut self.pins);
+                    let setup = NesterPreparation::new(problem, std::mem::take(&mut self.pins));
+                    self.total = self.total.saturating_add(setup.progress().1);
+                    self.setup = Some(setup);
+                    self.phase = InputPhase::PrepareEngine;
+                    continue;
+                }
+                InputPhase::PrepareEngine => {
+                    let setup = self.setup.as_mut().expect("linear preparation exists");
+                    let before = setup.progress().0;
+                    let nester = setup.advance(1)?;
+                    self.processed += setup.progress().0 - before;
+                    let Some(nester) = nester else { continue };
+                    self.setup = None;
                     if self.warm.is_empty() {
-                        let nester = Nester::with_pins(problem, pins)?;
                         self.begin_ordering(nester);
                         continue;
                     }
                     self.warm_total = self.warm.len();
                     self.total = self.total.saturating_add(self.warm_total);
-                    self.phase = InputPhase::Done;
-                    let engine = Nester::prepare_warm(problem, pins, std::mem::take(&mut self.warm).into_iter())?;
+                    let engine = Nester::prepare_warm_from(nester, std::mem::take(&mut self.warm).into_iter());
                     self.warm_total = self.warm_total.saturating_add(engine.index_total());
                     self.total = self.total.saturating_add(engine.index_total());
                     self.warm_engine = Some(engine);

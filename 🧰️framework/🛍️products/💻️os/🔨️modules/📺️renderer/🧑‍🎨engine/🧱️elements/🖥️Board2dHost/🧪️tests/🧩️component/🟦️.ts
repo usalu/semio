@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import annotationFrames from "./annotation-frames.json";
 import { BoardAnnotations } from "../../🟦️.tsx";
 import { applyBoardKey } from "../../⌨️keyboard/🟦️.ts";
 import cases from "./keys.json";
@@ -67,6 +68,14 @@ describe("board keyboard ownership", () => {
 });
 
 describe("board annotations", () => {
+  it.each(annotationFrames)("keeps only admitted projected annotations in the DOM", ({ frame, text }) => {
+    const markup = renderToStaticMarkup(createElement(BoardAnnotations, { frame }));
+    const range = document.createRange();
+    const fragment = range.createContextualFragment(markup);
+    expect([...fragment.querySelectorAll("span")].map(node => node.textContent)).toEqual(text);
+    expect(fragment.querySelector("script")).toBeNull();
+  });
+
   it("renders the projected text at its screen position and leaves unlabeled boards empty", () => {
     const frame = JSON.stringify({ edges: [{ id: "edge", text: "bond → joint · forbidden group G", x: 120, y: 80 }] });
     const markup = renderToStaticMarkup(createElement(BoardAnnotations, { frame }));

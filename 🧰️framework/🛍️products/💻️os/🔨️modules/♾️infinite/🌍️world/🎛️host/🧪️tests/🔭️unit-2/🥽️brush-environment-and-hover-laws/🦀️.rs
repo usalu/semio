@@ -543,6 +543,8 @@ fn offscreen_light_visible_glb_is_retained_only_in_the_actual_shadow_channel() {
     assert!(pass.shadow_draws.iter().all(|draw| draw.shadow_role == SceneShadowRole3d { casts: true, receives: true }));
     assert!(pass.draws.iter().all(|draw| draw.shadow_role == SceneShadowRole3d { casts: true, receives: true }));
     assert_eq!(pass.shadow.map_size, fixture["profiles"]["world"]["mapSize"].as_u64().unwrap() as u32);
+    assert_eq!(pass.shadow.opacity, 0.31);
+    assert_eq!(pass.shadow.radius, 8.0);
     assert!(gpu.has_mesh_request("shadow-mesh", 7), "an offscreen-only caster participates in this frame's mesh upload ownership");
     assert!(state.scene.mesh_pool.contains(&"shadow-mesh".to_string()), "the offscreen-only caster participates in retained mesh ownership");
     semio_os_infinite_world_host::retire_world_build_context(gpu);

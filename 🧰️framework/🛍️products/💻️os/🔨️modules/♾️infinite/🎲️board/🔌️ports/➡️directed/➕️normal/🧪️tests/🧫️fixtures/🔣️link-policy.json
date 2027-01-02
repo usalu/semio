@@ -1,0 +1,135 @@
+{
+  "snapshot": {
+    "schema": "board.ports.directed.v1",
+    "linkPolicy": "multigraph",
+    "nodes": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "shape": "circle",
+        "radius": 24,
+        "handles": [
+          {
+            "id": "a_out",
+            "handleKind": "output",
+            "angle": 0
+          },
+          {
+            "id": "a_in",
+            "handleKind": "input",
+            "angle": 3.141592653589793
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "x": 120,
+        "y": 0,
+        "shape": "circle",
+        "radius": 24,
+        "handles": [
+          {
+            "id": "b_out",
+            "handleKind": "output",
+            "angle": 0
+          },
+          {
+            "id": "b_in",
+            "handleKind": "input",
+            "angle": 3.141592653589793
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "x": 0,
+        "y": 100,
+        "shape": "circle",
+        "radius": 24,
+        "handles": [
+          {
+            "id": "c_out",
+            "handleKind": "output",
+            "angle": 0
+          },
+          {
+            "id": "c_in",
+            "handleKind": "input",
+            "angle": 3.141592653589793
+          }
+        ]
+      },
+      {
+        "id": "d",
+        "x": 120,
+        "y": 100,
+        "shape": "circle",
+        "radius": 24,
+        "handles": [
+          {
+            "id": "d_out",
+            "handleKind": "output",
+            "angle": 0
+          },
+          {
+            "id": "d_in",
+            "handleKind": "input",
+            "angle": 3.141592653589793
+          }
+        ]
+      }
+    ],
+    "edges": []
+  },
+  "attempts": [
+    [
+      "a_out",
+      "b_in",
+      true,
+      true
+    ],
+    [
+      "a_out",
+      "b_in",
+      true,
+      false
+    ],
+    [
+      "a_out",
+      "c_in",
+      true,
+      false
+    ],
+    [
+      "d_out",
+      "b_in",
+      true,
+      false
+    ],
+    [
+      "c_out",
+      "a_in",
+      true,
+      true
+    ],
+    [
+      "b_out",
+      "c_in",
+      true,
+      true
+    ],
+    [
+      "d_out",
+      "d_in",
+      true,
+      false
+    ],
+    [
+      "a_out",
+      "a_out",
+      false,
+      false
+    ]
+  ]
+}

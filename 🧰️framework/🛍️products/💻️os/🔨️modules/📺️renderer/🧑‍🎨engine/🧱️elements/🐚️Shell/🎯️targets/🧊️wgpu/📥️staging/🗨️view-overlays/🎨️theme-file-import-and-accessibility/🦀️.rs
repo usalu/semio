@@ -22,6 +22,7 @@ pub fn note_chrome_control_semantics(control_id: &str, semantics: &ChromeDialogS
 /// 🔊️ One non-interactive chrome status node: named, politely live, never focusable nor actionable.
 pub fn chrome_status_accessibility_node(node_id: u64, key: &str, label: String) -> ui_contract::AccessibilityProjectionNode {
     ui_contract::AccessibilityProjectionNode {
+        language: None,
         value_step: None,
         invalid: false,
         set_size: None,

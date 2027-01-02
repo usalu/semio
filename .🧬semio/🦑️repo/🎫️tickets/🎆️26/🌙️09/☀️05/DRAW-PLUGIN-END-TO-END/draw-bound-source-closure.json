@@ -1,0 +1,60 @@
+{
+  "required": "draw/entry.rs",
+  "shared": "framework/retirement.rs",
+  "probe": "framework/build.rs",
+  "unbound": "other-app/build.rs",
+  "recorded": {
+    "draw/entry.rs": "draw v1",
+    "framework/retirement.rs": "shared v1",
+    "framework/build.rs": null
+  },
+  "cases": [
+    {
+      "name": "same closure",
+      "files": {
+        "draw/entry.rs": "draw v1",
+        "framework/retirement.rs": "shared v1"
+      },
+      "changed": []
+    },
+    {
+      "name": "unbound workspace edit",
+      "files": {
+        "draw/entry.rs": "draw v1",
+        "framework/retirement.rs": "shared v1",
+        "other-app/build.rs": "unrelated"
+      },
+      "changed": []
+    },
+    {
+      "name": "shared consumer changed",
+      "files": {
+        "draw/entry.rs": "draw v1",
+        "framework/retirement.rs": "new implementation"
+      },
+      "changed": [
+        "framework/retirement.rs"
+      ]
+    },
+    {
+      "name": "previously absent build script introduced",
+      "files": {
+        "draw/entry.rs": "draw v1",
+        "framework/retirement.rs": "shared v1",
+        "framework/build.rs": "new build script"
+      },
+      "changed": [
+        "framework/build.rs"
+      ]
+    },
+    {
+      "name": "shared input removed",
+      "files": {
+        "draw/entry.rs": "draw v1"
+      },
+      "changed": [
+        "framework/retirement.rs"
+      ]
+    }
+  ]
+}

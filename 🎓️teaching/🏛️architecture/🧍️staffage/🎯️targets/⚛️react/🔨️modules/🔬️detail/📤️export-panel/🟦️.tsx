@@ -19,7 +19,7 @@ import { useArchive } from "../../🧭️context/🟦️.tsx";
 import { VIEW_NAMES } from "../../🗣️labels/🟦️.ts";
 import { VIEWPOINT_PHRASES, isDrawn, type ViewpointKey } from "../../🔭️viewpoints/🟦️.ts";
 import { namedPoses } from "../../🔎️search/🟦️.ts";
-import { Bar, Button, Cell, Column, Note, Notice, NumberField, ProgressNotice, SelectField, Section, SectionTitle, SharedBorderRow, Tag } from "../../🪟️chrome/🟦️.tsx";
+import { Disclosure, Bar, Button, Cell, Column, Note, Notice, NumberField, ProgressNotice, SelectField, Section, SectionTitle, SharedBorderRow, Tag } from "../../🪟️chrome/🟦️.tsx";
 import type { ViewportCapture } from "../../🧊️spatial/🖥️stage/🟦️.ts";
 
 const FORMATS: readonly ExportFormat[] = EXPORT_FORMATS.filter((format): format is ExportFormat => format !== "component");
@@ -173,54 +173,55 @@ export function ExportPanel(props: ExportPanelProps): ReactElement {
         <Button grouped variant="primary" icon="file-archive" disabled={running !== null || !offered.includes(primaryFormat) || reasonUnavailable(primaryFormat) !== undefined} onClick={() => void run(primaryFormat, true)}>{t(drawing ? "detail.export.quickSvg" : "detail.export.quickGlb")}</Button>
         {offered.some((format) => format !== primaryFormat) || viewpoint === "model" ? <QuickExportMenu label={t("action.quickExportFormats")} disabled={running !== null} actions={() => [...offered.map((format) => ({ label: t(`detail.format.${format}`), unavailable: reasonUnavailable(format), run: () => void run(format, true) })), ...(viewpoint === "model" ? [{ label: t("detail.format.viewport-png"), unavailable: props.capture3d == null ? t("detail.export.viewportWait") : undefined, run: () => void capture() }] : [])]} /> : null}
       </Bar>
-      <SectionTitle level={3}>{t("detail.export.detailed")}</SectionTitle>
-      <SharedBorderRow as="ul" orientation="vertical" data-formats="">
-        {viewpoint !== "model" ? null : <SharedBorderRow as="li" orientation="vertical" data-format="viewport-png" data-state={props.capture3d == null ? "checking" : "available"}><Cell><h3 className="m-0 text-sm font-semibold">{t("detail.format.viewport-png")}</h3></Cell><Note>{t("detail.export.viewportHint")}</Note><Bar><Button grouped variant="primary" disabled={props.capture3d == null || running !== null} onClick={() => void capture()}>{t("detail.export.run", { format: t("detail.format.viewport-png") })}</Button></Bar></SharedBorderRow>}
-        {offered.map((format) => {
-          const spatial = isSpatialExport(format);
-          const capability = capabilityOf(format);
-          const available = capability?.available === true;
-          const kind = capability?.available === false ? (format === "dwg" ? "unavailable" : "unsupported") : null;
-          const wrongViewpoint = !spatial && !drawing;
-          const blocked = available && !wrongViewpoint && FRAMED.includes(format) && needsClip;
-          const timingItem = format === "glb" && glbSource === "clip" ? clipFor(glbClip) : format === "fbx" ? clipFor(clip) : undefined;
-          const timing = format === "glb" ? glbTiming : fbxTiming;
-          const setTiming = format === "glb" ? setGlbTiming : setFbxTiming;
-          const timingBlocked = (format === "fbx" || (format === "glb" && glbSource === "clip")) && !validTiming(timingItem, timing);
-          return (
-            <SharedBorderRow as="li" orientation="vertical" key={format} data-format={format} data-state={capability === undefined ? "checking" : kind ?? (wrongViewpoint ? "needs-drawing" : blocked ? "needs-clip" : "available")}>
-              <Cell className="justify-between">
-                <h3 className="m-0 text-sm font-semibold">{t(`detail.format.${format}`)}</h3>
-                {capability === undefined ? null : <Tag>{t(available ? "detail.export.available" : kind === "unavailable" ? "detail.export.unavailable" : "detail.export.unsupported")}</Tag>}
-              </Cell>
-              <Note>{t(`detail.format.${format}.body`)}</Note>
-              {capability === undefined ? <Notice kind="loading" compact title={t("detail.export.probing")} /> : kind === null ? null : <Notice kind={kind} compact title={t(kind === "unavailable" ? "detail.export.unavailableTitle" : "detail.export.unsupportedTitle")}>{capability.reason?.[language]}</Notice>}
-              {blocked ? <Notice kind="info" compact title={t("detail.export.needsClip")} /> : null}
-              {wrongViewpoint ? <Notice kind="info" compact title={t("model.exports.drawingBlocked")}>{t("model.exports.drawingOnly")}</Notice> : null}
-              {available && format === "glb" ? <><SelectField label={t("detail.export.glbSource")} value={glbSource} onChange={(next: "pose" | "clip") => setGlbSource(next)} options={[...(poses.length > 0 ? [{ value: "pose" as const, label: t("detail.export.staticPose") }] : []), ...(asset.clips.length > 0 ? [{ value: "clip" as const, label: t("detail.export.animatedClip") }] : [])]} />{glbSource === "pose" ? <SelectField label={t("model.exports.pose")} value={pose} onChange={(next) => setSource({ ...source, pose: next })} options={poses.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} /> : <SelectField label={t("model.exports.clip")} value={glbClip} onChange={(next) => { setSource({ ...source, glbClip: next }); setGlbTiming(DEFAULT_TIMING); }} options={asset.clips.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} />}</> : null}
-              {available && format === "fbx" ? <SelectField label={t("model.exports.clip")} value={clip} onChange={(next) => { setSource({ ...source, clip: next }); setFbxTiming(DEFAULT_TIMING); }} options={asset.clips.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} /> : null}
-              {available && (format === "glb" || format === "fbx") ? <><SelectField label={t("detail.export.geometryQuality")} value={format === "glb" ? glbQuality : fbxQuality} onChange={format === "glb" ? setGlbQuality : setFbxQuality} options={[{ value: "authored" as const, label: t("detail.export.geometryAuthored") }, { value: "fine" as const, label: t("detail.export.geometryFine") }]} /><Note>{t("detail.export.geometryHint")}</Note></> : null}
-              {available && timingItem !== undefined ? <><Bar wrap><NumberField label={t("detail.export.clipStart")} unit="s" value={timing.startS} min={0} max={timingItem.durationS} step={0.01} onChange={(value) => value !== null && setTiming({ ...timing, startS: value })} /><NumberField label={t("detail.export.clipEnd")} unit="s" value={timing.endS ?? timingItem.durationS} min={0} max={timingItem.durationS} step={0.01} onChange={(value) => setTiming({ ...timing, endS: value })} /><NumberField label={t("detail.export.clipFps")} unit="fps" value={timing.fps ?? timingItem.fps} min={0} step={0.01} onChange={(value) => setTiming({ ...timing, fps: value })} /></Bar><Note>{t(timingBlocked ? "detail.export.clipInvalid" : "detail.export.clipHint")}</Note></> : null}
-              {available && format === "model" ? <SelectField label={t("model.exports.source")} value={model} onChange={(next) => setSource({ ...source, model: next })} options={[...asset.clips.map((candidate) => ({ value: `clip:${candidate.id}`, label: `${t("model.exports.clip")}: ${candidate.title[language]}` })), ...poses.map((candidate) => ({ value: `pose:${candidate.id}`, label: `${t("model.exports.pose")}: ${candidate.title[language]}` }))]} /> : null}
-              {available && format === "pdf" ? <SelectField label={t("detail.export.sheet")} value={sheet} onChange={(next) => updateOptions({ sheet: next })} options={[{ value: "single", label: t("detail.export.sheetSingle") }, { value: "all-views", label: t("detail.export.sheetAll") }]} /> : null}
-              {available && (format === "dxf" || format === "dwg") ? <Bar wrap><DrawingScaleField inline scale={cadScale ?? request.scale.denominator} onChange={setCadScale} /><SelectField label={t("detail.export.cadView")} value={cadView ?? request.view} onChange={(next: View) => setCadView(next)} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language] }))} /></Bar> : null}
-              {available && FRAMED.includes(format) && naturalDuration !== null ? (
-                <><Bar>
-                  <NumberField label={t("detail.export.fps")} value={fps ?? 30} min={12} max={60} step={1} onChange={(next) => updateOptions({ fps: next })} />
-                  <NumberField label={t("detail.export.duration")} unit="s" value={duration ?? Number(naturalDuration.toFixed(2))} min={0.1} max={600} step={0.1} onChange={(next) => updateOptions({ durationS: next })} />
-                  <NumberField label={t("detail.export.resolution")} unit="dpi" value={rasterDpi} min={36} max={1200} step={1} onChange={(next) => next !== null && setRasterDpi(next)} />
-                </Bar><Note>{t(format === "png-sequence" ? "detail.export.frameLimit" : "detail.export.videoLimit")}</Note></>
-              ) : null}
-              {capability?.available && capability.codec !== undefined ? <Note className="font-mono text-[0.65rem]">{t("detail.export.codec", { codec: capability.codec, alpha: t(capability.alpha === true ? "detail.yes" : "detail.no") })}</Note> : null}
-              <Bar className="mt-auto">
-                <Button grouped variant="primary" className="flex-1" icon="file-archive" disabled={!available || blocked || wrongViewpoint || timingBlocked || running !== null} onClick={() => void run(format)}>
-                  {t("detail.export.run", { format: t(`detail.format.${format}`) })}
-                </Button>
-              </Bar>
-            </SharedBorderRow>
-          );
-        })}
-      </SharedBorderRow>
+      <Disclosure label={t("detail.export.detailed")} open>
+        <SharedBorderRow as="ul" orientation="vertical" data-formats="">
+          {viewpoint !== "model" ? null : <SharedBorderRow as="li" orientation="vertical" data-format="viewport-png" data-state={props.capture3d == null ? "checking" : "available"}><Cell><h3 className="m-0 text-sm font-semibold">{t("detail.format.viewport-png")}</h3></Cell><Note>{t("detail.export.viewportHint")}</Note><Bar><Button grouped variant="primary" disabled={props.capture3d == null || running !== null} onClick={() => void capture()}>{t("detail.export.run", { format: t("detail.format.viewport-png") })}</Button></Bar></SharedBorderRow>}
+          {offered.map((format) => {
+            const spatial = isSpatialExport(format);
+            const capability = capabilityOf(format);
+            const available = capability?.available === true;
+            const kind = capability?.available === false ? (format === "dwg" ? "unavailable" : "unsupported") : null;
+            const wrongViewpoint = !spatial && !drawing;
+            const blocked = available && !wrongViewpoint && FRAMED.includes(format) && needsClip;
+            const timingItem = format === "glb" && glbSource === "clip" ? clipFor(glbClip) : format === "fbx" ? clipFor(clip) : undefined;
+            const timing = format === "glb" ? glbTiming : fbxTiming;
+            const setTiming = format === "glb" ? setGlbTiming : setFbxTiming;
+            const timingBlocked = (format === "fbx" || (format === "glb" && glbSource === "clip")) && !validTiming(timingItem, timing);
+            return (
+              <SharedBorderRow as="li" orientation="vertical" key={format} data-format={format} data-state={capability === undefined ? "checking" : kind ?? (wrongViewpoint ? "needs-drawing" : blocked ? "needs-clip" : "available")}>
+                <Cell className="justify-between">
+                  <h3 className="m-0 text-sm font-semibold">{t(`detail.format.${format}`)}</h3>
+                  {capability === undefined ? null : <Tag>{t(available ? "detail.export.available" : kind === "unavailable" ? "detail.export.unavailable" : "detail.export.unsupported")}</Tag>}
+                </Cell>
+                <Note>{t(`detail.format.${format}.body`)}</Note>
+                {capability === undefined ? <Notice kind="loading" compact title={t("detail.export.probing")} /> : kind === null ? null : <Notice kind={kind} compact title={t(kind === "unavailable" ? "detail.export.unavailableTitle" : "detail.export.unsupportedTitle")}>{capability.reason?.[language]}</Notice>}
+                {blocked ? <Notice kind="info" compact title={t("detail.export.needsClip")} /> : null}
+                {wrongViewpoint ? <Notice kind="info" compact title={t("model.exports.drawingBlocked")}>{t("model.exports.drawingOnly")}</Notice> : null}
+                {available && format === "glb" ? <><SelectField label={t("detail.export.glbSource")} value={glbSource} onChange={(next: "pose" | "clip") => setGlbSource(next)} options={[...(poses.length > 0 ? [{ value: "pose" as const, label: t("detail.export.staticPose") }] : []), ...(asset.clips.length > 0 ? [{ value: "clip" as const, label: t("detail.export.animatedClip") }] : [])]} />{glbSource === "pose" ? <SelectField label={t("model.exports.pose")} value={pose} onChange={(next) => setSource({ ...source, pose: next })} options={poses.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} /> : <SelectField label={t("model.exports.clip")} value={glbClip} onChange={(next) => { setSource({ ...source, glbClip: next }); setGlbTiming(DEFAULT_TIMING); }} options={asset.clips.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} />}</> : null}
+                {available && format === "fbx" ? <SelectField label={t("model.exports.clip")} value={clip} onChange={(next) => { setSource({ ...source, clip: next }); setFbxTiming(DEFAULT_TIMING); }} options={asset.clips.map((candidate) => ({ value: candidate.id, label: candidate.title[language] }))} /> : null}
+                {available && (format === "glb" || format === "fbx") ? <><SelectField label={t("detail.export.geometryQuality")} value={format === "glb" ? glbQuality : fbxQuality} onChange={format === "glb" ? setGlbQuality : setFbxQuality} options={[{ value: "authored" as const, label: t("detail.export.geometryAuthored") }, { value: "fine" as const, label: t("detail.export.geometryFine") }]} /><Note>{t("detail.export.geometryHint")}</Note></> : null}
+                {available && timingItem !== undefined ? <><Bar wrap><NumberField label={t("detail.export.clipStart")} unit="s" value={timing.startS} min={0} max={timingItem.durationS} step={0.01} onChange={(value) => value !== null && setTiming({ ...timing, startS: value })} /><NumberField label={t("detail.export.clipEnd")} unit="s" value={timing.endS ?? timingItem.durationS} min={0} max={timingItem.durationS} step={0.01} onChange={(value) => setTiming({ ...timing, endS: value })} /><NumberField label={t("detail.export.clipFps")} unit="fps" value={timing.fps ?? timingItem.fps} min={0} step={0.01} onChange={(value) => setTiming({ ...timing, fps: value })} /></Bar><Note>{t(timingBlocked ? "detail.export.clipInvalid" : "detail.export.clipHint")}</Note></> : null}
+                {available && format === "model" ? <SelectField label={t("model.exports.source")} value={model} onChange={(next) => setSource({ ...source, model: next })} options={[...asset.clips.map((candidate) => ({ value: `clip:${candidate.id}`, label: `${t("model.exports.clip")}: ${candidate.title[language]}` })), ...poses.map((candidate) => ({ value: `pose:${candidate.id}`, label: `${t("model.exports.pose")}: ${candidate.title[language]}` }))]} /> : null}
+                {available && format === "pdf" ? <SelectField label={t("detail.export.sheet")} value={sheet} onChange={(next) => updateOptions({ sheet: next })} options={[{ value: "single", label: t("detail.export.sheetSingle") }, { value: "all-views", label: t("detail.export.sheetAll") }]} /> : null}
+                {available && (format === "dxf" || format === "dwg") ? <Bar wrap><DrawingScaleField inline scale={cadScale ?? request.scale.denominator} onChange={setCadScale} /><SelectField label={t("detail.export.cadView")} value={cadView ?? request.view} onChange={(next: View) => setCadView(next)} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language] }))} /></Bar> : null}
+                {available && FRAMED.includes(format) && naturalDuration !== null ? (
+                  <><Bar>
+                    <NumberField label={t("detail.export.fps")} value={fps ?? 30} min={12} max={60} step={1} onChange={(next) => updateOptions({ fps: next })} />
+                    <NumberField label={t("detail.export.duration")} unit="s" value={duration ?? Number(naturalDuration.toFixed(2))} min={0.1} max={600} step={0.1} onChange={(next) => updateOptions({ durationS: next })} />
+                    <NumberField label={t("detail.export.resolution")} unit="dpi" value={rasterDpi} min={36} max={1200} step={1} onChange={(next) => next !== null && setRasterDpi(next)} />
+                  </Bar><Note>{t(format === "png-sequence" ? "detail.export.frameLimit" : "detail.export.videoLimit")}</Note></>
+                ) : null}
+                {capability?.available && capability.codec !== undefined ? <Note className="font-mono text-[0.65rem]">{t("detail.export.codec", { codec: capability.codec, alpha: t(capability.alpha === true ? "detail.yes" : "detail.no") })}</Note> : null}
+                <Bar className="mt-auto">
+                  <Button grouped variant="primary" className="flex-1" icon="file-archive" disabled={!available || blocked || wrongViewpoint || timingBlocked || running !== null} onClick={() => void run(format)}>
+                    {t("detail.export.run", { format: t(`detail.format.${format}`) })}
+                  </Button>
+                </Bar>
+              </SharedBorderRow>
+            );
+          })}
+        </SharedBorderRow>
+      </Disclosure>
       {asset.exports.includes("component") ? (
         <Column data-format="component">
           <SectionTitle level={3}>{t("detail.format.component")}</SectionTitle>

@@ -68,7 +68,7 @@ export type DrawingLayerNode =
  | (DrawingLayerBase & {kind:"boolean";operation:string;children:string[]})
  | (DrawingLayerBase & {kind:"trace";sourceKey:string;params:{threshold:Binary64;simplifyEpsilon:Binary64}});
 export type DrawingImageSource={kind:"inline";hash:string;data:string};
-export interface DrawingImageAsset {width:number;height:number;mediaType:"image/png"|"image/jpeg";source:DrawingImageSource}
+export interface DrawingImageAsset {width:number;height:number;mediaType:"image/png"|"image/jpeg"|"image/webp";source:DrawingImageSource}
 export interface DrawingArtboard {width:Binary64;height:Binary64}
 
 //#region 🚪️Parsers
@@ -192,7 +192,7 @@ export function parseDrawingImageAsset(value: unknown, at = "$" ): DrawingImageA
  const hash=drawingDrawingArtifactGuardString(source.hash,at+".source.hash"),data=drawingDrawingArtifactGuardString(source.data,at+".source.data");
  if(!/^[0-9a-f]{64}$/.test(hash))drawingDrawingArtifactGuardReject(at+".source.hash","expected 64 lower-case hex digits");
  if(data.length===0||data.length>34952536||data.length%4!==0||!/^[A-Za-z0-9+\/]*={0,2}$/.test(data))drawingDrawingArtifactGuardReject(at+".source.data","expected the base64 of a picture file of at most 25 MiB");
- if(mediaType!=="image/png"&&mediaType!=="image/jpeg")return drawingDrawingArtifactGuardReject(at+".mediaType","expected image/png or image/jpeg");
+ if(mediaType!=="image/png"&&mediaType!=="image/jpeg"&&mediaType!=="image/webp")return drawingDrawingArtifactGuardReject(at+".mediaType","expected image/png, image/jpeg or image/webp");
  return {width,height,mediaType,source:{kind:"inline",hash,data}};
 }
 

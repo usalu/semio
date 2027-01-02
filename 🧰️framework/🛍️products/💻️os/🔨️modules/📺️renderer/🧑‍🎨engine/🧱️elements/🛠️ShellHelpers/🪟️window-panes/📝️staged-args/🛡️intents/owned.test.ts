@@ -3,16 +3,21 @@ import Ajv from "ajv/dist/2020";
 import { applyPatch } from "fast-json-patch";
 import cases from "./cases.json";
 import ownedCases from "./owned-cases.json";
+import publishedCases from "./published-cases.json";
 import schema from "./owned-cases.schema.json";
+import { publishedArgsRequirePack, publishedPackArgs } from "./published.ts";
 import { StagedFormSession } from "./🟦️.ts";
 import { OwnedStagedControls, type StagedOwnedSurface, type StagedOwnedSubscription, type StagedOwnedSnapshot } from "./owned.ts";
 import { STAGED_FORM_STATUS_EXTENSION, STAGED_FORM_EVENT_ACTION, STAGED_FORM_PAGE_ACTION, type StagedFormStatus } from "@semio-tech/framework/manifest/staging";
 
-function fixture() {
+import textPrefillCases from "../../../../../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/text-prefill-cases.json";
+
+function fixture(prefill?: readonly string[]) {
   const token = { ...cases.token };
   const args = structuredClone(cases.args);
+  if(prefill!==undefined)delete (args as Partial<typeof args>).count;
   let view = { revision: 1, root: 0, hash: "one" };
-  let status: StagedFormStatus = { token, ready: true, commitArgs: cases.args, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" };
+  let status: unknown = { token, ready: true, commitArgs: { ...cases.args, entries: ["list", []] }, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" };
   const records = new Map<number, any>();
   const subscriptions = new Map<StagedOwnedSubscription, { snapshot: StagedOwnedSnapshot; notify: () => void }>();
   const viewSubscriptions = new Map<StagedOwnedSubscription, () => void>();
@@ -29,7 +34,7 @@ function fixture() {
     unsubscribeNode: (subscription) => { subscriptions.delete(subscription); viewSubscriptions.delete(subscription); },
   };
   records.set(0, { id: 0, key: "status", component: { type: "extension", extension: STAGED_FORM_STATUS_EXTENSION, get props() { return status; } } });
-  const record = { id: 7, key: "count", disabled: false, component: { type: "input", kind: "text", value: "0", commit: null }, bindings: [{ trigger: "change", action: { scope: "ifc", name: STAGED_FORM_EVENT_ACTION, version: 1 }, args: { token, layout: "preserve", edits: [{ source: "text", path: ["count"] }] } }] };
+  const record = { id: 7, key: "count", disabled: false, component: { type: "input", kind: "text", value: "0", commit: null }, bindings: [{ trigger: "change", action: { scope: "ifc", name: STAGED_FORM_EVENT_ACTION, version: 1 }, args: { token, layout: "preserve", edits: [{ source: "text", path: ["count"] }], ...(prefill===undefined?{}:{textPrefill:prefill}) } }] };
   records.set(7, record);
   const session = new StagedFormSession<number, number>({ token, locale: "de", controllerId: "ifc" }, args);
   const staged: unknown[] = [];
@@ -42,9 +47,29 @@ function fixture() {
   return { owner, surface, session, staged, statusRead, read, snapshot, port, record, records, args, token, subscriptions, viewSubscriptions, view: () => view,
     replace: () => { subscriptions.get(read)!.snapshot = { version: 1, record: { ...record } }; },
     publication: () => { view = { revision: 2, root: 0, hash: "two" }; for (const notify of viewSubscriptions.values()) notify(); },
-    status: (value: StagedFormStatus) => { status = value; },
+    status: (value: unknown) => { status = value; },
   };
 }
+
+test("a resident text prefill paints the issued IFC label and leaves rapid user drafts local", () => {
+  const shape = textPrefillCases.cases[0]!;
+  const baseline = shape.partScalars.map(count => shape.scalar.repeat(count));
+  const f = fixture(baseline);
+  const initial = baseline.join("");
+  expect(f.port.value(f.record as any)).toBe(initial);
+  expect(f.session.request()!.args).not.toHaveProperty("count");
+  const typed = "🏗" + initial.slice(2);
+  f.port.dispatch(f.record as any, "change", typed);
+  expect(f.port.value(f.record as any)).toBe(typed);
+  expect(f.session.request()!.args).toEqual(applyPatch(f.args, [{ op: "add", path: "/count", value: typed }], true, false, true).newDocument);
+  expect(f.session.canExecute()).toBe(false);
+  f.owner.close();
+
+  const invalid = fixture([shape.scalar.repeat(129)]);
+  expect(invalid.port.disabled(invalid.record as any)).toBe(true);
+  expect(invalid.port.value(invalid.record as any)).toBeUndefined();
+  invalid.owner.close();
+});
 
 test("closed language neutral owned control cases", () => {
   const ajv = new Ajv({ strict: true });
@@ -184,4 +209,38 @@ test("body metadata subscribes through the real view port and retains its origin
   expect(f.subscriptions.size).toBe(0);
   expect(f.viewSubscriptions.size).toBe(0);
   f.owner.reads.unsubscribeNode(read);
+});
+
+test("owned status decodes and retains the current published commit", () => {
+  for (const row of publishedCases.cases) {
+    const f = fixture();
+    f.status({ token: f.token, ready: true, commitArgs: row.wire, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" });
+    const accepted = f.owner.publishStatus(f.statusRead, f.statusRead.snapshot!, f.view());
+    expect(accepted, row.id).toBe("result" in row);
+    if ("result" in row) {
+      const args = f.session.executionArgs();
+      expect(args).toEqual(row.result);
+      expect(f.session.executionArgs()).toBe(args);
+    } else expect(f.session.executionArgs()).toBeUndefined();
+    f.owner.close();
+  }
+});
+
+test("owned status replaces cached arguments when the published numeric tag changes", () => {
+  const f = fixture();
+  const status = (tag: "uint" | "int") => ({ token: f.token, ready: true, commitArgs: { value: [tag, "7"] }, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" });
+  f.status(status("uint"));
+  expect(f.owner.publishStatus(f.statusRead, f.statusRead.snapshot!, f.view())).toBe(true);
+  const unsigned = f.session.executionArgs();
+  expect(publishedPackArgs(unsigned)?.value).toEqual({ kind: "uint", value: 7n });
+  expect(publishedArgsRequirePack(unsigned)).toBe(false);
+
+  f.status(status("int"));
+  const signed = f.session.executionArgs();
+  expect(signed).toEqual(unsigned);
+  expect(signed).not.toBe(unsigned);
+  expect(publishedPackArgs(signed)?.value).toEqual({ kind: "int", value: 7n });
+  expect(publishedArgsRequirePack(signed)).toBe(true);
+  expect(f.session.executionArgs()).toBe(signed);
+  f.owner.close();
 });

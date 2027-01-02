@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-stdio-brep-preview = { path = "../../../../../../../../../../🗄️stdio/🌉️brep/📦️packages/🦀️rust", features = ["brep-picker"] }
 semio-os-store-mutation-report = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust" }
 semio-ui-contract.workspace = true
 semio-framework-job.workspace = true

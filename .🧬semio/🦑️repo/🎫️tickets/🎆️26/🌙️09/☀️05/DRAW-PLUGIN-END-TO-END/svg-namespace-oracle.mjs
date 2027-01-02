@@ -1,0 +1,5 @@
+import {chromium} from "playwright";
+import {readFile} from "node:fs/promises";
+const rows=JSON.parse(await readFile(process.argv[2],"utf8"));
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
+try{const page=await browser.newPage();const results=await page.evaluate(async rows=>{const render=async source=>{const image=new Image();image.src="data:image/svg+xml,"+encodeURIComponent(source);await image.decode();const canvas=document.createElement("canvas");canvas.width=10;canvas.height=10;const context=canvas.getContext("2d");context.drawImage(image,0,0);return context.getImageData(0,0,10,10).data;};return await Promise.all(rows.map(async row=>{const a=await render(row.source),b=await render(row.reference);return {name:row.name,differences:a.reduce((count,value,index)=>count+Number(value!==b[index]),0)};}));},rows);console.log(results);if(results.some(row=>row.differences))throw Error("SVG namespace reference mismatch");}finally{await browser.close();}

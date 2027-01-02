@@ -19,6 +19,7 @@ import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import digestCases from "./🔣️digest.json" with {type:"json"};
 import executeModes from "./execute-modes.json" with {type:"json"};
 import preparationCases from "./preparation.json" with {type:"json"};
+import graphCapture from "./graph-capture.json" with {type:"json"};
 import progressResume from "./🔣️progress-resume.json" with {type:"json"};
 import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
 import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
@@ -84,6 +85,15 @@ test("a capture copies the closure and its digest equals an independent SHA-256 
  expect(read(receipt.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=1;\n");
  expect(existsSync(join(receipt.snapshotRoot,"🧰️framework/target/junk.rs"))).toBe(false);
  expect(receipt.digest).toBe(oracle(root,["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"]));
+}));
+
+test("graph identity matches an independent digest for fresh, unchanged and refreshed captures",scratch(async directory=>{
+ const root=live(directory),request={root,lane:"graph"},options=ports(directory);
+ for(const step of graphCapture.steps){
+  if(step.path)write(root,step.path,step.content);
+  const receipt=await snapshotCaptureV1(request,options);
+  expect(receipt.graphDigest).toBe(oracle(root,graphCapture.graphPaths));
+ }
 }));
 
 test.skipIf(process.platform==="win32")("capture and refresh preserve executable identity and match an independent digest",scratch(async directory=>{

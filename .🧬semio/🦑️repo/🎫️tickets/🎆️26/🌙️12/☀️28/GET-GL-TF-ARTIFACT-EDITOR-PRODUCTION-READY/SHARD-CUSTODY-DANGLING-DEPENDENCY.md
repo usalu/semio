@@ -1,0 +1,5 @@
+# Shard custody dangling dependency
+
+The new shard manifest dependency named `semio-plugin-host-shard-custody` but the entire `📨️custody` package directory was absent. Replica dry-run reported no recorded files, no retained checkout had the manifest, and source search found no `semio_plugin_host_shard_custody` consumer. Existing shard custody modules and their callers remain in the shard crate. The manifest change had added only this package as production and development dependency and as a testkit feature edge.
+
+With explicit task authorization, removed those three dangling edges after rechecking the directory and consumers. No existing custody source, test or Cargo.lock was edited. Any extraction must land its real crate, source and consumer transition together with the dependency edges; an empty crate would not establish custody. `cargo metadata --offline --locked --no-deps` for the hub passed (20270101T163337372Z-62446-0fbfn2); independent TOML parsing verified the three absent edges and preserved testkit entries (20270101T163345880Z-65130-x4xwj1). These checks do not prove a full dependency resolution or compile.

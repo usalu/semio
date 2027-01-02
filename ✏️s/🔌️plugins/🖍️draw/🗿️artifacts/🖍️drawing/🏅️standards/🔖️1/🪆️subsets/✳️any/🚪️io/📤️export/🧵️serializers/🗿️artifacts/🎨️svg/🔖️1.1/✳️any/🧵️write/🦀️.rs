@@ -4,7 +4,7 @@ use semio_s_artifact_draw_drawing_model::DrawingSceneEffect;
 use semio_s_artifact_draw_drawing_model::{FillStyle, PathSegment};
 use semio_framework_pixels::{png_encoding::{PagedPngDataUri,PagedRasterUriWork}, retirement::PagedRasterLease};
 use semio_framework_value::retirement::RetirementCursor;
-use semio_s_artifact_draw_drawing_scene::picture::ScenePicture;
+use semio_s_artifact_draw_drawing_scene::picture::{PicturePixels,ScenePicture};
 use semio_s_artifact_draw_drawing_scene::view::prepared_segment_bounds;
 use semio_framework_job::{OriginalWorkFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, retirement::RetireOwned, work::RetainedWorkLedger};
@@ -14,14 +14,13 @@ use semio_s_artifact_draw_drawing_io::byte_writer::{Fragment, PAGE};
 use crate::writer_work::Storage;
 type Pages=PagedList<Vec<u8>,{usize::MAX}>;
 type Encoder=SvgEncoder;
-/// 🖼️ Opens an `<image>` up to the end of its link prefix. An imported file is stood upright by its own matrix, so no reader turns it twice.
+/// 🖼️ Opens an `<image>` whose source already has upright pixels.
 fn open_image(out:&mut impl Write,picture:Option<&ScenePicture>,wide:f64,high:f64,attributes:&str)->std::fmt::Result{
- let picture=picture.filter(|picture|picture.file.is_some());
- match picture.and_then(ScenePicture::upright){
-  None=>write!(out,"<image x=\"0\" y=\"0\" width=\"{wide}\" height=\"{high}\" preserveAspectRatio=\"none\"{attributes} xlink:href=\"")?,
-  Some([a,b,c,d,e,f])=>write!(out,"<image x=\"0\" y=\"0\" width=\"1\" height=\"1\" transform=\"matrix({} {} {} {} {} {})\" style=\"image-orientation:none\" preserveAspectRatio=\"none\"{attributes} xlink:href=\"",a*wide,b*high,c*wide,d*high,e*wide,f*high)?,
+ write!(out,"<image x=\"0\" y=\"0\" width=\"{wide}\" height=\"{high}\" preserveAspectRatio=\"none\"{attributes} xlink:href=\"")?;
+ match picture.filter(|picture|PicturePixels::SvgFiles.passes(picture)){
+  Some(picture)=>write!(out,"data:{};base64,",picture.media_type),
+  None=>Ok(()),
  }
- match picture{Some(picture)=>write!(out,"data:{};base64,",picture.media_type),None=>Ok(())}
 }
 /// 🧹️ Retains the exact raster/PNG/URI worker until its original funded closure.
 struct SvgEncoder(PagedRasterUriWork<PagedRasterLease>);
@@ -237,7 +236,7 @@ impl SvgWriteJob{
    17=>{if let DocumentSceneContent::Glyphs{content,x,y,size,typography:Some(typography),lines,..}=&node.unwrap().content{if let Some(&[_,end])=lines.get(self.part){let gap=lines.get(self.part+1).map_or("",|next|&content[end..next[0]]);let join=if gap.contains(['\n','\r']){"newline"}else if gap.is_empty(){"none"}else{"space"};write!(out,"<tspan x=\"{}\" y=\"{}\" data-join=\"{join}\">",x+typography.box_width.unwrap_or(0.0)*typography.alignment().factor(),y+size+self.part as f64*size*typography.line_height_or_default())?;self.phase=18;}else{out.write_str("</text></g>")?;self.node+=1;self.phase=1;}}},
    18=>{if let DocumentSceneContent::Glyphs{content,lines,..}=&node.unwrap().content{let[start,end]=lines[self.part];if escaped(out,&mut self.scalar,&content[start..end])?{self.phase=19;}}},
    19=>{out.write_str("</tspan>")?;self.part+=1;self.phase=17;},
-   23=>{if self.patterned{let Some(FillStyle::Pattern{width,height,transform:[a,b,c,d,e,f],..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};write!(out,"<defs><pattern id=\"draw-{}gradient-{}\" patternUnits=\"userSpaceOnUse\" width=\"{width}\" height=\"{height}\" patternTransform=\"matrix({a} {b} {c} {d} {e} {f})\">",if self.stroke_pass{"stroke-"}else{""},self.node)?;open_image(out,self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()),*width,*height," image-rendering=\"optimizeSpeed\"")?;self.phase=24;}else if let DocumentSceneContent::Image{width,height,crop,..}=&node.unwrap().content{let(mut wide,mut high)=(*width,*height);if let Some([x,y,across,down])=crop{let[across_all,down_all]=self.owners.plan.assets.get(self.asset).ok_or(std::fmt::Error)?.extent();(wide,high)=(f64::from(across_all),f64::from(down_all));write!(out,"<svg x=\"0\" y=\"0\" width=\"{width}\" height=\"{height}\" viewBox=\"{x} {y} {across} {down}\" preserveAspectRatio=\"none\">")?;}open_image(out,self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()),wide,high,"")?;self.phase=24;}},
+   23=>{if self.patterned{let Some(FillStyle::Pattern{width,height,transform:[a,b,c,d,e,f],..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};write!(out,"<defs><pattern id=\"draw-{}gradient-{}\" patternUnits=\"userSpaceOnUse\" width=\"{width}\" height=\"{height}\" patternTransform=\"matrix({a} {b} {c} {d} {e} {f})\">",if self.stroke_pass{"stroke-"}else{""},self.node)?;open_image(out,if self.owners.image_uri.is_some(){None}else{self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref())},*width,*height," image-rendering=\"optimizeSpeed\"")?;self.phase=24;}else if let DocumentSceneContent::Image{width,height,crop,..}=&node.unwrap().content{let(mut wide,mut high)=(*width,*height);if let Some([x,y,across,down])=crop{let[across_all,down_all]=self.owners.plan.assets.get(self.asset).ok_or(std::fmt::Error)?.extent();(wide,high)=(f64::from(across_all),f64::from(down_all));write!(out,"<svg x=\"0\" y=\"0\" width=\"{width}\" height=\"{height}\" viewBox=\"{x} {y} {across} {down}\" preserveAspectRatio=\"none\">")?;}open_image(out,self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()),wide,high,"")?;self.phase=24;}},
    24 if self.owners.image_uri.is_none()=>{let picture=self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()).ok_or(std::fmt::Error)?;let bytes=&picture.file.as_ref().ok_or(std::fmt::Error)?.bytes;if self.image_at<bytes.len(){let end=bytes.len().min(self.image_at+PAGE/4*3);for group in bytes[self.image_at..end].chunks(3){out.write_bytes(&semio_framework_value::bytes::base64_word(group))?;}self.image_at=end;}else{self.phase=27;}},
    24=>{let uri=self.owners.image_uri.as_ref().unwrap();if self.image_at<uri.len(){let part=uri.bytes().retained_bytes().contiguous_at(self.image_at).ok_or(std::fmt::Error)?;let count=part.len().min(PAGE).min(uri.len()-self.image_at);if count==0{return Err(std::fmt::Error)}out.write_bytes(&part[..count])?;self.image_at+=count;}else{self.phase=25;}},
    27=>{if self.patterned{out.write_str("\"/></pattern></defs>")?;self.patterned=false;self.phase=11;return Ok(());}out.write_str(if matches!(node.unwrap().content,DocumentSceneContent::Image{crop:Some(_),..}){"\"/></svg></g>"}else{"\"/></g>"})?;self.node+=1;self.phase=1;},
@@ -253,7 +252,7 @@ impl SvgWriteJob{
            _ => match paint_of(content, self.stroke_pass) { Some(FillStyle::Pattern { asset, .. }) => asset.eq_str(&source.id), _ => unreachable!() },
        };
        if !wanted { self.asset += 1; return Ok(true); }
-       if source.picture.as_ref().is_some_and(|picture|picture.file.is_some()) { self.image_at = 0; self.phase = 23; return Ok(true); }
+       if source.picture.as_ref().is_some_and(|picture|PicturePixels::SvgFiles.passes(picture)) { self.image_at = 0; self.phase = 23; return Ok(true); }
        if !storage.copy(std::mem::size_of::<Encoder>() + std::mem::size_of::<PagedRasterLease>()) { return Ok(false); }
        let lease = PagedRasterLease(source.image.clone());
        let worker = match PagedRasterUriWork::new(lease, self.limits.max_output_bytes, self.limits.max_output_bytes) {

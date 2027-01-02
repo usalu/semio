@@ -1,0 +1,18 @@
+{
+  "background": [
+    "muted-0",
+    "muted-1",
+    "muted-2",
+    "muted-3"
+  ],
+  "visible": "visible",
+  "initial": [
+    "visible",
+    "muted-0",
+    "muted-1",
+    "muted-2"
+  ],
+  "afterOne": "muted-3",
+  "mutedOpacity": 0,
+  "visibleOpacity": 1
+}

@@ -52,9 +52,28 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
             if !runtime.interaction_available() && interaction.is_some() {
                 if let (Some(returned), Some(owner)) = (interaction.as_mut(), cursor.as_mut()) {
                     if owner.original.is_some() {
-                        owner.validate_original(cx)?;
+                        if cx.is_cancelled() { owner.validate_original_retirement(cx)?; } else { owner.validate_original(cx)?; }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if owner.has_staged_authority() {
+                            if !semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut returned.shell).close_fixed_staged_window(&mut owner.staged_window, &mut owner.staged_frontier, cx)? { return Ok(false); }
+                            owner.staged_window_retiring = false;
+                            return Ok(false);
+                        }
                         if !close_clipboard_dispatch(returned, cx)? { return Ok(false); }
-                        if !owner.close_workspace_paste_receipt(cx)? { return Ok(false); }
+                        if !owner.actions.close_retained_action_step(cx)? { return Ok(false); }
+                        if let Some(reason) = owner.staged_refusal {
+                            if !frame_action_metadata(cx)? { return Ok(false); }
+                            owner.staged_refusal = None;
+                            if let Some(mut receipt) = owner.deferred_action_receipt.take() {
+                                if !cx.is_cancelled() {
+                                    let correlation = receipt.receipt.filter(|receipt| receipt.abort_correlation_on_error);
+                                    receipt.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(reason));
+                                    if let Some(receipt) = correlation { owner.actions.cancel_correlation(receipt.token); }
+                                }
+                            }
+                            return Ok(false);
+                        }
+                        if !owner.close_deferred_action_receipt(cx)? { return Ok(false); }
                     }
                 }
                 if !frame_action_metadata(cx)? { return Ok(false); }
@@ -76,8 +95,27 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                 result
             }).unwrap_or(Ok(false)),
             FrameOriginalRecovery::Deferred(original) => original.try_borrow_mut(|owner| {
+                let cancelled = cx.is_cancelled() || owner.cursor.as_ref().and_then(|cursor| cursor.cancel.as_ref()).is_none_or(|cancel| cancel.is_cancelled_now());
+                if owner.staged_observed && !owner.staged_sealed && !cancelled {
+                    let invalid = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "staged observation lost its original owner");
+                    let cursor = owner.cursor.as_mut().ok_or_else(invalid)?;
+                    cursor.validate_original(cx)?;
+                    if !frame_action_metadata(cx)? { return Ok(false); }
+                    let Some(FrameDeferredWork::Action(action)) = owner.work.as_ref() else { return Err(invalid().into()); };
+                    let interaction = owner.interaction.as_mut().ok_or_else(invalid)?;
+                    let scope = cursor.staged_window.as_ref().ok_or_else(invalid)?;
+                    let frontier = cursor.staged_frontier.as_mut().ok_or_else(invalid)?;
+                    if !semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).seal_fixed_staged_frontier(&action.descriptor, scope, frontier, cx)? { return Ok(false); }
+                    owner.staged_sealed = true;
+                    owner.staged_refusal = Some("staging.fixed-revision-unavailable");
+                    return Ok(true);
+                }
                 if owner.work.is_some() {
                     if !frame_action_metadata(cx)? { return Ok(false); }
+                    if let Some(reason) = owner.staged_refusal.take() {
+                        let Some(cursor) = owner.cursor.as_mut() else { owner.staged_refusal = Some(reason); return Ok(false) };
+                        cursor.staged_refusal = Some(reason);
+                    }
                     owner.cancel_current();
                     return Ok(owner.work.is_none());
                 }
@@ -112,6 +150,8 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
             return Ok(false);
         };
         let selected = &queue.ready[index];
+        let (board_pending, cancellable, recovering, _) = self.board_dispatch_gate_state();
+        if !cx.is_cancelled() && selected.apply.waits_for_board_authority(board_pending, cancellable, recovering) { return Ok(false); }
         if selected.key.is_some() && !(selected.key == Some("window-metrics") && matches!(&selected.apply, RuntimeApply::Resize { .. } | RuntimeApply::Applied)) {
             return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "runtime completion key has no declared scalar revision owner").into());
         }
@@ -181,6 +221,10 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                 self.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).return_checkout(index, completion, checkout);
                 result?;
                 if runtime.interaction_available() { return Ok(PresenterInteractionStep::Restored); }
+                return Ok(PresenterInteractionStep::Waiting { site: runtime.interaction_checkout_site().unwrap_or("unknown"), request: semio_renderer_wgpu_host_base::host_io_request_trace_label() });
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if matches!(&queue.ready[index].apply, RuntimeApply::ResumeFrameDeferred { cursor: Some(cursor), .. } if cursor.has_staged_authority()) {
                 return Ok(PresenterInteractionStep::Waiting { site: runtime.interaction_checkout_site().unwrap_or("unknown"), request: semio_renderer_wgpu_host_base::host_io_request_trace_label() });
             }
             let completion = &mut queue.ready[index];

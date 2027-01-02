@@ -339,6 +339,23 @@ async function verify(candidatePath, receipt, nativeCorePath) {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
+    const dropOutput = join(output, "browser-photo-drop");
+    console.log("Verifying the Frames photo drop in Chromium");
+    running = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--",
+      join(import.meta.dir, "📜️ship-qa.mjs"), origin, dropOutput, "--only=photos-drop-fixture",
+    ], { stdio: ["ignore", "inherit", "inherit"], env: environment });
+    try {
+      const status = await running.exited;
+      control.signal.throwIfAborted();
+      if (status !== 0) throw Error(`journey exited with status ${status}`);
+      const report = JSON.parse(await readFile(join(dropOutput, "results.json"), "utf8"));
+      const cases = report.results?.filter(row => row.id === "photos-drop-fixture");
+      if (report.base !== origin || cases?.length !== 1 || cases[0].status !== "pass") throw Error("Frames photo drop evidence is incomplete");
+    } catch (error) {
+      control.signal.throwIfAborted();
+      failures.push("browser-photo-drop");
+      console.error(`browser-photo-drop: ${error.message}`);
+    } finally { running = undefined; }
     const focusedJourneys = {};
     let archive, archiveSha256;
     for (const group of focusedGroups) {

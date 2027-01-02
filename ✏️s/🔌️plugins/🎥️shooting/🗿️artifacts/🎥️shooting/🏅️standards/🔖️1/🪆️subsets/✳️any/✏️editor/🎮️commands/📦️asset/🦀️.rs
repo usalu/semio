@@ -218,6 +218,23 @@ pub mod import_asset_request {
 }
 //#endregion 🔖️ImportAssetRequest
 
+//#region 🔖️OpenBrepPicker
+pub mod open_brep_picker {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "open-brep-picker")]
+    pub struct OpenBrepPicker {
+        pub asset_id: Option<String>,
+    }
+
+    /// 📂️ The original-media route supplies the retained caller needed to issue this picker.
+    pub fn handle(_: &OpenBrepPicker, _: &ArtifactView<'_, ShootingSnapshot>, _: &ConfigView<'_, ShootingConfig>, _: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        Err(Fault::from("shooting-brep-picker-requires-retained-command"))
+    }
+}
+//#endregion 🔖️OpenBrepPicker
+
 //#region 🔖️ReplaceAssetRequest
 pub mod replace_asset_request {
     use super::*;

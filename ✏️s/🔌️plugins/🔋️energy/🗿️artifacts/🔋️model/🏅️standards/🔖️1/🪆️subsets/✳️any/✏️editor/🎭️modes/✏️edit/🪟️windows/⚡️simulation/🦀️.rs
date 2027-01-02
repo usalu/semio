@@ -39,6 +39,8 @@ pub const SET_UNIT_SYSTEM_ACTION_ID: &str = semio_s_artifact_energy_model_editor
 pub mod transient;
 #[path = "🌦️epw-binding/🦀️.rs"]
 pub mod epw_binding;
+#[path = "🧭️getting-started/🦀️.rs"]
+mod getting_started;
 
 //#region 🔖️Definition
 /// ⚙️ The config verb this window owns: it publishes the run settings into the config store, whose
@@ -324,13 +326,19 @@ fn keyboard_node(locale: Locale) -> TreeNodeView {
 /// the run before starting it. `revision` is the document revision this frame renders.
 pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, portable: Option<&crate::snapshot::portable_weather::PortableWeather>, revision: Option<[u8; 32]>, station: &transient::EnergySimulationWindowTransient, locale: Locale) -> BuiltNode {
     let selected_capture = portable.filter(|capture| capture.selected_by(weather));
-    let station = epw_binding::Station::of(station, weather);
+    let station = match selected_capture {
+        Some(_) => weather.zip(revision).and_then(|(link, revision)| {
+            let capture = station.captured_station.as_ref()?;
+            (capture.revision == revision && capture.station.link == semio_framework_pack_json::to_json_string(link)).then(|| capture.station.clone())
+        }),
+        None => epw_binding::Station::of(station, weather),
+    };
     let run = run.filter(|run| run.tool_id == tools::simulation::TOOL_ID);
     let record = run.map(|run| run_record(run.progress)).unwrap_or_default();
     let current = EnergyRunSettings { zone_timestep_minutes: settings.zone_timestep_minutes, system_timestep_minutes: settings.system_timestep_minutes, warmup_days: settings.warmup_days };
     let staleness = run.map(|run| results_staleness(run.state, run.identity.base_revision, revision, &record, current)).unwrap_or_default();
     let busy = run.is_some_and(|run| !run.state.is_terminal());
-    let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, selected_capture, station.as_ref(), &record, staleness.document, crate::editor_config::unit_system(settings), locale)).chain([keyboard_node(locale)]).collect();
+    let roots = run.is_none().then(|| getting_started::node(locale)).into_iter().chain(status_node(weather, staleness, locale)).chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, selected_capture, station.as_ref(), &record, staleness.document, crate::editor_config::unit_system(settings), locale)).chain([keyboard_node(locale)]).collect();
     let mut tree = TreeWindowKit::render(&TreeView { roots }).unwrap_or_else(|_| semio_plugin::built_text_node(semio_ui_locale::Label::data("Energy simulation UI unavailable")).expect("static label is valid"));
     if let Ok(mut section) = weather_section(weather, portable, staleness, run.is_none(), run.is_some_and(|run| run.state.is_terminal()), station.as_ref(), locale) {
         for child in tree.children.iter_mut() {

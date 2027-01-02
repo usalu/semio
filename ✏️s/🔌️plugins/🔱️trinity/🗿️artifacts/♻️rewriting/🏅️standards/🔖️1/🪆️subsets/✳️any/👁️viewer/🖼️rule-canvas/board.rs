@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Write};
 
-use crate::viewer::rewriting::rule_views::RuleView;
+use crate::viewer::rewriting::rule_views::{DirectedEdges, RuleView};
 use semio_framework_pack_json::{json, write_value, Value};
 use semio_ui_scene::SCENE_JSON_PAYLOAD_MAX_BYTES;
 use semio_plugin::Board2dScene;
@@ -89,10 +89,26 @@ impl BoardJson {
 }
 
 
+fn board_split_ports(view: &RuleView) -> std::collections::HashSet<(&str, &str)> {
+    board_split_ports_for(view.nodes.iter())
+}
+
+fn board_split_ports_for<'a>(nodes: impl IntoIterator<Item = &'a semio_plugin::NodeGraphNodeRecord>) -> std::collections::HashSet<(&'a str, &'a str)> {
+    let mut split = std::collections::HashSet::new();
+    for node in nodes {
+        let inputs: std::collections::HashSet<&str> = node.inputs.iter().map(|port| port_name(&node.id, &port.id)).collect();
+        for port in &node.outputs {
+            let port = port_name(&node.id, &port.id);
+            if !port.is_empty() && inputs.contains(port) { split.insert((node.id.as_str(), port)); }
+        }
+    }
+    split
+}
+
 struct BoardRows<'a> {
     marks: std::collections::BTreeMap<&'a str, (Option<&'a semio_ui_scene::NodeGraphMark>, Option<&'a semio_ui_scene::NodeGraphMark>)>,
     split: std::collections::HashSet<(&'a str, &'a str)>,
-    directed_edges: &'a std::collections::BTreeSet<String>,
+    directed_edges: &'a DirectedEdges,
     interactive: bool,
     ceiling: usize,
 }
@@ -108,15 +124,7 @@ impl<'a> BoardRows<'a> {
                 entry.0 = Some(mark);
             }
         }
-        let mut split = std::collections::HashSet::new();
-        for node in &view.nodes {
-            let inputs: std::collections::HashSet<&str> = node.inputs.iter().map(|port| port_name(&node.id, &port.id)).collect();
-            for port in &node.outputs {
-                let port = port_name(&node.id, &port.id);
-                if !port.is_empty() && inputs.contains(port) { split.insert((node.id.as_str(), port)); }
-            }
-        }
-        Self { marks, split, directed_edges: &view.directed_edges, interactive, ceiling }
+        Self { marks, split: board_split_ports(view), directed_edges: &view.directed_edges, interactive, ceiling }
     }
 
     fn handle_id(&self, node: &str, port: &str, incoming: bool) -> String {
@@ -174,13 +182,16 @@ impl<'a> BoardRows<'a> {
 
 /// 🔎️ Collects exactly the handle identities emitted for the admitted nodes.
 pub fn board_physical_handle_ids(view: &RuleView) -> std::collections::HashSet<String> {
-    let rows = BoardRows::new(view, false, usize::MAX);
+    let split = board_split_ports(view);
     let mut ids = std::collections::HashSet::new();
     for node in &view.nodes {
         ids.insert(board_wildcard_handle_id(&node.id, true));
         ids.insert(board_wildcard_handle_id(&node.id, false));
         for (column, incoming) in [(&node.inputs, true), (&node.outputs, false)] {
-            for port in column { ids.insert(rows.handle_id(&node.id, &port.id, incoming)); }
+            for port in column {
+                let port = port_name(&node.id, &port.id);
+                ids.insert(directional_handle_id(&node.id, port, incoming, split.contains(&(node.id.as_str(), port))));
+            }
         }
     }
     ids
@@ -232,7 +243,35 @@ fn board_record_page_with_ceiling(view: RuleView, requested_page: usize, ceiling
     board_record_page_with_mode(view, requested_page, ceiling, false)
 }
 
-fn board_record_page_with_mode(mut view: RuleView, requested_page: usize, ceiling: usize, interactive: bool) -> BoardRecordPage {
+fn board_record_page_with_mode(view: RuleView, requested_page: usize, ceiling: usize, interactive: bool) -> BoardRecordPage {
+    board_record_page_with_mode_and_snapshot(view, requested_page, ceiling, interactive, false, None).0
+}
+
+/// 📦️ A snapshot admitted by the bounded Board page planner.
+pub struct PreparedBoardSnapshot(String, bool);
+
+/// 🧾️ Prepares the selected page using its original planner indexes.
+pub fn board_record_page_with_snapshot(view: RuleView, requested_page: usize, interactive: bool) -> (BoardRecordPage, Option<PreparedBoardSnapshot>) {
+    let (page, snapshot) = board_record_page_with_mode_and_snapshot(view, requested_page, SCENE_JSON_PAYLOAD_MAX_BYTES, interactive, true, None);
+    (page, snapshot.map(|snapshot| PreparedBoardSnapshot(snapshot, interactive)))
+}
+
+/// 🔎️ Requested physical identities actually emitted on one admitted page.
+#[derive(Default)]
+pub struct BoardPageSelection {
+    pub elements: std::collections::HashSet<String>,
+    pub handles: std::collections::HashSet<String>,
+}
+
+/// 🧾️ Prepares a page and captures only requested identities from its emitted rows.
+pub fn board_record_page_with_selection(view: RuleView, requested_page: usize, interactive: bool, selected: &std::collections::HashSet<&str>) -> (BoardRecordPage, Option<PreparedBoardSnapshot>, BoardPageSelection) {
+    let mut membership = BoardPageSelection::default();
+    let wanted = (!selected.is_empty()).then_some((selected, &mut membership));
+    let (page, snapshot) = board_record_page_with_mode_and_snapshot(view, requested_page, SCENE_JSON_PAYLOAD_MAX_BYTES, interactive, true, wanted);
+    (page, snapshot.map(|snapshot| PreparedBoardSnapshot(snapshot, interactive)), membership)
+}
+
+fn board_record_page_with_mode_and_snapshot(mut view: RuleView, requested_page: usize, ceiling: usize, interactive: bool, prepare: bool, mut selected: Option<(&std::collections::HashSet<&str>, &mut BoardPageSelection)>) -> (BoardRecordPage, Option<String>) {
     let limits = record_pages::RecordWeight {
         items: BOARD_DESCRIPTOR_MAX_ITEMS,
         entity_id_bytes: BOARD_DESCRIPTOR_MAX_ENTITY_ID_BYTES,
@@ -247,6 +286,45 @@ fn board_record_page_with_mode(mut view: RuleView, requested_page: usize, ceilin
         weight: record_weight(edge_census(edge), limits.payload_bytes, || rows.edge(edge))?,
     })).collect();
     let plan = record_pages::plan_record_page(&nodes, &edges, limits, requested_page);
+    let snapshot = if prepare {
+        let page_rows = BoardRows {
+            marks: rows.marks,
+            split: board_split_ports_for(plan.nodes.iter().map(|&index| &view.nodes[index])),
+            directed_edges: rows.directed_edges,
+            interactive,
+            ceiling,
+        };
+        let mut snapshot = BoardJson { text: String::new(), ceiling };
+        (|| -> Option<String> {
+            snapshot.write_str(BOARD_NODE_FRAME).ok()?;
+            snapshot.rows(plan.nodes.iter().map(|&index| {
+                let node = &view.nodes[index];
+                let row = page_rows.node(node)?;
+                if let Some((wanted, membership)) = selected.as_mut() {
+                    if wanted.contains(node.id.as_str()) { membership.elements.insert(node.id.clone()); }
+                    for handle in row.get("handles")?.as_array()? {
+                        let id = handle.get("id")?.as_str()?;
+                        if wanted.contains(id) { membership.handles.insert(id.to_owned()); }
+                    }
+                }
+                Some(row)
+            }))?;
+            snapshot.write_str(BOARD_EDGE_FRAME).ok()?;
+            snapshot.rows(plan.edges.iter().map(|&index| {
+                let edge = &view.edges[index];
+                let row = page_rows.edge(edge)?;
+                if let Some((wanted, membership)) = selected.as_mut() {
+                    if wanted.contains(edge.id.as_str()) { membership.elements.insert(edge.id.clone()); }
+                }
+                Some(row)
+            }))?;
+            snapshot.write_str(BOARD_END_FRAME).ok()?;
+            Some(snapshot.text)
+        })()
+    } else { None };
+    if snapshot.is_none() {
+        if let Some((_, membership)) = selected.as_mut() { membership.elements.clear(); membership.handles.clear(); }
+    }
     let mut nodes = plan.nodes.into_iter().peekable();
     let mut edges = plan.edges.into_iter().peekable();
     let mut index = 0;
@@ -263,11 +341,16 @@ fn board_record_page_with_mode(mut view: RuleView, requested_page: usize, ceilin
         index += 1;
         keep
     });
-    let edge_ids: std::collections::HashSet<&str> = view.edges.iter().map(|edge| edge.id.as_str()).collect();
-    let node_ids: std::collections::HashSet<&str> = view.nodes.iter().map(|node| node.id.as_str()).collect();
-    view.marks.retain(|mark| node_ids.contains(mark.target.as_str()) || edge_ids.contains(mark.target.as_str()));
-    view.directed_edges.retain(|id| edge_ids.contains(id.as_str()));
-    BoardRecordPage { view, index: plan.index, pages: plan.pages, unavailable_nodes: plan.unavailable_nodes, unavailable_edges: plan.unavailable_edges }
+    let has_direction_index = matches!(&view.directed_edges, DirectedEdges::Only(ids) if !ids.is_empty());
+    if !view.marks.is_empty() || has_direction_index {
+        let edge_ids: std::collections::HashSet<&str> = view.edges.iter().map(|edge| edge.id.as_str()).collect();
+        if !view.marks.is_empty() {
+            let node_ids: std::collections::HashSet<&str> = view.nodes.iter().map(|node| node.id.as_str()).collect();
+            view.marks.retain(|mark| node_ids.contains(mark.target.as_str()) || edge_ids.contains(mark.target.as_str()));
+        }
+        view.directed_edges.retain(|id| edge_ids.contains(id));
+    }
+    (BoardRecordPage { view, index: plan.index, pages: plan.pages, unavailable_nodes: plan.unavailable_nodes, unavailable_edges: plan.unavailable_edges }, snapshot)
 }
 
 /// 🖼️ Builds a board scene while bounding the exact escaped snapshot bytes.
@@ -295,13 +378,19 @@ fn board_scene_with_ceiling(view: &RuleView, camera_json: String, interactive: b
     snapshot.write_str(BOARD_EDGE_FRAME).ok()?;
     snapshot.rows(view.edges.iter().map(|edge| rows.edge(edge)))?;
     snapshot.write_str(BOARD_END_FRAME).ok()?;
-    let mut scene = Board2dScene::base(snapshot.text, camera_json, interactive);
+    Some(board_scene_from_snapshot(PreparedBoardSnapshot(snapshot.text, interactive), camera_json))
+}
+
+/// 🧾️ Wraps an already bounded board snapshot in the standard scene catalogs.
+pub fn board_scene_from_snapshot(snapshot: PreparedBoardSnapshot, camera_json: String) -> Board2dScene {
+    let interactive = snapshot.1;
+    let mut scene = Board2dScene::base(snapshot.0, camera_json, interactive);
     let colors = [("kept","#75818f"),("added","#16864a"),("removed","#bd3c3c"),("forbidden","#a35a12"),("focused","#4169c1"),("matched","#16818c"),("muted","#858585")];
     let node_kinds: Vec<Value> = colors.iter().map(|(id,color)| json!({ "id": id, "shape": "rectangle", "color": color })).collect();
     let edge_kinds: Vec<Value> = colors.iter().flat_map(|(id,color)| [json!({ "id": format!("{id}-directed"), "color": color, "directed": true, "targetTip": "arrow" }), json!({ "id": format!("{id}-undirected"), "color": color, "directed": false, "targetTip": "none" })]).collect();
     scene.glyph_catalogs_json = json!({ "nodeKinds": node_kinds, "edgeKinds": edge_kinds, "handleKinds": [{ "id": "input", "color": "#75818f" }, { "id": "output", "color": "#75818f" }], "wireKinds": [] }).to_string();
     scene.selectable_nodes = interactive; scene.selectable_edges = interactive; scene.selectable_handles = interactive;
-    Some(scene)
+    scene
 }
 
 #[cfg(test)]
@@ -341,6 +430,76 @@ mod tests {
             for id in row["present"].as_array().unwrap() { assert!(actual.contains(id.as_str().unwrap())); }
             for id in row["absent"].as_array().unwrap() { assert!(!actual.contains(id.as_str().unwrap())); }
         }
+    }
+
+    #[test]
+    fn prepared_pages_match_filtered_scene_and_page_local_split_ports() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("prepared-page.json")).unwrap();
+        let mut view = RuleView::default();
+        for row in fixture["nodes"].as_array().unwrap() {
+            let id = row["id"].as_str().unwrap();
+            let ports = |name: &str| row[name].as_array().unwrap().iter().map(|port| NodeGraphPortRecord { id: format!("{id}@{}", port.as_str().unwrap()), ..Default::default() }).collect();
+            view.nodes.push(NodeGraphNodeRecord { id: id.into(), inputs: ports("inputs"), outputs: ports("outputs"), ..Default::default() });
+        }
+        view.marks.push(semio_ui_scene::NodeGraphMark { target: fixture["markTarget"].as_str().unwrap().into(), tone: semio_ui_scene::NodeGraphMarkTone::Kept, label: Some(fixture["markLabel"].as_str().unwrap().into()) });
+        let selected = fixture["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<std::collections::HashSet<_>>();
+        let strings = |key: &str| fixture[key].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<std::collections::HashSet<_>>();
+        for interactive in [false, true] {
+            let ceiling = view.nodes.iter().map(|node| {
+                let mut one = view.clone();
+                one.nodes = vec![node.clone()];
+                board_scene_with_ceiling(&one, "{}".into(), interactive, usize::MAX).unwrap().snapshot_json.len()
+            }).max().unwrap() + 1;
+            for requested in fixture["selectedPages"].as_array().unwrap() {
+                let requested = requested.as_u64().unwrap() as usize;
+                let mut selected_page = BoardPageSelection::default();
+                let (page, prepared) = board_record_page_with_mode_and_snapshot(view.clone(), requested, ceiling, interactive, true, Some((&selected, &mut selected_page)));
+                assert_eq!(page.pages, 2);
+                let expected = board_scene_with_ceiling(&page.view, "{}".into(), interactive, ceiling).unwrap().snapshot_json;
+                assert_eq!(prepared.as_deref(), Some(expected.as_str()));
+                let parsed: serde_json::Value = serde_json::from_str(&expected).unwrap();
+                assert_eq!(parsed["nodes"][0]["locked"], !interactive);
+                assert_eq!(selected_page.elements, strings("pageElements"));
+                assert_eq!(selected_page.handles, strings(if page.index == 0 { "firstPageHandles" } else { "secondPageHandles" }));
+                let input = if page.index == 0 { fixture["firstPageInput"].as_str().unwrap() } else { fixture["secondPageInput"].as_str().unwrap() };
+                assert!(parsed["nodes"][0]["handles"].as_array().unwrap().iter().any(|handle| handle["id"] == input));
+            }
+        }
+        let mut refused = BoardPageSelection::default();
+        let (_, snapshot) = board_record_page_with_mode_and_snapshot(view.clone(), 0, 0, true, true, Some((&selected, &mut refused)));
+        assert!(snapshot.is_none());
+        assert!(refused.elements.is_empty() && refused.handles.is_empty());
+        for interactive in [false, true] {
+            let (_, prepared) = board_record_page_with_snapshot(view.clone(), 0, interactive);
+            let scene = board_scene_from_snapshot(prepared.unwrap(), "{}".into());
+            assert_eq!(scene.interactive, interactive);
+            let parsed: serde_json::Value = serde_json::from_str(&scene.snapshot_json).unwrap();
+            assert_eq!(parsed["nodes"][0]["locked"], !interactive);
+        }
+    }
+
+    #[test]
+    fn physical_page_handles_match_serialized_rows_with_marks_and_duplicate_nodes() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("physical-page-handles.json")).unwrap();
+        let mut view = RuleView::default();
+        for node in fixture["nodes"].as_array().unwrap() {
+            let id = node["id"].as_str().unwrap();
+            let ports = |name: &str| node[name].as_array().unwrap().iter().map(|port| NodeGraphPortRecord { id: format!("{id}@{}", port.as_str().unwrap()), ..Default::default() }).collect();
+            view.nodes.push(NodeGraphNodeRecord { id: id.into(), inputs: ports("inputs"), outputs: ports("outputs"), ..Default::default() });
+        }
+        for index in 0..fixture["extraMarks"].as_u64().unwrap() {
+            view.marks.push(semio_ui_scene::NodeGraphMark { target: format!("unrelated-{index}"), tone: semio_ui_scene::NodeGraphMarkTone::Focused, label: None });
+        }
+        let actual = board_physical_handle_ids(&view);
+        let expected = fixture["expected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<std::collections::HashSet<_>>();
+        assert_eq!(actual, expected);
+        let scene = board_scene(view, "{}".into(), true).unwrap();
+        let snapshot: serde_json::Value = serde_json::from_str(&scene.snapshot_json).unwrap();
+        let encoded = snapshot["nodes"].as_array().unwrap().iter().flat_map(|node| node["handles"].as_array().unwrap()).map(|handle| handle["id"].as_str().unwrap().to_owned()).collect::<std::collections::HashSet<_>>();
+        assert_eq!(actual, encoded);
+        let duplicate = snapshot["nodes"][2]["handles"].as_array().unwrap();
+        assert!(duplicate.iter().any(|handle| handle["id"] == "s1:ashared"));
+        assert!(!duplicate.iter().any(|handle| handle["id"] == "r1:ashared"));
     }
 
     #[test]
@@ -463,13 +622,14 @@ mod tests {
                 label: Some("\\\"Shared 環".repeat(12)),
             });
         }
-        let directed_edges = edges.iter().map(|edge| edge.id.clone()).collect();
+        let directed_edges = DirectedEdges::Only(edges.iter().map(|edge| edge.id.clone()).collect());
         let camera = r#"{"x":21,"y":-7,"zoom":1}"#.to_owned();
-        let sample = RuleView { nodes: nodes.clone(), edges: edges[..2].to_vec(), directed_edges: std::collections::BTreeSet::new(), ..Default::default() };
+        let sample = RuleView { nodes: nodes.clone(), edges: edges[..2].to_vec(), directed_edges: DirectedEdges::default(), ..Default::default() };
         let limit = board_scene(sample, camera.clone(), false).unwrap().snapshot_json.len();
         let full = RuleView { nodes, edges, directed_edges, ..Default::default() };
         let first = board_record_page_with_ceiling(full.clone(), 0, limit);
         assert!(first.pages > 1);
+        let all_directed = RuleView { directed_edges: DirectedEdges::All, ..full.clone() };
         let mut admitted = Vec::new();
         for index in 0..first.pages {
             let page = board_record_page_with_ceiling(full.clone(), index, limit);
@@ -482,7 +642,11 @@ mod tests {
                 assert!(page.view.nodes.iter().any(|node| node.id == edge.target_node_id));
                 admitted.push(edge.id.clone());
             }
-            assert!(board_scene_with_ceiling(&page.view, camera.clone(), false, limit).is_some());
+            let explicit_scene = board_scene_with_ceiling(&page.view, camera.clone(), false, limit).unwrap();
+            let compact = board_record_page_with_ceiling(all_directed.clone(), index, limit);
+            let compact_scene = board_scene_with_ceiling(&compact.view, camera.clone(), false, limit).unwrap();
+            assert_eq!(compact.pages, page.pages);
+            assert_eq!(compact_scene.snapshot_json, explicit_scene.snapshot_json);
         }
         assert_eq!(admitted, full.edges.iter().map(|edge| edge.id.clone()).collect::<Vec<_>>());
     }

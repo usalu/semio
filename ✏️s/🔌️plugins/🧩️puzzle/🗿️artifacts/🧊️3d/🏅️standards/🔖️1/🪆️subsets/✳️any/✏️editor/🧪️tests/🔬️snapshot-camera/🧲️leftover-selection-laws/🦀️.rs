@@ -42,7 +42,7 @@ async fn gumball_scale_on_locked_volume_refuses_without_edit() {
 #[test]
 fn leftover_copy_paste_clones_selected_object() {
     let mut scene_snapshot = empty_scene_snapshot();
-    scene_snapshot.objects.push(Puzzle3dObject { anchor: Default::default(),
+    scene_snapshot.objects.push(Puzzle3dObject { representation_id: None, anchor: Default::default(),
         id: "seed-left-001".into(),
         label: Some("seed".into()),
         object_kind: Some("Object".into()),
@@ -85,7 +85,7 @@ fn leftover_copy_paste_clones_selected_object() {
 #[test]
 fn leftover_copy_paste_clones_object_from_selected_vortex_uuid() {
     let mut scene_snapshot = empty_scene_snapshot();
-    scene_snapshot.objects.push(Puzzle3dObject { anchor: Default::default(),
+    scene_snapshot.objects.push(Puzzle3dObject { representation_id: None, anchor: Default::default(),
         id: "seed-left-001".into(),
         label: Some("seed".into()),
         object_kind: Some("Object".into()),

@@ -404,3 +404,12 @@ fn the_conformance_suite_holds_for_small_and_large_budgets() {
     let failures: Vec<String> = suite.cases.iter().flat_map(|case| conforms(case).into_iter().map(|problem| format!("{}: {}", case.name, problem.chars().take(600).collect::<String>()))).collect();
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }
+
+#[path = "retirement-leaves.rs"]
+mod retirement_leaves;
+
+#[path = "port-bindings.rs"]
+mod port_bindings;
+
+#[path = "node-bindings.rs"]
+mod node_bindings;

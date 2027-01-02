@@ -71,12 +71,14 @@ pub fn validate_request(request_json: &str) -> Result<ValidatedIconExportRequest
         return Err("icon export drawing scale must be more than zero and at most 1000000".into());
     }
     if let Some(section) = &request.section {
-        let normal = section.normal.iter().map(|value| value * value).sum::<f64>();
-        if !section.origin.iter().all(|value| value.is_finite()) || !(normal > 0.0 && normal.is_finite()) {
+        if !section.origin.iter().all(|value| value.is_finite()) || semio_renderer_projected_linework::section::normalize_normal(section.normal).is_none() {
             return Err("icon export section needs a finite origin and a non-zero normal".into());
         }
-        if section.fill.as_ref().is_some_and(|color| !is_drawing_color(color)) {
-            return Err("icon drawing colors must use three- or six-digit hex notation".into());
+        if section.fill.as_ref().is_some_and(|color| !color.strip_prefix('#').is_some_and(|hex| matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))) {
+            return Err("icon section fill must use three-, four-, six- or eight-digit hex notation".into());
+        }
+        if section.fill_opacity.is_some_and(|opacity| !(0.0..=1.0).contains(&opacity)) {
+            return Err("icon section fill opacity must be between zero and one".into());
         }
     }
     if let Some(drawing) = &request.drawing {

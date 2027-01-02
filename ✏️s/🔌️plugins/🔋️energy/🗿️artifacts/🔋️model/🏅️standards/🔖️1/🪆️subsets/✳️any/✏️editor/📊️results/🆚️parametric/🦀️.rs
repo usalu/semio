@@ -6,13 +6,14 @@ pub mod driver;
 #[path = "🧾️journal/🦀️.rs"]
 pub mod journal;
 
-use crate::report::{compared_dimension, comparison_table, number, say, Comparable, Measure, Table, COMPARED};
+use crate::report::{compared_dimension, comparison_table, number, say, Comparable, Measure, Table, COMPARED, COST_COMPARISON_INDEX};
 use crate::session::run_queue::{QueueEnd, RunFailure, RunQueue, RunStatus};
 use semio_ui_locale::Locale;
 
 /// 🆚️ `(baseline, finished variants)` once the baseline has finished; `labels` name the runs in queue order.
 pub fn comparison(queue: &RunQueue<Comparable>, labels: &[String]) -> Option<(Comparable, Vec<(String, Comparable)>)> {
     let Some(RunStatus::Done(baseline)) = queue.runs().first() else { return None };
+    if queue.stale(0) { return None; }
     let variants = queue.runs().iter().zip(labels).enumerate().skip(1).filter_map(|(index, (run, label))| match run {
         RunStatus::Done(figures) if !queue.stale(index) => Some((label.clone(), *figures)),
         _ => None,
@@ -74,7 +75,7 @@ pub struct Sort {
 impl Sort {
     pub fn parse(text: &str) -> Self {
         let (figure, direction) = text.split_once(':').unwrap_or((text, ""));
-        Self { figure: figure.parse().ok().filter(|figure| *figure < COMPARED).unwrap_or(0), descending: direction == "desc" }
+        Self { figure: figure.parse().ok().filter(|figure| *figure < COMPARED && *figure != COST_COMPARISON_INDEX).unwrap_or(0), descending: direction == "desc" }
     }
 
     pub fn text(self) -> String {
@@ -84,7 +85,7 @@ impl Sort {
 
 /// 🏷️ The names of the compared figures, as the comparison table words them.
 pub fn figure_names(measure: Measure) -> Vec<String> {
-    comparison_table(Comparable { values: [0.0; COMPARED] }, &[], measure).rows.into_iter().map(|mut row| row.swap_remove(0)).collect()
+    comparison_table(Comparable { values: [0.0; COMPARED], basis: None }, &[], measure).rows.into_iter().map(|mut row| row.swap_remove(0)).collect()
 }
 
 /// 🥇️ The finished entries in ranking order; a figure that is not available ranks last either way, ties keep queue
@@ -99,6 +100,7 @@ pub fn ranking(queue: &RunQueue<Comparable>, sort: Sort) -> Vec<(usize, Comparab
             _ => None,
         })
         .collect();
+    if sort.figure == COST_COMPARISON_INDEX { return finished; }
     finished.sort_by(|(_, a), (_, b)| {
         let (a, b) = (a.values[sort.figure], b.values[sort.figure]);
         a.is_nan().cmp(&b.is_nan()).then_with(|| {
@@ -119,7 +121,7 @@ pub fn ranked_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort,
     let names = figure_names(measure);
     let order: Vec<usize> = std::iter::once(sort.figure).chain((0..COMPARED).filter(|figure| *figure != sort.figure)).collect();
     Table {
-        title: say(locale, "Parametric results", "Parameterergebnisse").to_string(),
+        title: if sort.figure == COST_COMPARISON_INDEX { say(locale, "Parametric results (cost ranking unavailable)", "Parameterergebnisse (Kostenrangfolge nicht verfügbar)") } else { say(locale, "Parametric results", "Parameterergebnisse") }.to_string(),
         columns: std::iter::once(say(locale, "Run", "Lauf").to_string()).chain(order.iter().map(|figure| names[*figure].clone())).collect(),
         rows: ranking(queue, sort)
             .into_iter()
@@ -131,7 +133,9 @@ pub fn ranked_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort,
 /// 🆚️ The existing run comparison of the baseline with the `limit` best ranked variants.
 pub fn best_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort, limit: usize, measure: Measure) -> Option<Table> {
     let locale = measure.locale;
+    if sort.figure == COST_COMPARISON_INDEX { return None; }
     let Some(RunStatus::Done(baseline)) = queue.runs().first() else { return None };
+    if queue.stale(0) { return None; }
     let best: Vec<(String, Comparable)> = ranking(queue, sort).into_iter().filter(|(index, _)| *index > 0 && !queue.stale(*index)).take(limit).map(|(index, figures)| (labels.get(index).cloned().unwrap_or_default(), figures)).collect();
     if best.is_empty() {
         return None;

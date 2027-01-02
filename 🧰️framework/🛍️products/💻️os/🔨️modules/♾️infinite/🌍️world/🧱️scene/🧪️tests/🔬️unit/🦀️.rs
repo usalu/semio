@@ -598,7 +598,7 @@ fn environment_light_dir_uses_sun_direction_only_when_enabled() {
 }
 
 #[test]
-fn environment_shadow_requires_the_configured_sun_and_ignores_react_dead_controls() {
+fn environment_shadow_requires_the_configured_sun_and_clamps_controls() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
     let mut environment = WorldEnvironmentRecord {
         sun: Some(WorldEnvironmentSunRecord { enabled: Some(false), azimuth: Some(120.0), elevation: Some(25.0), ..Default::default() }),
@@ -614,10 +614,23 @@ fn environment_shadow_requires_the_configured_sun_and_ignores_react_dead_control
     let enabled = environment_scene_shadow(&environment, environment_light_dir(&environment), World3dShadowProfile::World);
     assert!(enabled.enabled);
     assert_eq!(enabled.map_size, WORLD_SHADOW_MAP_SIZE);
+    assert_eq!(enabled.opacity, 1.0);
+    assert_eq!(enabled.radius, 8.0);
     let icon = environment_scene_shadow(&environment, environment_light_dir(&environment), World3dShadowProfile::IconPng);
     assert_eq!(icon.map_size, ICON_SHADOW_MAP_SIZE);
     assert!(!environment_scene_shadow(&environment, environment_light_dir(&environment), World3dShadowProfile::IconSvg).enabled);
     assert!(!environment_scene_shadow(&environment, environment_light_dir(&environment), World3dShadowProfile::Unshadowed).enabled);
+}
+
+#[test]
+fn shadow_controls_follow_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🌑️scene-shadow-parity/🔣️.json")).unwrap();
+    for row in fixture["controls"].as_array().unwrap() {
+        let environment = WorldEnvironmentRecord { shadow: Some(WorldEnvironmentShadowRecord { enabled: Some(true), opacity: row["opacity"].as_f64(), softness: row["softness"].as_f64() }), ..Default::default() };
+        let shadow = environment_scene_shadow(&environment, [0.0, 0.0, 1.0], World3dShadowProfile::IconPng);
+        assert!((shadow.opacity - row["expectedOpacity"].as_f64().unwrap() as f32).abs() < 1e-6);
+        assert!((shadow.radius - row["expectedRadius"].as_f64().unwrap() as f32).abs() < 1e-6);
+    }
 }
 
 #[test]

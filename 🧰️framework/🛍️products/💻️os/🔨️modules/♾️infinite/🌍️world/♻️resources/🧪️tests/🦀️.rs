@@ -138,3 +138,17 @@ fn native_world_gpu_handoff(detached: bool) {
  native_paid(&mut caller,|grant|{let step=wrong_loan.return_step(grant).unwrap();((),step.progress)});for step in 0..4096{if native_paid(&mut caller,|grant|{let step=wrong.close_step(grant).unwrap();(step.complete,step.progress)}){break}assert!(step<4095)}assert!(wrong.terminal_is_empty());
  for step in 0..4096{if native_paid(&mut caller,|grant|{let step=donor.as_mut().unwrap().owner.close_step(grant).unwrap();(step.complete,step.progress)}){break}assert!(step<4095)}assert!(donor.as_ref().unwrap().owner.terminal_is_empty());assert!(ui_scene::math::mesh3d_terminal_is_empty(lease));assert_eq!(observed(||drop(donor.take())).1.released_bytes,0);retire_all(&mut caller);assert_eq!(observed(||drop((wrong_loan,wrong,caller))).1.released_bytes,0);for step in 0..4096{if gpu.close_mesh_table_step(){break}assert!(step<4095)}assert!(gpu.mesh_table_terminal_is_empty());
 }
+
+#[test]
+fn received_native_mesh_requires_exact_patch_receipt_and_revision(){
+ use semio_framework::kernel::{ActorInstanceLifetime,ActorUiPatchReceipt};
+ use semio_ui_runtime::{UiNativeMeshMessageBinding,UiNativeMeshPatchIdentity};
+ use ui_scene::math::Mesh3dResourceIdentity;
+ let receipt=ActorUiPatchReceipt{lifetime:ActorInstanceLifetime{activation_generation:17,instance_id:3,guest_lifetime:11},patch_sequence:19};
+ let cases:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/native-binding.json")).unwrap();
+ for row in cases.as_array().unwrap(){
+  let value=|name:&str|row[name].as_u64().unwrap();
+  let binding=UiNativeMeshMessageBinding{patch:UiNativeMeshPatchIdentity{activation_generation:value("activation"),instance_id:value("instance") as u32,guest_lifetime:value("guest"),patch_sequence:value("sequence"),revision:value("revision")},resource_ordinal:2,source:Mesh3dResourceIdentity{operation:1,generation:1,revision:1,cache_epoch:1,source_slot:0}};
+  assert_eq!(semio_os_infinite::world::world3d_native_mesh_binding_matches(binding,receipt,semio_ui_contract::UiRevision(29)),row["accepted"].as_bool().unwrap());
+ }
+}

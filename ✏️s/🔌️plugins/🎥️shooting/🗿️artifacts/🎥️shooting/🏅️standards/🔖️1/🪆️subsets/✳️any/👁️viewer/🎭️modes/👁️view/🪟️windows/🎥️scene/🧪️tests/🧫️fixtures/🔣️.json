@@ -39,6 +39,54 @@
         0.35,
         0.4
       ]
+    },
+    {
+      "sources": [
+        {
+          "id": "b",
+          "role": "cutter",
+          "opacity": 0.5
+        },
+        {
+          "id": "a",
+          "role": "subject"
+        }
+      ],
+      "expected": [
+        "b",
+        "a"
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "sources": [
+        {
+          "id": "b",
+          "role": "cutter",
+          "opacity": 0.0
+        },
+        {
+          "id": "a",
+          "role": "subject"
+        }
+      ],
+      "expected": [
+        "b",
+        "a"
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": [
+        0.0,
+        1
+      ]
     }
   ]
 }

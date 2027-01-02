@@ -1,0 +1,90 @@
+[
+  {
+    "name": "native operation pending",
+    "nativeReady": false,
+    "nativeBytesStable": true,
+    "frontendReady": true,
+    "frontendValid": true,
+    "policyStable": true,
+    "events": [
+      "native receipt"
+    ]
+  },
+  {
+    "name": "frontend exits without a success receipt",
+    "nativeReady": true,
+    "nativeBytesStable": true,
+    "frontendReady": false,
+    "frontendValid": true,
+    "policyStable": true,
+    "events": [
+      "native receipt",
+      "native files",
+      "frontend launch",
+      "frontend receipt"
+    ]
+  },
+  {
+    "name": "frontend generation fails its source census",
+    "nativeReady": true,
+    "nativeBytesStable": true,
+    "frontendReady": true,
+    "frontendValid": false,
+    "policyStable": true,
+    "events": [
+      "native receipt",
+      "native files",
+      "frontend launch",
+      "frontend receipt",
+      "frontend files"
+    ]
+  },
+  {
+    "name": "native bytes changed while frontend built",
+    "nativeReady": true,
+    "nativeBytesStable": false,
+    "frontendReady": true,
+    "frontendValid": true,
+    "policyStable": true,
+    "events": [
+      "native receipt",
+      "native files",
+      "frontend launch",
+      "frontend receipt",
+      "frontend files",
+      "native files"
+    ]
+  },
+  {
+    "name": "policy owner changed while frontend built",
+    "nativeReady": true,
+    "nativeBytesStable": true,
+    "frontendReady": true,
+    "frontendValid": true,
+    "policyStable": false,
+    "events": [
+      "native receipt",
+      "native files",
+      "frontend launch",
+      "frontend receipt",
+      "frontend files",
+      "native files"
+    ]
+  },
+  {
+    "name": "exact current producer pair",
+    "nativeReady": true,
+    "nativeBytesStable": true,
+    "frontendReady": true,
+    "frontendValid": true,
+    "policyStable": true,
+    "events": [
+      "native receipt",
+      "native files",
+      "frontend launch",
+      "frontend receipt",
+      "frontend files",
+      "native files"
+    ]
+  }
+]

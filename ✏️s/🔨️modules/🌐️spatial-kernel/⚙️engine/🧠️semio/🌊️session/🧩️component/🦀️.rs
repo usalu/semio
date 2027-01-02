@@ -6,7 +6,7 @@ extern crate semio_s_spatial_kernel_semio_session as _;
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 mod browser {
     use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneStep};
-    use semio_framework_value::{AuthoringWallet, RetirementDemand, ValueError, ValueRefusalKind};
+    use semio_framework_value::{AuthoringWallet, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
     use semio_s_spatial_kernel_semio_session::{ExactPreview, ExactPreviewFloatBuffer, ExactPreviewIndexBuffer, ExactPreviewStep, ExactSolidJob, ExactSolidJobStep, Session, SessionCapture};
     use wasm_bindgen::prelude::*;
 
@@ -58,6 +58,12 @@ mod browser {
             maximum_items: 1,
         };
         Ok((grant, CLOSE_STEP_WORK.max(demand.step_work().saturating_mul(2))))
+    }
+
+    fn post_preview_turn(wallet: &mut AuthoringWallet, outcome: Result<RetainedCloneProgress, ValueError>) -> Result<(), JsValue> {
+        let progress = match &outcome { Ok(progress) => *progress, Err(error) => error.retained_progress() };
+        wallet.post(progress).map_err(value_error)?;
+        outcome.map(|_| ()).map_err(value_error)
     }
 
     fn value_error(error: ValueError) -> JsValue { JsValue::from_str(&error.to_string()) }
@@ -247,7 +253,7 @@ mod browser {
                 if let Some(turn) = job.wallet.run_invoked(grant, work, |effect| {
                     job.cursor.close_step(session, &mut effect.nested_within(grant, work))
                 }).map_err(value_error)? {
-                    job.wallet.post(turn.output.map_err(value_error)?.progress()).map_err(value_error)?;
+                    post_preview_turn(&mut job.wallet, turn.output.map(|output| output.progress()))?;
                 }
                 return Ok("{\"phase\":\"retiring\"}".into());
             }
@@ -261,7 +267,7 @@ mod browser {
                         ExactPreviewStep::Ready(progress) => { *ready = true; Ok(progress) }
                     }
                 }).map_err(value_error)?;
-                if let Some(turn) = turn { wallet.post(turn.output.map_err(value_error)?).map_err(value_error)?; }
+                if let Some(turn) = turn { post_preview_turn(wallet, turn.output)?; }
             }
             if job.ready { return Ok("{\"phase\":\"ready\"}".into()); }
             let (completed, total, _) = job.cursor.progress().unwrap_or_default();

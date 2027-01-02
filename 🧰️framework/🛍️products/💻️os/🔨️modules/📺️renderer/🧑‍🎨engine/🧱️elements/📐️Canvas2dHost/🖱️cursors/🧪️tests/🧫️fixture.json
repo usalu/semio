@@ -1,0 +1,31 @@
+{
+  "rect": {
+    "left": 20,
+    "top": 30,
+    "width": 200,
+    "height": 100
+  },
+  "camera": {
+    "x": 20,
+    "y": -10,
+    "zoom": 2
+  },
+  "zone": {
+    "x": 25,
+    "y": -10,
+    "radius": 4,
+    "cursor": "ew-resize"
+  },
+  "point": [
+    130,
+    80
+  ],
+  "uncoveredMoves": 96,
+  "expected": {
+    "ordinaryReads": 0,
+    "ordinaryWrites": 0,
+    "activationReads": 1,
+    "activationWrites": 1,
+    "totalWrites": 2
+  }
+}

@@ -70,10 +70,13 @@ export type WgpuHostIoRequest =
   | { readonly op: "format-claims" }
   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
   | { readonly op: "local-catalog-read" }
+  | { readonly op: "local-catalog-generated-folder" }
+  | { readonly op: "local-catalog-publish-generated"; readonly documentId: string; readonly generation: string }
   | { readonly op: "local-catalog-retire"; readonly documentId: string }
   | { readonly op: "sha256-hex"; readonly text: string }
   | { readonly op: "request-picked-file" | "request-picked-files"; readonly accept: string }
   | { readonly op: "read-picked-file"; readonly token: number; readonly start: number; readonly end: number }
+  | { readonly op: "probe-picked-file"; readonly token: number; readonly kindId: string }
   | { readonly op: "release-picked-file"; readonly token: number }
   | { readonly op: "request-native-file-path"; readonly accept?: string }
   | { readonly op: "request-native-folder-path" }
@@ -712,6 +715,8 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
         return fileRefusalJson(error, subject, signal);
       }
     }
+    if (request.op === "local-catalog-generated-folder") return JSON.stringify(localCatalog?.generatedFolder() ?? null);
+    if (request.op === "local-catalog-publish-generated") return JSON.stringify(await (localCatalog?.publishGenerated(request.documentId, request.generation) ?? false));
     if (request.op === "local-catalog-read") {
       if (localCatalog === undefined) throw new Error("wgpu-host-io.local-catalog: no catalog facet");
       return JSON.stringify(localCatalog.catalog());
@@ -725,6 +730,11 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     if (request.op === "request-picked-file") return JSON.stringify(await pickedFiles.pick(request.accept, signal));
     if (request.op === "request-picked-files") return JSON.stringify(await pickedFiles.pickMany(request.accept, signal));
     if (request.op === "read-picked-file") return socketBytesToBase64((await pickedFiles.read(request.token, request.start, request.end)).slice().buffer);
+    if (request.op === "probe-picked-file") {
+      const probe = formatCatalog?.probeOf?.(request.kindId);
+      if (probe === undefined) throw new Error("wgpu-host-io.file-probe-unavailable");
+      return JSON.stringify(await pickedFiles.probe(request.token, probe, signal));
+    }
     if (request.op === "release-picked-file") {
       pickedFiles.release(request.token);
       return "";

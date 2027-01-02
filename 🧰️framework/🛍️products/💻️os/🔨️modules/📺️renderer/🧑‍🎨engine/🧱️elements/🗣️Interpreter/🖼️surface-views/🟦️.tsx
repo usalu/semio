@@ -13,6 +13,8 @@ import { type Component, type ComponentSceneHostProps, type UiNodeRecord, type U
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 import { renderComponentSceneHost, surfaceKindSceneFromLanes, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts } from "../🚚️surface-scene-lanes/🟦️.ts";
+import { worldWithCommittedLaneRevisionV1 } from "../🚚️surface-scene-lanes/world-committed.ts";
+import { useWorldLaneVerificationV1 } from "./world-verification.ts";
 import { useSceneContent, useSceneImages, useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { SCENE_CONTENT_LANE_KEY, sceneContentReferences } from "../🚚️surface-scene-lanes/🧊️content/🟦️.ts";
 import { sceneImageCache } from "../🚚️surface-scene-lanes/🗃️images/🟦️.ts";
@@ -139,12 +141,23 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     content?.retain(named);
   } else if (!owned) held.current = undefined;
   const shown = held.current;
+  const verificationSpine = component.kind === "world-3d" && complete && shown?.spine === spine ? shown.spine : undefined;
+  const verificationTexts = verificationSpine ? shown?.texts : undefined;
+  const worldVerification = useWorldLaneVerificationV1(verificationSpine, verificationTexts, { store, id: record.id, key: record.key, schema: component.docSchema });
   const paintable = (texts: Map<string, string>): Map<string, string> => {
     const assets = raster ? texts.get(PAINT_ASSETS_BODY_KEY) : undefined;
     return assets === undefined ? texts : texts.set(PAINT_ASSETS_BODY_KEY, resolvePaint2dAssets(assets, (digest) => sceneImageCache.get(digest), (digest) => imagery.interim.get(digest)));
   };
+  const correlateWorld = (scene: Record<string, unknown>, source: Record<string, unknown>, texts: ReadonlyMap<string, string>): Record<string, unknown> => {
+    if (component.kind !== "world-3d") return scene;
+    if (verificationSpine !== source) return scene.committedRevision === undefined ? scene : { ...scene, committedRevision: undefined };
+    return worldWithCommittedLaneRevisionV1(scene, source, texts, worldVerification);
+  };
   const assemble = (live: Record<string, unknown>): Record<string, unknown> => {
-    if (!shown) return surfaceKindSceneFromLanes(component.kind, live, paintable(new Map(resolved)));
+    if (!shown) {
+      const lanes = paintable(new Map(resolved));
+      return correlateWorld(surfaceKindSceneFromLanes(component.kind, live, lanes), live, lanes);
+    }
     const merged = new Map(shown.texts);
     for (const lane of lanes) {
       const text = lane.overlay ? resolved.get(lane.bodyKey) : undefined;
@@ -152,7 +165,7 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     }
     const chunks = canvas2dManifestEntries(merged.get(CANVAS_LAYERS_BODY_KEY) ?? "");
     if (chunks) merged.set(CANVAS_LAYERS_BODY_KEY, canvas2dManifestPicture(chunks, shown.contents, pieces.current).layersJson);
-    const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, paintable(merged));
+    const scene = correlateWorld(surfaceKindSceneFromLanes(component.kind, shown.spine, paintable(merged)), shown.spine, merged);
     return shown.contents && !chunks ? { ...scene, meshContent: shown.contents } : scene;
   };
   return (

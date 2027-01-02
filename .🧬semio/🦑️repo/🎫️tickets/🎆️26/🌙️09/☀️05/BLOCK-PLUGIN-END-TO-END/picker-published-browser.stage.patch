@@ -1,0 +1,100 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
+@@ -37,12 +37,22 @@
+ export type SignedOriginalMediaResult = "retry" | "pending" | "accepted" | "stale" | "refused";
+ export const ORIGINAL_MEDIA_PREVIEW_MAXIMUM_BYTES = 4 * 1024 * 1024;
+ export type SignedOriginalMediaPreview = Readonly<{ extent: number; offset: number; bytes: readonly number[] }>;
++export type SignedOriginalMediaPublished = Readonly<{ operation: string; generation: string; revision: string; replacement: Readonly<{ incarnation: string; id: string }> | null }>;
++const decimalU64 = (value: unknown): value is string => typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/u.test(value) && BigInt(value) <= 0xffffffffffffffffn;
++export function parseSignedOriginalMediaPublished(value: unknown): SignedOriginalMediaPublished {
++  const item = record(value);
++  if (!item || !exact(item, ["operation", "generation", "revision", "replacement"]) || !decimalU64(item.operation) || !decimalU64(item.generation) || !hex(item.revision, 64)) throw new Error("signed-original-media.invalid-published");
++  const replacement = item.replacement === null ? null : record(item.replacement);
++  if ((item.replacement !== null && replacement === null) || (replacement !== null && (!exact(replacement, ["incarnation", "id"]) || !decimalU64(replacement.incarnation) || typeof replacement.id !== "string" || !/^[ -~]{1,64}$/u.test(replacement.id)))) throw new Error("signed-original-media.invalid-published");
++  return { operation: item.operation, generation: item.generation, revision: item.revision, replacement: replacement === null ? null : { incarnation: replacement.incarnation as string, id: replacement.id as string } };
++}
+ export type SignedOriginalMediaReceipt = Readonly<{
+   operationId: string;
+   phase: SignedOriginalMediaFrame["phase"];
+   pageIndex?: number;
+   result: SignedOriginalMediaResult;
+   preview?: SignedOriginalMediaPreview;
++  published?: SignedOriginalMediaPublished;
+ }>;
+ 
+ function boundedText(value: unknown, maximum: number): value is string {
+@@ -100,6 +110,9 @@
+   if (!ack || !hex(ack.operationId, 16)) throw new Error("signed-original-media.invalid-receipt");
+   const { phase, operationId, result, pageIndex } = ack;
+   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") throw new Error("signed-original-media.invalid-receipt");
++  if (phase === "complete" && result === "accepted" && exact(ack, ["operationId", "phase", "result", "published"])) {
++    return { operationId, phase, result, published: parseSignedOriginalMediaPublished(ack.published) };
++  }
+   if (phase === "complete" && result === "pending" && exact(ack, ["operationId", "phase", "result", "preview"])) {
+     return { operationId, phase, result, preview: parseSignedOriginalMediaPreview(ack.preview) };
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts
+@@ -1,4 +1,4 @@
+-import { parseSignedOriginalMediaPreview, type SignedOriginalMediaPreview, type BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
++import { parseSignedOriginalMediaPreview, parseSignedOriginalMediaPublished, type SignedOriginalMediaPublished, type SignedOriginalMediaPreview, type BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import type { SignedOriginalMediaLoan } from "./🟦️.ts";
+ 
+ export type SignedOriginalMediaAckIdentity = Readonly<{
+@@ -11,7 +11,7 @@
+   pageIndex?: number;
+ }>;
+ export type SignedOriginalMediaAckResult = "retry" | "pending" | "accepted" | "stale" | "refused";
+-export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1; preview?: SignedOriginalMediaPreview }>;
++export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1; preview?: SignedOriginalMediaPreview; published?: SignedOriginalMediaPublished }>;
+ 
+ const u64 = (value: unknown): value is bigint => typeof value === "bigint" && value >= 0n && value <= 0xffffffffffffffffn;
+ 
+@@ -46,15 +46,25 @@
+   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") return fail();
+   const rawCommit = option(ack.commit);
+   const rawPreview = option(ack.preview);
++  const rawPublished = option(ack.published);
++  let published: SignedOriginalMediaPublished | undefined;
++  if (rawPublished !== undefined) {
++    const value = record(rawPublished), replacement = option(value.replacement);
++    if (expected.phase !== "complete" || result !== "accepted" || Object.keys(value).length !== 4 || !u64(value.operation) || !u64(value.generation) || !(value.revision instanceof Uint8Array) || value.revision.length !== 32) return fail();
++    const selected = replacement === undefined ? null : record(replacement);
++    if (selected !== null && (Object.keys(selected).length !== 2 || !u64(selected.incarnation) || typeof selected.id !== "string")) return fail();
++    published = parseSignedOriginalMediaPublished({ operation: value.operation.toString(10), generation: value.generation.toString(10), revision: Array.from(value.revision, byte => byte.toString(16).padStart(2, "0")).join(""), replacement: selected === null ? null : { incarnation: (selected.incarnation as bigint).toString(10), id: selected.id } });
++  }
++
+   if (rawPreview !== undefined) {
+-    if (expected.phase !== "complete" || result !== "pending" || rawCommit !== undefined) return fail();
++    if (expected.phase !== "complete" || result !== "pending" || rawCommit !== undefined || published !== undefined) return fail();
+     const preview = record(rawPreview);
+     if (Object.keys(preview).length !== 3 || !(preview.bytes instanceof Uint8Array) || preview.bytes.length > 4096) return fail();
+     return { result, preview: parseSignedOriginalMediaPreview({ extent: preview.extent, offset: preview.offset, bytes: Array.from(preview.bytes) }) };
+   }
+-  if (rawCommit === undefined) return { result };
++  if (rawCommit === undefined) return { result, ...(published === undefined ? {} : { published }) };
+   const commit = record(rawCommit);
+   if (expected.phase !== "complete" || result !== "accepted" || Object.keys(commit).length !== 2 ||
+       !u64(commit.operation) || !u64(commit.revision)) return fail();
+-  return { result, commit: { operation: commit.operation.toString(10), revision: commit.revision.toString(10) } };
++  return { result, commit: { operation: commit.operation.toString(10), revision: commit.revision.toString(10) }, ...(published === undefined ? {} : { published }) };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
+@@ -108,7 +108,7 @@
+       pending.offer = result === "retry" || (frame.phase === "complete" && frame.preview === true && result === "pending") || (observation.ack === undefined && offer && frame.phase === "page");
+       if (receipt.preview !== undefined || result === "accepted" || result === "stale" || result === "refused") break;
+     }
+-    const { result, commit, preview } = receipt;
++    const { result, commit, preview, published } = receipt;
+     if (result === "pending") pending.offer = true;
+     if (result === "accepted") {
+       transfer.pending = undefined;
+@@ -125,6 +125,7 @@
+         operationId: identity.loan.operationId, phase: identity.phase,
+         ...(identity.pageIndex === undefined ? {} : { pageIndex: identity.pageIndex }), result,
+         ...(preview === undefined ? {} : { preview }),
++        ...(published === undefined ? {} : { published }),
+       },
+       commit: commit ?? null,
+     };

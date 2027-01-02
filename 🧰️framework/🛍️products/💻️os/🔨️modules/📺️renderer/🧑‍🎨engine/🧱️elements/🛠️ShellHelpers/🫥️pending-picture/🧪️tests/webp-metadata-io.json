@@ -1,0 +1,42 @@
+{
+  "orientation": 6,
+  "ordinaryWidth": 7,
+  "ordinaryHeight": 3,
+  "shortRunChunks": 1600,
+  "oversizedRunChunks": 36000,
+  "allowedReads": 64,
+  "pageBytes": 4096,
+  "prefixBytes": 33,
+  "browserCases": [
+    {
+      "id": "mirrored-webp",
+      "format": "webp",
+      "width": 20,
+      "height": 12,
+      "orientation": 2,
+      "preview": [
+        20,
+        12
+      ],
+      "upright": [
+        20,
+        12
+      ]
+    },
+    {
+      "id": "scaled-turned-webp",
+      "format": "webp",
+      "width": 1200,
+      "height": 600,
+      "orientation": 8,
+      "preview": [
+        512,
+        1024
+      ],
+      "upright": [
+        600,
+        1200
+      ]
+    }
+  ]
+}

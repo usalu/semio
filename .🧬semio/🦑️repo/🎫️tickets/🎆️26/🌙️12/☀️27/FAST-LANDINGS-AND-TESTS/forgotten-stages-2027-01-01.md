@@ -1,99 +1,93 @@
 # Stages that fit live and have not landed
 
-Made 01 January 2027, 07:13 by `forgotten-stages.py`. All stages looked at: 3014: check only 453, empty 23, fits 375, landed once, fits again 8, live 469, stale 1686.
+Made 01 January 2027, 18:05 by `forgotten-stages.py`. All stages looked at: 3204: check only 481, empty 24, fits 357, landed once, fits again 8, live 532, stale 1802.
 
 Fitting says only that no base has changed; whether a stage is still wanted its author decides.
 
 | written | stage | files | tests | held list | title |
 |---|---|---|---|---|---|
-| 01 Jan 07:11 | `healer-asks-for-no-repeats` | 3 | no tests run | FORGOTTEN | The healer of the hub asks for no repeat any more (manifest sweep, head check, restore): each one went to every machine and could replace unsent edits |
-| 01 Jan 07:11 | `the-lifecycle-test-holds-below-a-long-path` | 1 | no tests run | FORGOTTEN | The lifecycle test of the worker status judges the refusals without the length of its scratch path |
+| 01 Jan 18:04 | `lock-watch-locks` | 174 | no tests run | FORGOTTEN | lock-watch: 174 Cargo.lock files follow their manifests, each completed and accepted by cargo metadata --offline |
+| 01 Jan 17:59 | `left-behind-nest-of-m01` | 33 | no tests run | named in the held list | g1-m01's new files of the Nest plugin that live names |
+| 01 Jan 17:33 | `left-behind-nest-still-of-m01` | 28 | no tests run | named in the held list | g1-m01's new files of the Nest plugin that live names, 28 of 33; left out, touched in the last hour: curve-receiver, curve-receiver-close, curve-recipient, linear-result/ |
+| 01 Jan 17:23 | `left-behind-huffman-of-m10` | 2 | no tests run | named in the held list | g1-m10's new product files of huffman that live names |
+| 01 Jan 17:23 | `door-and-outside-way-back-1` | 21 | no tests run | named in the held list | Way back of the door's third step, to live as it stood at 17:20 |
+| 01 Jan 16:30 | `second-build-words` | 4 | no tests run | FORGOTTEN | Words only: the clash rule of the native replica in two READMEs and two fixture descriptions; no program source |
+| 01 Jan 15:42 | `left-behind-locks-block-for-brep` | 1 | no tests run | named in the held list | Live's lock completed by Cargo by g1-m21's crate semio-s-stdio-brep-preview: ✏️s/🔌️plugins/🧱️block/Cargo.lock |
+| 01 Jan 15:20 | `left-behind-shooting-of-m21` | 9 | no tests run | named in the held list | g1-m21's new files of shooting that live names |
+| 01 Jan 15:03 | `three-locks-for-projection` | 3 | no tests run | FORGOTTEN | Live's locks completed by the dependencies g1-m01's projection crate asks for since 14:42 |
+| 01 Jan 14:55 | `waiting-small-2-way-back-1` | 20 | no tests run | FORGOTTEN | way back 1 of 2: the texts from before waiting small |
+| 01 Jan 14:55 | `waiting-outside-is-switched-on` | 1 | no tests run | named in the held list | waiting outside is switched on: eight commands may leave the queue |
+| 01 Jan 13:42 | `door-and-outside-way-back-2` | 1 | no tests run | named in the held list | Way back of door-and-outside, 2 of 3 |
+| 01 Jan 13:40 | `a-damaged-object-is-a-miss-in-every-form` | 6 | no tests run | FORGOTTEN | A damaged object is a miss in every form: the machine's store and the worker's blob cache check what they hand out |
+| 01 Jan 13:29 | `a-stopped-job-finds-its-lane-again` | 6 | no tests run | FORGOTTEN | A stopped job finds its lane again |
+| 01 Jan 13:22 | `a-build-says-when-it-leaves-the-store-out` | 8 | no tests run | FORGOTTEN | A build that leaves the shared store out says so, and its machine counts the units |
+| 01 Jan 13:20 | `board-in-small-files-landing-2` | 19 | no tests run | FORGOTTEN | The blocker board switches to parts of at most 32 KB; lands only together with a repo release and the 20 moved files |
+| 01 Jan 13:20 | `board-in-small-files-landing-1` | 4 | no tests run | FORGOTTEN | The blocker board learns the size of its parts and two new warnings, used by nobody yet |
+| 01 Jan 13:20 | `board-in-small-files` | 23 | no tests run | FORGOTTEN | The blocker board lies in parts of at most 32 KB, so a new entry sends one small file instead of the whole file |
+| 01 Jan 13:08 | `journal-reading-2-and-list-1` | 7 | tests red or old | named in the held list | The question whether the fleet deleted a crate reads each journal once and stops after two seconds, and says who sent a file first; the message for the list tool exists |
+| 01 Jan 12:50 | `trinity-two-locks` | 2 | no tests run | FORGOTTEN | Two locks of trinity as Cargo writes them for live's manifests |
+| 01 Jan 12:06 | `double-data-1-joined` | 6 | no tests run | FORGOTTEN | Test data that live names and lacks: the authors' files, with the further cases and the stricter packet schema of g1-m21 |
+| 01 Jan 12:05 | `m01-product` | 23 | no tests run | named in the held list | Code, tests and test data of g1-m01 that could not leave it |
+| 01 Jan 12:04 | `m01-notes` | 139 | no tests run | named in the held list | Notes and scripts in the tickets of g1-m01 that could not leave it |
+| 01 Jan 12:03 | `door-and-outside-way-back-lease` | 2 | no tests run | named in the held list | Way back of a-clearing-holds-the-stores-lease: the two old texts |
+| 01 Jan 11:29 | `left-behind-t4-24` | 8 | no tests run | named in the held list | 8 new files their Mac's sync left behind, in 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer |
+| 01 Jan 11:29 | `left-behind-t4-18` | 1 | no tests run | named in the held list | 1 new files their Mac's sync left behind, in ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser |
+| 01 Jan 10:29 | `gate-names-what-is-missing` | 20 | no tests run | named in the held list | The gate of the change groups holds a set back only where Cargo would stop other crates, names everything else as a hint, and refuses to take in what must never leave |
+| 01 Jan 09:55 | `repo-run-and-repo-cargo-share-one-store` | 5 | no tests run | named in the held list | repo run and repo cargo share one compiler store on macOS: a folder, born or marked where it lies |
+| 01 Jan 09:55 | `a-plain-compiler-store-is-never-moved` | 9 | tests green | named in the held list | The plain store of repo cargo is never moved by a command that wants an image in its place |
+| 01 Jan 08:53 | `set-0-of-the-switch` | 2 | no tests run | named in the held list | Two cases with raw names for missing-half and g1-m02's cross-check that knows them; the first set through the gate |
+| 01 Jan 07:17 | `disk-sweep-sends-nothing` | 2 | tests green | named in the held list | The disk sweep of the healer sends no unchanged manifest to all machines for one stuck worker |
+| 01 Jan 07:11 | `healer-asks-for-no-repeats` | 3 | tests green | named in the held list | The healer of the hub asks for no repeat any more (manifest sweep, head check, restore): each one went to every machine and could replace unsent edits |
 | 01 Jan 07:02 | `three-mends-below-the-hub` | 3 | no tests run | named in the held list | Three files below the hub compile again: B-Rep session byte for byte as on g1-m17 (the same three methods lie on g1-m03 and g1-m08 in other words), process3d (2) byte for |
-| 01 Jan 07:02 | `lock-watch-locks` | 1 | no tests run | FORGOTTEN | lock-watch: 1 Cargo.lock files follow their manifests, each completed and accepted by cargo metadata --offline |
-| 01 Jan 06:59 | `the-pool-forgets-children-that-are-gone` | 3 | no tests run | named in the held list | The owner pool drops the records of children that are gone instead of asking for each of them every two seconds |
-| 01 Jan 06:49 | `a-carried-build-returns-its-programs-2-landing-2` | 1 | no tests run | named in the held list | A carried native build returns its programs. Native inputs: none; step 2, the worker uses it |
-| 01 Jan 06:49 | `a-crowded-machine-drops-its-pool-children` | 4 | tests green | named in the held list | Above two waiting programs per core the owner pool runs no child |
-| 01 Jan 06:49 | `the-worker-status-asks-the-kernel-once` | 4 | tests red or old | named in the held list | The worker status reads the start of a process from the kernel and keeps only an answer it has read |
-| 01 Jan 06:40 | `acoustic-has-its-buffer` | 1 | no tests run | FORGOTTEN | The file acoustic's frequency response on live already names, byte for byte as it lies alike on g1-m21 and g1-m06 since 06:30 |
+| 01 Jan 06:35 | `a-finished-tool-comes-from-the-store` | 15 | no tests run | named in the held list | A finished artifact tool comes from the shared store in one piece |
 | 01 Jan 06:32 | `healer-never-resets` | 13 | no tests run | named in the held list | ONLY WITH THE USER'S YES: the healer never resets a sync and orders no restart through the store; it says that a machine needs a person; the disk sweep repeats nothing to |
 | 01 Jan 06:26 | `the-compiler-partition-is-born-as-a-folder` | 3 | no tests run | named in the held list | On macOS the compiler partition is born as a folder, so repo run and repo cargo share one store |
-| 01 Jan 06:21 | `energy-geometry-has-its-files` | 5 | no tests run | FORGOTTEN | The five files energy's geometry on live already names, byte for byte as on g1-m15, never sent |
 | 01 Jan 06:20 | `second-build-lean-memory` | 1 | no tests run | FORGOTTEN | The sync gives large freed blocks back to macOS at once |
 | 01 Jan 06:12 | `second-build-heads` | 7 | no tests run | FORGOTTEN | Reading rounds ask v1/heads first and pause up to 2 s while nothing is new |
-| 01 Jan 06:08 | `a-plain-compiler-store-is-never-moved` | 6 | tests red or old | named in the held list | The plain store of repo cargo is never moved by a command that wants an image in its place |
-| 01 Jan 06:08 | `a-clearing-detaches-its-own-image-landing-2` | 1 | no tests run | named in the held list | the clearing of rebuildable partitions detaches its own idle disk image instead of taking it for somebody's use (step 2 of 2) |
 | 01 Jan 05:34 | `a-plain-compiler-store-is-never-moved-landing-2` | 1 | no tests run | named in the held list | The plain store of repo cargo is never moved by a command that wants an image in its place (step 2 of 2) |
 | 01 Jan 05:34 | `a-plain-compiler-store-is-never-moved-landing-1` | 5 | no tests run | named in the held list | The plain store of repo cargo is never moved by a command that wants an image in its place (step 1 of 2) |
 | 01 Jan 04:51 | `norm-says-when-it-is-paused` | 9 | no tests run | FORGOTTEN | The checks window says that a standing evaluation is paused. Lands only together with norm-deferred-work-only alone; goes again when the driver of the deferred work comes |
-| 01 Jan 04:51 | `gate-rest-2-landing-2` | 4 | no tests run | named in the held list | The gate's rest, step 2 of 2 |
-| 01 Jan 04:51 | `gate-rest-2-landing-1` | 3 | no tests run | named in the held list | The gate's rest, step 1 of 2 |
-| 01 Jan 04:51 | `gate-rest-2` | 7 | no tests run | named in the held list | The outcome of land-command-test-keeps-to-itself-2, a-switch-without-its-journal-refuses |
 | 01 Jan 03:48 | `gate-reads-without-the-test-runner-landing-2` | 3 | no tests run | named in the held list; landed once | The compile gate reads a printed type check from a small file of its own, so that build commands no longer load the land gate and the test runner through it (step 2 of 2) |
 | 01 Jan 03:32 | `every-graph-read-starter-asks-the-switch` | 2 | no tests run | FORGOTTEN | Every starter of a whole graph read is listed and asks the switch |
 | 01 Jan 02:18 | `xlsx-retained-source-of-m08` | 2 | no tests run | named in the held list | XLSX compiles again: two unsent texts of g1-m08, unchanged |
 | 01 Jan 01:32 | `emergency-detaches-its-image-FOR-MESH-RELEASE` | 4 | no tests run | FORGOTTEN | the clearing of rebuildable partitions detaches its own disk image instead of taking it for somebody's use |
 | 01 Jan 01:22 | `hub-laws-name-the-admin-routes` | 2 | no tests run | FORGOTTEN | Two of the hub's law crates list the admin routes their tests use |
 | 01 Jan 01:21 | `hub-pdf-names-its-projection` | 3 | no tests run | FORGOTTEN | Three of the hub's PDF crates list the catalogue projection they use |
-| 01 Jan 01:17 | `gate-rest-landing-1` | 3 | no tests run | named in the held list | The outcome of change-command-loads-when-promoted-2, land-command-test-keeps-to-itself-2, a-switch-without-its-journal-refuses (step 1 of 2) |
-| 01 Jan 01:17 | `gate-rest-void-new-first-1` | 1 | no tests run | named in the held list | The outcome of change-command-loads-when-promoted-2, land-command-test-keeps-to-itself-2, a-switch-without-its-journal-refuses (step 1 of 2) |
-| 01 Jan 01:17 | `lanes-6-landing-2` | 2 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-6 (step 2 of 2) |
-| 01 Jan 01:17 | `lanes-6-landing-1` | 12 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-6 (step 1 of 2) |
-| 01 Jan 01:17 | `lanes-6` | 14 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-6 |
-| 01 Jan 01:12 | `lanes-5-landing-2` | 2 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-5 (step 2 of 2) |
-| 01 Jan 01:12 | `lanes-5-landing-1` | 12 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-5 (step 1 of 2) |
-| 01 Jan 01:12 | `lanes-5` | 14 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-5 |
-| 01 Jan 00:56 | `lanes-and-gate-rest-landing-1` | 13 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-4, change-command-loads-when-promoted-2, land-command-test-keeps-to-itself-2, a-s |
 | 01 Jan 00:56 | `switch-asked-on-the-hub` | 1 | no tests run | FORGOTTEN | Change sets are asked on the hub: a set leaves only complete and compiled (only with the coordinating session's word) |
-| 01 Jan 00:56 | `land-command-test-keeps-to-itself-2` | 4 | no tests run | named in the held list | repo land hands the gate its journal and tells each step of its native search (with g1-m06's unsent work); its command-line law keeps the claim check in its own folder. N |
-| 01 Jan 00:53 | `lanes-and-gate-fix-2-landing-1` | 12 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-4, change-command-loads-when-promoted-2 (step 1 of 2) |
-| 01 Jan 00:48 | `lanes-and-gate-fix-landing-1` | 12 | no tests run | named in the held list | The outcome of a-carried-job-takes-its-lane-with-it-4, a-carried-job-takes-all-its-lanes-4, change-command-loads-when-promoted (step 1 of 2) |
-| 01 Jan 00:46 | `a-carried-job-takes-its-lane-with-it-4-landing-2` | 2 | no tests run | named in the held list | A carried job takes its own lane with it, receipts first, and maintenance can trim idle lanes (step 2 of 2) |
-| 01 Jan 00:46 | `a-carried-job-takes-its-lane-with-it-4-landing-1` | 12 | no tests run | named in the held list | A carried job takes its own lane with it, receipts first, and maintenance can trim idle lanes (step 1 of 2) |
-| 01 Jan 00:45 | `a-carried-job-takes-its-lane-with-it-4` | 14 | no tests run | FORGOTTEN | A carried job takes its own lane with it, receipts first, and maintenance can trim idle lanes |
 | 01 Jan 00:15 | `a-lane-keeps-its-own-test-folder-2` | 14 | no tests run | FORGOTTEN | A value compiled into a program keeps its unit in its lane: CARGO_TARGET_TMPDIR is stored and compared as the real path |
 | 01 Jan 00:00 | `missing-half-oracle-of-m02` | 1 | no tests run | named in the held list | g1-m02's cross-check of missing-half, byte for byte, in place of step 4's: the same place mended by both, the author's also knows raw names (mod r#type) |
 | 31 Dec 23:56 | `real-cargo-tests-bring-their-own-store` | 2 | tests green | FORGOTTEN | Tests that build with real Cargo keep their objects in a store of their own |
-| 31 Dec 22:18 | `runtime-entries-name-their-store` | 34 | no tests run | named in the held list | Runtime entries name their store: the private repository publishes into itself |
 | 31 Dec 22:05 | `job-tests-name-their-feature` | 1 | no tests run | FORGOTTEN | Two of job's test targets name the feature they need |
 | 31 Dec 21:55 | `lane-tests-ask-what-the-pool-does` | 3 | no tests run | FORGOTTEN | Lane tests ask what the pool does: no image wait in TypeScript, one test per evidence case |
 | 31 Dec 21:53 | `a-dead-walk-helper-is-not-waited-for` | 5 | no tests run | FORGOTTEN | Nobody waits for a walk helper that cannot come |
-| 31 Dec 21:33 | `cargo-membership-step-1` | 4 | tests red or old | named in the held list | Member lists, step 1 of 4: the fleet query says who sent a file first; the message exists |
-| 31 Dec 21:24 | `cargo-membership-in-steps-joined` | 16 | no tests run | FORGOTTEN | Member lists take only this machine's own new crates, with the unsent hunks of g1-m06, g1-m17 and g1-m20 joined; cut to land in four steps |
-| 31 Dec 21:24 | `cargo-membership-in-steps` | 16 | no tests run | FORGOTTEN | Member lists take only this machine's own new crates; cut to land in four steps |
-| 31 Dec 21:24 | `cargo-membership-knows-what-the-fleet-removed-landing-3` | 12 | no tests run | named in the held list | Member lists take only this machine's own new crates, drop listed leftovers the fleet no longer names, and are never rewritten for order or leftovers alone (step 3 of 3,  |
 | 31 Dec 21:24 | `cargo-membership-knows-what-the-fleet-removed-landing-2` | 1 | no tests run | named in the held list | Member lists take only this machine's own new crates, drop listed leftovers the fleet no longer names, and are never rewritten for order or leftovers alone (step 2 of 3) |
 | 31 Dec 21:24 | `cargo-membership-knows-what-the-fleet-removed-landing-1` | 3 | no tests run | named in the held list | Member lists take only this machine's own new crates, drop listed leftovers the fleet no longer names, and are never rewritten for order or leftovers alone (step 1 of 3) |
 | 31 Dec 20:28 | `the-native-light-lane-lets-old-grants-go` | 4 | no tests run | FORGOTTEN | The native light lane lets grants of long standing go |
-| 31 Dec 20:21 | `cargo-membership-knows-what-the-fleet-removed` | 16 | tests red or old | named in the held list | Member lists take only this machine's own new crates, drop listed leftovers the fleet no longer names, and are never rewritten for order or leftovers alone |
 | 31 Dec 20:15 | `norm-deferred-work-only` | 6 | no tests run | FORGOTTEN | Only the framework half that norm on live already calls, byte for byte as on g1-m08 |
 | 31 Dec 20:14 | `norm-deferred-and-original-digest-joined` | 41 | no tests run | FORGOTTEN | What norm on live already calls (g1-m08: deferred work, refusal scopes) and g1-m02's whole retirement, construction and digest change, together, with g1-m08's four later  |
 | 31 Dec 20:09 | `step-1-last-2` | 62 | no tests run | named in the held list | The files of step 1 once more, last, so that a late Mac applies them first |
 | 31 Dec 20:07 | `norm-deferred-and-original-digest` | 41 | no tests run | FORGOTTEN | What norm on live already calls (g1-m08: deferred work, refusal scopes) and g1-m02's whole retirement, construction and digest change, together |
 | 31 Dec 20:06 | `a-serving-verdict-tells-no-labels` | 12 | no tests run | FORGOTTEN | A serve verdict and a promotion failure record name no other program, token, address or home path |
 | 31 Dec 20:06 | `a-serving-verdict-tells-no-labels-red` | 4 | no tests run | named in the held list | RED SIDE, never landed: the labels and cause tests of a-serving-verdict-tells-no-labels-stage on live's text |
-| 31 Dec 20:04 | `sequence-names` | 4 | no tests run | FORGOTTEN | Missing Rust names of the sequence plugin mended |
 | 31 Dec 19:56 | `framework-test-names` | 8 | no tests run | FORGOTTEN | Missing names the name check found in framework modules and dev: generation2d mounts its pdf and dwg export serializers under export, swap traffic comes from paged_swap_b |
 | 31 Dec 19:55 | `a-taking-over-says-it-got-no-memory-red` | 6 | no tests run | named in the held list | RED SIDE, never landed: the tests of a-taking-over-says-it-got-no-memory-stage on live's text |
 | 31 Dec 19:55 | `a-taking-over-says-it-got-no-memory` | 10 | tests green | FORGOTTEN | A taking over that gives up for lack of memory writes a record of its own, and the fleet status says it waits for memory |
 | 31 Dec 19:50 | `a-held-stage-keeps-the-retry-limit` | 9 | no tests run | FORGOTTEN | A held stage keeps the retry limit of the failed stage whose missing need withholds a capability |
 | 31 Dec 19:50 | `checkout-readers-of-m11-and-m20` | 14 | tests green | FORGOTTEN | g1-m11's reader of existing checkout files, g1-m20's claim tests, and the lock settlement of g1-m11 and g1-m02 joined with live |
-| 31 Dec 19:50 | `stdio-names` | 18 | no tests run | FORGOTTEN | Missing Rust names of the stdio plugin mended |
-| 31 Dec 19:49 | `a-carried-job-takes-its-lane-with-it-over-fences-landing-1` | 12 | no tests run | FORGOTTEN | A carried job takes its own lane with it, receipts first, and maintenance can trim idle lanes (step 1 of 2) |
 | 31 Dec 19:45 | `the-light-front-is-the-only-way-landing-3` | 8 | no tests run | FORGOTTEN | os mcp: the light front serves every session alike: shared preparations, retries, counts; landed inert, the launch goes to it with the-light-front-takes-over (step 3 of 3 |
 | 31 Dec 19:45 | `the-light-front-is-the-only-way-landing-2` | 4 | no tests run | FORGOTTEN | os mcp: the light front serves every session alike: shared preparations, retries, counts; landed inert, the launch goes to it with the-light-front-takes-over (step 2 of 3 |
 | 31 Dec 19:45 | `the-light-front-is-the-only-way-landing-1` | 17 | no tests run | FORGOTTEN | os mcp: the light front serves every session alike: shared preparations, retries, counts; landed inert, the launch goes to it with the-light-front-takes-over (step 1 of 3 |
 | 31 Dec 19:42 | `plugin-lifecycle-refuses-replaced-modules-landing-2` | 1 | no tests run | FORGOTTEN | A group change refuses an acquired module that a newer build, another address or a lost tag overtook (step 2 of 2) |
 | 31 Dec 19:42 | `plugin-lifecycle-refuses-replaced-modules-landing-1` | 3 | no tests run | FORGOTTEN | A group change refuses an acquired module that a newer build, another address or a lost tag overtook (step 1 of 2) |
-| 31 Dec 19:40 | `draw-names` | 2 | no tests run | FORGOTTEN | Missing Rust names of the draw plugin mended |
 | 31 Dec 19:40 | `trinity-names` | 1 | no tests run | FORGOTTEN | Missing Rust names of the trinity plugin mended |
 | 31 Dec 19:27 | `architect-names` | 1 | no tests run | FORGOTTEN | Missing Rust names of the architect plugin mended |
 | 31 Dec 19:27 | `architect-editor-signature` | 2 | no tests run | FORGOTTEN | The architect editor takes command_from_action as the editor trait asks for |
 | 31 Dec 19:24 | `norm-deferred-work-has-its-framework-half` | 8 | no tests run | FORGOTTEN | The deferred work and the refusal scopes that norm on live already calls (g1-m08), with g1-m02's digest owner in the same module file |
+| 31 Dec 19:16 | `a-wasm-build-names-what-is-missing` | 7 | no tests run | FORGOTTEN | A Wasm build whose package left no file fails and names it (g1-m08's own work). Native inputs: none |
 | 31 Dec 19:03 | `a-stored-import-list-is-believed-when-it-was-checked` | 6 | tests red or old | named in the held list | A stored import list is believed only when it was checked against the text it was read from |
 | 31 Dec 18:56 | `remote-execution-drain-command` | 7 | tests green | FORGOTTEN | repo remote-execution drain set/open/lend/show/clear reaches the drain command with the words as typed |
 | 31 Dec 18:55 | `fem-calls-the-new-engine` | 33 | no tests run | FORGOTTEN | FEM gets back the texts of g1-m14 that never reached the store (3D meshing, guards, modal and buckling, commands, editor texts), joined with live's later media commands;  |
 | 31 Dec 18:43 | `a-lent-unit-takes-a-shorter-way` | 21 | no tests run | FORGOTTEN | A lent unit takes a shorter way, and the way is recorded |
-| 31 Dec 18:41 | `process-names` | 3 | no tests run | FORGOTTEN | Missing Rust names of the process plugin mended |
 | 31 Dec 18:41 | `late-new-m21-9285444c` | 1 | no tests run | FORGOTTEN; landed once | A new file of g1-m21 that live already names, brought before its machine sends it |
 | 31 Dec 18:40 | `dag-names` | 1 | no tests run | FORGOTTEN | Missing Rust names of the dag plugin mended |
 | 31 Dec 18:40 | `imperative-names` | 1 | no tests run | FORGOTTEN | Missing Rust names of the imperative plugin mended |
@@ -114,7 +108,6 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 31 Dec 17:59 | `lock-watch-names-missing-manifests` | 10 | no tests run | FORGOTTEN | The lock watcher names a member or path dependency whose Cargo.toml is missing, corrects nothing for what it blocks, and looks every minute |
 | 31 Dec 17:48 | `a-described-component-names-its-peak` | 6 | no tests run | FORGOTTEN | A described component names the measured peak of its final step. Native inputs: none |
 | 31 Dec 17:42 | `lock-watch-looks-every-minute` | 1 | no tests run | FORGOTTEN | The lock watcher looks every minute and waits two minutes for quiet manifests |
-| 31 Dec 17:32 | `a-switch-without-its-journal-refuses` | 3 | no tests run | named in the held list | The switch of the change sets refuses itself as long as the land command hands the gate no journal |
 | 31 Dec 17:30 | `several-passes-share-a-workspace` | 9 | tests green | FORGOTTEN | A large Cargo workspace can be released one component per task, by the task the graph derives for each component |
 | 31 Dec 17:04 | `a-change-command-knows-its-first-word` | 4 | tests green | FORGOTTEN | repo land change is quick also when the language comes as a word of its own |
 | 31 Dec 16:59 | `m06-land-native-tests` | 4 | no tests run | FORGOTTEN | Tests of the native search of a landing: each manifest read once, each folder walked once, bilingual phases, no scan after cancel (unsent work of g1-m06) |
@@ -132,8 +125,6 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 31 Dec 15:40 | `a-step-reuses-only-the-same-files` | 2 | no tests run | FORGOTTEN | A step that asks for other files no longer gets the earlier snapshot (from g1-m08's unsent text) |
 | 31 Dec 15:35 | `lock-watch-starts-with-the-server` | 3 | no tests run | FORGOTTEN | The group server starts the lock watcher as a sidecar of its sync |
 | 31 Dec 15:32 | `a-folder-is-looked-at-once-per-window` | 4 | no tests run | FORGOTTEN | The check of the installed Nx packages looks at each folder once per window |
-| 31 Dec 15:27 | `gltf-provenance-is-required` | 5 | tests red or old | FORGOTTEN | The glTF snapshot demands omittedOpaqueGlbChunks (reader as schema, GraphQL and test do; the schema names the key once), and the text reader of the mutations knows change |
-| 31 Dec 15:14 | `a-full-mac-keeps-its-last-mcp-program` | 11 | no tests run | FORGOTTEN | Below the hard disk mark the last finished MCP program goes on serving and a new one is built by itself once there is room |
 | 31 Dec 15:08 | `agent-relay-one-owner` | 24 | no tests run | FORGOTTEN | Agent relay: one warden owns remote sessions |
 | 31 Dec 15:05 | `pairs-worker-opening` | 6 | no tests run | FORGOTTEN | g1-m20: a document's worker opening is held until the attempt commits or closes, joined with live |
 | 31 Dec 15:05 | `pairs-worker-opening-owner` | 3 | no tests run | FORGOTTEN | g1-m20: the holder of one worker opening and its law data (new files, lands first) |
@@ -160,10 +151,8 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 31 Dec 13:36 | `gltf-editor-compiles-back` | 4 | no tests run | FORGOTTEN | The way back of gltf-editor-compiles-stage |
 | 31 Dec 06:30 | `review-menu-request-returns` | 1 | tests red or old | FORGOTTEN | The review surfaces build their menu request in one exported function that their test reads again |
 | 31 Dec 06:26 | `plugin-lifecycle-refuses-replaced-modules` | 4 | tests green | FORGOTTEN | A group change refuses an acquired module that a newer build, another address or a lost tag overtook |
-| 31 Dec 06:24 | `disabled-colour-picker-lets-go` | 3 | no tests run | FORGOTTEN | A colour picker that is disabled drops its drag preview and closes |
 | 31 Dec 06:24 | `prettier-is-pinned` | 2 | no tests run | FORGOTTEN | The formatter the tool registry pins is declared, so machines can install it |
 | 31 Dec 06:21 | `unused-time-finishes-a-count` | 3 | no tests run | FORGOTTEN | The time a disk count leaves unused finishes the folders it had cut short |
-| 31 Dec 06:21 | `lowpoly-zip-limit-returns` | 3 | no tests run | FORGOTTEN | A lowpoly ZIP that unpacks past 64 MiB is refused again |
 | 31 Dec 06:17 | `edits-missing-is-recorded` | 7 | tests red or old | FORGOTTEN | The arrival pass writes down lines an arrival without a base lacks |
 | 31 Dec 06:07 | `vanished-owners-go-in-one-step` | 4 | no tests run | FORGOTTEN | One vanished owner settles every vanished owner of the registry |
 | 31 Dec 06:07 | `note-descriptor-parity` | 6 | no tests run | FORGOTTEN | note: add the missing io descriptor-parity test, make the TypeScript io mirror say what Rust registers, repair the pdf page contract test |
@@ -230,9 +219,7 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 30 Dec 16:48 | `crate-search-joined-CHECK` | 9 | no tests run | FORGOTTEN | Check only, never land: a-run-that-ends-itself-is-not-finished-stage + crate-search-says-unknown-stage |
 | 30 Dec 16:48 | `copies-have-their-own-nx-folder` | 3 | no tests run | FORGOTTEN | A test copy has a .nx folder of its own |
 | 30 Dec 16:48 | `a-run-that-ends-itself-is-not-finished` | 7 | no tests run | FORGOTTEN | A run that ends itself is not finished |
-| 30 Dec 16:34 | `start-door-test-in-seven` | 9 | no tests run | FORGOTTEN | The main test of the start code in seven files by subject |
 | 30 Dec 16:08 | `m03-asks-3` | 8 | no tests run | FORGOTTEN | New files waiting on g1-m03 |
-| 30 Dec 16:00 | `old-images-test-goes` | 2 | no tests run | FORGOTTEN | The test of an older image compaction goes: live gives image space back by give-back, which has its own tests |
 | 30 Dec 15:45 | `late-reports-are-no-standstill` | 1 | no tests run | FORGOTTEN | HELD (healer): a sync that works by its own local signs is not restarted because its reports reach the store late |
 | 30 Dec 15:15 | `offloadable-test-goes` | 3 | no tests run | FORGOTTEN | The test of a rejected rule goes: a cargo call that only might leave this machine never starts at once on the smallest booking |
 | 30 Dec 15:05 | `m18-blind-back-150549` | 1 | no tests run | FORGOTTEN | the versions before this machine published another text over them; proposal |
@@ -270,7 +257,6 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 30 Dec 04:33 | `m18-note-browser-store-3` | 1 | no tests run | FORGOTTEN | Note for the Raster session on g1-m18: joined custody, nine red tests, three findings |
 | 30 Dec 04:22 | `m18-blind-back-042256` | 1 | no tests run | FORGOTTEN | the versions before this machine published another text over them; proposal |
 | 30 Dec 04:22 | `adopt-counters-type` | 1 | no tests run | FORGOTTEN | NOT PROVEN: ran into its time limit three times, live twice not. The oracle must contain the summary of the counters |
-| 30 Dec 04:12 | `m18-blind-back-041213` | 10 | no tests run | FORGOTTEN | the versions before this machine published another text over them; proposal |
 | 30 Dec 04:11 | `m18-blind-back-041121` | 3 | no tests run | FORGOTTEN | the versions before this machine published another text over them; proposal |
 | 30 Dec 04:10 | `m18-note-browser-store-2` | 1 | no tests run | FORGOTTEN | Note for the Raster session on g1-m18: one custody in the browser store, one test expects otherwise |
 | 30 Dec 04:09 | `m18-blind-back-040940` | 1 | no tests run | FORGOTTEN | the versions before this machine published another text over them; proposal |
@@ -300,12 +286,10 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 29 Dec 22:50 | `healer-that-never-harms` | 33 | no tests run | FORGOTTEN | The healer never harms: checks a mesh text before it replaces one, looks again, sends no unchanged text, orders no reset |
 | 29 Dec 21:38 | `causal-deliberate-error-CHECK` | 1 | no tests run | FORGOTTEN | CHECK ONLY, never land: a deliberate error in the macro crate semio-framework-value-derive |
 | 29 Dec 21:37 | `disk-sweep-names-the-stuck` | 6 | no tests run | FORGOTTEN | The disk sweep names a stuck worker and sends nothing |
-| 29 Dec 21:32 | `disk-sweep-sends-nothing` | 2 | no tests run | named in the held list | The disk sweep of the healer sends no unchanged manifest to all machines for one stuck worker |
 | 29 Dec 21:29 | `lock-din18599-CHECK` | 1 | no tests run | FORGOTTEN | CHECK ONLY: a fitting lock file for ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599 |
 | 29 Dec 19:33 | `m02-architect` | 457 | no tests run | FORGOTTEN | Unsent work of g1-m02: 🔌️plugins/🏛️architect/ |
 | 29 Dec 18:47 | `set-aside-warden-log-flap` | 5 | no tests run | FORGOTTEN | Warden: old flaps no longer hold admission on a calm host, log lines carry their time, unreadable sources are reported |
 | 29 Dec 16:53 | `set-aside-read-sent-alone` | 1 | no tests run | FORGOTTEN | Native-chunks fixture the sent-alone pack cursor test reads (same text on m03 and m15): land with m22-sent-alone |
-| 29 Dec 16:53 | `set-aside-read-m08` | 2 | no tests run | FORGOTTEN | Set-aside halves of the g1-m08 puzzle rows: land with m08-bring-framework-rest and -plugins (which also holds the 2d records file) |
 | 29 Dec 16:53 | `set-aside-read-m11` | 2 | no tests run | FORGOTTEN | Set-aside halves of g1-m11 packages: land with m11-bring-plugin-stdio and -framework |
 | 29 Dec 16:53 | `set-aside-read-m17` | 4 | no tests run | FORGOTTEN | Set-aside halves of g1-m17 packages (JPEG baseline verifier, PNG row replay, CAD app crates): land with m17-bring-framework, -plugin-layout and -products |
 | 29 Dec 16:21 | `set-aside-course` | 27 | no tests run | FORGOTTEN | LAND WITH m02-bring-products-stage (it brings preferences/columns, the phone-pets fixture and the tests): g1-m02 course work of 24 December, phone layout, tables, keyboar |
@@ -352,13 +336,11 @@ Fitting says only that no base has changed; whether a stage is still wanted its 
 | 28 Dec 02:25 | `capacity-newer-row-native-COMPILE-FIRST` | 3 | no tests run | FORGOTTEN | Native capacity gate: a ledger row of a newer format no longer refuses (not compiled yet, do not land) |
 | 28 Dec 01:36 | `check-lb-mcp` | 4 | no tests run | FORGOTTEN | CHECK ONLY, never land: flag-contract-place-stage, mcp-cache-disk-stage |
 | 27 Dec 23:29 | `check-live-2327` | 1 | no tests run | FORGOTTEN | CHECK ONLY, never to land: live after the evening landing, one empty line more |
-| 27 Dec 21:26 | `capture-keeps-result` | 12 | no tests run | FORGOTTEN | A test run keeps its result when its output is no UTF-8 |
 | 27 Dec 20:29 | `WAY-BACK-from-the-new-start-program` | 2 | no tests run | FORGOTTEN | DO NOT LAND unless the new start program fails: the program of 22 December with the number 60; make it anew with make-way-back.py right before |
 | 27 Dec 20:08 | `healer-check-before-replace` | 5 | no tests run | FORGOTTEN | The healer provisions only a mesh text that comes up, keeps the replaced gate and takes it back when needed; no mesh text changes (lean-builds) |
 | 27 Dec 19:57 | `mesh-installed-form` | 1 | no tests run | FORGOTTEN | The installed copy of the mesh program is whole: no import leads out of it and it loads by itself (lean-builds) |
 | 27 Dec 19:49 | `emergency-ends-fleet-jobs-only` | 6 | no tests run | FORGOTTEN | Disk emergency ends no process: what is held stays and the line names who (stage one; ending fleet jobs is a later stage) (lean-builds) |
 | 27 Dec 19:48 | `rust-references` | 13 | no tests run | FORGOTTEN | Rust references and Cargo locks: the new gaps and the locks a change leaves behind |
-| 27 Dec 18:47 | `selection-cache` | 1 | no tests run | FORGOTTEN | The selection law shows that a Vite config is evaluated in a process of its own |
 | 27 Dec 18:25 | `manifest-gate-closure` | 5 | no tests run | FORGOTTEN | The Cargo manifest gate refuses a broken or missing manifest only for commands that need Cargo, following dependsOn |
 | 27 Dec 17:31 | `flag-contract-place` | 2 | no tests run | FORGOTTEN | The flag contract test gets a folder of its own: inside the build-surface case it breaks the taxonomy rule and stops that case before it runs |
 | 27 Dec 17:08 | `mcp-cache-disk` | 2 | no tests run | named in the held list | HOLD: STAGE ONLY, NEVER LAND without the word of the main session. The MCP surface exposes the read-only `cache disk`, so repo-cli compiles again |

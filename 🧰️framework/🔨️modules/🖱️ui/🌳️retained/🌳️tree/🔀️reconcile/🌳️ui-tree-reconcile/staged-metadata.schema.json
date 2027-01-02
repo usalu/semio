@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "rootRole",
+    "rootKey",
+    "direct",
+    "key",
+    "extension",
+    "children",
+    "bindings"
+  ],
+  "properties": {
+    "rootRole": {
+      "const": "form"
+    },
+    "rootKey": {
+      "const": "stage.form"
+    },
+    "direct": {
+      "const": true
+    },
+    "key": {
+      "const": "stage.control.18446744073709551615"
+    },
+    "extension": {
+      "const": "framework.stagedFormStatus"
+    },
+    "children": {
+      "const": 0
+    },
+    "bindings": {
+      "const": 0
+    }
+  }
+}

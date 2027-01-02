@@ -194,6 +194,9 @@ fn platform_node(window_id: &str, projected: &ui_contract::AccessibilityProjecti
     if let Some(description) = projected.description.as_deref().filter(|description| !description.is_empty()) {
         node.set_description(description);
     }
+    if let Some(language) = projected.language.as_deref().filter(|language| !language.is_empty()) {
+        node.set_language(language);
+    }
     if let Some(shortcut) = projected.shortcut.as_deref().filter(|shortcut| !shortcut.is_empty()) {
         node.set_keyboard_shortcut(shortcut);
     }

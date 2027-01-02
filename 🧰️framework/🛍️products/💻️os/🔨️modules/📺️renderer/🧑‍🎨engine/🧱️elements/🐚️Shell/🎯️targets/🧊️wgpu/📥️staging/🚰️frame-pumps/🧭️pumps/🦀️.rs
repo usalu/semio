@@ -336,6 +336,11 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     /// answers whether the open moved.
     pub async fn advance_document_opening(&mut self) -> bool {
         let Some(opening) = self.opening.document_opening.as_mut() else { return false; };
+        #[cfg(not(target_arch = "wasm32"))]
+        if opening.native_file_window.as_ref().is_some_and(|(_, _, witness)| !witness.is_live()) {
+            if let Some(cancel) = &opening.cancel { cancel.cancel_now(); }
+            opening.cancel_requested = true;
+        }
         let Some(answer) = opening.pending.as_ref().and_then(ShellDetached::take) else {
             let progress = opening.native_transfer_progress.load(std::sync::atomic::Ordering::Acquire);
             return std::mem::replace(&mut opening.observed_native_transfer_progress, progress) != progress;
@@ -431,7 +436,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             }
             #[cfg(not(target_arch = "wasm32"))]
             Ok(ShellDocumentOpenAnswer::NativeFile(imported)) => {
-                if opening.cancel_requested || imported.is_none() {
+                let mount_retired = opening.native_file_window.as_ref().is_some_and(|(_, _, witness)| !witness.is_live());
+                if opening.cancel_requested || mount_retired || imported.is_none() {
                     opening.phase = ShellDocumentOpenPhase::Cancelled;
                     self.opening.document_opening = Some(opening);
                 } else {
@@ -445,7 +451,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                             return true;
                         }
                     }
-                    let opened = self.as_actions().finish_native_open(&opening.app_id, imported).await;
+                    let opened = self.as_actions().finish_native_open(imported, opening.native_file_window.as_ref().map(|(_, _, witness)| witness), opening.cancel.as_ref()).await;
                     if let Err(error) = opened {
                         self.opening.document_opening = Some(opening);
                         self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);

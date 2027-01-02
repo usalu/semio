@@ -163,7 +163,7 @@ pub fn trinity_rewriting_lod_measure(window_id: &str, current_mode: &str, locale
 #[derive(Default)]
 pub struct Canvas {
     pub marks: Vec<semio_ui_scene::NodeGraphMark>,
-    pub directed_edges: std::collections::BTreeSet<String>,
+    pub directed_edges: crate::viewer::rewriting::rule_views::DirectedEdges,
     pub selection: Vec<String>,
     pub editable: bool,
     pub domain: &'static str,
@@ -187,7 +187,7 @@ fn frame_page_button(surface_id: &str, locale: semio_ui_locale::Locale, camera: 
 
 /// 🎲️ Builds a graph pane and its visible selection using the same board scene as Puzzle.
 pub fn graph_surface(surface_id: &str, nodes: Vec<semio_plugin::NodeGraphNodeRecord>, edges: Vec<semio_plugin::NodeGraphEdgeRecord>, camera: (f64, f64, f64), cfg: &window_config::RewritingWindowConfig, canvas: Canvas, locale: semio_ui_locale::Locale, name: &str, view: &semio_plugin::ViewModel, body_key: &str) -> UiAssemblyResult<(BuiltNode, Vec<String>)> {
-    use crate::viewer::rewriting::{rule_canvas::{board_physical_handle_ids, board_payload_notice, board_record_page, editable_board_record_page, board_scene, board_visibility_notice, present_viewer_page, publish_board, requested_viewer_page, requested_viewer_page_generation, uncropped_board_scene, uncropped_editable_board_scene, viewer_page_camera_coordinates}, rule_views::RuleView};
+    use crate::viewer::rewriting::{rule_canvas::{board_payload_notice, board_record_page_with_selection, board_scene_from_snapshot, board_visibility_notice, present_viewer_page, publish_board, requested_viewer_page, requested_viewer_page_generation, uncropped_board_scene, uncropped_editable_board_scene, viewer_page_camera_coordinates}, rule_views::RuleView};
     use semio_framework_pack_json::{json, to_json_string};
     let (x, y, zoom) = cfg.camera.as_ref().map_or_else(|| {
         let bounds = |coordinate: fn(&semio_plugin::NodeGraphNodeRecord) -> f64| {
@@ -211,25 +211,22 @@ pub fn graph_surface(surface_id: &str, nodes: Vec<semio_plugin::NodeGraphNodeRec
         (Some(scene), None, None)
     } else {
         let totals = (whole.nodes.len(), whole.edges.len());
-        let selected_elements: std::collections::HashSet<String> = if visible_selection.is_empty() {
+        let selected: std::collections::HashSet<&str> = canvas.selection.iter().map(String::as_str).collect();
+        let selected_elements: std::collections::HashSet<&str> = if selected.is_empty() {
             std::collections::HashSet::new()
         } else {
-            let selected: std::collections::HashSet<&str> = visible_selection.iter().map(String::as_str).collect();
-            whole.nodes.iter().map(|node| &node.id).chain(whole.edges.iter().map(|edge| &edge.id)).filter(|id| selected.contains(id.as_str())).cloned().collect()
+            whole.nodes.iter().map(|node| &node.id).chain(whole.edges.iter().map(|edge| &edge.id)).filter_map(|id| selected.get(id.as_str()).copied()).collect()
         };
-        let mut page = if canvas.editable { editable_board_record_page(whole, requested) } else { board_record_page(whole, requested) };
+        let (mut page, snapshot, membership) = board_record_page_with_selection(whole, requested, canvas.editable, &selected);
         let notice = board_visibility_notice(locale, page.view.nodes.len(), totals.0, page.view.edges.len(), totals.1);
-        if !visible_selection.is_empty() {
-            let elements: std::collections::HashSet<&str> = page.view.nodes.iter().map(|node| node.id.as_str()).chain(page.view.edges.iter().map(|edge| edge.id.as_str())).collect();
-            let handles = board_physical_handle_ids(&page.view);
-            visible_selection.retain(|id| elements.contains(id.as_str()) || (!selected_elements.contains(id) && handles.contains(id)));
-        }
+        visible_selection.retain(|id| membership.elements.contains(id) || (!selected_elements.contains(id.as_str()) && membership.handles.contains(id)));
         let frame = (page.pages > 1).then(|| viewer_page_camera_coordinates(&page.view));
         frame_camera = frame.filter(|_| canvas.editable);
         let camera = if let Some((x, y, zoom)) = frame.filter(|_| !canvas.editable || cfg.camera.is_none()) {
             json!({ "x": x, "y": y, "zoom": zoom }).to_string()
         } else { camera_json };
-        let scene = board_scene(std::mem::take(&mut page.view), camera, canvas.editable);
+        drop(std::mem::take(&mut page.view));
+        let scene = snapshot.map(|snapshot| board_scene_from_snapshot(snapshot, camera));
         (scene, Some(page), notice)
     };
     let Some(mut scene) = scene else { return Ok((board_payload_notice(surface_id, locale)?, Vec::new())); };
@@ -239,6 +236,7 @@ pub fn graph_surface(surface_id: &str, nodes: Vec<semio_plugin::NodeGraphNodeRec
     scene.interactive = canvas.editable || !page.as_ref().is_some_and(|page| page.pages > 1);
     scene.browse = !canvas.editable;
     scene.selection_json = to_json_string(&visible_selection);
+    scene.selection_action = canvas.editable.then(|| "applyBoardSelection".into());
     scene.domain_id = canvas.editable.then(|| canvas.domain.into());
     scene.lod_mode = cfg.lod_mode.clone();
     let surface = publish_board(surface_id, scene, name, notice.as_deref(), view, body_key)?;

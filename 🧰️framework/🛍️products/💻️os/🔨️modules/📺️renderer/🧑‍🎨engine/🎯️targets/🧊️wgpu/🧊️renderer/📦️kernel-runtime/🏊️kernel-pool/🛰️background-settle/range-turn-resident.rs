@@ -1,5 +1,6 @@
 //! 🧳️ An unactivated resident original turn, Source loan and paid range destination.
-use super::{Effect, ExchangeOutcome};
+use semio_framework::kernel::Effect;
+use semio_renderer_wgpu_kernel_protocol::ExchangeOutcome;
 use super::range_escrow::RangeEscrow;
 use semio_framework_job::{close_original_retained_effect_step, receive_original_retained_work, InteractiveJobCloseStep, OriginalCallerSourceLoan, OriginalSourceBinding, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};

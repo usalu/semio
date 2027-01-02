@@ -149,3 +149,31 @@ fn grip_kind_name_survives_typed_catalog_split_and_reopen() {
     assert_eq!(grip_kind_from_parts(&child, &extra), kind);
     assert_eq!(decode::<Puzzle5dCatalogGripKind>(encode(&kind)), kind);
 }
+
+#[test]
+fn editor_and_viewer_share_authored_board_glyphs_and_grip_kinds() {
+    use crate::editor::puzzle5d::{config::Puzzle5dRuntime, entities::{Puzzle5dDocument, puzzle5d_document_from_snapshot, puzzle5d_snapshot_from_document}, view::Puzzle5dScene};
+    use crate::editor::puzzle5d::modes::edit::windows::board2d::puzzle5d_board_scene;
+    use crate::viewer::puzzle5d::modes::view::windows::board2d::board_scene;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("board-view-parity.json")).unwrap();
+    let document: Puzzle5dDocument = semio_framework_pack_json::from_json_str(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let snapshot = puzzle5d_snapshot_from_document(&document).unwrap();
+    let projected = puzzle5d_document_from_snapshot(&snapshot).unwrap();
+    let editor = puzzle5d_board_scene(&Puzzle5dScene { document: projected, runtime: Puzzle5dRuntime::default(), active_utility: "select".into(), interaction: Default::default() });
+    let viewer = board_scene(&snapshot);
+    let editor_rows: serde_json::Value = serde_json::from_str(&editor.snapshot_json).unwrap();
+    let viewer_rows: serde_json::Value = serde_json::from_str(&viewer.snapshot_json).unwrap();
+    let editor_glyphs: serde_json::Value = serde_json::from_str(&editor.glyph_catalogs_json).unwrap();
+    let viewer_glyphs: serde_json::Value = serde_json::from_str(&viewer.glyph_catalogs_json).unwrap();
+    assert_eq!(viewer_rows["nodes"][0]["handles"], editor_rows["nodes"][0]["handles"]);
+    assert_eq!(viewer_rows["meta"]["kindCatalogs"], editor_rows["meta"]["kindCatalogs"]);
+    assert_eq!(viewer_glyphs, editor_glyphs);
+    assert_eq!(viewer_rows["nodes"][0]["handles"][0]["handleKind"], fixture["expected"]["handleKinds"][0]);
+    assert_eq!(viewer_rows["nodes"][0]["handles"][1]["handleKind"], fixture["expected"]["handleKinds"][1]);
+    assert_eq!(viewer_glyphs["nodeKinds"][1]["color"], fixture["expected"]["partColor"]);
+    assert_eq!(viewer_glyphs["nodeKinds"][1]["iconKind"], fixture["expected"]["partIcon"]);
+    assert_eq!(viewer_glyphs["edgeKinds"][0]["id"], fixture["expected"]["fastenerKind"]);
+    assert_eq!(viewer_glyphs["wireKinds"][0]["id"], fixture["expected"]["ropeKind"]);
+    assert!(!viewer.interactive && !viewer.selectable_nodes && !viewer.selectable_edges && !viewer.selectable_handles);
+    assert!(editor.interactive);
+}

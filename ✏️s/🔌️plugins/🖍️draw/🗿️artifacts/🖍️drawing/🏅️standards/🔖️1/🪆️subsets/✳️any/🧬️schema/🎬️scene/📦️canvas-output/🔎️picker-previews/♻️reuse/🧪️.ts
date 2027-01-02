@@ -1,0 +1,4 @@
+import {test, expect} from "bun:test";
+import {Database} from "bun:sqlite";
+const law=await Bun.file(new URL("🧪️.json",import.meta.url)).json();
+test("independent catalogue proof law",()=>{const db=new Database(":memory:");try{for(const row of law.cases){const entries=JSON.stringify(row.entries),same=JSON.stringify(row.same);const query=db.query(`WITH e AS (SELECT value AS ordinal FROM json_each(?1)), s AS (SELECT CAST(key AS integer) AS ordinal,value AS matches FROM json_each(?2)) SELECT count(*)>0 AND count(*)=count(DISTINCT e.ordinal) AND count(s.ordinal)=count(*) AND coalesce(min(s.matches),0)=1 AS accepted FROM e LEFT JOIN s USING(ordinal)`);const accepted=Boolean((query.get(entries,same) as {accepted:number}).accepted) && (row.capacity ?? row.same.length) >= row.same.length;expect(accepted,row.name).toBe(row.reuse);expect(accepted?row.entries:[],row.name).toEqual(row.ready);}}finally{db.close();}});

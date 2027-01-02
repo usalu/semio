@@ -1,0 +1,48 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
+@@ -104,6 +104,45 @@
+  use super::*;use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
+  fn clock()->Option<u64>{Some(100)}
+  #[test]
++ fn destination_token_requires_the_preborn_source_and_survives_failed_production() {
++  let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++  let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++  let grant: semio_framework_value::RetainedCloneGrant = serde_json::from_value(law["grant"].clone()).unwrap();
++  let mut caller = OriginalJobFixtureCaller::admit(OperationId(71), Generation(3), grant, clock, 1_000_000, 1_000_000);
++  let mut foreign = OriginalJobFixtureCaller::admit(OperationId(72), Generation(3), grant, clock, 1_000_000, 1_000_000);
++  let mut output = OriginalTurnOutput::empty_generic();
++  let mut incoming = Some(serde_json::from_value(law["result"].clone()).unwrap());
++  let mut epoch = 0;
++  let mut short = grant; short.maximum_copy_bytes = 0;
++  epoch += 1;
++  let mut entered = false;
++  assert!(!caller.turn(short, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step_with_destination(cx, |_, _| { entered = true; Ok::<_, OriginalTurnFailure>(incoming.take().unwrap()) }) }).unwrap());
++  assert!(!entered && incoming.is_some());
++  for _ in 0..10000 {
++   epoch += 1;
++   let result = caller.turn(grant, |cx| {
++    cx.bind_original_source_epoch(epoch)?;
++    output.capture_step_with_destination(cx, |cx, destination| {
++     entered = true; destination.validate(cx)?;
++     let mut foreign_entered = false;
++     assert!(foreign.turn(grant, |other| { foreign_entered = true; destination.validate(other) }).is_err());
++     assert!(foreign_entered);
++     Err::<TurnResult, OriginalTurnFailure>(ValueError::invariant("fixture producer refused").into())
++    })
++   });
++   if result.is_err() { break; }
++  }
++  assert!(entered && incoming.is_some() && output.get().is_none());
++  for _ in 0..10000 {
++   epoch += 1;
++   if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step_with_destination(cx, |cx, destination| { destination.validate(cx)?; Ok::<_, OriginalTurnFailure>(incoming.take().unwrap()) }) }).unwrap() { break; }
++  }
++  assert!(incoming.is_none() && output.get().is_some());
++  for _ in 0..10000 { epoch += 1; if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.close_batch_step(cx) }).unwrap() { break; } }
++  assert!(output.is_empty()); drop(output); caller.retire(grant); foreign.retire(grant);
++ }
++
++ #[test]
+  fn published_picker_ack_reaches_the_preborn_owned_turn_and_retires() {
+   let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+   let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();

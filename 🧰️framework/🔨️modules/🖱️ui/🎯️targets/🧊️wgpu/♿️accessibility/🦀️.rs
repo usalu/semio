@@ -511,6 +511,9 @@ pub fn accessibility_projection(tree: &UiTree) -> Vec<AccessibilityProjectionNod
             continue;
         }
         let Some(record) = document.record(pending.id) else { continue };
+        if semio_ui_retained_tree::reconcile::is_nonvisual_staged_status(document, record) {
+            continue;
+        }
         let mut node = accessibility_projection_node(record, pending.depth);
         if let ui_contract::Component::TreeItem(props) = &record.component {
             node.selected = props.selected;

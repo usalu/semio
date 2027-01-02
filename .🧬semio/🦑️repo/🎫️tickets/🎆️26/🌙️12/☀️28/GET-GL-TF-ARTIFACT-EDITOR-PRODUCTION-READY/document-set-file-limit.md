@@ -1,0 +1,5 @@
+# Default browser limit for bounded document sets
+
+The mounted shell chooses selected-file intake when an app declares a total document-set limit, even if its file request omits a separate per-file limit. It previously supplied `Number.MAX_SAFE_INTEGER` in that case, outside the bounded reader's accepted control range. The reader refused the request before reading the files. The shell now passes the existing browser file limit, while retaining the command's total document-set limit and any explicit per-file override.
+
+The neutral cases cover exact aggregate admission, refusal one byte above the aggregate limit, and exact admission without a separate per-file limit. The new case reproduced the invalid argument in `20270101T053140663Z-32019-gsb5ii`. After the repair it checks the real bounded read and compares dispatched payloads against independently encoded Node Buffer bytes. The focused run and all 61 document-load tests passed, including existing cancellation, preview and operation ordering (`20270101T053318338Z-30843-xyguk9`, `20270101T053349292Z-64373-fs3wtc`). No packed runtime was run.

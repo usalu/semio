@@ -34,6 +34,7 @@ import { useBoardContextMenuAndDrop, type BoardCore5 } from "./🖱️board-cont
 export function Board2dHost(props: ComponentSceneHostProps) {
   const surfaceLabel = useLabel("ui.host.boardSurface");
   const snapshotErrorLabel = useLabel("ui.host.boardSnapshotRefused");
+  const retryLabel = useLabel("ui.common.retry");
   const loadingLabel = useLabel("ui.common.loading");
   const core = {} as BoardCore5;
   Object.assign(core, useBoardSessionState(props));
@@ -42,7 +43,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
   Object.assign(core, useBoardPointerAndKeyboard(core));
   Object.assign(core, useBoardContextMenuAndDrop(core));
   const boardOutline = useBoardOutline(core);
-  const { annotationFrame, snapshotRefused, snapshotPending, boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, effectiveSelectionJson, node, onContextMenu, onContextMenuKey, onOutlineContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, presentedViewport, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, overlayCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
+  const { annotationFrame, retrySnapshot, snapshotRefused, snapshotPending, boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, effectiveSelectionJson, node, onContextMenu, onContextMenuKey, onOutlineContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, presentedViewport, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, overlayCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
 
   if (sessionError) {
     const gpu = gpuFailureOfV1(sessionError);
@@ -77,26 +78,26 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      {snapshotRefused ? <SharedBorderRow role="alert" className="absolute top-0 left-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{snapshotErrorLabel}</span></SharedBorderRow> : null}
+      {snapshotRefused ? <SharedBorderRow className="absolute top-0 right-0 z-50 max-w-full bg-background text-sm text-foreground"><span role="alert" data-shared-border-cell="" className="px-single py-single">{snapshotErrorLabel}</span><button type="button" data-shared-border-cell="" className="min-h-medium px-single py-single pointer-coarse:min-h-11" aria-disabled={snapshotPending} onClick={(event) => retrySnapshot(event.currentTarget)}>{retryLabel}</button></SharedBorderRow> : null}
       <div role="status" className="sr-only">{snapshotPending ? loadingLabel : ""}</div>
-      {snapshotPending ? <SharedBorderRow aria-hidden="true" className="absolute top-0 right-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{loadingLabel}</span></SharedBorderRow> : null}
+      {snapshotPending && !snapshotRefused ? <SharedBorderRow aria-hidden="true" className="absolute top-0 right-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{loadingLabel}</span></SharedBorderRow> : null}
       <canvas ref={canvasRef} aria-busy={snapshotPending} tabIndex={scene.interactive || scene.browse ? 0 : undefined} aria-label={surfaceLabel}
-        aria-haspopup={scene.interactive && props.requestContextMenu ? "menu" : undefined}
-        aria-keyshortcuts={scene.interactive && props.requestContextMenu ? "ContextMenu Shift+F10" : scene.browse && !scene.interactive ? "ArrowUp ArrowDown ArrowLeft ArrowRight" : undefined}
+        aria-haspopup={!snapshotRefused && scene.interactive && props.requestContextMenu ? "menu" : undefined}
+        aria-keyshortcuts={!snapshotRefused && scene.interactive && props.requestContextMenu ? "ContextMenu Shift+F10" : scene.browse && !scene.interactive ? "ArrowUp ArrowDown ArrowLeft ArrowRight" : undefined}
         onKeyDown={onContextMenuKey} style={{touchAction: scene.browse && !scene.interactive ? "pan-y" : "none"}} className="absolute inset-0 block size-full touch-none" />
       <div onKeyDown={onContextMenuKey} onContextMenu={onOutlineContextMenu}><SelectionOutlineV1 {...boardOutline} /></div>
       <BoardAnnotations frame={annotationFrame} />
       <ToolRunTrace2dLayer lane={scene.toolRunTrace} camera={overlayCamera} pathForShape={toolRunTracePathForShape} onCursor={onToolRunTraceCursor} focus={suggestionFocus} />
       <ContextMenuController
         title={contextMenuTitleLabel}
-        open={contextMenu != null && !suggestionPopupOwnsThisWindow}
+        open={!snapshotRefused && contextMenu != null && !suggestionPopupOwnsThisWindow}
         position={contextMenu ?? { x: 0, y: 0 }}
         items={contextMenu?.suggestTarget ? withSuggestionSubmenu(contextMenu.items, suggestionRows) : (contextMenu?.items ?? [])}
         onOpenChange={(open) => {
           if (!open) setContextMenu(null);
         }}
       />
-      {suggestionPopupOwnsThisWindow && suggestionMenu ? (
+      {!snapshotRefused && suggestionPopupOwnsThisWindow && suggestionMenu ? (
         <ContextMenuController
           title={suggestionMenuTitleLabel}
           open

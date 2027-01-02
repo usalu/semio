@@ -154,15 +154,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(PluginLifecycleStep::Progress(progress))
     }
 
-    /// ♻️ Drives ONE retiring typed operation for a bounded slice of this turn, the exact twin of the
-    /// slice [`Self::drive_typed_operation_worker`] gives a Worker-stage operation — same ladder, same
-    /// owner, same `INTERACTIVE_TURN_WORKER_PUMPS`/`interactive_turn_worker_wall_reached` bound. Without it a
-    /// `Retiring` operation answered `has_runnable_typed_operations` forever while the turn driver advanced nothing
-    /// for it: the slot was released only by `maintenance_step` stage 0 of [`MAINTENANCE_STAGES`], one
-    /// unit per rotation on the shared live-cleanup job, so a sustained action rate filled all
-    /// [`ARTIFACT_LIVE_OUTPUT_SLOTS`] classes and every later action was refused
-    /// `interactive-job.typed-operation-capacity`.
-    /// 🧾️ One publication window batches direct units while the turn grant funds and each call progresses, and ends with the granted run whose original receipt carries the window's direct progress; every unit is funded from what the same turn authority has left, so the receipt never exceeds it.
+    /// ♻️ Drives retiring operations within the worker turn bounds and returns one receipt for the paid steps.
+    /// The turn driver releases the occupied slot so runnable retirement keeps pace with new commands.
     pub(super) fn retire_typed_operation_run(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let started_us=cx.now_us();
         let authority=original_plugin_turn_grant(self.mounted_policy.close, cx.retained_grant());

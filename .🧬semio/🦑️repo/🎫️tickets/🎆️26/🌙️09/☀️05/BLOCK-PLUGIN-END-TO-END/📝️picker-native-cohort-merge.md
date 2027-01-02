@@ -1,0 +1,52 @@
+# Native picker staged merge
+
+- 🩹️picker-fixed-text-builder.patch: 🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🦀️.rs
+- 🩹️picker-fixed-text-builder.patch: 🧰️framework/🔨️modules/🧵️job/🦀️.rs
+- 🩹️picker-fixed-text-tests.patch: 🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🧪️tests.rs
+- 🩹️picker-fixed-text-tests.patch: 🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/picker-fixed-text.json
+- 🩹️picker-fixed-text-consumer.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-published-text.rs
+- 🩹️picker-fixed-text-consumer.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+- 🩹️picker-wire-carrier.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit
+- 🩹️picker-wire-carrier.patch: 🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
+- 🩹️picker-wire-carrier.patch: 🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
+- 🩹️picker-native-validation.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+- 🩹️picker-published-opt-in.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+- 🩹️picker-opt-in-law.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+- 🩹️picker-poll-hold.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+- 🩹️picker-poll-hold.patch: resolved shared runtime module insertion against unique marker
+- 🩹️picker-poll-hold.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+- 🩹️picker-poll-hold.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+- 🩹️picker-poll-hold-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+- 🩹️picker-poll-hold-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+- 🩹️picker-poll-fields.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+- 🩹️picker-poll-fields-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+- 🩹️picker-poll-wit-preparation.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+- 🩹️picker-poll-wit-preparation-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🧪️tests/original-media-preview.json
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+- 🩹️picker-native-envelope-overlay.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+- 🩹️picker-host-refusal-test.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+- 🩹️picker-native-owned-output-test.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🧪️tests/🧫️fixtures/picker-published.json
+- 🩹️picker-native-owned-output-test.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
+- 🩹️picker-turn-token.patch: 🧰️framework/🔨️modules/🧵️job/⏱️context/📦️return/🎟️place/🦀️.rs
+- 🩹️picker-turn-token.patch: 🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+- 🩹️picker-turn-token.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
+- 🩹️picker-turn-token-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
+- 🩹️picker-resident-ack.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+- 🩹️picker-resident-ack.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+- 🩹️picker-resident-ack.patch: 🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+- 🩹️picker-resident-ack.patch: 🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+- 🩹️picker-resident-ack-tests.patch: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+
+27 source/fixture paths; 20 input patches. All unchanged preimages required an exact unique match; the shared module insertion was separately anchored. Source files were not written.

@@ -1,3 +1,16 @@
+/** 📍️ Chooses an interior grid point whose plan position is unoccupied by sources or listeners. */
+export function newPointPosition(scene) {
+  const { width, depth, height } = scene.room;
+  const occupied = [...scene.sources, ...scene.receivers];
+  for (const row of [5, 1, 2, 3, 4, 6, 7, 8, 9]) {
+    for (let column = 1; column <= 9; column++) {
+      const point = { x: width * column / 10, y: depth * row / 10, z: height / 2 };
+      if (occupied.every(({ position }) => position.x !== point.x || position.y !== point.y)) return point;
+    }
+  }
+  return null;
+}
+
 import { validateScene } from "./engine.mjs";
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);

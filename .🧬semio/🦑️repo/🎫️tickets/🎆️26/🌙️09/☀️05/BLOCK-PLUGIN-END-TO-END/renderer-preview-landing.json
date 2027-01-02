@@ -1,0 +1,63 @@
+{
+  "scope": {
+    "plugin": "block",
+    "app": "block3d",
+    "instance": 0,
+    "window": "editor",
+    "document": "repo:scope:d1"
+  },
+  "receipt": {
+    "operation": "18446744073709551615",
+    "generation": "8",
+    "revision": "abababababababababababababababababababababababababababababababab",
+    "replacement": {
+      "incarnation": "12",
+      "id": "r:placed"
+    }
+  },
+  "issued": {
+    "kind": 1,
+    "maximumFileBytes": 1024,
+    "loan": {
+      "operationId": "0000000000000001",
+      "generation": "0000000000000002",
+      "instanceId": 0,
+      "documentId": "d1",
+      "baseRevision": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    }
+  },
+  "instances": [
+    {
+      "id": "r:placed",
+      "meshId": "derived-mesh"
+    },
+    {
+      "id": "unrelated",
+      "meshId": "unrelated-mesh"
+    }
+  ],
+  "meshes": [
+    {
+      "id": "unrelated-mesh",
+      "url": "/foreign.glb"
+    },
+    {
+      "id": "derived-mesh",
+      "url": "/produced-not-picked.glb"
+    }
+  ],
+  "expected": {
+    "instance": "r:placed",
+    "mesh": "derived-mesh",
+    "source": "/produced-not-picked.glb"
+  },
+  "windowRoute": {
+    "spawned": "spawned-block-3d-7",
+    "host": "spawned-block-3d-7::editor",
+    "other": "spawned-block-3d-8::editor"
+  },
+  "scan": {
+    "unrelated": 1024,
+    "continuations": 8
+  }
+}

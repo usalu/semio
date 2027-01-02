@@ -1292,6 +1292,20 @@ name = "semio-framework-3d-brep-polynomial"
 version = "0.1.0"
 
 [[package]]
+name = "semio-framework-3d-brep-planar-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-axial-face-preview",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-queries"
 version = "0.1.0"
 dependencies = [
@@ -1358,6 +1372,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-axial-face-preview",
  "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-planar-preview",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-spline-trim",
  "semio-framework-3d-brep-surface",
@@ -7292,6 +7307,9 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-pack-json",
+ "semio-framework-tool-run",
+ "semio-framework-tool-run-presentation",
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-original-job-ownership",

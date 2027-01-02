@@ -65,5 +65,69 @@
       "name": "allows an adopted instance to finish publication",
       "adopted": true
     }
-  ]
+  ],
+  "lateImport": {
+    "name": "cancelled late import retains the prior document and allows another open",
+    "file": "large.energy.json",
+    "prior": "old-revision",
+    "replacement": "new-revision",
+    "instance": 7,
+    "cancelledEvents": [
+      "cancelled",
+      "finish",
+      "release",
+      "destroy"
+    ],
+    "recoveryEvents": [
+      "opened",
+      "finish",
+      "release"
+    ]
+  },
+  "lateImportSchema": {
+    "type": "object",
+    "required": [
+      "name",
+      "file",
+      "prior",
+      "replacement",
+      "instance",
+      "cancelledEvents",
+      "recoveryEvents"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "file": {
+        "type": "string"
+      },
+      "prior": {
+        "type": "string"
+      },
+      "replacement": {
+        "type": "string"
+      },
+      "instance": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "cancelledEvents": {
+        "const": [
+          "cancelled",
+          "finish",
+          "release",
+          "destroy"
+        ]
+      },
+      "recoveryEvents": {
+        "const": [
+          "opened",
+          "finish",
+          "release"
+        ]
+      }
+    }
+  }
 }

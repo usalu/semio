@@ -1,5 +1,8 @@
 import { captureEditorSurfaceOwner, isEditorControlTarget, isEditorElement } from "../⌨️editor-input/🟦️.ts";
 
+/** 📱️ The shared editor context-menu hold and movement tolerance, also exercised against the native gesture vectors. */
+export const EDITOR_TOUCH_MENU_PRESS_V1 = { holdMs: 500, slopPx: 10 } as const;
+
 /** 👆️ A long press: holding one pointer still for `holdMs` fires once; moving beyond `slopPx`, releasing early or cancelling disarms it. */
 export type LongPressV1 = Readonly<{ down: (x: number, y: number) => void; move: (x: number, y: number) => void; up: () => void; cancel: () => void }>;
 

@@ -2,8 +2,34 @@
 
 use super::*;
 
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// 🚦️ Reports the FIFO head without conflating a reserved owner with an empty queue.
+pub enum ActionQueueFront { Empty, Flat, PendingRetained, Owned }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// 🎟️ Identifies a queue-scoped ordered retained action reservation.
+pub struct OwnedStringActionClaim { owner: u64, epoch: u64 }
+
+static NEXT_ORDERED_QUEUE_OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn value_capacity(value: &DslValue) -> Option<usize> {
+    match value {
+        DslValue::Null | DslValue::Bool(_) | DslValue::Number(_) => Some(0),
+        DslValue::String(value) => Some(value.capacity()),
+        DslValue::Bytes(value) => Some(value.capacity()),
+        DslValue::Array(values) => values.iter().try_fold(values.capacity().checked_mul(std::mem::size_of::<DslValue>())?, |sum, value| sum.checked_add(value_capacity(value)?)),
+        DslValue::Object(values) => values.iter().try_fold(values.capacity().checked_mul(std::mem::size_of::<(String, DslValue)>())?, |sum, (key, value)| sum.checked_add(key.capacity())?.checked_add(value_capacity(value)?)),
+    }
+}
+
+struct OrderedOwnedString { epoch: u64, bytes: usize, published: bool, action: QueuedActionDescriptor }
+
 pub struct BoundedActionQueue {
     slots: Box<[Option<BoundedAction>; ACTION_QUEUE_ITEM_CAPACITY]>,
+    owned: Box<[Option<OrderedOwnedString>; ACTION_QUEUE_ITEM_CAPACITY]>,
+    retained_bytes: usize,
+    owner: u64,
     head: usize,
     pub(super) len: usize,
     pub(super) bytes: usize,
@@ -16,7 +42,7 @@ pub struct BoundedActionQueue {
 
 impl Default for BoundedActionQueue {
     fn default() -> Self {
-        Self { slots: Box::new(std::array::from_fn(|_| None)), head: 0, len: 0, bytes: 0, claims: Box::new(std::array::from_fn(|_| None)), claimed_items: 0, claimed_bytes: 0, next_claim_epoch: 1, admitted_seq: Vec::new() }
+        Self { slots: Box::new(std::array::from_fn(|_| None)), owned: Box::new(std::array::from_fn(|_| None)), retained_bytes: 0, owner: NEXT_ORDERED_QUEUE_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed), head: 0, len: 0, bytes: 0, claims: Box::new(std::array::from_fn(|_| None)), claimed_items: 0, claimed_bytes: 0, next_claim_epoch: 1, admitted_seq: Vec::new() }
     }
 }
 
@@ -68,6 +94,105 @@ impl BoundedActionQueue {
 }
 
 impl BoundedActionQueue {
+
+    /// 📦️ Reserves an ordered slot and its actual owned allocation before publication.
+    pub fn reserve_owned_string(&mut self, descriptor: ActionDescriptor, argument: String, source: String) -> Result<OwnedStringActionClaim, BoundedActionFault> {
+        self.reserve_owned_string_with_receipt(descriptor, argument, source, None)
+    }
+
+    /// 🧾️ Reserves an ordered owned descriptor together with its local completion receipt.
+    pub fn reserve_owned_string_with_receipt(&mut self, mut descriptor: ActionDescriptor, argument: String, source: String, receipt: Option<ActionQueueReceipt>) -> Result<OwnedStringActionClaim, BoundedActionFault> {
+        if self.len.checked_add(self.claimed_items).is_none_or(|items| items >= ACTION_QUEUE_ITEM_CAPACITY) { return Err(BoundedActionFault::ItemCredits); }
+        if source.capacity() > RETAINED_ACTION_STRING_BYTE_CAPACITY { return Err(BoundedActionFault::ByteCredits); }
+        checked_action_string_bytes(&[&descriptor.controller_id, &descriptor.action, &argument])?;
+        if descriptor.controller_id.is_empty() || descriptor.action.is_empty() || argument.is_empty() { return Err(BoundedActionFault::Structure); }
+        let mut builder = BoundedActionBuilder::new(&descriptor.controller_id, &descriptor.action, ACTION_ITEM_BYTE_CAPACITY.checked_sub(argument.len()).ok_or(BoundedActionFault::ByteCredits)?)?;
+        if let Some(args) = descriptor.args.as_ref() {
+            if !matches!(args, DslValue::Object(_)) { return Err(BoundedActionFault::Structure); }
+            builder.value(None, args)?;
+        }
+        let extra_nodes = if descriptor.args.is_some() { 1 } else { 2 };
+        if builder.action.node_len.checked_add(extra_nodes).is_none_or(|nodes| nodes > ACTION_NODE_CAPACITY) { return Err(BoundedActionFault::NodeCredits); }
+        let mut entries = match descriptor.args.take() { Some(DslValue::Object(entries)) => entries, None => Vec::new(), _ => return Err(BoundedActionFault::Structure) };
+        if entries.iter().any(|(key, _)| key == &argument) { return Err(BoundedActionFault::Structure); }
+        entries.try_reserve(1).map_err(|_| BoundedActionFault::ByteCredits)?;
+        entries.push((argument, DslValue::String(source)));
+        descriptor.args = Some(DslValue::Object(entries));
+        let bytes = descriptor.controller_id.capacity().checked_add(descriptor.action.capacity()).and_then(|bytes| bytes.checked_add(value_capacity(descriptor.args.as_ref()?)?)).ok_or(BoundedActionFault::ByteCredits)?;
+        if self.retained_bytes.checked_add(bytes).is_none_or(|total| total > RETAINED_ACTION_STRING_BYTE_CAPACITY) { return Err(BoundedActionFault::ByteCredits); }
+        let epoch = self.next_claim_epoch;
+        self.next_claim_epoch = self.next_claim_epoch.wrapping_add(1).max(1);
+        let index = (self.head + self.len) % ACTION_QUEUE_ITEM_CAPACITY;
+        self.owned[index] = Some(OrderedOwnedString { epoch, bytes, published: false, action: QueuedActionDescriptor { descriptor, receipt } });
+        self.retained_bytes += bytes;
+        self.len += 1;
+        Ok(OwnedStringActionClaim { owner: self.owner, epoch })
+    }
+
+    /// 📤️ Makes a reserved owned descriptor visible at its existing FIFO position.
+    pub fn publish_owned_string(&mut self, claim: OwnedStringActionClaim) -> Result<(), BoundedActionFault> {
+        if claim.owner != self.owner { return Err(BoundedActionFault::Structure); }
+        let entry = self.owned.iter_mut().flatten().find(|entry| entry.epoch == claim.epoch).ok_or(BoundedActionFault::Structure)?;
+        if entry.published { return Err(BoundedActionFault::Structure); }
+        entry.published = true;
+        Ok(())
+    }
+
+    /// 🛑️ Releases an unpublished reservation while preserving successor order.
+    pub fn cancel_owned_string(&mut self, claim: OwnedStringActionClaim) -> Result<(), BoundedActionFault> {
+        if claim.owner != self.owner { return Err(BoundedActionFault::Structure); }
+        let offset = (0..self.len).find(|offset| self.owned[(self.head + offset) % ACTION_QUEUE_ITEM_CAPACITY].as_ref().is_some_and(|entry| entry.epoch == claim.epoch && !entry.published)).ok_or(BoundedActionFault::Structure)?;
+        let index = (self.head + offset) % ACTION_QUEUE_ITEM_CAPACITY;
+        let entry = self.owned[index].take().ok_or(BoundedActionFault::Structure)?;
+        self.retained_bytes -= entry.bytes;
+        for next in offset..self.len - 1 {
+            let current = (self.head + next) % ACTION_QUEUE_ITEM_CAPACITY;
+            let following = (current + 1) % ACTION_QUEUE_ITEM_CAPACITY;
+            self.slots[current] = self.slots[following].take();
+            self.owned[current] = self.owned[following].take();
+        }
+        self.len -= 1;
+        Ok(())
+    }
+
+    /// 🔎️ Classifies the next queued owner.
+    pub fn front_kind(&self) -> ActionQueueFront {
+        if self.len == 0 { return ActionQueueFront::Empty; }
+        match self.owned[self.head].as_ref() {
+            Some(entry) if entry.published => ActionQueueFront::Owned,
+            Some(_) => ActionQueueFront::PendingRetained,
+            None => ActionQueueFront::Flat,
+        }
+    }
+
+    /// 📬️ Moves the published retained descriptor at the FIFO head.
+    pub fn pop_owned_front(&mut self) -> Option<QueuedActionDescriptor> {
+        if self.front_kind() != ActionQueueFront::Owned { return None; }
+        let entry = self.owned[self.head].take()?;
+        self.retained_bytes -= entry.bytes;
+        self.head = (self.head + 1) % ACTION_QUEUE_ITEM_CAPACITY;
+        self.len -= 1;
+        Some(entry.action)
+    }
+
+    /// ♻️ Releases the last retained entry during queue retirement.
+    pub fn pop_owned_back(&mut self) -> Option<QueuedActionDescriptor> {
+        if self.len == 0 { return None; }
+        let index = (self.head + self.len - 1) % ACTION_QUEUE_ITEM_CAPACITY;
+        let entry = self.owned[index].take()?;
+        self.retained_bytes -= entry.bytes;
+        self.len -= 1;
+        Some(entry.action)
+    }
+
+    /// 🧮️ Reports the actual allocation charged to the published head.
+    pub fn front_owned_bytes(&self) -> Option<usize> {
+        self.owned[self.head].as_ref().filter(|entry| entry.published).map(|entry| entry.bytes)
+    }
+
+    /// 📏️ Reports retained allocation credits held by this queue.
+    pub fn retained_bytes(&self) -> usize { self.retained_bytes }
+
     pub fn reserve<'a>(&'a mut self, controller_id: &str, action: &str, byte_credits: usize) -> Result<BoundedActionReservation<'a>, BoundedActionFault> {
         if self.len.checked_add(self.claimed_items).is_none_or(|items| items >= ACTION_QUEUE_ITEM_CAPACITY) {
             return Err(BoundedActionFault::ItemCredits);
@@ -231,7 +356,7 @@ impl BoundedActionQueue {
     }
 
     pub fn pop_front(&mut self) -> Option<BoundedAction> {
-        if self.len == 0 {
+        if self.front_kind() != ActionQueueFront::Flat {
             return None;
         }
         let action = self.slots[self.head].take();
@@ -247,6 +372,7 @@ impl BoundedActionQueue {
         if self.len == 0 {
             return Ok(None);
         }
+        if self.owned[self.head].is_some() { return Err(BoundedActionFault::Structure); }
         let remaining = self.slots[self.head].as_ref().ok_or(BoundedActionFault::Structure)?.batch_remaining();
         if remaining == 0 || remaining > ACTION_BATCH_ITEM_CAPACITY || remaining > self.len {
             return Err(BoundedActionFault::Structure);
@@ -283,8 +409,9 @@ impl BoundedActionQueue {
         if self.len == 0 {
             return None;
         }
-        self.shorten_batch_before(self.len - 1);
         let index = (self.head + self.len - 1) % ACTION_QUEUE_ITEM_CAPACITY;
+        if self.owned[index].is_some() { return None; }
+        self.shorten_batch_before(self.len - 1);
         let action = self.slots[index].take();
         self.len -= 1;
         if let Some(action) = action.as_ref() {
@@ -300,13 +427,15 @@ impl BoundedActionQueue {
         if index >= self.len {
             return None;
         }
-        self.shorten_batch_before(index);
         let slot = (self.head + index) % ACTION_QUEUE_ITEM_CAPACITY;
+        if self.owned[slot].is_some() { return None; }
+        self.shorten_batch_before(index);
         let action = self.slots[slot].take();
         for offset in index..self.len - 1 {
             let current = (self.head + offset) % ACTION_QUEUE_ITEM_CAPACITY;
             let next = (self.head + offset + 1) % ACTION_QUEUE_ITEM_CAPACITY;
             self.slots[current] = self.slots[next].take();
+            self.owned[current] = self.owned[next].take();
         }
         self.len -= 1;
         if let Some(action) = action.as_ref() {

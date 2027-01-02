@@ -50,6 +50,8 @@
     },
     "phase": {
       "enum": [
+        "preparing",
+        "warming",
         "constructing",
         "improving",
         "compressing",
@@ -148,6 +150,35 @@
         "string",
         "null"
       ]
+    },
+    "retainedLinear": {
+      "description": "Display-only Curve placements retained while a replacement is prepared.",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/LinearResult"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "retainedLinear"
+        ]
+      },
+      "then": {
+        "required": [
+          "linearProvisional"
+        ],
+        "properties": {
+          "phase": {
+            "enum": [
+              "preparing",
+              "warming"
+            ]
+          },
+          "linearProvisional": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
 }

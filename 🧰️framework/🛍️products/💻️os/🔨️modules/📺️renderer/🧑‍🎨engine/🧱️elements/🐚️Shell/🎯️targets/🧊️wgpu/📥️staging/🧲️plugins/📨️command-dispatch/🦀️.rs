@@ -835,6 +835,13 @@ impl PluginState {
     /// 🧩️ Plans one exact dependency closure from the currently retained native catalogue.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn plan_native_catalog_install(&self, plugin_id: &str) -> Result<Vec<ProgramBridgeEntry>, String> {
+        self.plan_native_catalog_programs(plugin_id).map(|programs| programs.into_iter()
+            .filter(|program| !self.plugins.iter().any(|entry| entry.plugin_id == program.plugin_id))
+            .cloned().collect())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn plan_native_catalog_programs(&self, plugin_id: &str) -> Result<Vec<&ProgramBridgeEntry>, String> {
         use std::collections::{BTreeMap, BTreeSet};
         if !semio_renderer_wgpu_host_base::native_generation_channel::healthy() { return Err("native generation authority is unavailable".into()); }
         let catalog = self.native_catalog.as_ref().ok_or("native generation catalogue is not ready")?;
@@ -860,7 +867,37 @@ impl PluginState {
         }
         let manifests: Vec<_> = ordered.iter().map(|id| planned[id].manifest.clone()).collect();
         semio_framework::manifest::resolve_load_order(&manifests).map_err(|error| format!("plugin dependency graph: {error:?}"))?;
-        Ok(ordered.into_iter().filter(|id| !self.plugins.iter().any(|entry| entry.plugin_id == *id)).map(|id| (*planned[id]).clone()).collect())
+        Ok(ordered.into_iter().map(|id| planned[id]).collect())
+    }
+
+    /// 🎧️ Borrows an admitted reader without changing which editor plugins are resident.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_program_for_linked_reader(&self, plugin_id: &str) -> Result<ProgramBridgeEntry, String> {
+        use semio_renderer_wgpu_host_base::native_generation_channel;
+        if self.suppressed_native_plugins.contains(plugin_id) {
+            return Err("native linked artifact editor is disabled".into());
+        }
+        let mut residents = self.plugins.iter().filter(|entry| entry.plugin_id == plugin_id);
+        if residents.next().is_some() {
+            if residents.next().is_some() { return Err("native linked artifact editor is ambiguous".into()); }
+            return self.native_program_for_new_actor(plugin_id);
+        }
+        if !native_generation_channel::enabled() { return Err("native linked artifact editor is unavailable".into()); }
+        let programs = self.plan_native_catalog_programs(plugin_id)?;
+        let catalog = self.native_catalog.as_ref().ok_or("native generation catalogue is not ready")?;
+        let mut reader = None;
+        for program in programs {
+            if self.suppressed_native_plugins.contains(&program.plugin_id) {
+                return Err("native linked artifact editor dependency is disabled".into());
+            }
+            let mut candidates = catalog.iter().filter(|entry| entry.plugin_id == program.plugin_id);
+            let accepted = candidates.next().ok_or("native linked artifact editor dependency is unavailable")?;
+            if candidates.next().is_some() || !accepted.has_native_generation_lease() || !accepted.native_generation_is_active() {
+                return Err("native linked artifact editor dependency has no unique active generation".into());
+            }
+            if program.plugin_id == plugin_id { reader = Some(accepted.clone()); }
+        }
+        reader.ok_or_else(|| "native linked artifact editor is unavailable".into())
     }
 
     /// 🪢️ Borrows the accepted leased equivalent before creating another native actor.

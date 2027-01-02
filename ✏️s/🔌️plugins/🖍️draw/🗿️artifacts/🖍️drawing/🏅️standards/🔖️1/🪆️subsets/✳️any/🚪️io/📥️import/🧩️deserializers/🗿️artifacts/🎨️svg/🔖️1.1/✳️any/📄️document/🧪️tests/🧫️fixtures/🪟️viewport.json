@@ -1,0 +1,35 @@
+[
+  {
+    "name": "slice",
+    "extra": "",
+    "clip": true,
+    "bounds": [
+      5,
+      0,
+      10,
+      10
+    ]
+  },
+  {
+    "name": "visible",
+    "extra": "overflow=\"visible\"",
+    "clip": false,
+    "bounds": [
+      5,
+      0,
+      10,
+      10
+    ]
+  },
+  {
+    "name": "initial",
+    "extra": "style=\"overflow:initial\"",
+    "clip": false,
+    "bounds": [
+      5,
+      0,
+      10,
+      10
+    ]
+  }
+]

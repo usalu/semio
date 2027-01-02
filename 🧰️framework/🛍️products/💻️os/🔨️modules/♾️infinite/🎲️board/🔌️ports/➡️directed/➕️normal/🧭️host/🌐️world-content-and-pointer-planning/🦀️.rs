@@ -149,6 +149,24 @@ impl BoardHost {
     }
 
     pub fn plan_pointer(&self, intent: BoardPointerIntent) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
+        self.plan_pointer_with_selection_lane(intent, false)
+    }
+
+    /// 📋️ Stages selection for a caller that can reserve an atomic retained action before commit.
+    pub fn plan_pointer_with_retained_selection(&self, intent: BoardPointerIntent) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
+        self.plan_pointer_with_selection_lane(intent, true)
+    }
+
+    /// 🛠️ Restores an accepted guest selection through the paid Board authority after a refused action.
+    pub fn begin_selection_reconciliation(&mut self, ids: std::sync::Arc<Vec<String>>) -> Result<(), BoardPointerPlanFault> {
+        if !matches!(self.focus.interaction, Interaction::None) {
+            return Err(BoardPointerPlanFault::Unsupported);
+        }
+        let plan = BoardPointerPlan::selection_reconciliation(self.scene.interaction_revision, ids)?;
+        begin_pointer_commit(&mut self.scene, &mut self.commit, plan).map_err(|_| BoardPointerPlanFault::ItemCredits)
+    }
+
+    fn plan_pointer_with_selection_lane(&self, intent: BoardPointerIntent, retained_selection: bool) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
         if self.scene.interaction_revision == u64::MAX || (matches!(intent.phase, BoardPointerPhase::Move | BoardPointerPhase::Up) && pointer_lane_is_direct(&self.focus, &self.gestures)) {
             return Err(BoardPointerPlanFault::Unsupported);
         }
@@ -164,8 +182,8 @@ impl BoardHost {
                 Ok(BoardPointerPlan::empty(self.scene.interaction_revision, BoardPointerPlanKind::Pan { camera }))
             }
             (BoardPointerPhase::Move, Interaction::DragNodes { primary_id, offset, start_positions, .. }) => plan_drag_pointer(&self.scene, &self.style, world, (primary_id, *offset, start_positions), None),
-            (_, Interaction::SelectionPending { initial_ids, start, start_screen }) => plan_selection_pending_pointer(&self.scene, &self.focus, &self.style, intent, initial_ids, *start, *start_screen, screen, world),
-            (_, Interaction::Selection { initial_ids, points, screen_points, start, start_screen }) => plan_selection_pointer(&self.scene, &self.focus, &self.style, intent, initial_ids, points, screen_points, *start, *start_screen, screen, world),
+            (_, Interaction::SelectionPending { initial_ids, start, start_screen }) => plan_selection_pending_pointer(&self.scene, &self.focus, &self.style, intent, initial_ids, *start, *start_screen, screen, world, retained_selection),
+            (_, Interaction::Selection { initial_ids, points, screen_points, start, start_screen }) => plan_selection_pointer(&self.scene, &self.focus, &self.style, intent, initial_ids, points, screen_points, *start, *start_screen, screen, world, retained_selection),
             (BoardPointerPhase::Move, Interaction::LinkAtSourceHandle { source_id, start_screen }) => plan_link_move_pointer(&self.scene, &self.focus, &self.style, &self.outbox, source_id, Some(*start_screen), screen, world),
             (BoardPointerPhase::Move, Interaction::LinkDragSnap { source_id, .. }) => plan_link_move_pointer(&self.scene, &self.focus, &self.style, &self.outbox, source_id, None, screen, world),
             (BoardPointerPhase::Up, Interaction::LinkDragSnap { source_id, target_id, .. }) => plan_link_finish_pointer(&self.scene, &self.focus, &self.style, &self.outbox, source_id, target_id.as_deref(), world),
@@ -194,14 +212,22 @@ impl BoardHost {
             self.commit.pending_pointer_commit = Some(operation);
             return BoardAuthorityStep::Pending;
         }
-        if context.is_cancelled() && operation.phase == 0 {
+        let can_roll_back = operation.phase == 0 || operation.plan.is_retained_selection_commit();
+        if context.is_cancelled() && can_roll_back {
             operation.cancelling = true;
         }
-        if self.scene.interaction_revision != operation.plan.revision && operation.phase == 0 {
+        if self.scene.interaction_revision != operation.plan.revision && can_roll_back {
             operation.cancelling = true;
             operation.faulted = true;
         }
         if operation.cancelling {
+            if super::retained_selection_rollback::step_retained_selection_rollback(&mut self.scene, &mut self.focus, &mut self.outbox, &mut operation)
+                || operation.plan.discard_retained_selection_id()
+            {
+                context.consume_fuel(1);
+                self.commit.pending_pointer_commit = Some(operation);
+                return BoardAuthorityStep::Pending;
+            }
             if operation.cursor < operation.plan.delta_len {
                 operation.plan.deltas[usize::from(operation.cursor)] = None;
                 operation.cursor += 1;
@@ -221,6 +247,11 @@ impl BoardHost {
             }
             return if operation.faulted { BoardAuthorityStep::Fault } else { BoardAuthorityStep::Cancelled };
         }
+        if operation.plan.is_retained_selection_commit() && self.commit.retired_selection_ids.pop_first().is_some() {
+            context.consume_fuel(1);
+            self.commit.pending_pointer_commit = Some(operation);
+            return BoardAuthorityStep::Pending;
+        }
         let complete = step_pointer_commit_operation(&mut self.scene, &mut self.focus, &mut self.style, &mut self.brush, &mut self.outbox, &mut operation);
         context.consume_fuel(1);
         if !complete {
@@ -235,6 +266,9 @@ impl BoardHost {
             return BoardAuthorityStep::Fault;
         }
         self.scene.interaction_revision = completed_revision.wrapping_add(1);
+        if let Some(anchor) = operation.retained_selection_anchor.take() {
+            self.commit.retired_selection_ids = anchor;
+        }
         if operation.plan.output_len > 2 {
             self.commit.pointer_publication = Some(BoardPointerPublication { bytes: operation.plan.output, len: operation.plan.output_len });
         }
@@ -287,6 +321,10 @@ impl BoardHost {
             if publication.close_step() {
                 self.commit.pointer_publication = None;
             }
+            return false;
+        }
+        if self.commit.retired_selection_ids.pop_first().is_some() {
+            context.consume_fuel(1);
             return false;
         }
         true

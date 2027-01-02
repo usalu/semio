@@ -354,6 +354,10 @@ describe("🎫️ the shell says what it holds", () => {
 
   it("the neutral exact-shadow corpus matches React roles and current Three PCF", () => {
     const fixture = world3dShadowParityFixture;
+    for (const row of fixture.controls) {
+      expect(THREE.MathUtils.clamp(row.opacity ?? 1, 0, 1)).toBeCloseTo(row.expectedOpacity);
+      expect(THREE.MathUtils.lerp(1, 8, THREE.MathUtils.clamp(row.softness ?? 0, 0, 1))).toBeCloseTo(row.expectedRadius);
+    }
     
     
     const worldSun = new THREE.DirectionalLight();

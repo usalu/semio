@@ -2,7 +2,7 @@ import { Locale } from "@semio-tech/ui-locale-rs/index";
 import { BrowserInteractiveJobPort } from "../🔌️browser-interactive-job-port/🟦️.ts";
 import { type BrowserFrameDiagnostic, type BrowserFrameDirectives, type BrowserFrameFallbackState, type BrowserFrameIntrospectionProbe, type BrowserFrameLosslessEvent, type BrowserFrameDroppedFile, type BrowserFrameReplaceableEvent, type BrowserFrameTransportOptions, type BrowserFrameWireEvent, type BrowserFrameWireLosslessEvent, type BrowserFrameWireReplaceableEvent, type BrowserFrameWorkerFaultCode, type BrowserFrameWorkerMessage, type BrowserFrameWorkerPort, type BrowserFrameWorkerStatus, type BrowserFrameWorkerStepReport, type BrowserHubDocumentRemote, FRAME_WORKER_ACCESSIBILITY_ID_BYTES, FRAME_WORKER_BYTE_CAPACITY, FRAME_WORKER_CONTINUOUS_PAGE_CAPACITY, FRAME_WORKER_HUB_DOCUMENT_CAPACITY, FRAME_WORKER_IMAGE_DECODE_BYTE_CAPACITY, FRAME_WORKER_INTROSPECTION_CAPACITY, FRAME_WORKER_INTROSPECTION_TIMEOUT_MS, FRAME_WORKER_LOSSLESS_ITEM_CAPACITY, FRAME_WORKER_LOSSLESS_PAGE_CAPACITY, FRAME_WORKER_MESSAGE_BYTE_CAPACITY, FRAME_WORKER_PENDING_REPLACEABLE_CAPACITY, FRAME_WORKER_POINTER_CAPACITY, FRAME_WORKER_TEXT_CHUNK_CODE_UNITS, type QueuedLossless } from "./📋️contract/🟦️.ts";
 import { TurnClock, TurnLedger, type TurnOutcome } from "../⏱️turn-budget/🟦️.ts";
-import { BROWSER_MEDIA_CAPACITY, type BrowserMediaOperation, type BrowserMediaValue, mediaSlotAuthorityKey, parsePresentedMediaSlots, type PresentedMediaSlot } from "@semio-tech/framework-os/modules/renderer/engine/media/browser";
+import { BROWSER_MEDIA_CAPACITY, MediaExportNotice, type BrowserMediaKeepProgressV1, type BrowserMediaOperation, type BrowserMediaValue, mediaSlotAuthorityKey, parsePresentedMediaSlots, type PresentedMediaSlot } from "@semio-tech/framework-os/modules/renderer/engine/media/browser";
 import { bootPhaseCeilingMs, type BrowserBootPhase, describeBrowserBootSilence, evaluateBrowserBootLiveness, FRAME_WORKER_BOOT_LIVENESS_POLICY } from "../🫀️boot-liveness/🟦️.ts";
 import { OriginalBootstrapRootPort } from "@semio-tech/framework-actor/retained-turn/bootstrap/port";
 import type { MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
@@ -60,7 +60,7 @@ export class BrowserFrameTransport {
   private frameRequested = false;
   private mediaSlots = new Map<string, PresentedMediaSlot>();
   private mediaRequestId = 0;
-  private readonly mediaPending = new Map<number, { readonly token: string; readonly resolve: (value: BrowserMediaValue) => void; readonly reject: (error: Error) => void; readonly timer: number }>();
+  private readonly mediaPending = new Map<number, { readonly token: string; readonly action?: string; readonly progress?: BrowserMediaKeepProgressV1; readonly resolve: (value: BrowserMediaValue) => void; readonly reject: (error: Error) => void; readonly timer: number | undefined }>();
   private rafHandle: number | undefined;
   private deadlineTimer: number | undefined;
   private bootTimer: number | undefined;
@@ -191,31 +191,35 @@ export class BrowserFrameTransport {
     return true;
   }
 
-  /** 🎬️ Sends one bounded operation to the worker for an accepted slot and settles with its result. */
-  private sendMediaOperation(slotToken: string, instanceId: number, operation: BrowserMediaOperation): Promise<BrowserMediaValue> {
+  /** 🎬️ Sends an accepted slot operation. The worker owns Keep through its durable result or slot retirement. */
+  private sendMediaOperation(slotToken: string, instanceId: number, operation: BrowserMediaOperation, progress?: BrowserMediaKeepProgressV1): Promise<BrowserMediaValue> {
     const slot = this.mediaSlots.get(slotToken);
     if (this.status !== "ready" || !slot || slot.appInstanceId !== instanceId) return Promise.reject(new Error("browser-media.retired"));
-    if ([...this.mediaPending.values()].some((pending) => pending.token === slotToken)) return Promise.reject(new Error("browser-media.in-flight"));
+    const action = operation.operation === "apply" ? operation.action : undefined;
+    const cancellingKeep = action === "cancelKeepPlaybackArtifact";
+    if ([...this.mediaPending.values()].some(pending => pending.token === slotToken && !(cancellingKeep && pending.action === "keepPlaybackArtifact"))) return Promise.reject(new Error("browser-media.in-flight"));
     if (this.mediaPending.size >= BROWSER_MEDIA_CAPACITY.slots) return Promise.reject(new Error("browser-media.capacity"));
     const requestId = ++this.mediaRequestId;
     return new Promise((resolve, reject) => {
-      const timer = this.setTimer(() => {
+      const timer = action === "keepPlaybackArtifact" ? undefined : this.setTimer(() => {
         this.mediaPending.delete(requestId);
-        this.mediaSlots.delete(slotToken);
-        try { this.worker.postMessage({ kind: "media-release", lifecycle: this.lifecycle, slotToken }); } catch {}
+        if (!cancellingKeep) {
+          this.mediaSlots.delete(slotToken);
+          try { this.worker.postMessage({ kind: "media-release", lifecycle: this.lifecycle, slotToken }); } catch {}
+        }
         reject(new Error("browser-media.timeout"));
       }, BROWSER_MEDIA_CAPACITY.commandTimeoutMs);
-      this.mediaPending.set(requestId, { token: slotToken, resolve, reject, timer });
+      this.mediaPending.set(requestId, { token: slotToken, ...(action === undefined ? {} : { action }), ...(progress === undefined ? {} : { progress }), resolve, reject, timer });
       try { this.worker.postMessage({ kind: "media-command", lifecycle: this.lifecycle, requestId, slotToken, ...operation }); }
-      catch (error) { this.mediaPending.delete(requestId); this.clearTimer(timer); reject(error instanceof Error ? error : new Error(String(error))); }
+      catch (error) { this.mediaPending.delete(requestId); if (timer !== undefined) this.clearTimer(timer); reject(error instanceof Error ? error : new Error(String(error))); }
     });
   }
 
   /** ✂️ Runs one slot-scoped action (the trim "Cut selection") through the worker into the shell's UI action queue. */
-  applyMediaAction(slotToken: string, action: string, args: Readonly<Record<string, unknown>>): Promise<void> {
+  applyMediaAction(slotToken: string, action: string, args: Readonly<Record<string, unknown>>, progress?: BrowserMediaKeepProgressV1): Promise<void> {
     const slot = this.mediaSlots.get(slotToken);
     if (!slot) return Promise.reject(new Error("browser-media.retired"));
-    return this.sendMediaOperation(slotToken, slot.appInstanceId, { operation: "apply", action, args }).then(() => undefined);
+    return this.sendMediaOperation(slotToken, slot.appInstanceId, { operation: "apply", action, args }, progress).then(() => undefined);
   }
 
   /** 🎬️ Creates the serial runner's bounded port for an accepted resource token. */
@@ -241,7 +245,7 @@ export class BrowserFrameTransport {
       const after = next.get(pending.token);
       if (!before || !after || mediaSlotAuthorityKey(before) !== mediaSlotAuthorityKey(after)) {
         this.mediaPending.delete(requestId);
-        this.clearTimer(pending.timer);
+        if (pending.timer !== undefined) this.clearTimer(pending.timer);
         pending.reject(new Error("browser-media.retired"));
       }
     }
@@ -656,12 +660,26 @@ export class BrowserFrameTransport {
       this.imageDecodes.get(message.requestId)?.abort();
       return;
     }
+    if (message.kind === "media-progress") {
+      const pending = this.mediaPending.get(message.requestId);
+      if (pending?.token === message.slotToken && pending.action === "keepPlaybackArtifact" && ["activate", "export", "import", "archive", "catalog"].includes(message.stage)) {
+        const completed = typeof message.completed === "number" && Number.isSafeInteger(message.completed) && message.completed >= 0 ? message.completed : undefined;
+        const total = typeof message.total === "number" && Number.isSafeInteger(message.total) && message.total > 0 ? message.total : null;
+        this.runUiHook("media-progress", () => pending.progress?.(message.stage, completed, total));
+      }
+      return;
+    }
     if (message.kind === "media-result") {
       const pending = this.mediaPending.get(message.requestId);
       if (!pending || pending.token !== message.slotToken) return;
       this.mediaPending.delete(message.requestId);
-      this.clearTimer(pending.timer);
-      if (message.fault !== undefined) pending.reject(new Error(message.fault));
+      if (pending.timer !== undefined) this.clearTimer(pending.timer);
+      if (message.appRefusal !== undefined) {
+        const refusal = message.appRefusal;
+        if (refusal && (refusal.notice === null || typeof refusal.notice === "string" && [...refusal.notice].length <= 512) && typeof refusal.terminal === "boolean") {
+          pending.reject(new MediaExportNotice(refusal.notice, refusal.terminal));
+        } else pending.reject(new Error("browser-media.invalid-refusal"));
+      } else if (message.fault !== undefined) pending.reject(new Error(message.fault));
       else if (message.result !== undefined) pending.resolve(message.result);
       else pending.reject(new Error("browser-media.missing-result"));
       return;
@@ -819,7 +837,10 @@ export class BrowserFrameTransport {
   }
 
   private clearQueues(): void {
-    for (const pending of this.mediaPending.values()) { this.clearTimer(pending.timer); pending.reject(new Error("browser-media.closed")); }
+    for (const pending of this.mediaPending.values()) {
+      if (pending.timer !== undefined) this.clearTimer(pending.timer);
+      pending.reject(new Error("browser-media.closed"));
+    }
     this.mediaPending.clear();
     this.mediaSlots.clear();
     this.clearDeadlineTimer();

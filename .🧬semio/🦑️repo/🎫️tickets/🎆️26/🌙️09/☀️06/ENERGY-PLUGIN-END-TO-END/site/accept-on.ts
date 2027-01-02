@@ -166,7 +166,7 @@ function matchesReleaseFiles(actual: Record<string, string> | undefined, expecte
 
 /** 🧾️ Identifies the browser-tested entrypoints and the manifest that names their immutable trees. */
 export function releaseAcceptance(root: string) {
-  return {version: 38, passed: releaseGates, scenarios: releaseScenarioIds, checks: releaseRequiredChecks, files: releaseFiles(root)};
+  return {version: 39, passed: releaseGates, scenarios: releaseScenarioIds, checks: releaseRequiredChecks, files: releaseFiles(root)};
 }
 
 /** 🔏️ Refuses a receipt for different release files or an incomplete check list. */

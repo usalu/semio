@@ -1,0 +1,3 @@
+# WebP stored media admission
+
+Drawing asset and import-image mutation schemas, TypeScript parser and mutation guard, Rust/TypeScript validation and mutation guard, and TypeScript SQLite projection/reconstruction MIME guards now allow image/webp alongside PNG/JPEG. Existing dimensions, size and hash guards remain in force. A shared five-case fixture compares both schemas through Ajv and exercises the TypeScript parser/mutation: 2 tests, 20 assertions passed after demonstrating pre-change WebP refusal. The SQLite suite passed 12 tests, 82 assertions, including a WebP MIME and exact-byte roundtrip checked with independent bun:sqlite. That synthetic byte fixture validates storage, not a decodable WebP. Rust tests and full decoding/render integration have not run.

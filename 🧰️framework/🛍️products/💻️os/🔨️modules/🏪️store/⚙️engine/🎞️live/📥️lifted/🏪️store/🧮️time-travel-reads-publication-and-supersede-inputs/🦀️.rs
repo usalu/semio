@@ -3,6 +3,10 @@
 use super::*;
 use semio_os_spr::ColdMutation;
 
+fn original_prebase_lineage<P>(base: Option<&P>, live: &P, staged: Option<&P>) -> bool {
+    base.is_none_or(|base| std::ptr::eq(base, staged.unwrap_or(live)))
+}
+
 //#region 🔖️EphemeralLanes
 //#region 🔖️Backbone
 //#region 🔖️Backbone
@@ -213,26 +217,30 @@ where
     }
 
     /// 🫳️ Keeps the genuine prepared forward and original staged/current prebase borrowed together.
-    fn original_proposal_forward<'a>(&'a self, store_owners: &StoreOwners<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>,publication:&'a ArtifactStoreBatchPublication<P,Mutation>)->Result<(&'a Mutation,&'a P),ValueError>{
+    fn original_proposal_forward<'a>(&'a self, store_owners: &StoreOwners<P, Mutation>, store_wire: &'a StoreWire<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>,publication:&'a ArtifactStoreBatchPublication<P,Mutation>)->Result<(&'a Mutation,&'a P),ValueError>{
         use semio_framework_value::ValueRefusalKind;
         
         if !publication.original_registry.as_ref().is_some_and(|registry|registry.ptr_eq(&store_owners.snapshot_read_leases)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"prepared proposal requires its original Store issuer"));}
-if publication.phase!=ArtifactStoreOneItemPublicationPhase::Preparing||publication.item_closing||publication.cancel_requested||publication.close_started||store_cursor.generation!=publication.expected_generation||store_cursor.content_revision!=publication.expected_revision||publication.stage.as_ref().is_some_and(|stage|stage.folding.is_some()){
+if publication.phase!=ArtifactStoreOneItemPublicationPhase::Preparing||publication.item_closing||publication.cancel_requested||publication.close_started||store_cursor.generation(store_wire)!=publication.expected_generation||store_cursor.content_revision(store_wire)!=publication.expected_revision||publication.stage.as_ref().is_some_and(|stage|stage.folding.is_some()){
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"foreign proposal requires the original unfurled prepared candidate and live prebase"));
         }
-        let candidate=publication.preparation.as_ref().and_then(|owner|owner.prepared()).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"foreign proposal original domain candidate is not prepared"))?;
+        let owner=publication.preparation.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"foreign proposal original domain preparation is absent"))?;
+        let candidate=owner.prepared().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"foreign proposal original domain candidate is not prepared"))?;
         if candidate.edit().forwards.len()!=1{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"foreign proposal requires exactly one original prepared forward"));}
         let original=&candidate.edit().forwards[0];
-        let prebase=publication.stage.as_ref().and_then(|stage|stage.post.as_ref()).map_or(self.current.as_ref(),|root|root.as_ref());
+        let staged=publication.stage.as_ref().and_then(|stage|stage.post.as_deref());
+        let live=self.snapshot_owner_ref(store_wire).as_ref();
+        if !original_prebase_lineage(owner.original_base()?,live,staged){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"prepared proposal no longer holds the exact Store base"));}
+        let prebase=staged.unwrap_or(live);
         Ok((original,prebase))
     }
 
     /// 🌐️ Advances original borrowed foreign rows before any fold transfer or replacement of their prebase.
     pub fn advance_prepared_foreign_steps(
-        &self, store_owners: &StoreOwners<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, publication:&ArtifactStoreBatchPublication<P,Mutation>,
+        &self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, publication:&ArtifactStoreBatchPublication<P,Mutation>,
         output:&mut protocol::ForeignStepsPreparation, grant:RetainedCloneGrant,
     )->Result<RetainedCloneStep,ValueError> {
-        let(original,prebase)=self.original_proposal_forward(store_owners, store_cursor, publication)?;
+        let(original,prebase)=self.original_proposal_forward(store_owners, store_wire, store_cursor, publication)?;
         let source=if original.may_emit_foreign_steps(){semio_os_spr::ColdMutation::foreign_step_source(original,prebase,output.source_index())?}else{None};
         let step=output.advance_source(source,grant)?;
         semio_framework_value::retained_clone::admit_retained_clone_progress(grant,step.progress(),"original prepared foreign row turn")?;
@@ -241,10 +249,10 @@ if publication.phase!=ArtifactStoreOneItemPublicationPhase::Preparing||publicati
 
     /// ✍️ Uses the original installed typed operation codec and caller-funded output prefix without eager encoding.
     pub fn advance_prepared_operation_wire(
-        &self, store_owners: &StoreOwners<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, publication:&ArtifactStoreBatchPublication<P,Mutation>,
+        &self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, publication:&ArtifactStoreBatchPublication<P,Mutation>,
         cursor:&mut ArtifactPreparedOperationCursor,output:&mut[u8],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,
     )->Result<ArtifactPreparedOperationProgress,ArtifactPreparedOperationError>{
-        let(original,_)=self.original_proposal_forward(store_owners, store_cursor, publication)?;
+        let(original,_)=self.original_proposal_forward(store_owners, store_wire, store_cursor, publication)?;
         let source=publication.source.as_ref().and_then(|owner|owner.operation_wire_source(original)).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"proposal bytes require their original installed typed codec issuer"))?;
         cursor.advance(source,output,effect)
     }

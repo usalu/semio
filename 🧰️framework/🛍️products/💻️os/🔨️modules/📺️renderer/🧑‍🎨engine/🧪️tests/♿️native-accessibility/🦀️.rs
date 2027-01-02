@@ -69,6 +69,7 @@ fn the_platform_tree_is_the_fixture_tree_as_accesskit_reads_it() {
         let (_, children, role, name, data) = nodes.get(id).unwrap_or_else(|| panic!("{id} is not in the platform tree"));
         assert_eq!(format!("{role:?}"), want["role"].as_str().unwrap(), "{id} role");
         assert_eq!(name.as_deref(), want["name"].as_str(), "{id} name");
+        assert_eq!(data.language(), want["language"].as_str(), "{id} language");
         assert_eq!(serde_json::json!(children), want["children"], "{id} children");
         let actions: Vec<&str> = ACTIONS.iter().filter(|(_, action)| data.supports_action(*action)).map(|(name, _)| *name).collect();
         let mut wanted: Vec<&str> = want["actions"].as_array().unwrap().iter().map(|action| action.as_str().unwrap()).collect();

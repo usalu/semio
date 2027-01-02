@@ -8,7 +8,7 @@ root = Path.cwd()
 ticket = Path(__file__).parent
 engine = next(root.glob("✏️s/*plugins/*nest/*engine"))
 math = next(engine.glob("*solid/*math/*.rs"))
-clip = next(engine.glob("*spatial/*subset-sum/*box-intersection.rs"))
+clip = next(engine.glob("*solid/*boxes/*intersection.rs"))
 generator = random.Random(12063)
 cases = [
     dict(

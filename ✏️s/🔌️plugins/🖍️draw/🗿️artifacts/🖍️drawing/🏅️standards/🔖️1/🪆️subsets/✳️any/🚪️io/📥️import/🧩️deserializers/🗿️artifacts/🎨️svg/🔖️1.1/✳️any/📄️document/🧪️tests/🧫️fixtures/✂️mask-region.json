@@ -1,0 +1,68 @@
+[
+  {
+    "name": "half",
+    "region": "x=\"0\" y=\"0\" width=\"20\" height=\"40\"",
+    "transform": "",
+    "rect": [
+      0,
+      0,
+      20,
+      40
+    ]
+  },
+  {
+    "name": "inset",
+    "region": "x=\"8\" y=\"10\" width=\"20\" height=\"14\"",
+    "transform": "",
+    "rect": [
+      8,
+      10,
+      20,
+      14
+    ]
+  },
+  {
+    "name": "transformed",
+    "region": "x=\"0\" y=\"0\" width=\"20\" height=\"30\"",
+    "transform": "transform=\"translate(4 3) rotate(12 20 20)\"",
+    "rect": [
+      0,
+      0,
+      20,
+      30
+    ]
+  },
+  {
+    "name": "default-height",
+    "region": "x=\"0\" y=\"0\" width=\"20\"",
+    "transform": "",
+    "rect": [
+      0,
+      0,
+      20,
+      48
+    ]
+  },
+  {
+    "name": "percentage",
+    "region": "x=\"25%\" y=\"0%\" width=\"50%\" height=\"100%\"",
+    "transform": "",
+    "rect": [
+      10,
+      0,
+      20,
+      40
+    ]
+  },
+  {
+    "name": "zero-width",
+    "region": "x=\"0\" y=\"0\" width=\"0\" height=\"40\"",
+    "transform": "",
+    "rect": [
+      0,
+      0,
+      0,
+      40
+    ]
+  }
+]

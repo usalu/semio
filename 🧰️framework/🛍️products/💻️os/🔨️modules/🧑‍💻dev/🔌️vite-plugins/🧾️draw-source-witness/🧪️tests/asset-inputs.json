@@ -1,0 +1,17 @@
+{
+  "files": {
+    "index.html": "<script type=\"module\" src=\"/entry.ts\"></script>",
+    "entry.ts": "import icon from \"./icon.svg?url\"; import direct from \"./direct.svg\"; import font from \"./font.woff2?url\"; import \"./style.css\"; console.log(icon,direct,font);",
+    "style.css": "body { background:url(\"./background.svg\") }",
+    "icon.svg": "<svg></svg>",
+    "direct.svg": "<svg><path/></svg>",
+    "background.svg": "<svg><rect/></svg>",
+    "font.woff2": "synthetic-font"
+  },
+  "assets": [
+    "icon.svg",
+    "direct.svg",
+    "font.woff2",
+    "background.svg"
+  ]
+}

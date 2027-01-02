@@ -1,3 +1,5 @@
+/** ✅️ Says that this text hands the ticket of a waiting command to the front door. */
+export const WAITS_OUTSIDE_V1:true;
 export type StaleReexecOutcomeV1=Readonly<{status:"completed"}|{status:"yielded"|"exhausted"|"reexecuted";code:number}>;
 export function launchReplacementProcessV1(options:{execPath:string;args:readonly string[];environment:Readonly<Record<string,string|undefined>>;started?:(pid:number)=>void}):Promise<number>;
 export function runWithStaleReexecV1(run:()=>Promise<void>,options?:{environment?:Readonly<Record<string,string|undefined>>;outermost?:boolean;canRestart?:()=>boolean;argv?:readonly string[];execPath?:string;execArgv?:readonly string[];launch?:typeof launchReplacementProcessV1;write?:(text:string)=>void;ranMilliseconds?:number;progressed?:()=>boolean;sleep?:(milliseconds:number)=>Promise<void>;now?:()=>number;settle?:typeof settleHalfEditedLoadV1;parentPid?:number;resume?:(argv:readonly string[],skipped?:ReadonlySet<string>)=>readonly string[];yielded?:(environment:Readonly<Record<string,string|undefined>>)=>Promise<Readonly<Record<string,string>>|undefined>}):Promise<StaleReexecOutcomeV1>;

@@ -2,7 +2,8 @@
 import { boardTestSession } from "../../../🧱️elements/🪪️WasmSessionLoader/🔮️oracles/🪪️session-double/🟦️.ts";
 import * as flowSessionLoader from "../../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
 import { expect, it } from "vitest";
-import { beginBoardPeerGesture, collectBoardLiveMirrorMutations, endBoardPeerGesture, notifyBoardPeersGestureEnded, board2dPeers, boardPeerOwnsGesture, pushBoardLiveMirrorMutations, registerBoard2dPeer, unregisterBoard2dPeer } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { collectBoardLiveMirrorMutations } from "../../../🧱️elements/🖥️Board2dHost/📡️board-events/🟦️.ts";
+import { beginBoardPeerGesture, endBoardPeerGesture, notifyBoardPeersGestureEnded, board2dPeers, boardPeerOwnsGesture, pushBoardLiveMirrorMutations, registerBoard2dPeer, unregisterBoard2dPeer } from "../../../🧱️elements/🖥️Board2dHost/🔄️session-sync/🟦️.ts";
 
 /** 🟡 Registers the collects live mirror mutations tests of the framework renderer hosts suite. */
 export function registerCollectsLiveMirrorMutationsTests(): void {
@@ -81,14 +82,15 @@ export function registerCollectsLiveMirrorMutationsTests(): void {
     unregisterBoard2dPeer(scope, "mirror-test", "pane.source", scope.peers.get("mirror-test")?.get("pane.source") ?? null);
     unregisterBoard2dPeer(scope, "mirror-test", "pane.sibling", scope.peers.get("mirror-test")?.get("pane.sibling") ?? null);
   });
-  it("notifies peers when a gesture ends, skipping the source pane, passing whether it flushed", () => {
+  it("notifies peers when a gesture ends, passing document settlement only to sibling panes", () => {
     const scope = flowSessionLoader.createBoardPeerScope();
-    const ended: { pane: string; flushed: boolean }[] = [];
-    registerBoard2dPeer(scope, "notify-test", "pane.source", { session: {} as never, onPeerGestureEnded: (flushed) => ended.push({ pane: "pane.source", flushed }) });
-    registerBoard2dPeer(scope, "notify-test", "pane.sibling", { session: {} as never, onPeerGestureEnded: (flushed) => ended.push({ pane: "pane.sibling", flushed }) });
+    const ended: { pane: string; settlement: Promise<void> | null }[] = [];
+    const settlement = Promise.resolve();
+    registerBoard2dPeer(scope, "notify-test", "pane.source", { session: {} as never, onPeerGestureEnded: (settlement) => ended.push({ pane: "pane.source", settlement }) });
+    registerBoard2dPeer(scope, "notify-test", "pane.sibling", { session: {} as never, onPeerGestureEnded: (settlement) => ended.push({ pane: "pane.sibling", settlement }) });
 
-    notifyBoardPeersGestureEnded(scope, "notify-test", "pane.source", true);
-    expect(ended).toEqual([{ pane: "pane.sibling", flushed: true }]);
+    notifyBoardPeersGestureEnded(scope, "notify-test", "pane.source", settlement);
+    expect(ended).toEqual([{ pane: "pane.sibling", settlement }]);
 
     unregisterBoard2dPeer(scope, "notify-test", "pane.source", scope.peers.get("notify-test")?.get("pane.source") ?? null);
     unregisterBoard2dPeer(scope, "notify-test", "pane.sibling", scope.peers.get("notify-test")?.get("pane.sibling") ?? null);

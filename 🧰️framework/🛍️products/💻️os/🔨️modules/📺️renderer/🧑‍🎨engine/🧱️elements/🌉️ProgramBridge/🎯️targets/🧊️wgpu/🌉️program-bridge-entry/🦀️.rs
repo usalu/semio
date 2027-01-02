@@ -2,6 +2,67 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-body.rs"]
+mod staged_body;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_body::{inspect_native_staged_body,NativeStagedBody};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-lifecycle.rs"]
+mod staged_lifecycle;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_lifecycle::{NativeStagedFrontier, NativeStagedFrontierReceipt, NativeStagedPublicationReceipt, NativeStagedSeedText, NativeStagedSurface, NativeStagedSurfaceOwner, NativeStagedTarget};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-token.rs"]
+mod staged_token;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_token::NativeStagedTokenOwner;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit.rs"]
+mod staged_commit;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit::{NativeStagedCommitCursor, NativeStagedCommitPart, NativeStagedCommitStep, NativeStagedOwnedFragment, NativeStagedFragmentHandoff};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-capture.rs"]
+mod staged_commit_capture;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_capture::{NativeStagedCommitCapture, NativeStagedEmissionProof};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-tape.rs"]
+mod staged_commit_tape;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_tape::NativeStagedCommitTape;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-duplicates.rs"]
+mod staged_commit_duplicates;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_duplicates::NativeStagedCommitDuplicates;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-spans.rs"]
+mod staged_commit_spans;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_spans::{NativeStagedCommitSpan, NativeStagedCommitSpans};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-order.rs"]
+mod staged_commit_order;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_order::{NativeStagedCommitMapMetadata, NativeStagedCommitMapOrder, NativeStagedCommitOrder};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-directory.rs"]
+mod staged_commit_directory;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_directory::{NativeStagedCommitDirectory, NativeStagedCommitDirectorySeek};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-commit-path.rs"]
+mod staged_commit_path;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_commit_path::{NativeStagedCommitLocation, NativeStagedCommitPath};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-invocation-source.rs"]
+mod staged_invocation_source;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_invocation_source::{NativeStagedInvocationField, NativeStagedInvocationSource, NativeStagedProjectedValue, NativeStagedVerified};
+
 /// 🪪️ Whether this exact mounted command may acquire a native operation and window witness.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_command_needs_custody(owner: &semio_framework::manifest::CommandOwnerAddress, command: &str, plugin: &str, app: &str) -> bool {
@@ -68,6 +129,8 @@ pub struct ProgramBridgeEntry {
     #[cfg(not(target_arch = "wasm32"))]
     native_identity: std::sync::Arc<()>,
     #[cfg(not(target_arch = "wasm32"))]
+    native_frontier_serial: u64,
+    #[cfg(not(target_arch = "wasm32"))]
     native_generation_lease: Option<std::sync::Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
     #[cfg(not(target_arch = "wasm32"))]
     native_generation_bytes: Option<u64>,
@@ -111,9 +174,7 @@ pub struct NativePickerOwner { program: ProgramBridgeEntry, instance: u32, app: 
 impl NativePickerOwner {
     /// 🔎️ Rechecks generation, mounted actor and the original window scope.
     pub fn is_live(&self) -> bool {
-        self.program.has_native_generation_lease() && self.program.native_generation_is_active()
-            && semio_renderer_wgpu_kernel_pool::owns_operation_activation(self.instance, &self.program.native_identity)
-            && self.witness.matches(&self.program.plugin_id, self.instance, &self.app, &self.window)
+        self.program.has_live_native_window(self.instance, &self.app, &self.window, &self.witness)
     }
 
     /// 🎯️ Checks that the live owner belongs to the exact actor instance.
@@ -247,6 +308,8 @@ impl ProgramBridgeEntry {
             native_consumes: Vec::new(),
             native_artifact_kinds: Vec::new(),
             native_identity: std::sync::Arc::new(()),
+            #[cfg(not(target_arch = "wasm32"))]
+            native_frontier_serial: staged_lifecycle::next_frontier_activation(),
             native_generation_lease: None,
             native_generation_bytes: None,
             native_observed_mtime:None,
@@ -458,21 +521,44 @@ impl ProgramBridgeEntry {
                 result
             }
             #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { client, .. } => {
+            ProgramBridgeBackend::Wasm { .. } => {
                 let action: semio_framework::manifest::ActionInvocation = semio_framework_pack_json::from_json_str(action_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| ProgramFault::from(error.to_string()))?;
-                let owned = action.address.plugin_id == self.plugin_id && self.native_generation_is_active();
-                if owned && action.address.action_id == "cancelTypedOperation" {
-                    let read = |key| {
-                        let text = action.arguments.get(key)?.as_str()?;
-                        (text.len() == 16 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))).then(|| u64::from_str_radix(text, 16).ok()).flatten()
-                    };
-                    if let Some((operation, generation)) = read("operationId").zip(read("generation")) {
-                        semio_renderer_wgpu_kernel_pool::cancel_operation_custody(instance_id, &self.native_identity, &action.address.app_id, operation, generation);
-                    }
-                }
-                let result = wasm_program_exchange::handle_action(client, instance_id, action_json, view_state).await?;
-                Ok(result)
+                self.handle_action_invocation(instance_id, &action, view_state).await
             },
+        }
+    }
+
+    /// 🎛️ Delivers already resolved action arguments to the program's action transport.
+    pub async fn handle_action_invocation(
+        &self,
+        instance_id: u32,
+        action: &semio_framework::manifest::ActionInvocation,
+        view_state: &ViewModel,
+    ) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let action_json = semio_framework_pack_json::to_json_string(action);
+            self.handle_action(instance_id, &action_json, view_state).await
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            #[cfg(any(test, feature = "testkit"))]
+            if let Some(fixture) = self.fixture_action {
+                let action_json = semio_framework_pack_json::to_json_string(action);
+                return fixture(instance_id, &action_json, view_state).map_err(ProgramFault::from);
+            }
+            let owned = action.address.plugin_id == self.plugin_id && self.native_generation_is_active();
+            if owned && action.address.action_id == "cancelTypedOperation" {
+                let read = |key| {
+                    let text = action.arguments.get(key)?.as_str()?;
+                    (text.len() == 16 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))).then(|| u64::from_str_radix(text, 16).ok()).flatten()
+                };
+                if let Some((operation, generation)) = read("operationId").zip(read("generation")) {
+                    semio_renderer_wgpu_kernel_pool::cancel_operation_custody(instance_id, &self.native_identity, &action.address.app_id, operation, generation);
+                }
+            }
+            let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+            wasm_program_exchange::handle_action_invocation(client, instance_id, action, view_state).await
         }
     }
 
@@ -1220,6 +1306,14 @@ impl ProgramBridgeEntry {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn owns_native_custody_witness(&self, witness: &semio_renderer_wgpu_kernel_pool::OperationWitness, instance: u32, operation: u64, generation: u64) -> bool {
         self.native_generation_is_active() && witness.matches(instance, &self.native_identity, operation, generation)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn has_live_native_window(&self, instance: u32, app: &str, window: &str, witness: &crate::NativeWindowWitness) -> bool {
+        witness.matches(&self.plugin_id, instance, app, window)
+            && self.has_native_generation_lease()
+            && self.native_generation_is_active()
+            && semio_renderer_wgpu_kernel_pool::owns_operation_activation(instance, &self.native_identity)
     }
 
     /// 🪟️ Binds native picker eligibility to an admitted component and mounted window.

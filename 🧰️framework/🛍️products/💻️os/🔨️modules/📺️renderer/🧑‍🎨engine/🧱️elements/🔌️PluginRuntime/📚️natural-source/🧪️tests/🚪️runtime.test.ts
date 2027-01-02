@@ -4,12 +4,14 @@ import { submitPluginTurn, watchPluginTurnIngressV1 } from "../../🧵️turn-di
 import { pluginRuntimeShardTestStateV1 } from "../../🛰️runtime-singletons/🟦️.ts";
 import { createNaturalSourceRuntimeV1, type NaturalSourceLaneV1 } from "../🚪️runtime/🟦️.ts";
 import type { NaturalSourceCrossingV1 } from "../🟦️.ts";
+import abortAdmission from "./abort-admission.json" with { type: "json" };
+import pagedOpenFailure from "./paged-open-failure.json" with { type: "json" };
 
 const declaration = { formatKind: "s.stdio.ifc@4", extension: ".ifc", mediaType: "application/x-ifc", binary: true };
 const control = () => ({ signal: new AbortController().signal, progress: () => {} });
 
 /** 🎭️ A fake guest behind the runtime's ports: it accepts everything, or refuses the named phase. */
-function harness(options: { readonly refuse?: "prepare" | "page"; readonly openFault?: boolean; readonly effects?: boolean; readonly onPage?: () => void } = {}) {
+function harness(options: { readonly refuse?: "prepare" | "page"; readonly openFault?: () => Error; readonly effects?: boolean; readonly onPage?: () => void } = {}) {
   const events: { kind: string; payload: unknown }[] = [];
   const settled: number[] = [];
   let extent = 0, instanceId = 41, pages = 0;
@@ -40,7 +42,7 @@ function harness(options: { readonly refuse?: "prepare" | "page"; readonly openF
     settle: async (turns) => void settled.push(turns.length),
   };
   const openInstance = vi.fn(async () => {
-    if (options.openFault) throw new Error("mounted app has no paged natural source decoder");
+    if (options.openFault) throw options.openFault();
     return instanceId;
   });
   const destroyInstance = vi.fn(async () => {});
@@ -49,6 +51,26 @@ function harness(options: { readonly refuse?: "prepare" | "page"; readonly openF
 }
 
 describe("natural source open and action calls", () => {
+  it.each(abortAdmission)("does not admit cancellation case $case", async (row) => {
+    const controller = new AbortController();
+    const reason = new DOMException("cancelled before lane admission", "AbortError");
+    let created = 0, lanes = 0;
+    const retired: number[] = [];
+    const runtime = createNaturalSourceRuntimeV1({
+      openInstance: async () => { created++; controller.abort(reason); return 41; },
+      destroyInstance: async instance => { retired.push(instance); },
+      holdLane: async () => { lanes++; throw new Error("cancelled transfer entered the command lane"); },
+      yieldTurn: async () => {},
+      now: () => 0,
+    });
+    const control = { signal: controller.signal, progress: () => {} }, file = new Blob(["source"]);
+    if (row.mode === "action") controller.abort(reason);
+    const operation = row.mode === "open" ? runtime.openNaturalSource("app", declaration, file, control) :
+      runtime.sendNaturalSourceAction(41, declaration, { id: "import", args: new Uint8Array() }, file, control);
+    await expect(operation).rejects.toBe(reason);
+    expect({ created, lanes, retired }).toEqual({ created: row.created, lanes: row.lanes, retired: row.retired });
+  });
+
   it("opens an instance from the file and keeps it", async () => {
     const guest = harness();
     expect(await guest.runtime.openNaturalSource("app", declaration, new Blob(["x".repeat(3 << 20)]), control())).toBe(41);
@@ -63,11 +85,19 @@ describe("natural source open and action calls", () => {
     expect(guest.destroyInstance).toHaveBeenCalledWith(41);
   });
 
-  it("answers null when the guest will not open for a paged source", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const guest = harness({ openFault: true });
-    expect(await guest.runtime.openNaturalSource("app", declaration, new Blob(["x"]), control())).toBeNull();
-    expect(guest.destroyInstance).not.toHaveBeenCalled();
+  it.each(pagedOpenFailure)("preserves $case without retiring an uncreated instance", async (row) => {
+    const controller = new AbortController();
+    const guestError = new Error("guest transport closed during open");
+    const cancellation = new Error("user cancelled the file open");
+    const openFault = () => {
+      if (row.cancelAtOpen) controller.abort(cancellation);
+      return guestError;
+    };
+    const guest = harness({ openFault });
+    await expect(guest.runtime.openNaturalSource("app", declaration, new Blob(["x"]), {
+      signal: controller.signal, progress: () => {},
+    })).rejects.toBe(row.reported === "cancelled" ? cancellation : guestError);
+    expect(guest.destroyInstance.mock.calls.flat()).toEqual(row.retired);
   });
 
   it("closes the instance and throws when a page is refused", async () => {

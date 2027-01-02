@@ -1,0 +1,5 @@
+# Board pinch suite fixture restoration
+
+The shared Board2dHost pinch suite imported three absent neutral fixtures. Added `🧪️tests/🧫️fixtures/context-menu-keyboard.json` (ContextMenu, Shift+F10 and plain F10, explicit selection and 800×600 centre), `context-menu-selection-custody.json` (pending/visible selection changes, unchanged control and selection ABA), and `outline-ownership.json` (two nodes, keyboard movement, exact target and owning window). These are reconstructed scenario inputs for the existing assertions, not claims about lost historical fixture bytes. The parent owns the added delete-menu assertion and product routing; neither was changed.
+
+The declared test runner selected Vitest with its React target configuration (`20270101T151328398Z-17452-my9nvq`). `repo test-file` run `20270101T151258288Z-7357-sp9iqn` has not yet started the test module: it is waiting for its 768 MB governed grant. No assertion was weakened and no native job was started. Test results remain open until that exact run completes.

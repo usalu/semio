@@ -58,6 +58,101 @@
       "target": 16,
       "reviseAfter": 1,
       "result": "foreign-revision"
+    },
+    {
+      "id": "seed-unique",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "seed": true,
+      "result": "ready"
+    },
+    {
+      "id": "seed-missing",
+      "records": [
+        17,
+        18
+      ],
+      "target": 16,
+      "seed": true,
+      "result": "missing"
+    },
+    {
+      "id": "seed-duplicate",
+      "records": [
+        16,
+        17,
+        16
+      ],
+      "target": 16,
+      "seed": true,
+      "result": "duplicate"
+    },
+    {
+      "id": "forged-metadata",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "ingress": "forged",
+      "result": "fields"
+    },
+    {
+      "id": "foreign-token",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "seed": true,
+      "token": "ff",
+      "result": "revision"
+    },
+    {
+      "id": "unset-seed",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "seed": true,
+      "unset": true,
+      "result": "ready"
+    },
+    {
+      "id": "unset-edited",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "unset": true,
+      "draft": "Restored",
+      "result": "ready"
+    },
+    {
+      "id": "string-unset-draft",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "nullDraft": true,
+      "result": "ready"
+    },
+    {
+      "id": "unset-null-draft",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "unset": true,
+      "nullDraft": true,
+      "result": "ready"
     }
   ]
 }

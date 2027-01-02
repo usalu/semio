@@ -13,6 +13,8 @@ pub struct RetainedUtf8BytesStep{pub progress:RetainedCloneProgress,pub complete
 impl RetainedUtf8BytesCursor{
  pub fn new()->Self{Self{source:None,offset:0,remaining:0,minimum:0x80,maximum:0xbf,complete:false,failed:false}}
  pub fn complete(&self)->bool{self.complete}
+ /// 📍️ Reports the number of original bytes inspected, including a refused byte.
+ pub fn byte_offset(&self)->usize{self.offset}
  pub fn matches_source(&self,source:&[u8])->bool{self.source==Some((source.as_ptr()as usize,source.len()))}
  pub fn fixed_copy_bytes()->usize{2*size_of::<Self>()}
  /// 🪜️ Advances only through the caller-funded original byte span and records a refusal without losing the source.
@@ -64,6 +66,8 @@ impl RetainedUtf8Buffer{
  pub fn take(&mut self,grant:RetainedCloneGrant)->Result<Option<(String,RetainedCloneProgress)>,ValueError>{let demand=self.take_demand()?;if !retained_clone_grant_admits(grant,demand){return Ok(None);}let value=self.output.take().ok_or_else(||invalid("UTF8 original transfer disappeared"))?;self.spent=true;Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))}
  pub fn begin_close(&mut self){self.closing=true;}
  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<String>(self.output.is_some(),&None,body)}
+ /// ⛽️ Quotes the next Work required to retire the retained string.
+ pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{self.retirement.next_owner_work::<String>(self.output.is_some(),&None,body)}
  pub fn close_step(&mut self,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{let grant=effect.grant();let mut work=0;let result=(||->Result<RetainedCloneStep,crate::RetirementPollExit>{if !self.closing{return Err(invalid("UTF8 original close has not begun").into());}if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let demand=self.close_demand(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()));}if !self.retirement.is_empty(){let turn=crate::RetirementPollExit::settled(self.retirement.step_granted(grant.maximum_copy_bytes,effect))?;work+=turn.work;return turn.result.map_err(Into::into)}let turn=self.retirement.begin_granted(&mut self.output,effect);work+=turn.work;if let Some(step)=turn.result?{return Ok(step)}Ok(RetainedCloneStep::Complete(Default::default()))})();crate::RetirementPollExit::finish(result,work)}
  pub fn terminal_is_empty(&self)->bool{self.closing&&self.output.is_none()&&self.retirement.is_empty()}
 }

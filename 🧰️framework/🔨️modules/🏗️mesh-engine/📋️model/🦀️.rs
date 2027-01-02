@@ -3,6 +3,13 @@
 pub use protocol::causal::HistoryFoldIndex;
 pub use semio_framework_mesh_component_references::ComponentReferenceTable;
 
+#[path="🧵️preview-staging/🦀️.rs"]
+mod preview_staging;
+pub use preview_staging::{PreviewPartCounts, PreviewPartStage};
+#[path="🧵️preview-flatten/🦀️.rs"]
+mod preview_flatten;
+pub use preview_flatten::{PreviewChannelFlatten, PreviewNumericChannels};
+
 #[cfg(any(test, feature = "testkit"))]
 use serde::{Deserialize, Serialize};
 

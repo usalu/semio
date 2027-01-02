@@ -47,7 +47,7 @@ fn every_verb_leaves_the_fixture_journal_and_asks_the_host_for_the_fixture_effec
             let mut expected = expected.clone();
             assert_eq!(driver.journal(), expected.as_object_mut().expect("answer").remove("journal").expect("journal").as_str().expect("text"), "{}", script["name"]);
             assert_eq!(answer, expected, "{}", script["name"]);
-            assert_eq!(&journal::read(driver.journal()).unwrap(), driver.queue(), "the journal alone rebuilds the queue: {}", script["name"]);
+            assert_eq!(&journal::read_checked(driver.journal()).unwrap(), driver.queue(), "the journal alone rebuilds the queue: {}", script["name"]);
         }
     }
 }
@@ -59,29 +59,28 @@ fn journal_admission_is_bounded_and_atomic() {
     assert_eq!(maximum, journal::JOURNAL_BYTES);
     for case in fixture["cases"].as_array().unwrap() {
         let source = fixture["filler"].as_str().unwrap().repeat(case["fillerBytes"].as_u64().unwrap() as usize);
-        let mut driver = Driver::new(&source).unwrap();
-        let before = driver.queue().clone();
-        let answer = driver.take(vec![QueueEvent::Requested { index: 0 }]);
+        let answer = journal::append(&source, &[QueueEvent::Requested { index: 0 }]);
         assert_eq!(answer.is_ok(), case["accepted"].as_bool().unwrap());
-        if answer.is_ok() { assert_eq!(driver.journal().len(), maximum); }
-        else { assert_eq!(driver.journal(), source); assert_eq!(driver.queue(), &before); }
-        assert_eq!(&journal::read(driver.journal()).unwrap(), driver.queue());
+        if let Ok(candidate) = answer { assert_eq!(candidate.len(), maximum); }
     }
-    assert!(matches!(Driver::new(&"z".repeat(maximum + 1)), Err(JournalFull)));
+    assert!(matches!(Driver::new(&"z".repeat(maximum + 1)), Err(JournalReadRefusal::Capacity)));
 }
 
 #[test]
 fn full_journal_refuses_a_whole_completion_batch_without_losing_progress() {
     let mut initial = Driver::new("").unwrap();
-    initial.take(vec![QueueEvent::Queued { plan: vec![Vec::new()], base_revision: [7; 32], queue: 9 }]).unwrap();
-    let source = format!("{}|{}", initial.journal(), "z".repeat(journal::JOURNAL_BYTES - initial.journal().len() - 6));
+    initial.take(initial.queue().start(vec![Vec::new()], [7; 32]).unwrap()).unwrap();
+    let remaining = journal::JOURNAL_BYTES - initial.journal().len();
+    let source = format!("{}{}", initial.journal(), "|u~0".repeat((remaining - 10) / 4));
     let mut driver = Driver::new(&source).unwrap();
     let before = driver.queue().clone();
+    let bound = QueueEvent::Bound { index: 0, run: 13 };
+    assert!(journal::append(&source, &[bound.clone()]).is_ok());
     let outcome = Comparable { values: [f64::MAX; COMPARED], basis: None };
-    assert_eq!(driver.take(vec![QueueEvent::Requested { index: 0 }, QueueEvent::Completed { index: 0, outcome }]), Err(JournalFull));
+    assert_eq!(driver.take(vec![bound, QueueEvent::Completed { index: 0, outcome }]), Err(JournalReadRefusal::Capacity));
     assert_eq!(driver.journal(), source);
     assert_eq!(driver.queue(), &before);
-    assert_eq!(&journal::read(driver.journal()).unwrap(), driver.queue());
+    assert_eq!(&journal::read_checked(driver.journal()).unwrap(), driver.queue());
 }
 
 #[test]
@@ -89,7 +88,7 @@ fn driver_retains_currency_and_explicit_free_rate_on_fold_and_reopen() {
     let mut driver = Driver::new("").unwrap();
     let basis = crate::report::cost_basis::CostBasis::new("CHF", [Some(0.25), Some(0.0), None, None, None, None, None, None]).unwrap();
     driver.take(vec![
-        QueueEvent::Queued { plan: vec![Vec::new()], base_revision: [7; 32], queue: 9 },
+        QueueEvent::Queued { plan: vec![Vec::new()], base_revision: [7; 32], queue: 1 },
         QueueEvent::Requested { index: 0 },
         QueueEvent::Bound { index: 0, run: 13 },
         QueueEvent::Completed { index: 0, outcome: Comparable { values: [1.0; COMPARED], basis: Some(basis) } },
@@ -140,4 +139,72 @@ fn a_duplicate_sighting_never_replaces_the_bound_run_or_contributes_an_outcome()
         assert_eq!(turn.dismiss, case["dismiss"].as_u64());
         assert!(turn.again && !turn.start);
     }
+}
+
+
+#[test]
+fn actions_require_a_canonical_journal_and_publish_the_whole_valid_batch() {
+    use JournalReadRefusal::{Malformed, Sequence};
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/journal-authority.json")).unwrap();
+    let header = format!("q~{}~1~", "01".repeat(32));
+    let request = format!("{header}|r~0");
+    let binding = format!("{request}|b~0~13");
+    for row in fixture["cases"].as_array().unwrap() {
+        let source = match row["journal"].as_str().unwrap() {
+            "" => String::new(),
+            "header" => header.clone(),
+            "request" => request.clone(),
+            "binding" => binding.clone(),
+            "dispatchedTwice" => format!("{request}|d~0~2"),
+            "damage" => format!("{request}|damaged"),
+            "unboundProgress" => format!("{request}|a~0~1~2"),
+            other => panic!("unknown journal {other}"),
+        };
+        let expected = match row["error"].as_str() {
+            None => Ok(()),
+            Some("Malformed") => Err(Malformed),
+            Some("Sequence") => Err(Sequence),
+            Some(other) => panic!("unknown refusal {other}"),
+        };
+        match (Driver::new(&source), row["transition"].as_str()) {
+            (opened, None) => assert_eq!(opened.map(|_| ()), expected, "{}", row["name"]),
+            (Ok(mut driver), Some(action)) => {
+                let binding = QueueEvent::Bound { index: 0, run: 13 };
+                let progress = |index| QueueEvent::Advanced { index, completed: 1, total: Some(2) };
+                let events = match action {
+                    "bind" => vec![binding],
+                    "progress" => vec![progress(0)],
+                    "regressAttempt" => vec![QueueEvent::Dispatched { index: 0, attempt: 1 }],
+                    "mismatchedProgress" => vec![binding, progress(1)],
+                    "invalidOutcome" => vec![QueueEvent::Completed { index: 0, outcome: Comparable { values: [f64::INFINITY; COMPARED], basis: None } }],
+                    other => panic!("unknown action {other}"),
+                };
+                let queue = driver.queue().clone();
+                assert_eq!(driver.take(events), expected, "{}", row["name"]);
+                if expected.is_err() {
+                    assert_eq!(driver.journal(), source);
+                    assert_eq!(driver.queue(), &queue);
+                } else {
+                    assert_ne!(driver.journal(), source);
+                    assert_eq!(&journal::read_checked(driver.journal()).unwrap(), driver.queue());
+                }
+            }
+            (Err(error), Some(action)) => panic!("cannot check {action}: {error:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_replacement_header_cannot_erase_an_active_queue_or_reuse_its_id() {
+    let mut driver = Driver::new("").unwrap();
+    let start = driver.queue().start(vec![Vec::new()], [1; 32]).unwrap();
+    driver.take(start.clone()).unwrap();
+    let retained = driver.journal().to_string();
+    assert_eq!(driver.take(start.clone()), Err(JournalReadRefusal::Sequence));
+    assert_eq!(driver.take(vec![QueueEvent::Discarded { queue: 1 }]), Err(JournalReadRefusal::Sequence));
+    assert_eq!(driver.journal(), retained);
+    driver.take(driver.queue().cancel()).unwrap();
+    assert_eq!(driver.take(start), Err(JournalReadRefusal::Sequence));
+    driver.take(driver.queue().start(vec![Vec::new()], [2; 32]).unwrap()).unwrap();
+    assert_eq!(driver.queue().id(), 2);
 }

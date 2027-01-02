@@ -11,3 +11,9 @@ Run `repo tools exec --light node -- <ticket>/site/dxf-map.mjs <assembled-site> 
 At 06:37 UTC the managed DXF attempt against the actual Pages checkout reached the editor but never created a saved document. Source inspection established that desktop map import accepts GeoJSON, GPX, KML and CSV. DXF is available in the separate GIS artifact composer, so the drop attempt is retained as a diagnostic only. At 06:44 UTC the same browser harness passed its supported GPX case on the actual Pages checkout (run `20261227T064119528Z-64089-nrpvae`, exit 0). The exported map retained all 305 demo features and added the exact GPX waypoint and route. The import took 1.333 s and the reopened editor was ready after 1.232 s.
 
 The existing `fast-xml-parser` independently validated the GPX fixture and recovered the same waypoint and route longitude/latitude pairs as the browser assertion. The oracle ran from the locked Node dependencies without adding a runtime dependency.
+
+## Pages release verification
+
+The default `tests/verify-pages.py` suite now includes the supported GPX browser case; `--suite gpx` selects it alone. The shared Pages server chooses a dynamic port, and GPX uses its `localhost` origin, distinct from the other browser suites’ `127.0.0.1` origin. The runner also accepts an existing origin directly. A nonzero GPX process exit fails Pages verification. The existing independent XML and geometry oracle remains unchanged.
+
+The lightweight orchestration test covers default and selected routing, the GPX arguments, and failure propagation; it passed. `node --check` passed for the runner. No new browser run was performed for this wiring; the prior actual Pages GPX browser run above remains the behavioral evidence. DXF remains diagnostic.

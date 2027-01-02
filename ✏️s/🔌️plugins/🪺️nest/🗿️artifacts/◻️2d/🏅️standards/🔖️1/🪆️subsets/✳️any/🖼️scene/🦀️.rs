@@ -42,6 +42,19 @@ pub fn stock_ring(stock: &Nest2dStock) -> Vec<[f64; 2]> {
     }
 }
 
+/// 📏️ Bounds of the stock outline at display tolerance without joining tessellation pages.
+pub fn stock_display_bounds(stock: &Nest2dStock) -> [f64; 4] {
+    match &stock.outline {
+        Nest2dStockOutline::Rectangle(size) if size.width.is_finite() && size.height.is_finite() && size.width > 1e-9 && size.height > 1e-9 => [0.0, 0.0, size.width, size.height],
+        Nest2dStockOutline::Rectangle(_) => bounds(&stock_ring(stock)),
+        Nest2dStockOutline::Contour(contour) => {
+            let mut cursor = planar::shape::FlattenCursor::display(DocumentContourSource::new(contour), DISPLAY_TOLERANCE);
+            while cursor.advance(usize::MAX) == planar::shape::FlattenStatus::Pending {}
+            bounds(cursor.pages().flatten())
+        }
+    }
+}
+
 /// 🧭️ `ring` mirrored (x to -x), rotated by the pose's degrees and translated.
 pub fn posed(ring: &[[f64; 2]], pose: &Nest2dPose) -> Vec<[f64; 2]> {
     let (sin, cos) = pose.angle.to_radians().sin_cos();
@@ -184,7 +197,7 @@ fn sheet_keys(document: &Nest2dSnapshot) -> impl Iterator<Item = (usize, u32)> +
 }
 
 fn layout_sheets(document: &Nest2dSnapshot, keys: impl IntoIterator<Item = (usize, u32)>) -> Vec<Sheet> {
-    let boxes: Vec<_> = document.stock.iter().map(|stock| bounds(&stock_ring(stock))).collect();
+    let boxes: Vec<_> = document.stock.iter().map(stock_display_bounds).collect();
     let gap = SHEET_GAP * boxes.iter().map(|b| (b[2] - b[0]).max(b[3] - b[1])).fold(0.0, f64::max);
     let mut cursor = 0.0;
     keys.into_iter().map(|(stock, copy)| {
@@ -574,25 +587,34 @@ pub fn linear_vertex_hit(curve: &[[f64; 2]], point: [f64; 2], tolerance: f64) ->
 pub fn linear_hit(document: &Nest2dSnapshot, result: Option<&crate::inferences::linear::Nest2dLinearResult>, point: [f64; 2], tolerance: f64) -> Option<String> {
     let linear = document.rules.linear.as_ref()?;
     if !tolerance.is_finite() || tolerance < 0.0 { return None; }
-    let distance = |a: [f64; 2], b: [f64; 2]| {
-        let d = [b[0] - a[0], b[1] - a[1]];
-        let length2 = d[0] * d[0] + d[1] * d[1];
-        let t = if length2 > 0.0 { (((point[0] - a[0]) * d[0] + (point[1] - a[1]) * d[1]) / length2).clamp(0.0, 1.0) } else { 0.0 };
-        (point[0] - a[0] - t * d[0]).hypot(point[1] - a[1] - t * d[1])
-    };
-    if let Some(result) = result {
-        let elements: BTreeMap<_, _> = linear.elements.iter().map(|element| ((element.part_id.as_str(), element.copy), element)).collect();
-        let mut closest: Option<(f64, String)> = None;
+    let distance = |a, b| interaction::segment_projection(a, b, point).map_or(f64::INFINITY, |(error, _, _)| error);
+    if let Some(result) = result.filter(|result| !result.placements.is_empty()) {
+        let elements = visible_linear_elements(linear, &result.placements);
+        let mut closest = None;
         for placement in &result.placements {
-            let Some(element) = elements.get(&(placement.instance.part_id.as_str(), placement.instance.copy)) else { continue; };
+            let Some(element) = elements.get(&(placement.instance.part_id.as_str(), placement.instance.copy)).copied().flatten() else { continue; };
             let (sin, cos) = placement.angle.sin_cos();
             let transform = |p: [f64; 2]| [cos * p[0] - sin * p[1] + placement.translation[0], sin * p[0] + cos * p[1] + placement.translation[1]];
             let found = distance(transform(element.start), transform(element.end));
-            if found <= tolerance && closest.as_ref().is_none_or(|(best, _)| found < *best) { closest = Some((found, interaction::linear_id(&placement.instance.part_id, placement.instance.copy))); }
+            if found <= tolerance && closest.is_none_or(|(best, _)| found < best) { closest = Some((found, &placement.instance)); }
         }
-        if let Some((_, id)) = closest { return Some(id); }
+        if let Some((_, instance)) = closest { return Some(interaction::linear_id(&instance.part_id, instance.copy)); }
     }
     linear.curve.windows(2).any(|line| distance(line[0], line[1]) <= tolerance).then(|| "linear:target".to_string())
+}
+
+fn visible_linear_elements<'a>(plan: &'a Nest2dLinearSnapshot, placements: &'a [Nest2dLinearPlacement]) -> std::collections::HashMap<(&'a str, u32), Option<&'a Nest2dLinearElement>> {
+    let mut elements: std::collections::HashMap<_, _> = placements.iter().map(|row| ((row.instance.part_id.as_str(), row.instance.copy), None)).collect();
+    if placements.is_empty() { return elements; }
+    let mut missing = elements.len();
+    for element in &plan.elements {
+        if let Some(slot) = elements.get_mut(&(element.part_id.as_str(), element.copy)).filter(|slot| slot.is_none()) {
+            *slot = Some(element);
+            missing -= 1;
+            if missing == 0 { break; }
+        }
+    }
+    elements
 }
 
 fn prepared_linear_curve(curve: &[[f64; 2]]) -> Option<semio_s_plugin_nest_engine::linear::PreparedCurve> {
@@ -720,7 +742,7 @@ pub fn restore_projection(document: &Nest2dSnapshot, stock_ids: &[String], copie
     for ((id, &copy), offset) in stock_ids.iter().zip(copies).zip(offsets.chunks_exact(2)) {
         let Some(&(stock, row)) = stock_by_id.get(id.as_str()) else { continue };
         if copy >= row.quantity.max(1) { continue; }
-        let local = *boxes.entry(stock).or_insert_with(|| bounds(&stock_ring(row)));
+        let local = *boxes.entry(stock).or_insert_with(|| stock_display_bounds(row));
         sheets.push(Sheet { stock, copy, offset: [offset[0], offset[1]], local });
     }
     Some(Projection { sheets, fit })

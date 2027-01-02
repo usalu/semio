@@ -156,7 +156,9 @@ const releasePage = typeof SEMIO_RELEASE_PAGE === "undefined" ? undefined : SEMI
 const releaseCache = "semio-site-release", byContent = "/semio-release/";
 const releaseKey = (path: string) => (released.large[path] ? `${byContent}${released.large[path]}` : released.trees.some(tree => path.startsWith(tree)) ? path : null);
 const pathOf = (url: string) => decodeURIComponent(new URL(url).pathname);
-const storing = new Map<string, { done: Promise<void>; stop: AbortController; client: string; downloadId: string | null }>();
+type StartupTransfer = { stop: AbortController; client: string; downloadId: string | null };
+const storing = new Map<string, StartupTransfer & { done: Promise<void> }>();
+const awaitingRelease = new Set<StartupTransfer>();
 /** 🔬️ A large file is kept only if its bytes are the ones of the deployment; a full or refused cache only costs the next visit its speed. */
 async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
   let body: BodyInit | null = reply.body;
@@ -175,23 +177,61 @@ async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
   }
 }
 async function releaseRequest(event: any, key: string): Promise<Response> {
-  const cache = await caches.open(releaseCache).catch(() => null);
-  if (!cache) return fetch(event.request);
   const request: Request = event.request, head = request.method === "HEAD";
-  for (;;) {
-    await storing.get(key)?.done;
-    request.signal.throwIfAborted();
-    const hit = await cache.match(key);
-    if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
-    if (head) return fetch(event.request);
-    if (storing.has(key)) continue;
-    const stop = new AbortController(), headers = new Headers(request.headers), downloadId = headers.get("x-semio-startup");
+  const stop = new AbortController(), downloadId = request.headers.get("x-semio-startup");
+  const scope = {stop, client: event.clientId, downloadId};
+  const signal = AbortSignal.any([request.signal, stop.signal]);
+  signal.throwIfAborted();
+  const waiting = downloadId === null ? undefined : Promise.withResolvers<never>();
+  const cancelWait = () => waiting?.reject(signal.reason);
+  if (waiting) {
+    awaitingRelease.add(scope);
+    signal.addEventListener("abort", cancelWait, {once: true});
+  }
+  const receive = <T>(value: Promise<T>) => waiting ? Promise.race([value, waiting.promise]) : value;
+  const leave = () => {
+    if (!waiting) return;
+    signal.removeEventListener("abort", cancelWait);
+    awaitingRelease.delete(scope);
+  };
+  const fetchRelease = () => {
+    const headers = new Headers(request.headers);
     headers.delete("x-semio-startup");
-    const reply = fetch(request, { headers, signal: AbortSignal.any([request.signal, stop.signal]) });
-    const done = reply.then(response => response.status === 200 ? keep(cache, key, response.clone()) : undefined).catch(() => {}).finally(() => storing.delete(key));
-    storing.set(key, { done, stop, client: event.clientId, downloadId });
+    return fetch(request, {headers, signal});
+  };
+  let forwarding = false;
+  const uncached = async () => {
+    const response = await receive(fetchRelease());
+    if (!waiting || !response.body) return response;
+    const stream = new TransformStream<Uint8Array, Uint8Array>();
+    const returned = new Response(stream.readable, {
+      status: response.status, statusText: response.statusText, headers: response.headers,
+    });
+    const done = response.body.pipeTo(stream.writable, {signal}).catch(() => {}).finally(leave);
     event.waitUntil(done);
-    return reply;
+    forwarding = true;
+    return returned;
+  };
+  try {
+    const cache = await receive(caches.open(releaseCache).catch(() => null));
+    if (!cache) return await uncached();
+    for (;;) {
+      const current = storing.get(key);
+      if (current) await receive(current.done);
+      signal.throwIfAborted();
+      const hit = await receive(cache.match(key));
+      signal.throwIfAborted();
+      if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
+      if (head) return await uncached();
+      if (storing.has(key)) continue;
+      const reply = fetchRelease();
+      const done = reply.then(response => response.status === 200 ? keep(cache, key, response.clone()) : undefined).catch(() => {}).finally(() => storing.delete(key));
+      storing.set(key, { ...scope, done });
+      event.waitUntil(done);
+      return reply;
+    }
+  } finally {
+    if (!forwarding) leave();
   }
 }
 /** 🌡️ Reports which boot assets the editor can read directly from the release cache. */
@@ -218,6 +258,7 @@ async function evict(): Promise<void> {
 worker.addEventListener("activate", event => event.waitUntil(Promise.all([worker.clients.claim(), evict().catch(() => {})])));
 worker.addEventListener("message", event => {
   if (event.data?.type === "semio.startup-cancel" && typeof event.data.downloadId === "string" && typeof event.source?.id === "string") {
+    for (const pending of awaitingRelease) if (pending.client === event.source.id && pending.downloadId === event.data.downloadId) pending.stop.abort();
     for (const active of storing.values()) if (active.client === event.source.id && active.downloadId === event.data.downloadId) active.stop.abort();
     return;
   }

@@ -19,7 +19,7 @@ fn compact_keeps_unmatched_selection_local() {
 #[test]
 fn a_drop_is_one_move_that_pins() {
     let document = document();
-    let changed = drop_by(&document, &document.placements, &["copy:carton-large#0".into()], [0.0, 0.0, 300.0], true, false);
+    let changed = drop_by(&document, &document.placements, &["copy:carton-large#0".into()], [0.0, 0.0, 300.0], true, false, 0, None);
     let [Nest3dMutation::MovePlacements(moved)] = changed.as_slice() else { panic!("expected one move") };
     assert_eq!((moved.placements[0].pose.z, moved.placements[0].pinned), (300.0, true));
 }
@@ -29,7 +29,7 @@ fn a_waiting_copy_dropped_into_a_container_gets_a_placement() {
     let document = document();
     let waiting = scene::bodies(&document, &document.placements).into_iter().find(|body| body.staged).expect("a waiting copy");
     let delta = [300.0 - waiting.centre()[0], 200.0 - waiting.centre()[1], 0.0];
-    let changed = drop_by(&document, &document.placements, std::slice::from_ref(&waiting.id), delta, false, true);
+    let changed = drop_by(&document, &document.placements, std::slice::from_ref(&waiting.id), delta, false, true, 0, None);
     let [Nest3dMutation::MovePlacements(moved)] = changed.as_slice() else { panic!("expected one move") };
     assert_eq!(moved.placements[0].container_id, "euro-pallet");
 }
@@ -158,7 +158,7 @@ fn dropping_a_reserved_copy_consumes_the_pin_and_undo_restores_it() {
     let key = waiting.row.placement_key();
     document.waiting_reservations.push(key.clone());
     let delta = [300.0 - waiting.centre()[0], 200.0 - waiting.centre()[1], 0.0];
-    let changed = drop_by(&document, &document.placements, std::slice::from_ref(&waiting.id), delta, false, true);
+    let changed = drop_by(&document, &document.placements, std::slice::from_ref(&waiting.id), delta, false, true, 0, None);
     let guarded = guard_changes(&document, changed, std::slice::from_ref(&key));
     let [Nest3dMutation::ChangeCopyStates(batch)] = guarded.as_slice() else { panic!("expected an atomic drop") };
     assert!(matches!((&batch.changes[0].expected, &batch.changes[0].replacement),
@@ -309,4 +309,20 @@ fn spatial_fill_work_yields_and_resumes_with_the_same_changes() {
     assert_eq!(stepped, uninterrupted);
     assert_eq!(stepped.placements.len(), 2);
     assert_eq!(document.placements.len(), 0);
+}
+
+#[test]
+fn a_waiting_copy_dropped_on_a_revealed_target_uses_that_physical_copy() {
+    let mut document = document();
+    let container = document.containers.first_mut().unwrap();
+    container.quantity = 5;
+    let id = container.id.clone();
+    let target = scene::target_copy_id(&id, 4);
+    let bins = scene::bins_for_reveal(&document, &document.placements, None, Some(&target));
+    let bin = bins.iter().find(|bin| bin.container_id == id && bin.copy == 4).unwrap();
+    let waiting = scene::bodies(&document, &document.placements).into_iter().find(|body| body.staged).unwrap();
+    let delta = [(bin.min[0] + bin.max[0]) / 2.0 - waiting.centre()[0], (bin.min[1] + bin.max[1]) / 2.0 - waiting.centre()[1], 0.0];
+    let changed = drop_by(&document, &document.placements, std::slice::from_ref(&waiting.id), delta, false, true, 0, Some(&target));
+    let [Nest3dMutation::MovePlacements(moved)] = changed.as_slice() else { panic!("expected one move") };
+    assert_eq!((&moved.placements[0].container_id, moved.placements[0].container_copy), (&id, 4));
 }

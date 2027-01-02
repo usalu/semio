@@ -42,10 +42,11 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<Nest3dConfig> for Ne
                 show_labels: std::mem::replace(&mut post.show_labels, show_labels),
                 active_tool: std::mem::replace(&mut post.active_tool, active_tool),
             }),
-            Self::ChangeView(ChangeView { section_axis, section_fraction, load_step }) => Self::ChangeView(ChangeView {
+            Self::ChangeView(ChangeView { section_axis, section_fraction, load_step, target_reveal }) => Self::ChangeView(ChangeView {
                 section_axis: std::mem::replace(&mut post.section_axis, section_axis),
                 section_fraction: std::mem::replace(&mut post.section_fraction, section_fraction),
                 load_step: std::mem::replace(&mut post.load_step, load_step),
+                target_reveal: std::mem::replace(&mut post.target_reveal, target_reveal),
             }),
         })
     }
@@ -53,7 +54,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<Nest3dConfig> for Ne
     fn payload_bytes(&self) -> usize {
         match self {
             Self::ChangeSettings(ChangeSettings { active_tool, .. }) => active_tool.len(),
-            Self::ChangeView(ChangeView { section_axis, .. }) => section_axis.len(),
+            Self::ChangeView(ChangeView { section_axis, target_reveal, .. }) => section_axis.len().saturating_add(target_reveal.len()),
             Self::ChangeCamera(_) => 0,
         }
     }

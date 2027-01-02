@@ -1,6 +1,53 @@
 use super::*;
 
 #[test]
+fn quoted_activation_authorization_observes_original_source_and_remount() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+    use semio_framework_value::RetainedCloneGrant;
+    let law: serde_json::Value = serde_json::from_str(include_str!("activation-quoted-cases.json")).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 100, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
+    let registry = Mutex::new(OperationCustody::default());
+    let owner = Arc::new(()); let foreign = Arc::new(());
+    assert!(registry.lock().unwrap().activate(31, &owner, "editor"));
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), grant, || Some(0), u64::MAX, 10_000);
+    caller.retain_dispatch().unwrap();
+    let denied = caller.with_source_effect(grant, |effect| {
+        let mut narrow = effect.reborrow(grant, 1).unwrap();
+        try_owns_quoted_in(&registry, 31, &owner, "editor", &mut narrow).unwrap()
+    }).ok().unwrap();
+    assert_eq!(denied, None);
+    let lock = registry.lock().unwrap();
+    let contended = caller.with_source_effect(grant, |effect| try_owns_quoted_in(&registry, 31, &owner, "editor", effect).unwrap()).ok().unwrap();
+    assert_eq!(contended, None); drop(lock);
+    for row in law["cases"].as_array().unwrap() {
+        let selected = if row["owner"].as_str().unwrap() == "original" { &owner } else { &foreign };
+        let actual = caller.with_source_effect(grant, |effect| try_owns_quoted_in(&registry, row["instance"].as_u64().unwrap() as u32, selected, row["app"].as_str().unwrap(), effect).unwrap()).ok().unwrap();
+        assert_eq!(actual, Some(row["allowed"].as_bool().unwrap()), "{}", row["id"]);
+    }
+    { let mut held = registry.lock().unwrap(); held.retire(31, &owner); assert!(held.activate(31, &foreign, "editor")); }
+    assert_eq!(caller.with_source_effect(grant, |effect| try_owns_quoted_in(&registry, 31, &owner, "editor", effect).unwrap()).ok().unwrap(), Some(false));
+    assert_eq!(caller.with_source_effect(grant, |effect| try_owns_quoted_in(&registry, 31, &foreign, "editor", effect).unwrap()).ok().unwrap(), Some(true));
+}
+
+#[test]
+fn old_preview_activation_stays_retired_when_the_instance_id_is_reused() {
+    let instance = 9_181;
+    let previous = Arc::new(());
+    let current = Arc::new(());
+    assert!(activate(instance, &previous, "acoustic"));
+    let old = preview_activation(instance).unwrap();
+    assert!(old.is_live());
+    retire(instance, &previous);
+    assert!(!old.is_live());
+    assert!(activate(instance, &current, "acoustic"));
+    let new = preview_activation(instance).unwrap();
+    assert!(new.is_live());
+    assert!(!old.is_live());
+    retire(instance, &current);
+    assert!(!new.is_live());
+}
+
+#[test]
 fn owned_turn_custody_matches_neutral_cases() {
     let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("custody-cases.json")).unwrap();
     for case in cases {
@@ -220,4 +267,44 @@ fn window_alias_anchor_survives_revocation_but_not_activation_retirement() {
     assert!(custody.has_window_alias_anchor(7, epoch, 42, 3));
     custody.retire(7, &owner);
     assert!(!custody.has_window_alias_anchor(7, epoch, 42, 3));
+}
+
+#[test]
+fn inline_terminal_cannot_be_recovered_by_post_return_birth() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("early-terminal-cases.json")).unwrap();
+    for row in rows {
+        let owner = Arc::new(());
+        let windows = WindowRegistry::default();
+        let mut custody = OperationCustody::default();
+        assert!(custody.activate(7, &owner, "app"));
+        let order = row["order"].as_str().unwrap();
+        if order == "before-birth" { custody.terminal(7, 42, 3); }
+        if order == "foreign" { custody.terminal(7, 42, 4); }
+        assert!(custody.birth(7, &owner, "app", 42, 3));
+        let bound = custody.bind_window("plugin", 7, &owner, "app", 42, 3, windows.issue("plugin", 7, "app", "window").unwrap());
+        assert_eq!(bound, row["bind"].as_bool().unwrap(), "{}", row["id"]);
+        if order == "after-bind" { custody.terminal(7, 42, 3); }
+        assert_eq!(custody.capture(7, &owner, "app", 42, 3).is_some(), row["live"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[test]
+fn staged_activation_lookup_preserves_contention_and_exact_scope() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("staged-activation-cases.json")).unwrap();
+    let owner = Arc::new(());
+    let other = Arc::new(());
+    for row in rows.as_array().unwrap() {
+        let local = Mutex::new(OperationCustody::default());
+        assert!(local.lock().unwrap().activate(31, &owner, "editor"));
+        if row[5].as_bool().unwrap() { local.lock().unwrap().retire(31, &owner); }
+        let held = row[4].as_bool().unwrap().then(|| local.lock().unwrap());
+        let offered = if row[3].as_bool().unwrap() { &owner } else { &other };
+        let observed = match try_owns_in(&local, row[1].as_u64().unwrap() as u32, offered, row[2].as_str().unwrap()) {
+            Some(true) => "owned",
+            Some(false) => "refused",
+            None => "pending",
+        };
+        assert_eq!(observed, row[6].as_str().unwrap(), "{}", row[0]);
+        drop(held);
+    }
 }

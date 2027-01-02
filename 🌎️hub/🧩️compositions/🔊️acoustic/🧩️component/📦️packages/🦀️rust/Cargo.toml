@@ -36,3 +36,7 @@ semio-framework-artifact-reference = { path = "../../../../../../🧰️framewor
 semio-os-kernel.workspace = true
 original_owners = { path = "../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust", package = "semio-framework-test-original-snapshot-owners" }
 semio-s-artifact-stdio-stl = { path = "../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀️rust" }
+
+semio-s-artifact-stdio-semio-mesh = { path = "../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust", default-features = false }
+semio-s-artifact-stdio-semio-mesh-import = { path = "../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust", default-features = false }
+semio-s-artifact-stdio-semio-mesh-export = { path = "../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust", default-features = false }

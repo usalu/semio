@@ -16,7 +16,7 @@ use crate::schema::mutations::delete_stock::DeleteStock;
 use crate::schema::mutations::change_stock::ChangeStock;
 use crate::schema::mutations::set_stock_quantity::SetStockQuantity;
 use crate::schema::mutations::change_rules::ChangeRules;
-use crate::schema::mutations::change_linear::ChangeLinear;
+use crate::schema::mutations::change_linear::{ChangeLinear, SetLinearPins, SetLinearCurve, SetLinearSettings, SetLinearGroupGeometry};
 use crate::schema::mutations::set_linear_group_quantity::SetLinearGroupQuantity;
 use crate::schema::mutations::begin_linear_result::BeginLinearResult;
 use crate::schema::mutations::append_linear_result::AppendLinearResult;
@@ -68,6 +68,10 @@ pub enum Nest2dOperationDsl {
         payload: DslValue,
     },
     SetLinearGroupQuantity { payload: DslValue },
+    SetLinearPins { payload: DslValue },
+    SetLinearCurve { payload: DslValue },
+    SetLinearSettings { payload: DslValue },
+    SetLinearGroupGeometry { payload: DslValue },
     BeginLinearResult {
         payload: DslValue,
     },
@@ -128,6 +132,10 @@ pub fn operation_to_dsl(operation: &Nest2dMutation) -> Nest2dOperationDsl {
         Nest2dMutation::SetStockQuantity(payload) => Nest2dOperationDsl::SetStockQuantity { payload: payload.to_value() },
         Nest2dMutation::ChangeRules(payload) => Nest2dOperationDsl::ChangeRules { payload: payload.to_value() },
         Nest2dMutation::ChangeLinear(payload) => Nest2dOperationDsl::ChangeLinear { payload: payload.to_value() },
+        Nest2dMutation::SetLinearGroupGeometry(payload) => Nest2dOperationDsl::SetLinearGroupGeometry { payload: payload.to_value() },
+        Nest2dMutation::SetLinearSettings(payload) => Nest2dOperationDsl::SetLinearSettings { payload: payload.to_value() },
+        Nest2dMutation::SetLinearCurve(payload) => Nest2dOperationDsl::SetLinearCurve { payload: payload.to_value() },
+        Nest2dMutation::SetLinearPins(payload) => Nest2dOperationDsl::SetLinearPins { payload: payload.to_value() },
         Nest2dMutation::SetLinearGroupQuantity(payload) => Nest2dOperationDsl::SetLinearGroupQuantity { payload: payload.to_value() },
         Nest2dMutation::BeginLinearResult(payload) => Nest2dOperationDsl::BeginLinearResult { payload: payload.to_value() },
         Nest2dMutation::AppendLinearResult(payload) => Nest2dOperationDsl::AppendLinearResult { payload: payload.to_value() },
@@ -166,6 +174,10 @@ pub fn operation_from_dsl(operation: Nest2dOperationDsl) -> Result<Nest2dMutatio
         Nest2dOperationDsl::SetStockQuantity { payload } => Nest2dMutation::SetStockQuantity(SetStockQuantity::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::ChangeRules { payload } => Nest2dMutation::ChangeRules(ChangeRules::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::ChangeLinear { payload } => Nest2dMutation::ChangeLinear(ChangeLinear::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetLinearGroupGeometry { payload } => Nest2dMutation::SetLinearGroupGeometry(SetLinearGroupGeometry::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetLinearSettings { payload } => Nest2dMutation::SetLinearSettings(SetLinearSettings::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetLinearCurve { payload } => Nest2dMutation::SetLinearCurve(SetLinearCurve::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetLinearPins { payload } => Nest2dMutation::SetLinearPins(SetLinearPins::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::SetLinearGroupQuantity { payload } => Nest2dMutation::SetLinearGroupQuantity(SetLinearGroupQuantity::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::BeginLinearResult { payload } => Nest2dMutation::BeginLinearResult(BeginLinearResult::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::AppendLinearResult { payload } => Nest2dMutation::AppendLinearResult(AppendLinearResult::from_value(payload).map_err(refused)?),

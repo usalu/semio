@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="kind-node" for="node" attr.name="kind" attr.type="string" />
+  <key id="kind-edge" for="edge" attr.name="kind" attr.type="string" />
+  <key id="serial" for="node" attr.name="serial" attr.type="long" />
+  <key id="x" for="node" attr.name="x" attr.type="double" />
+  <key id="y" for="node" attr.name="y" attr.type="double" />
+  <graph edgedefault="directed">
+    <node id="a"><data key="kind-node">Piece</data><data key="serial">9007199254740992</data><data key="x">-100</data><data key="y">0</data></node>
+    <node id="b"><data key="kind-node">Piece</data><data key="serial">9007199254740993</data><data key="x">100</data><data key="y">0</data></node>
+    <edge id="ab" source="a" target="b"><data key="kind-edge">Connection</data></edge>
+  </graph>
+</graphml>

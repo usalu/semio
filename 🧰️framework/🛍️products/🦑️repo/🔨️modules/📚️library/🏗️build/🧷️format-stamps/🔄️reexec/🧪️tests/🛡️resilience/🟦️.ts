@@ -141,7 +141,7 @@ test("a forged, foreign or malformed replacement request is ignored",()=>{
  expect(take("not json")).toBeUndefined();
  expect(takeReplacementRequestV1(join(base,"missing.json"),nonce,42)).toBeUndefined();
  const token=process.pid+"."+nonce;
- expect(supervisionOfV1({[policy.supervisorEnvironment]:token,[policy.channelEnvironment]:channel},process.pid)).toEqual({channel,nonce});
+ expect(supervisionOfV1({[policy.supervisorEnvironment]:token,[policy.channelEnvironment]:channel},process.pid)).toEqual({channel,nonce,pid:process.pid});
  expect(supervisionOfV1({[policy.supervisorEnvironment]:token,[policy.channelEnvironment]:channel},process.pid+1),"a grandchild is not supervised by the process it inherited the token from").toBeUndefined();
  expect(supervisionOfV1({},process.pid)).toBeUndefined();
 });

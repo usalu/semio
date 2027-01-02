@@ -21,7 +21,7 @@ export const contentHostsDe = {
   },
   host: {
     boardSurface: { label: { normal: "Zeichenfläche", beginner: "Zeichenfläche" } },
-    boardSnapshotRefused: { label: { normal: "Die Zeichnung konnte nicht geladen werden. Korrigieren Sie die Daten und versuchen Sie es erneut.", beginner: "Die Zeichnung konnte nicht geladen werden. Korrigieren Sie die Daten und versuchen Sie es erneut." } },
+    boardSnapshotRefused: { label: { normal: "Die angeforderte Zeichnung konnte nicht geladen werden.", beginner: "Die angeforderte Zeichnung konnte nicht geladen werden." } },
     emptyScene: { label: { normal: "Keine Szene", beginner: "Keine Szene" } },
     diffProgress: { label: { normal: "Text wird verglichen…", beginner: "Text wird verglichen…" } },
     diffCancelled: { label: { normal: "Vergleich abgebrochen.", beginner: "Vergleich abgebrochen." } },
@@ -409,7 +409,7 @@ export const contentHostsEn = {
   },
   host: {
     boardSurface: { label: { normal: "Board", beginner: "Board" } },
-    boardSnapshotRefused: { label: { normal: "The board could not be loaded. Correct the data and try again.", beginner: "The board could not be loaded. Correct the data and try again." } },
+    boardSnapshotRefused: { label: { normal: "The requested board could not be loaded.", beginner: "The requested board could not be loaded." } },
     emptyScene: { label: { normal: "No scene", beginner: "No scene" } },
     diffProgress: { label: { normal: "Comparing text…", beginner: "Comparing text…" } },
     diffCancelled: { label: { normal: "Comparison cancelled.", beginner: "Comparison cancelled." } },

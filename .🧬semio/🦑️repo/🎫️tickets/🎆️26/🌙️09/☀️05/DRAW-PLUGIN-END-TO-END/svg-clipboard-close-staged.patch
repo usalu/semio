@@ -1,0 +1,71 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
+@@ -270,7 +270,9 @@
+                 let Some(job)=self.svg.as_mut()else{let base={use std::fmt::Write;let mut base=format!("{:.64}",request.authoring_seed);for byte in request.canonical_base_revision{write!(&mut base,"{byte:02x}").map_err(fault)?;}base};let root=fresh_identity(DrawingIdentityKind::Layer,&source_doc!(workspace).id,&base,index,&mut self.material,&mut self.mapped,cx)?.to_owned();self.svg=Some(Box::new(SvgImportJob::rooted(&self.texts[index],"paste",&root).map_err(fault)?));return Ok(false);};
+                 if !job.step(svg::STEP_BUDGET).map_err(fault)?.done{return Ok(false);}
+                 for(kind,count)in job.dropped(){*self.dropped.entry(*kind).or_insert(0)+=count;}
+-                self.documents.push(job.take().map_err(fault)?);self.svg=None;
++                let imported=job.take().map_err(fault)?;
++                if !job.terminal_is_empty(){return Err(fault(ValueError::invariant("SVG result published before retirement")));}
++                self.documents.push(imported);self.svg=None;
+                 if self.documents.len()<self.texts.len(){return Ok(false);}
+                 let german=request.ui_axes.is_some_and(|(locale,_)|locale==semio_ui_locale::Locale::De);
+                 let(paste,merged)=svg::plan(&self.documents)?;
+@@ -466,6 +468,7 @@
+         if !self.outcomes.terminal_is_empty() {
+             return self.outcomes.retirement_demands();
+         }
++        if let Some(svg)=self.svg.as_ref(){return svg.close_demands(body);}
+         let copy_bytes = self.traversal_close_bytes();
+         if copy_bytes > 0 {
+             return Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() });
+@@ -522,7 +525,7 @@
+         self.step_value(request,cx)
+     }
+     fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{self.outcomes.borrow_outcome(descriptor)}
+-    fn begin_close(&mut self){self.closing=true;self.svg=None;self.bulk=None;}
++    fn begin_close(&mut self){self.closing=true;if let Some(svg)=self.svg.as_mut(){svg.begin_close();}self.bulk=None;}
+     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+         self.demands(body)
+     }
+@@ -536,13 +539,18 @@
+         };
+         Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})
+     }
+-    fn terminal_is_empty(&self)->bool{self.closing&&self.owner.is_none()&&self.retirement.is_empty()&&self.layer_clone.is_none()&&self.asset_clone.is_none()&&self.encoding.is_none()&&self.decoding.is_none()&&self.locator.is_none()&&self.footprint.is_none()&&self.tree.is_none()&&self.outcomes.terminal_is_empty()}
++    fn terminal_is_empty(&self)->bool{self.closing&&self.svg.is_none()&&self.owner.is_none()&&self.retirement.is_empty()&&self.layer_clone.is_none()&&self.asset_clone.is_none()&&self.encoding.is_none()&&self.decoding.is_none()&&self.locator.is_none()&&self.footprint.is_none()&&self.tree.is_none()&&self.outcomes.terminal_is_empty()}
+ }
+ impl<A:DrawingApp> DrawingClipboardJob<A>{
+     fn close_one(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
+         let completed = |step| RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok(step), work: 0 });
+         if !self.closing {
+             return completed(RetainedCloneStep::Progress(Default::default()));
++        }
++        if let Some(svg)=self.svg.as_mut(){
++            let poll=svg.close_step(body,effect);
++            if svg.terminal_is_empty(){self.svg=None;}
++            return poll;
+         }
+         let copy_bytes = self.traversal_close_bytes();
+         if copy_bytes > 0 {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/📋️paste/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/📋️paste/🦀️.rs
+@@ -194,3 +194,18 @@
+         close(app);
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn pasted_svg_webp_keeps_verified_image_and_undoes() {
++    let source=format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image width="4" height="4" href="data:image/webp;base64,{}"/></svg>"#, "UklGRhgAAABXRUJQVlA4TAwAAAAvAAAAAK6GNKJB/Q8=");
++    let fragment=DslValue::object([("schema".into(),DslValue::String("text.plain".into())),("dslText".into(),DslValue::String(source))]);
++    let (mut app,meta)=inline_selection_app().await;
++    let before=drawing(Vec::new());load_drawing_fixture(&mut app,&before).await;
++    reserved_clipboard(&mut app,"paste",Some(DslValue::Object(vec![("fragment".into(),fragment)])),&meta).await;
++    let pasted=app.snapshot().unwrap();assert_eq!(pasted.assets.len(),1);
++    let asset=pasted.assets.entry_at(0).unwrap().1;
++    assert!(asset.media_type.eq_str("image/webp"));
++    assert_eq!(asset.bytes(),semio_framework_value::base64_standard_decode("UklGRhgAAABXRUJQVlA4TAwAAAAvAAAAAK6GNKJB/Q8=".as_bytes()).unwrap());
++    artifact_laws::settle_history_verb(&mut app.0,"undo",meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;
++    assert_eq!(app.snapshot().unwrap(),before);close(app);
++}

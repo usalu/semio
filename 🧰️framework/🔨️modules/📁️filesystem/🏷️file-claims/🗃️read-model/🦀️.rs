@@ -45,6 +45,48 @@ fn stamp(name: &str) -> Option<u64> { name.split('-').next()?.parse().ok() }
 
 fn current(name: &str, cutoff: u64) -> bool { stamp(name).is_none_or(|at| at >= cutoff) }
 
+
+type FetchJob = (String, PathBuf, String);
+
+fn file_id(name: &str) -> &str { name.rsplit_once('-').map_or(name, |(_, id)| id) }
+
+fn newest_first(left: &str, right: &str) -> std::cmp::Ordering {
+    stamp(right).unwrap_or(u64::MAX).cmp(&stamp(left).unwrap_or(u64::MAX))
+        .then_with(|| file_id(right).cmp(file_id(left)))
+        .then_with(|| left.cmp(right))
+}
+
+fn cached_count(sources: &BTreeMap<String, Source>) -> usize {
+    sources.values().map(|source| source.files.len()).sum()
+}
+
+fn cached_files(sources: &BTreeMap<String, Source>) -> impl Iterator<Item = (&str, &str)> {
+    sources.iter().flat_map(|(source, values)| values.files.keys().map(move |file| (source.as_str(), file.as_str())))
+}
+
+fn bound_fetches(sources: &BTreeMap<String, Source>, mut jobs: Vec<FetchJob>, maximum: usize) -> (Vec<FetchJob>, usize) {
+    jobs.sort_unstable_by(|left, right| newest_first(&left.2, &right.2).then_with(|| left.0.cmp(&right.0)));
+    let omitted = (cached_count(sources) + jobs.len()).saturating_sub(maximum);
+    if omitted == 0 { return (jobs, 0); }
+
+    let mut ranked: Vec<_> = cached_files(sources).map(|(source, file)| (source, file, None))
+        .chain(jobs.iter().enumerate().map(|(index, (source, _, file))| (source.as_str(), file.as_str(), Some(index))))
+        .collect();
+    ranked.sort_unstable_by(|left, right| newest_first(left.1, right.1).then_with(|| left.0.cmp(right.0)));
+    let selected: BTreeSet<_> = ranked.into_iter().take(maximum).filter_map(|(_, _, index)| index).collect();
+    (jobs.into_iter().enumerate().filter_map(|(index, job)| selected.contains(&index).then_some(job)).collect(), omitted)
+}
+
+fn trim_snapshot(sources: &mut BTreeMap<String, Source>, maximum: usize) {
+    if cached_count(sources) <= maximum { return; }
+    let mut ranked: Vec<_> = cached_files(sources).collect();
+    ranked.sort_unstable_by(|left, right| newest_first(left.1, right.1).then_with(|| left.0.cmp(right.0)));
+    let omitted: Vec<_> = ranked.into_iter().skip(maximum).map(|(source, file)| (source.to_owned(), file.to_owned())).collect();
+    for (source, file) in omitted {
+        if let Some(source) = sources.get_mut(&source) { source.files.remove(&file); }
+    }
+}
+
 fn load(file: &Path) -> BTreeMap<String, Source> {
     let value: Value = fs::read(file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     if value["version"] != 1 { return BTreeMap::new(); }
@@ -102,10 +144,22 @@ pub fn gather<J: Send + 'static, R: Send + 'static>(
     (results, complete)
 }
 
+pub(super) fn collect_names(
+    entries: impl IntoIterator<Item = io::Result<std::ffi::OsString>>, cutoff: u64,
+) -> io::Result<Vec<String>> {
+    let mut names = Vec::new();
+    for entry in entries {
+        let Ok(name) = entry?.into_string() else { continue; };
+        if super::is_journal_file(Path::new(&name)) && current(&name, cutoff) {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
 fn names(directory: &Path, cutoff: u64) -> io::Result<Vec<String>> {
     match fs::read_dir(directory) {
-        Ok(entries) => Ok(entries.filter_map(Result::ok).filter_map(|entry| entry.file_name().into_string().ok())
-            .filter(|name| name.ends_with(".json") && current(name, cutoff)).collect()),
+        Ok(entries) => collect_names(entries.map(|entry| entry.map(|entry| entry.file_name())), cutoff),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
         Err(error) => Err(error),
     }
@@ -139,6 +193,12 @@ fn fetch(path: &Path) -> Fetched {
 pub fn observe(
     model: Option<&Path>, listed: Vec<PathBuf>, replay: bool, offline: bool, query: &Query<'_>,
 ) -> Result<(Vec<Event>, Status), Unsupported> {
+    observe_window(model, listed, replay, offline, query, limit("maximumEvents") as usize)
+}
+
+pub(super) fn observe_window(
+    model: Option<&Path>, listed: Vec<PathBuf>, replay: bool, offline: bool, query: &Query<'_>, maximum: usize,
+) -> Result<(Vec<Event>, Status), Unsupported> {
     let deadline = Instant::now() + Duration::from_millis(limit("readDeadlineMilliseconds"));
     let cutoff = query.now.saturating_sub(limit("retentionMilliseconds"));
     let key = |path: &Path| path.to_string_lossy().into_owned();
@@ -146,18 +206,18 @@ pub fn observe(
     let mut sources = model.map(load).unwrap_or_default();
     let known: BTreeMap<String, BTreeSet<String>> = sources.iter().map(|(path, source)| (path.clone(), source.files.keys().cloned().collect())).collect();
     let mut status = Status { offline, ..Status::default() };
-    let (listings, _) = gather(listed.clone(), deadline, query, false, move |path| { let names = names(&path, cutoff).ok(); (path, names) });
+    let (listings, _) = gather(listed, deadline, query, false, move |path| { let names = names(&path, cutoff).ok(); (path, names) });
     let mut answered = BTreeSet::new();
     let mut jobs = Vec::new();
     for (path, names) in listings {
         let Some(names) = names else { continue; };
         let name = key(&path);
+        if !answered.insert(name.clone()) { continue; }
         let source = sources.entry(name.clone()).or_default();
         let present: BTreeSet<_> = names.iter().cloned().collect();
         source.files.retain(|file, _| present.contains(file));
         source.checked = query.now;
         jobs.extend(names.into_iter().filter(|file| !source.files.contains_key(file)).map(|file| (name.clone(), path.join(&file), file)));
-        answered.insert(name);
     }
     let mut unverified = Vec::new();
     for name in &wanted {
@@ -171,12 +231,11 @@ pub fn observe(
     } else {
         sources.retain(|name, _| wanted.contains(name));
     }
-    let name_stamp = |file: &str| stamp(file).unwrap_or(u64::MAX);
-    jobs.sort_by(|left, right| name_stamp(&right.2).cmp(&name_stamp(&left.2)).then_with(|| left.2.cmp(&right.2)));
-    jobs.truncate((limit("maximumEvents") as usize).saturating_sub(sources.values().map(|source| source.files.len()).sum()));
+    for source in sources.values_mut() { source.files.retain(|file, _| current(file, cutoff)); }
+    let (jobs, omitted) = bound_fetches(&sources, jobs, maximum);
     let total = jobs.len();
     let (fetched, complete) = gather(jobs, deadline, query, true, |(name, path, file)| { let result = fetch(&path); (name, file, result) });
-    status.pending = total - fetched.len();
+    status.pending = omitted + total - fetched.len();
     status.interrupted = !complete && (query.cancelled)();
     for (name, file, result) in fetched {
         let source = sources.entry(name).or_default();
@@ -187,7 +246,7 @@ pub fn observe(
             Fetched::Unsupported => return Err(Unsupported),
         }
     }
-    for source in sources.values_mut() { source.files.retain(|file, _| current(file, cutoff)); }
+    trim_snapshot(&mut sources, maximum);
     if let Some(file) = model {
         let changed = sources.len() != known.len() || sources.iter().any(|(name, source)| {
             known.get(name).is_none_or(|files| files.len() != source.files.len() || !source.files.keys().all(|file| files.contains(file)))
@@ -206,6 +265,6 @@ pub fn observe(
         }
     }
     events.sort_by(|left, right| right.at.cmp(&left.at).then_with(|| right.id.cmp(&left.id)));
-    events.truncate(limit("maximumEvents") as usize);
+    events.truncate(maximum);
     Ok((events, status))
 }

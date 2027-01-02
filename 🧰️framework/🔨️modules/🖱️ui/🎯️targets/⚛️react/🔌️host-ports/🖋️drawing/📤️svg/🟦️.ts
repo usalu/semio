@@ -55,7 +55,11 @@ export interface Picture {
   readonly easing: number;
 }
 
-const escape = (value: string) => !/[&<>"]/.test(value) ? value : value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const XML_ATTRIBUTE_ENTITIES: Readonly<Record<string, string>> = {
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\t": "&#x9;", "\n": "&#xA;", "\r": "&#xD;",
+};
+const escape = (value: string) => value.replace(/[&<>"\t\n\r\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu,
+  character => XML_ATTRIBUTE_ENTITIES[character] ?? "\uFFFD");
 const attributes = (values: Record<string, string | number | undefined>) =>
   Object.entries(values).map(([name, value]) => (value === undefined ? "" : ` ${name}="${typeof value === "string" ? escape(value) : value}"`)).join("");
 const element = (name: string, values: Record<string, string | number | undefined>, body = "") =>

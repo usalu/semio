@@ -39,6 +39,29 @@ use semio_framework_value::close_factory_ticket;
 use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, OriginalSnapshotPackExport};
 use semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis;
 use std::mem::size_of;
+
+fn natural_failure_detail<'a>(error: &'a MediaError, notice: &NaturalFileNotice) -> std::borrow::Cow<'a, str> {
+    match error {
+        MediaError::Payload(_, detail) if detail.starts_with("file-import.") && notice.code == *detail => std::borrow::Cow::Borrowed(detail),
+        _ => std::borrow::Cow::Owned(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod natural_failure_tests {
+    use super::*;
+
+    #[test]
+    fn preserves_only_the_matching_reserved_notice() {
+        let tagged = MediaError::Payload("artifact:native".into(), "file-import.ifc4x3.invalid-utf8".into());
+        let notice = NaturalFileNotice::refusal(&tagged);
+        assert_eq!(natural_failure_detail(&tagged, &notice), "file-import.ifc4x3.invalid-utf8");
+        let ordinary = MediaError::Payload("artifact:native".into(), "not valid".into());
+        assert_eq!(natural_failure_detail(&ordinary, &NaturalFileNotice::refusal(&ordinary)), ordinary.to_string());
+        let other = NaturalFileNotice::new("file-import.other", Severity::Error);
+        assert_eq!(natural_failure_detail(&tagged, &other), tagged.to_string());
+    }
+}
 /// 🧩️ What a decoder of this job ends in: the document of an opened file, or the mutations of a file action.
 enum Decoded<S, M> {
     Snapshot(S),
@@ -404,7 +427,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                         }
                         Err(NaturalFileDecodeFailure::Format(error)) => {
                             let notice = self.take_decoder_notice().unwrap_or_else(|| NaturalFileNotice::refusal(&error));
-                            self.refuse(&error.to_string(), notice);
+                            self.refuse(&natural_failure_detail(&error, &notice), notice);
                         }
                         Err(NaturalFileDecodeFailure::Original(failure)) => return Err(failure),
                     }
@@ -595,19 +618,24 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
                 if admitted { job.action_args = None; }
                 return Ok(None);
             }
-            let args = match job.action_args.as_deref() {
-                Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some)
-                    .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error))),
-                _ => Ok(None),
+            use semio_plugin_decl_app::{StreamedNaturalAdmission, try_admit_streamed_natural_decode};
+            let port = &job.port;
+            let build = || {
+                let args = if bytes.is_empty() {
+                    None
+                } else {
+                    Some(store::pack_rt::decode_wire_value(bytes)
+                        .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error)))?)
+                };
+                let mut stream = E::file_action_stream(port, args.as_ref(), &request.snapshot)
+                    .map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))?;
+                if let Some(extent) = request.extent { stream.measured(extent); }
+                Ok::<_, (String, NaturalFileNotice)>(stream)
             };
-            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
-                Ok(mut stream) => {
-                    if let Some(extent) = request.extent { stream.measured(extent); }
-                    if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
-                        job.action_args = None;
-                    }
-                }
-                Err((detail, notice)) => {
+            match try_admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, build, &mut job.action_decoder, cx)? {
+                StreamedNaturalAdmission::Pending => {}
+                StreamedNaturalAdmission::Admitted => job.action_args = None,
+                StreamedNaturalAdmission::Refused((detail, notice)) => {
                     job.action_args = None;
                     job.refuse(&detail, notice);
                 }

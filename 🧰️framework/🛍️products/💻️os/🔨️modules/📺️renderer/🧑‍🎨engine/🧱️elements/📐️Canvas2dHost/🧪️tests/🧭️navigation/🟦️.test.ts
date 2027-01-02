@@ -11,6 +11,9 @@ import hiddenFit from "../🧫️fixtures/hidden-fit.json";
 import selectionFit from "../🧫️fixtures/selection-fit.json";
 import selectionBoundsSchema from "../../🧬️schema/selection-bounds.schema.json";
 import fitShortcuts from "../🧫️fixtures/fit-shortcuts.json";
+import fitShortcutsSchema from "../🧫️fixtures/fit-shortcuts.schema.json";
+
+test("fit shortcut fixture is valid", () => expect(new Ajv2020().validate(fitShortcutsSchema, fitShortcuts)).toBe(true));
 
 for (const row of fitShortcuts) test(row.name, () => {
   const declared = new Map(Object.entries(row.declared));
@@ -104,4 +107,14 @@ for (const row of selectionFit) test(row.name, () => {
   const centre = independent.getCenter(new Vector2());
   const extent = independent.getSize(new Vector2());
   expect(cameras.at(-1)).toEqual({ x: centre.x, y: centre.y, zoom: Math.min(32, 576 / extent.x, 416 / extent.y) });
+});
+
+import clippedFit from "../🧫️fixtures/clipped-fit.json";
+import clippedFitSchema from "../🧫️fixtures/clipped-fit.schema.json";
+test("fit uses the painted extent of a clipped image", () => {
+  expect(new Ajv2020().validate(clippedFitSchema, clippedFit)).toBe(true);
+  for (const row of clippedFit) {
+    const layer = { id: row.name, role: "node", transform: row.transform, image: { assetId: "image", width: row.size[0], height: row.size[1] }, ...(row.clip ? { clipRect: row.clip } : {}) };
+    expect(canvasContentBoundsV1([layer] as never)).toEqual(row.expected as never);
+  }
 });

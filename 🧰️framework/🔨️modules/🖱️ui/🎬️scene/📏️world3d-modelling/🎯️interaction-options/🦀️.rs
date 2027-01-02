@@ -65,6 +65,12 @@ fn deserialize_cap_color<'de, D: serde::Deserializer<'de>>(deserializer: D) -> R
     World3dCapColor::deserialize(deserializer).map(Some)
 }
 
+fn deserialize_cap_opacity<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<f64>, D::Error> {
+    let value = f64::deserialize(deserializer)?;
+    if !(0.0..=1.0).contains(&value) { return Err(serde::de::Error::custom("cap opacity must be within 0..1")); }
+    Ok(Some(value))
+}
+
 impl ToValue for World3dCapColor {
     fn to_value(&self) -> DslValue { DslValue::String(self.as_str().to_string()) }
 }
@@ -76,13 +82,15 @@ impl FromValue for World3dCapColor {
 }
 
 /// ✂️ How a section plane closes the cut.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct World3dSectionCap {
     #[serde(default)]
     pub tone: World3dTone,
     #[serde(default, deserialize_with = "deserialize_cap_color", skip_serializing_if = "Option::is_none")]
     pub color: Option<World3dCapColor>,
+    #[serde(default, deserialize_with = "deserialize_cap_opacity", skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
 }
 
 /// 📑️ A section plane through `origin`; geometry on the side `normal` points to is removed. `cap` closes the cut with a solid face.
@@ -101,7 +109,7 @@ impl World3dSection {
     }
 
     pub fn capped(mut self, tone: World3dTone) -> Self {
-        self.cap = Some(World3dSectionCap { tone, color: None });
+        self.cap = Some(World3dSectionCap { tone, color: None, opacity: None });
         self
     }
 
@@ -110,15 +118,21 @@ impl World3dSection {
         self
     }
 
+    pub fn capped_opacity(mut self, opacity: Option<f64>) -> Self {
+        if let Some(cap) = &mut self.cap { cap.opacity = opacity; }
+        self
+    }
+
     pub fn validate(&self) -> Result<(), ValueError> {
         vec3_finite(&self.origin, "origin")?;
-        vec3_nonzero(&self.normal, "normal")
+        vec3_nonzero(&self.normal, "normal")?;
+        if self.cap.is_some_and(|cap| cap.opacity.is_some_and(|value| !(0.0..=1.0).contains(&value))) { return Err(refuse("cap opacity must be within 0..1")); }
+        Ok(())
     }
 
     /// 📎️ The plane `[nx, ny, nz, constant]` in three.js clipping convention (negative signed distance is clipped), removing the side `normal` points to.
     pub fn clip_plane(&self) -> [f64; 4] {
-        let length = self.normal.iter().map(|component| component * component).sum::<f64>().sqrt();
-        let unit = [self.normal[0] / length, self.normal[1] / length, self.normal[2] / length];
+        let unit = self.unit_normal();
         let constant = unit[0] * self.origin[0] + unit[1] * self.origin[1] + unit[2] * self.origin[2];
         [-unit[0], -unit[1], -unit[2], constant]
     }
@@ -129,14 +143,17 @@ impl ToValue for World3dSectionCap {
         let mut entries = Vec::new();
         push(&mut entries, "tone", &self.tone);
         push_option(&mut entries, "color", &self.color);
+        push_option(&mut entries, "opacity", &self.opacity);
         DslValue::Object(entries)
     }
 }
 
 impl FromValue for World3dSectionCap {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
-        let mut fields = Fields::read(value, &["tone", "color"])?;
-        Ok(Self { tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")? })
+        let mut fields = Fields::read(value, &["tone", "color", "opacity"])?;
+        let cap = Self { tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")?, opacity: fields.option("opacity")? };
+        if cap.opacity.is_some_and(|value| !(0.0..=1.0).contains(&value)) { return Err(refuse("cap opacity must be within 0..1")); }
+        Ok(cap)
     }
 }
 

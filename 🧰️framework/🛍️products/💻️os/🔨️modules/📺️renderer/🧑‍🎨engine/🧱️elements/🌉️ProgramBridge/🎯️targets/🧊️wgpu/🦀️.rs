@@ -45,7 +45,7 @@ pub use semio_renderer_wgpu_kernel_pool::{
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_renderer_wgpu_native_archive::native_current_byte_receipt::CurrentByteIdentity as NativeCurrentByteIdentity;
 #[cfg(not(target_arch = "wasm32"))]
-pub use semio_renderer_wgpu_kernel_pool::{WindowRegistry as NativeWindowRegistry, WindowWitness as NativeWindowWitness};
+pub use semio_renderer_wgpu_kernel_pool::{FundedWindowScope as NativeFundedWindowScope, WindowRegistry as NativeWindowRegistry, WindowWitness as NativeWindowWitness};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayAdmission};
 
@@ -79,7 +79,12 @@ mod program_bridge_entry;
 #[cfg(target_arch = "wasm32")]
 pub use program_bridge_entry::{BrowserNaturalControl, BrowserNaturalRange};
 #[cfg(not(target_arch = "wasm32"))]
-pub use program_bridge_entry::{native_command_needs_custody, NativeOperationWitness, NativePickerOwner, NativeRangeBodyChallenge, NativeRangeMembershipReceipt};
+pub use program_bridge_entry::{
+    inspect_native_staged_body, native_command_needs_custody, NativeOperationWitness,
+    NativePickerOwner, NativeRangeBodyChallenge, NativeRangeMembershipReceipt, NativeStagedBody,
+    NativeStagedCommitCapture, NativeStagedCommitCursor, NativeStagedEmissionProof, NativeStagedCommitDirectory, NativeStagedCommitDirectorySeek, NativeStagedCommitDuplicates, NativeStagedCommitMapMetadata, NativeStagedCommitMapOrder, NativeStagedCommitLocation, NativeStagedCommitPath, NativeStagedInvocationField, NativeStagedInvocationSource, NativeStagedProjectedValue, NativeStagedVerified, NativeStagedCommitOrder, NativeStagedCommitPart, NativeStagedCommitSpan, NativeStagedCommitSpans, NativeStagedCommitStep, NativeStagedCommitTape, NativeStagedFragmentHandoff, NativeStagedOwnedFragment, NativeStagedFrontier,
+    NativeStagedFrontierReceipt, NativeStagedPublicationReceipt, NativeStagedSeedText, NativeStagedSurface, NativeStagedSurfaceOwner, NativeStagedTarget, NativeStagedTokenOwner,
+};
 pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
     ProgramBridgeEntry,
@@ -98,6 +103,8 @@ pub use semio_renderer_wgpu_program_exchange::transaction_registry;
 pub mod transaction_owner;
 pub use semio_renderer_wgpu_program_exchange::projection_pages;
 pub use semio_renderer_wgpu_program_exchange::ProgramEphemeralSnapshot;
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_program_exchange::{NativeStagedSeed, NativeStagedSeedRequestOwner, NativeStagedSeedWire};
 #[cfg(any(test,feature="testkit"))]
 pub use program_bridge_entry::ProgramFixtureDocument;
 

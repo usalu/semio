@@ -46,7 +46,7 @@ use claims_and_reservations::BoundedActionClaimSlot;
 
 #[path = "📬️action-queue/🦀️.rs"]
 mod action_queue;
-pub use action_queue::{BoundedActionQueue, UiIntentAdmission};
+pub use action_queue::{ActionQueueFront, BoundedActionQueue, OwnedStringActionClaim, UiIntentAdmission};
 
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️targets-wgpu-action-unit/🦀️.rs"]

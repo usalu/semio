@@ -161,6 +161,8 @@ pub fn instance_source() -> String {
             "the only reason the document transfer verbs may carry no factory is their shell-owned refusal at the head of `dispatch_action`"
         );
         assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID));
+        assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id("exportMediaFile:geometry:obj"));
+        assert!(!semio_plugin_job::reserved_jobs::is_framework_reserved_action_id("exportMediaFile:"));
         assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID));
         assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(semio_framework::NODE_GRAPH_FIT_ACTION_ID));
         let platform_visible = platform.action_bus.keys().into_iter().filter(|key| key.controller_id == controller_id).map(|key| key.tool_id).collect::<std::collections::BTreeSet<_>>();

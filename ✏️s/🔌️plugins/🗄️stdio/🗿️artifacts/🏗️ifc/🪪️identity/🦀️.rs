@@ -27,4 +27,32 @@ fn neutral_compressed_identity_vectors() {
 }
 
 pub fn ifc_entity_identity(id:u64)->String{format!("ifc-{id}")}
-pub fn parse_ifc_entity_identity(identity:&str)->Option<u64>{let digits=identity.strip_prefix("ifc-")?;if digits.is_empty()||digits.len()>20||digits.starts_with('0')||!digits.bytes().all(|byte|byte.is_ascii_digit()){return None;}digits.parse().ok().filter(|id|*id>0)}
+
+/// 🔎️ Parses the canonical semantic identity used by the inspector and mesh.
+pub fn parse_ifc_entity_identity(identity: &str) -> Option<u64> {
+    parse_entity_digits(identity.strip_prefix("ifc-")?)
+}
+
+/// #️⃣ Parses a positive STEP instance number with its optional display prefix.
+pub fn parse_step_entity_number(value: &str) -> Option<u64> {
+    parse_entity_digits(value.strip_prefix('#').unwrap_or(value))
+}
+
+fn parse_entity_digits(digits: &str) -> Option<u64> {
+    let first = *digits.as_bytes().first()?;
+    if digits.len() > 20 || !(b'1'..=b'9').contains(&first) || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
+}
+
+#[cfg(test)]
+#[test]
+fn neutral_step_entity_numbers_use_exact_canonical_u64() {
+    let fixture = semio_framework_pack_json::parse(include_str!("🧪️tests/step-entity-lookup.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in fixture.as_array().unwrap() {
+        let expected = row["decoded"].as_str().map(|value| value.parse::<u64>().unwrap());
+        assert_eq!(parse_step_entity_number(row["typed"].as_str().unwrap()), expected);
+        assert_eq!(parse_ifc_entity_identity(row["semantic"].as_str().unwrap()), expected);
+    }
+}

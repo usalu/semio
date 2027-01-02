@@ -1,19 +1,25 @@
 {
   "titles": [
     "edits a native IFC wall and reopens its exported STEP file",
+    "opens the native IFC wall Name editor in German",
     "draws and selects native IFC geometry from the official I-profile column",
     "round-trips the native IFC edition IFC4 and creates a new document",
     "round-trips the native IFC edition IFC2X3 and creates a new document"
   ],
   "cases": [
     {
-      "name": "four first-attempt passes",
+      "name": "all required journeys pass on the first attempt",
       "mutation": "none",
       "accepted": true
     },
     {
-      "name": "fewer than four test cases",
+      "name": "a required journey is missing",
       "mutation": "missing",
+      "accepted": false
+    },
+    {
+      "name": "the German journey is missing from its nested suite",
+      "mutation": "missing-localized",
       "accepted": false
     },
     {
@@ -22,7 +28,7 @@
       "accepted": false
     },
     {
-      "name": "unexpected fifth test case",
+      "name": "an unplanned journey is present",
       "mutation": "extra",
       "accepted": false
     },

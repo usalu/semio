@@ -46,9 +46,9 @@ let authority=publication.authority.as_ref().ok_or_else(||VcsError::ValidationFa
         if publication.stage.is_none(){
             let capacity=size_of::<ArtifactStoreBatchStage<P,Mutation>>();
             if grant.maximum_capacity_bytes<capacity{return Ok(ArtifactStoreOneItemAdvance::Blocked);}
-            let mut stage=Self::empty_batch_stage(authority);stage.mutation_retirement=(*self.mutation_retirement_factory).clone();stage.snapshot_retirement=(*self.snapshot_retirement_factory).clone();
+            let mut stage=Self::empty_batch_stage(authority);let copy=control+size_of_val(&stage.accepted_lineage);if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.mutation_retirement=(*self.mutation_retirement_factory).clone();stage.snapshot_retirement=(*self.snapshot_retirement_factory).clone();
             if stage.mutation_retirement.is_none()||stage.snapshot_retirement.is_none(){return Err(VcsError::ValidationFailed("batched fold lacks its exact original retirement issuers".into()));}
-            publication.stage=Some(Box::new(stage));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:control,retained_capacity_bytes:capacity,..Default::default()}));
+            publication.stage=Some(Box::new(stage));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,..Default::default()}));
         }
         let stage=publication.stage.as_mut().unwrap();
         if stage.edit.is_none(){let capacity=size_of::<Edit<Mutation>>();if grant.maximum_capacity_bytes<capacity{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.edit=Some(Box::new(Self::empty_batch_edit(authority)));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:control,retained_capacity_bytes:capacity,..Default::default()}));}
@@ -100,7 +100,7 @@ reserve_original!(&mut stage.unit_flags,publication.admitted_items,(usize,bool))
             10=>{let source=target.forwards.last().unwrap().descriptor().display_name;let copy=source.len();if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}target.mutation_meta.last_mut().unwrap().label=Some(source.to_owned());ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;stage.fold_phase=11;},
             11=>{let grouped=publication.transaction.is_none()&&publication.admitted_items>1;if let Some(copy)=publication.transaction.as_ref().map(|transaction|transaction.id.len()+transaction.tool.len()).or_else(||grouped.then(||target.id.len()+protocol::TransactionRef::EDIT_GROUP_TOOL.len())){if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let transaction=publication.transaction.as_ref().cloned().unwrap_or_else(||protocol::TransactionRef::edit_group(target.id.clone()));target.mutation_meta.last_mut().unwrap().transaction=Some(transaction);ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;}stage.fold_phase=12;},
             12=>{if target.forwards.last().unwrap().may_emit_foreign_steps(){let Some(presence)=cursor.foreign_step_presence else{return Ok(ArtifactStoreOneItemAdvance::Blocked);};let copy=size_of::<(usize,bool)>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.unit_flags.push((target.forwards.len()-1,presence));ownership.copied_bytes=copy;}stage.fold_phase=13;},
-            13=>{let copy=size_of::<Arc<P>>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let incoming=cursor.post.take().expect("original prepared post root");stage.superseded.extend(stage.post.replace(incoming));ownership.copied_bytes=copy;stage.fold_phase=14;},
+            13=>{let copy=2*size_of::<Arc<P>>()+size_of::<usize>()+size_of::<bool>()+size_of_val(&stage.accepted_lineage);if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let base=publication.preparation.as_ref().expect("original item preparation").original_base().map_err(|error|VcsError::ValidationFailed(error.into_message()))?;let incoming=cursor.post.as_ref().expect("original prepared post root");if !stage.accepted_lineage.accept(base,stage.post.as_ref(),incoming,stage.folded){return Err(VcsError::ValidationFailed("batched candidate lost its accepted predecessor lineage".into()));}let incoming=cursor.post.take().expect("original prepared post root");if let Some(previous)=stage.post.replace(incoming){stage.superseded.push(previous);stage.superseded_pending=true;}ownership.copied_bytes=copy;stage.fold_phase=14;},
             
             14=>{if let Some(messages)=cursor.outcome_messages.as_mut(){if stage.diagnostic_row<messages.original_messages().len(){let offset=diagnostic_offset.checked_add(target.forwards.len()-1).ok_or_else(||VcsError::ValidationFailed("diagnostic operation offset overflow".into()))?;let receipt=messages.stamp_row(stage.diagnostic_row,offset,grant.retained_grant()).map_err(|error|VcsError::ValidationFailed(error.into_message()))?;if receipt.copied_items==0{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.diagnostic_row+=1;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),receipt));}}stage.fold_phase=15;},
             15=>{if let Some(messages)=cursor.outcome_messages.as_ref(){let count=messages.original_messages().len();let total=stage.diagnostics.rows.checked_add(count).ok_or_else(||VcsError::ValidationFailed("diagnostic row count overflow".into()))?;let copy=size_of::<semio_os_spr::command::MutationMessagePublication>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let owner=cursor.outcome_messages.take().unwrap();match stage.diagnostics.batch.as_mut().unwrap().append(owner,grant.retained_grant()){Ok(receipt)=>{stage.diagnostics.rows=total;ownership=receipt;},Err(owner)=>{*cursor.outcome_messages=Some(owner);return Ok(ArtifactStoreOneItemAdvance::Blocked);}}}stage.diagnostic_row=0;stage.fold_phase=16;},
@@ -113,6 +113,7 @@ _=>{let copy=size_of::<ArtifactStoreOneItemCheckpoint>()+size_of::<Box<ArtifactS
     /// first fold reserves the gesture's exact admitted capacity.
     pub fn empty_batch_stage(authority: &Arc<ArtifactStoreOneItemLiveAuthority>) -> ArtifactStoreBatchStage<P, Mutation> {
         ArtifactStoreBatchStage {
+            accepted_lineage: Default::default(),
             
             diagnostics: ArtifactStoreDiagnosticStage::default(),
             diagnostic_row: 0,
@@ -139,6 +140,9 @@ unit_flags: Vec::new(),
             pending_edit: None,
             post: None,
             superseded: Vec::new(),
+            superseded_scan: 0,
+            superseded_pending: false,
+            superseded_final: None,
             next_clock: authority.next_clock(),
             local_actor: None,
             applied_edit_id: String::new(),

@@ -148,3 +148,23 @@ fn planner_adopts_imported_geometry_with_board_extents_and_connector_identity() 
     assert_eq!(placed.grips[0].id, fixture["placement"]["gripId"].as_str().unwrap());
     assert_eq!(placed.grips[0].grip_2d.angle, 0.3);
 }
+
+#[test]
+fn planner_projection_keeps_only_an_exact_selected_catalog_representation() {
+    let fixture: semio_framework_pack_json::Value = semio_framework_pack_json::from_json_str(include_str!("../../../../👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️3d/🧪️tests/🔬️unit/catalog-meshes.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let catalog = &fixture["catalog"];
+    let expected = [None, None, None, None, Some("secondary"), None, None, None];
+    for (row, expected) in fixture["parts"].as_array().unwrap().iter().zip(expected) {
+        let part: Puzzle5dPart = semio_framework_pack_json::from_json_str(&row.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(puzzle3d_object(&part, Some(catalog)).representation_id.as_deref(), expected);
+    }
+    let mut ambiguous = catalog.clone();
+    let row = ambiguous["parts"][0]["representations"][2].clone();
+    ambiguous["parts"][0]["representations"].as_array_mut().unwrap().push(row);
+    let part: Puzzle5dPart = semio_framework_pack_json::from_json_str(&fixture["parts"][4].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(puzzle3d_object(&part, Some(&ambiguous)).representation_id, None);
+    let mut ambiguous_kind = catalog.clone();
+    let kind = ambiguous_kind["parts"][0].clone();
+    ambiguous_kind["parts"].as_array_mut().unwrap().push(kind);
+    assert_eq!(puzzle3d_object(&part, Some(&ambiguous_kind)).representation_id, None);
+}

@@ -1,3 +1,4 @@
+import { LOCAL_CATALOG_READY_V1 } from "../../🗂️local-catalog/📥️artifact/generated-folder.ts";
 import { supersedeGateV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { documentSharingKeyV1 } from "../../../../../../🏪️store/👷️worker/🪪️sharing-key/🟦️.ts";
 import { documentChangeCountV1 } from "../../🗃️browser-documents/🟦️.ts";
@@ -59,8 +60,14 @@ export function handleLocalCatalogEventMessage({ localCatalogClientInstanceIdRef
     if (decoded !== undefined) {
       localCatalogRef.current = decoded;
       setLocalCatalog(decoded);
+      globalThis.dispatchEvent(new CustomEvent(LOCAL_CATALOG_READY_V1, { detail: message.clientInstanceId }));
       waiter?.archive?.(archive);
     }
+  } else if (catalogEvent.kind === "documentArchiveAbsent") {
+    const empty = { documents: [] };
+    localCatalogRef.current = empty;
+    setLocalCatalog(empty);
+    globalThis.dispatchEvent(new CustomEvent(LOCAL_CATALOG_READY_V1, { detail: message.clientInstanceId }));
   } else if (catalogEvent.kind === "remoteMutations") {
     const next = foldLocalCatalogEnvelopesV1(localCatalogRef.current, catalogEvent.envelopes);
     localCatalogRef.current = next;

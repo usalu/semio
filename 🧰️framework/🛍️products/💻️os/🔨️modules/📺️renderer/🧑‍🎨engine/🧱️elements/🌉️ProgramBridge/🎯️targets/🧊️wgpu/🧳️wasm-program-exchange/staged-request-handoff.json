@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "id": "small-payload", "bytes": [4, 8, 15, 16, 23, 42] },
+    { "id": "zero-octet-payload", "bytes": [0, 0, 255, 7] }
+  ]
+}

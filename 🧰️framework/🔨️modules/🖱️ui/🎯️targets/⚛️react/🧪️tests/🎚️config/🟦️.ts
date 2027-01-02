@@ -63,6 +63,8 @@ export default defineConfig({
       "../../../../🎨️styling/🧪️tests/🧪️generated-freshness/🟦️.ts",
       "../../../../🎨️styling/🧪️tests/🧪️semantic-ink-contrast/🟦️.ts",
       "../../../../🎬️scene/🔤️text-overlay/🧪️tests/🟦️.ts",
+      "../../🔌️host-ports/🖋️drawing/🧵️textures/alpha-coverage.test.ts",
+      "../../🔌️host-ports/🖋️drawing/🧵️textures/alpha-range.test.ts",
       "../../📋️canvas-pick/🧪️tests/🔬️unit/🟦️.test.tsx",
       "../../📐️introduction-geometry/docking.test.ts",
       "../../../../🔨️modules/⌨️engagement-keys/🧪️tests/🟦️.test.ts",

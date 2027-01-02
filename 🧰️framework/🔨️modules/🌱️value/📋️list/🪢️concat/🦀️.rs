@@ -1,6 +1,8 @@
 //! 🪢️ Original vectors stream into one funded output directory without cloning payloads.
-use semio_framework_value_original_vector::OriginalVectorCursor;
+pub use semio_framework_value_original_vector::OriginalVectorCursor;
 use crate::{RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,list::{PagedList,PagedListError,PagedListReservationOutcome,PagedListReservationFailure,PagedListReleaseOutcome,PagedListReleaseFailure},retirement::RetireOwned,retained_clone::{RetainedCloneClose,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
+pub use semio_framework_value_control_contract::{OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIssuerIdentity};
+pub use semio_framework_value_control_contract::allocation::backing::{allocate_exact_vector,exact_vector_bytes};
 use semio_framework_value_control_contract::{OriginalEffectReply as Reply,OriginalEffectReplyComplete as Complete,RetainedAllocationEffect as Effect};
 use semio_framework_value_retirement::{OriginalRetirementFailure as Failure,OriginalRetirementCloseLoan as Loan,OriginalRetirementPoll,retirement::controlled::ControlledRetirement,ErasedSnapshotRetirement};
 use std::mem::{ManuallyDrop,size_of};
@@ -8,6 +10,15 @@ fn invalid()->ValueError{ValueError::invariant("original vector concatenation lo
 fn mapped<T>(result:Result<T,PagedListError>)->Result<T,ValueError>{result.map_err(|error|ValueError::literal(ValueRefusalKind::OwnershipLimit,error.reason))}
 fn reservation_error(failure:PagedListReservationFailure)->ValueError{match failure{PagedListReservationFailure::Work(error)=>error,PagedListReservationFailure::Allocation{error,..}=>ValueError::literal(ValueRefusalKind::OwnershipLimit,error.reason).with_retained_progress(RetainedCloneProgress{retained_capacity_bytes:error.allocated_bytes,..Default::default()})}}
 fn release_error(failure:PagedListReleaseFailure)->ValueError{match failure{PagedListReleaseFailure::Work(error)=>error,PagedListReleaseFailure::Release(error)=>ValueError::literal(ValueRefusalKind::OwnershipLimit,error.reason)}}
+/// 📏️ Quotes the original row, pending slot, and funded destination header.
+pub fn original_row_append_demand<T>()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<T>>()+size_of::<T>()+size_of::<Vec<T>>(),depth:1,..Default::default()}}
+/// 📥️ Moves one retained original row into a vector with already-funded capacity.
+pub fn append_original_row<T>(output:&mut Vec<T>,pending:&mut Option<T>,effect:&mut Effect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+ if pending.is_none()||(size_of::<T>()!=0&&output.len()==output.capacity()){return Err(invalid())}
+ let demand=original_row_append_demand::<T>();if !effect.funds(demand,1)?{return Ok(None)}
+ if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original concatenation exceeded its Work"))}
+ output.push(pending.take().expect("quoted original row"));Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+}
 /// 🧳️ Retains every original allocation across separately paid publication and close turns.
 pub struct OriginalVectorConcat<T:RetireOwned>{
  chunks:ManuallyDrop<PagedList<OriginalVectorCursor<T>,{usize::MAX}>>,
@@ -52,7 +63,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  /// 🎒️ Quotes native row return separately from its funded output slot and index update.
  pub fn demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if self.closing||!matches!(self.phase,1|4){return Err(invalid())}if self.phase==4{return Ok(Self::header(size_of::<u8>()))}
-  if self.returned.is_some(){return Ok(Self::header(size_of::<Option<T>>()+size_of::<T>()+size_of::<Vec<T>>()))}
+  if self.returned.is_some(){return Ok(original_row_append_demand::<T>())}
   let Some(chunk)=self.chunks.get(self.index)else{return Ok(Self::header(size_of::<u8>()))};
   let mut d=if !chunk.remaining().is_empty(){Self::nested(chunk.next_take_demand())?}else if chunk.terminal_is_empty(){Self::header(size_of::<usize>())}else if !chunk.close_started(){Self::nested(chunk.begin_close_demand())?}else{Self::nested(chunk.next_demand(body)?)?};d.depth=d.depth.max(mapped(self.chunks.next_get_depth_demand(self.index))?);Ok(d)
  }
@@ -60,7 +71,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  pub fn advance_into<'r>(&mut self,body:usize,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,Failure>)->Result<Complete<'r,RetainedCloneStep,Failure>,ValueError>{
   let d=self.demand(body)?;let work=self.advance_work_demand(body)?;if !effect.funds(d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
   if self.phase==4{Self::pay(effect,1)?;self.phase=1;return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Self::progress(d)))))}
-  if self.returned.is_some(){let output=self.output.as_ref().ok_or_else(invalid)?;if size_of::<T>()!=0&&output.len()==output.capacity(){return Err(invalid())}Self::pay(effect,1)?;self.output.as_mut().expect("quoted original output").push(self.returned.take().expect("quoted original row"));return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Self::progress(d)))))}
+  if self.returned.is_some(){let output=self.output.as_mut().ok_or_else(invalid)?;let progress=append_original_row(output,&mut self.returned,effect)?.unwrap_or_default();return Ok(reply.complete(Ok(RetainedCloneStep::Progress(progress))))}
   let Some(chunk)=self.chunks.get_mut(self.index)else{Self::pay(effect,1)?;self.phase=2;return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Self::progress(d)))))};
   if !chunk.remaining().is_empty(){let mut result=None;chunk.take_front_into(&mut self.returned,&mut Self::child(effect)?,Reply::borrow(&mut result)?)?;return Ok(reply.complete(result.ok_or_else(invalid)?.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)))}
   if !chunk.terminal_is_empty(){if !chunk.close_started(){let turn=chunk.begin_close_paid(&mut Self::child(effect)?);return Ok(reply.complete(turn.result.map(|p|RetainedCloneStep::Progress(p)).map_err(Into::into)))}return chunk.close_into(body,&mut Self::child(effect)?,reply.progress())}

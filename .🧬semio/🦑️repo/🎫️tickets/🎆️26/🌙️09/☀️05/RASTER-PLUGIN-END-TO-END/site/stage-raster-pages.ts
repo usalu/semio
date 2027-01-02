@@ -19,12 +19,11 @@ import { assertPublishableSiteV1 } from "./release/optimization.ts";
 import sourceOffer from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { assertRasterReleaseProvenanceV1, provenanceTextV1 } from "./release/provenance.ts";
 import { releasePrivacyPolicyV1, scanSiteV1 } from "./release/privacy.ts";
-import { verifyRasterClipboardRelease, verifyRasterRelease, verifyRasterSettledTools, verifyRasterSmoke } from "./raster-release-browser.ts";
-import { verifyRasterDevices } from "./raster-device-smoke.ts";
-import { retainRasterProof, verifyRasterProofFiles } from "./raster-proof-retention.ts";
+import { runRasterAcceptancePhaseV1 } from "./raster-acceptance-phase.ts";
+import { copyRasterPromotionV1, retainRasterProof, verifyRasterProofFiles } from "./raster-proof-retention.ts";
 import { completeRasterStage, parseRasterStageArgs } from "./raster-stage-flow.ts";
 
-const { distribution, checkout, proofOnly, baseline: baselinePath } = parseRasterStageArgs(process.argv.slice(2));
+const { distribution, checkout, proofOnly, prepareOnly, baseline: baselinePath } = parseRasterStageArgs(process.argv.slice(2));
 assert.ok(proofOnly || !process.env.RASTER_SCENARIOS, "Site publication requires the full Raster browser gate");
 const baseline: StaticSiteReceipt | undefined = baselinePath ? JSON.parse(await readFile(resolve(baselinePath), "utf8")) : undefined;
 
@@ -84,7 +83,9 @@ try {
     assertRasterLicenseSourceV1(materials.componentSha256, materials.locks?.[rasterNativeLockPathV1], JSON.parse(inputReceipt.toString("utf8")), sourceRoster);
     assertRasterEngineEvidenceV1(false, materials.engineAssets, await readRasterEngineAssetsV1(resolve(distribution), signal));
   }
-  await packStaticSite({
+  const promotion = process.env.RASTER_PROMOTION_RECEIPT;
+  if (promotion) await copyRasterPromotionV1(resolve(distribution), packed, promotion, signal);
+  else await packStaticSite({
     source: resolve(distribution), out: packed, signal,
     sourceArtifactOwner: proofOnly ? undefined : "os-dev:local-site:raster:react",
     progress: ({ done, total }) => report("Pack", done, total),
@@ -115,39 +116,44 @@ try {
   assert.deepEqual(scanSiteV1(candidate, releasePrivacyPolicyV1()), [], "Local paths, user names, e-mail addresses or source maps in the packed site");
   assertPublishableSiteV1(candidate, proofOnly);
   await verifyRasterProofFiles(candidate, verified, signal);
-  await verifyRasterSmoke(candidate, signal).catch(async (error: unknown) => {
-    console.log("Failed Raster candidate retained at " + await retainRasterProof(candidate, generatedReal, "failed"));
-    throw error;
-  });
-  const proof = await retainRasterProof(candidate, generatedReal, "passed");
-  console.log("Runnable Raster proof retained at " + proof + (proofOnly ? "; full release acceptance and Pages staging were not run." : "; full release acceptance continues."));
-  await completeRasterStage(proofOnly, {
-    clipboard: () => verifyRasterClipboardRelease(proof, signal),
-    release: async () => {
-      await verifyRasterRelease(proof, signal);
-      await verifyRasterSettledTools(proof, signal);
-      await verifyRasterDevices(proof, signal);
-    },
-    browser: (engine) => verifyRasterSmoke(proof, signal, engine),
-    evidence: () => verifyRasterProofFiles(proof, verified, signal),
-    publish: async () => {
-      assert.equal(createHash("sha256").update(await readFile(join(proof, ".static-site.json"), { signal })).digest("hex"), candidateManifestSha256, "Retained candidate manifest changed after approval");
-      assert.ok(provenanceSource, "Release source provenance is required for installed readback");
-      const staged = await publishStaticSite({
-        ...publication, target: resolve(checkout), baseline, expectedPreviousReceiptSha256,
-        verifiedPreview: { scope: "distribution", receipt: verified },
-        progress: ({ phase, done, total }) => report(phase, done, total),
-      });
-      assert.deepEqual(staged, verified);
-      const verifier = fileURLToPath(new URL("./verify-installed-raster-pages.py", import.meta.url));
-      const readback = await promisify(execFile)("repo", [
-        "tools", "exec", "--light", "python", "--", verifier, resolve(checkout),
-        "--candidate-manifest-sha256", candidateManifestSha256, "--component-source", provenanceSource, "--wasm", materials.componentSha256,
-      ], { signal });
-      process.stdout.write(readback.stdout);
-      console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
-    },
-  });
+  if (prepareOnly) {
+    const prepared = await retainRasterProof(candidate, generatedReal, "prepared");
+    console.log(`Prepared Raster release candidate ${candidateManifestSha256} at ${prepared}`);
+  } else {
+    await runRasterAcceptancePhaseV1(candidate, "startup", signal).catch(async (error: unknown) => {
+      console.log("Failed Raster candidate retained at " + await retainRasterProof(candidate, generatedReal, "failed"));
+      throw error;
+    });
+    const proof = await retainRasterProof(candidate, generatedReal, "passed");
+    console.log("Runnable Raster proof retained at " + proof + (proofOnly ? "; full release acceptance and Pages staging were not run." : "; full release acceptance continues."));
+    await completeRasterStage(proofOnly, {
+      clipboard: () => runRasterAcceptancePhaseV1(proof, "clipboard", signal),
+      release: async () => {
+        await runRasterAcceptancePhaseV1(proof, "release", signal);
+        await runRasterAcceptancePhaseV1(proof, "settled", signal);
+        await runRasterAcceptancePhaseV1(proof, "devices", signal);
+      },
+      browser: (engine) => runRasterAcceptancePhaseV1(proof, engine, signal),
+      evidence: () => verifyRasterProofFiles(proof, verified, signal),
+      publish: async () => {
+        assert.equal(createHash("sha256").update(await readFile(join(proof, ".static-site.json"), { signal })).digest("hex"), candidateManifestSha256, "Retained candidate manifest changed after approval");
+        assert.ok(provenanceSource, "Release source provenance is required for installed readback");
+        const staged = await publishStaticSite({
+          ...publication, target: resolve(checkout), baseline, expectedPreviousReceiptSha256,
+          verifiedPreview: { scope: "distribution", receipt: verified },
+          progress: ({ phase, done, total }) => report(phase, done, total),
+        });
+        assert.deepEqual(staged, verified);
+        const verifier = fileURLToPath(new URL("./verify-installed-raster-pages.py", import.meta.url));
+        const readback = await promisify(execFile)("repo", [
+          "tools", "exec", "--light", "python", "--", verifier, resolve(checkout),
+          "--candidate-manifest-sha256", candidateManifestSha256, "--component-source", provenanceSource, "--wasm", materials.componentSha256,
+        ], { signal });
+        process.stdout.write(readback.stdout);
+        console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
+      },
+    });
+  }
 } finally {
   process.removeListener("SIGINT", stop);
   process.removeListener("SIGTERM", stop);

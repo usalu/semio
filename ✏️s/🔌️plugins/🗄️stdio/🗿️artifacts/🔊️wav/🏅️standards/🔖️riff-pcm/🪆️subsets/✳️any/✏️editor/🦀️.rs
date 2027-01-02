@@ -239,6 +239,31 @@ fn wav_editor_retag_data(data: &WavData, kind: &semio_framework_value::DslValue)
     <WavData as semio_framework_value::FromValue>::from_value(semio_framework_value::DslValue::Object(vec![("kind".into(), kind.clone()), ("value".into(), samples)])).map_err(|error| wav_editor_edit_fault("stdio.wav.invalid-data", error.to_string()))
 }
 
+fn wav_artifact_address(document_id: Option<&str>) -> Option<String> {
+    use semio_framework_artifact_reference::{ArtifactRef, io::text::artifact_reference::ArtifactReferenceText};
+    let id = document_id.filter(|id| !id.is_empty())?;
+    let reference = ArtifactRef { artifact_id: id.into(), dialect: WAV_DIALECT.into() };
+    let uri = reference.to_uri();
+    (ArtifactRef::parse_uri(&uri).ok().as_ref() == Some(&reference) && semio_ui_contract::UiText::try_from_str(&uri).is_some()).then_some(uri)
+}
+
+fn wav_address_field(document_id: Option<&str>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    use semio_ui_contract::{self as ui, Buildable, HasBase, HasChildren, InputKind, Label, UiText};
+    let Some(address) = wav_artifact_address(document_id) else {
+        let message = semio_plugin::surface_name(locale, "WAV artifact address is unavailable for this document.", "Für dieses Dokument ist keine WAV-Artefaktadresse verfügbar.");
+        return ui::text(Label(UiText::clipped(message))).try_id("wav-artifact-address-status")
+            .map_err(|_| semio_plugin::ui_assembly_error("wav.address.id"))?.try_build().map_err(|_| semio_plugin::ui_assembly_error("wav.address.status"));
+    };
+    let label = semio_plugin::surface_name(locale, "WAV artifact address (select and copy)", "WAV-Artefaktadresse (markieren und kopieren)");
+    let mut input = ui::input(InputKind::Text).value(UiText::try_from_str(&address).ok_or_else(|| semio_plugin::ui_assembly_error("wav.address.value"))?)
+        .try_id("wav-artifact-address").map_err(|_| semio_plugin::ui_assembly_error("wav.address.id"))?
+        .try_build().map_err(|_| semio_plugin::ui_assembly_error("wav.address.input"))?;
+    input.accessibility.label = Some(Label(UiText::clipped(label)));
+    ui::field(Label(UiText::clipped(label))).try_id("wav-artifact-address-field").map_err(|_| semio_plugin::ui_assembly_error("wav.address.id"))?
+        .try_child(input).map_err(|_| semio_plugin::ui_assembly_error("wav.address.field"))?
+        .try_build().map_err(|_| semio_plugin::ui_assembly_error("wav.address.field"))
+}
+
 pub struct WavDetailsProvider<'a> {
     snapshot: &'a WavSnapshot,
     metadata: editing::DslSnapshotDetailsProvider<'static, WavSnapshot>,
@@ -516,7 +541,14 @@ impl ArtifactEditor for WavEditor {
                     .map(|operation| semio_s_artifact_stdio_contract::window_kit_canonical_revision(operation.canonical_base_revision))
                     .unwrap_or_else(|| semio_s_artifact_stdio_contract::window_kit_snapshot_revision(doc.snapshot));
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
-                main::render_revisioned(doc.snapshot, &revision, publication_revision, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY)).map(semio_plugin::built_to_component_tree)
+                use semio_ui_contract::{Buildable, HasBase, HasChildren};
+                let address = wav_address_field(doc.parent_document_id(), view_state.locale)?;
+                let windows = semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY);
+                let content = windows.with_sibling_row_reserve(&address, || main::render_revisioned(doc.snapshot, &revision, publication_revision, view_state.locale, &windows))?;
+                let body = semio_ui_contract::column().try_id("wav-editor-content").map_err(|_| semio_plugin::ui_assembly_error("wav.address.body"))?
+                    .try_children([address, content]).map_err(|_| semio_plugin::ui_assembly_error("wav.address.body"))?
+                    .try_build().map_err(|_| semio_plugin::ui_assembly_error("wav.address.body"))?;
+                Ok(semio_plugin::built_to_component_tree(body))
             }
             editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_provider(&WavDetailsProvider::new(doc.snapshot), view_state, "s.stdio.wav@riff-pcm/*#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details_provider_revisioned(
@@ -749,5 +781,33 @@ mod artifact_tree_contract {
         let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::WavEditor>(&definition, &(<super::WavEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}
+
+#[cfg(test)]
+mod address_presentation_tests {
+    use super::*;
+
+    #[test]
+    fn mounted_address_is_canonical_localized_and_selectable() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("address.fixture.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let id = case["id"].as_str().unwrap();
+            let expected = case["uri"].as_str().unwrap();
+            assert_eq!(wav_artifact_address(Some(id)).as_deref(), Some(expected));
+            for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+                let field = wav_address_field(Some(id), locale).unwrap();
+                let semio_ui_contract::Component::Container(props) = &field.component else { panic!("expected address field") };
+                assert_eq!(props.label.as_ref().unwrap().0.as_str(), fixture["labels"][key].as_str().unwrap());
+                let input = &field.children[0];
+                let semio_ui_contract::Component::Input(props) = &input.component else { panic!("expected selectable address") };
+                assert_eq!(props.value.as_str(), expected);
+                assert!(!input.disabled);
+                assert!(input.bindings.is_empty());
+            }
+        }
+        assert!(wav_artifact_address(None).is_none());
+        assert!(wav_artifact_address(Some("")).is_none());
+        assert!(wav_artifact_address(Some("bad!id")).is_none());
     }
 }

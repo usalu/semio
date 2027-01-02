@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BoxGeometry, BufferGeometry, EdgesGeometry, Euler, LineBasicMaterial, LineSegments, Matrix4, Quaternion, Vector3 } from "three";
 import fixture from "../🧫️fixtures/📦️preview-box.json";
 import { EngagementPreviewLayer, world3dPreviewBoxTransform, world3dPreviewUnitBox } from "../../🎯️marquee-and-bridges/🟦️.tsx";
+import { resolveWorld3dToneHex } from "../../📏️modelling/🟦️.tsx";
 
 type Case = { readonly name: string; readonly cornerA: [number, number, number]; readonly cornerB: [number, number, number]; readonly height?: number; readonly yaw?: number; readonly low: number[]; readonly high: number[] };
 
@@ -39,7 +40,7 @@ describe("gesture preview resources", () => {
   it("reuses one segment geometry while drawing every pair of endpoints", () => {
     let shared: BufferGeometry | undefined;
     for (const { from, to } of fixture.segments as { from: Point; to: Point }[]) {
-      const preview = EngagementPreviewLayer({ items: [{ kind: "segment", from, to }], color: "#123456" })!;
+      const preview = EngagementPreviewLayer({ items: [{ kind: "segment", from, to }], color: "#123456", toneHex: resolveWorld3dToneHex })!;
       const line = preview.props.children[0] as PreviewElement;
       expect(line.type).toBe("lineSegments");
       expect(line.props.dispose).toBeUndefined();
@@ -58,7 +59,7 @@ describe("gesture preview resources", () => {
   });
 
   it("lets the renderer dispose box materials while retaining the shared geometry", () => {
-    const preview = EngagementPreviewLayer({ items: [{ kind: "box-preview", cornerA: [0, 0, 0], cornerB: [1, 1, 0] }], color: "#123456" })!;
+    const preview = EngagementPreviewLayer({ items: [{ kind: "box-preview", cornerA: [0, 0, 0], cornerB: [1, 1, 0] }], color: "#123456", toneHex: resolveWorld3dToneHex })!;
     const box = preview.props.children[0] as PreviewElement;
     const { box: solid, edges } = world3dPreviewUnitBox();
     for (const [index, geometry] of [solid, edges].entries()) {

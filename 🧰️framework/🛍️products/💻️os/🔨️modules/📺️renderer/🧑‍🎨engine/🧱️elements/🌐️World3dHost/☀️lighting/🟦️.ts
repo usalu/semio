@@ -36,12 +36,13 @@ export function world3dLightRigV1(environment: WorldEnvironmentRecord | null | u
   const up = elevation > 0;
   const strength = sunny ? Math.max(0, sun.intensity ?? DEFAULT_SUN.intensity) / DEFAULT_SUN.intensity : 1;
   const softness = Math.min(1, Math.max(0, environment?.shadow?.softness ?? (sunny ? 0.35 : 0.75)));
+  const opacity = Math.min(1, Math.max(0, environment?.shadow?.opacity ?? (sunny ? 0.28 : 0.16)));
   return {
     ambient: { color: environment?.ambient?.color ?? "#ffffff", intensity: environment?.ambient?.intensity ?? 0.3 * Math.PI },
     hemisphere: { sky: "#ffffff", ground: "#9aa0ab", intensity: 0.2 * Math.PI },
     key: up ? { direction: directionOf(azimuth, elevation), color: (sunny && sun.color) || "#ffffff", intensity: (sunny ? 0.5 : 0.45) * strength * Math.PI } : null,
     fills: sunny ? [] : [fill(DEFAULT_SUN.azimuth + 180, 20, 0.15), fill(DEFAULT_SUN.azimuth + 90, 10, 0.08)],
-    shadow: { enabled: up && environment?.shadow?.enabled !== false, opacity: environment?.shadow?.opacity ?? (sunny ? 0.28 : 0.16), radius: 1 + softness * 7 },
+    shadow: { enabled: up && environment?.shadow?.enabled !== false, opacity, radius: 1 + softness * 7 },
   };
 }
 
@@ -146,6 +147,7 @@ export type World3dShadowLightV1 = Placed & {
     readonly mapSize: { x: number; set(x: number, y: number): unknown };
     map: { dispose(): void } | null;
     radius: number;
+    intensity: number;
     bias: number;
     normalBias: number;
     needsUpdate: boolean;
@@ -153,7 +155,7 @@ export type World3dShadowLightV1 = Placed & {
 };
 
 /** 🎬️ Writes a frustum onto a three.js directional light, dropping a shadow map of another size. */
-export function applyWorld3dShadowFrustumV1(light: World3dShadowLightV1, frustum: World3dShadowFrustumV1, shadow: { readonly mapSize: number; readonly radius: number }): void {
+export function applyWorld3dShadowFrustumV1(light: World3dShadowLightV1, frustum: World3dShadowFrustumV1, shadow: { readonly mapSize: number; readonly radius: number; readonly opacity: number }): void {
   light.position.set(...frustum.position);
   light.target.position.set(...frustum.target);
   light.target.updateMatrixWorld(true);
@@ -168,6 +170,7 @@ export function applyWorld3dShadowFrustumV1(light: World3dShadowLightV1, frustum
     light.shadow.map = null;
   }
   light.shadow.radius = shadow.radius;
+  light.shadow.intensity = shadow.opacity;
   light.shadow.bias = -0.0005;
   light.shadow.normalBias = (2 * (frustum.right - frustum.left)) / shadow.mapSize;
   light.shadow.needsUpdate = true;

@@ -8,6 +8,7 @@ import {MetadataRemovalJob,type CleanImage} from "../../../../../../../../../../
 import {PngDecodeJob} from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts";
 import {JpegDecodeJob} from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts";
 import type {DrawingImageAsset} from "../🟦️.ts";
+import {stillWebpHeader} from "../🖼️picture-original/🟦️.ts";
 
 /** 📏️ Most pixels one stored picture may have. */
 export const PICTURE_PIXEL_LIMIT=50_331_648;
@@ -23,7 +24,7 @@ export const PICTURE_FAULTS={unreadable:"drawing.import.image-unreadable",varian
 const fail=(fault:keyof typeof PICTURE_FAULTS):never=>{throw new RangeError(PICTURE_FAULTS[fault]);};
 
 /** 🔎️ What the header of a picture file states; `width` and `height` are upright. */
-export interface PictureInfo {mediaType:"image/png"|"image/jpeg";width:number;height:number;orientation:Orientation}
+export interface PictureInfo {mediaType:DrawingImageAsset["mediaType"];width:number;height:number;orientation:Orientation}
 
 const starts=(bytes:Uint8Array,signature:readonly number[],at=0)=>signature.every((byte,index)=>bytes[at+index]===byte);
 
@@ -53,6 +54,12 @@ function jpegFrame(bytes:Uint8Array):[number,number]{
 /** 🔬️ Reads type, extent and orientation from the header alone, and refuses what the pixel job could not decode. */
 export function probePicture(bytes:Uint8Array):PictureInfo{
  if(bytes.length>PICTURE_FILE_LIMIT)fail("fileTooLarge");
+ const webp=stillWebpHeader(bytes);
+ if(webp){
+  if(webp.width*webp.height>PICTURE_PIXEL_LIMIT||Math.max(webp.width,webp.height)>16_384)fail("tooManyPixels");
+  const [width,height]=orientedSize(webp.width,webp.height,webp.orientation);
+  return {mediaType:"image/webp",width,height,orientation:webp.orientation};
+ }
  const png=starts(bytes,[0x89,0x50,0x4e,0x47,13,10,26,10]);
  if(!png&&!starts(bytes,[0xff,0xd8]))fail("unreadable");
  const [stored,rows]=png?pngExtent(bytes):jpegFrame(bytes);
@@ -151,7 +158,10 @@ export class AdmissionJob{
   this.text+=base64StandardEncode(run);this.copied+=read;
   if(this.copied<clean.byteLength)return read===0?fail("unreadable"):undefined;
   const {width,height,mediaType}=this.info,end=mediaType==="image/png"?PNG_END:JPEG_END;
-  if(!starts(this.data,end,this.data.length-end.length))fail("unreadable");
+  if(mediaType==="image/webp"){
+   const clean=probePicture(this.data);
+   if(clean.mediaType!==mediaType||clean.width!==width||clean.height!==height||clean.orientation!==this.info.orientation)fail("unreadable");
+  }else if(!starts(this.data,end,this.data.length-end.length))fail("unreadable");
   return {width,height,mediaType,source:{kind:"inline",hash:pictureContentHash(this.data),data:this.text}};
  }
 }
@@ -286,6 +296,7 @@ export class AssetPixelsJob{
   this.key=pictureKey(asset);this.longestSide=longestSide;this.orientation=info.orientation;
   this.decoding(()=>{
    if(info.mediaType==="image/png"){this.png=new PngDecodeJob({data,maxPixels:PICTURE_PIXEL_LIMIT,maxBytes:PICTURE_FILE_LIMIT,maxChunks:65_536});return;}
+   if(info.mediaType!=="image/jpeg")return fail("variant");
    this.jpeg=new JpegDecodeJob({data,maxPixels:PICTURE_PIXEL_LIMIT,maxBytes:PICTURE_FILE_LIMIT,maxSegments:65_536,maxWorkingBytes:536_870_912});
    const longest=Math.max(info.width,info.height);
    this.jpeg.reduce(longestSide===undefined?1:[8,4,2].find(denominator=>Math.floor(longest/denominator)>=longestSide)??1);

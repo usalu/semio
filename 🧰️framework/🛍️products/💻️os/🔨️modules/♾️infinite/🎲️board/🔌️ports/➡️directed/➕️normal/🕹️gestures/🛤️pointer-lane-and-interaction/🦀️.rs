@@ -3,7 +3,7 @@
 use super::*;
 
 pub fn event_authority_terminal_is_empty(outbox: &BoardOutboxState, commit: &BoardCommitState) -> bool {
-    commit.pending_delete_planning.is_none() && commit.pending_delete_operation.is_none() && outbox.event_overflow.is_none() && outbox.event_batch_overflow.is_none() && outbox.events.terminal_is_empty()
+    commit.pending_delete_planning.is_none() && commit.pending_delete_operation.is_none() && commit.retired_selection_ids.is_empty() && outbox.event_overflow.is_none() && outbox.event_batch_overflow.is_none() && outbox.events.terminal_is_empty()
 }
 
 /// 🖐️ True from the press that opens a pointer lane — a pending or live area select, or any gesture

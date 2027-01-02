@@ -6,6 +6,7 @@
  */
 import { Matrix4, Mesh, MeshBVH, Vector3, type Ray } from "@semio-tech/ui-react";
 import { raycastWorldDeformed } from "./🧭️deformed/🟦️.ts";
+import { worldMaterialKeepsPoint } from "./✂️clipping.ts";
 import { worldLocalRay, worldRaycastTopology } from "./📏️local-ray.ts";
 
 export const WORLD_BVH_TRIANGLES = 100_000;
@@ -44,7 +45,17 @@ export const worldSurfaceRaycast: Raycast = function (this: InstanceType<typeof 
     held.hierarchy.refit();
     held.positionVersion = positionVersion;
   }
-  const hit = held.hierarchy.raycastFirst(local.ray, this.material, local.near, local.far);
+  const materials = Array.isArray(this.material) ? this.material : [this.material];
+  const clipped = materials.some(material => material.clippingPlanes?.length);
+  let hit: ReturnType<typeof held.hierarchy.raycastFirst> = null;
+  if (clipped) {
+    const worldPoint = new Vector3();
+    for (const candidate of held.hierarchy.raycast(local.ray, this.material, local.near, local.far)) {
+      if (hit && candidate.distance >= hit.distance) continue;
+      const material = Array.isArray(this.material) ? this.material[candidate.face?.materialIndex ?? 0] : this.material;
+      if (material && worldMaterialKeepsPoint(material, worldPoint.copy(candidate.point).applyMatrix4(this.matrixWorld))) hit = candidate;
+    }
+  } else hit = held.hierarchy.raycastFirst(local.ray, this.material, local.near, local.far);
   if (!hit) return;
   const point = new Vector3().copy(hit.point).applyMatrix4(this.matrixWorld);
   const distance = raycaster.ray.origin.distanceTo(point);

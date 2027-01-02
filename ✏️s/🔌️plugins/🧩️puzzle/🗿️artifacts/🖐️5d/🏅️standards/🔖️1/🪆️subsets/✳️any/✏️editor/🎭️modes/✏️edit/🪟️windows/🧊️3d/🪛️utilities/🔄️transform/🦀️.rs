@@ -16,7 +16,7 @@
 use crate::apply_puzzle5d_mutation;
 use crate::editor::puzzle5d::config::Puzzle5dRuntime;
 use crate::editor::puzzle5d::terminology::Puzzle5dLabels;
-use crate::editor::puzzle5d::entities::{puzzle5d_action, puzzle5d_axis_index, puzzle5d_grip_full_id, quat_rotate_vector, PUZZLE5D_PLAY_CONTROLLER_ID};
+use crate::editor::puzzle5d::entities::{puzzle5d_action, puzzle5d_axis_index, puzzle5d_grip_full_id, transform_grip_point, PUZZLE5D_PLAY_CONTROLLER_ID};
 use semio_framework_pack_json::Value;
 use crate::standards::v1::subsets::any::schema::mutations::connect_grips;
 use crate::standards::v1::subsets::any::schema::mutations::drag_selection_2d;
@@ -188,7 +188,7 @@ impl Puzzle5dRelocateScan {
     pub fn begin(base: &Puzzle5dSnapshot, part_id: &str, position: [f64; 3], radius: f64) -> Option<Self> {
         let part = base.parts.iter().find(|part| part.id == part_id)?;
         let offset = [position[0] - part.part_3d.origin[0], position[1] - part.part_3d.origin[1], position[2] - part.part_3d.origin[2]];
-        let source = part.grips.first().map(|grip| (puzzle5d_grip_full_id(&part.id, &grip.id), puzzle5d_world_point(position, part.part_3d.orientation, grip.grip_3d.position)));
+        let source = part.grips.first().map(|grip| (puzzle5d_grip_full_id(&part.id, &grip.id), puzzle5d_world_point(position, part.part_3d.orientation, part.part_3d.scale, grip.grip_3d.position)));
         let fastened = source.as_ref().map_or_else(Default::default, |(source, _)| {
             base.fasteners.iter().filter_map(|entry| if &entry.source == source { Some(entry.target.clone()) } else if &entry.target == source { Some(entry.source.clone()) } else { None }).collect()
         });
@@ -203,7 +203,7 @@ impl Puzzle5dRelocateScan {
             for other in base.parts.iter().skip(self.cursor).take(end.saturating_sub(self.cursor)).filter(|other| other.id != self.record.targets[0]) {
                 for candidate in &other.grips {
                     let target = puzzle5d_grip_full_id(&other.id, &candidate.id);
-                    let at = puzzle5d_world_point(other.part_3d.origin, other.part_3d.orientation, candidate.grip_3d.position);
+                    let at = puzzle5d_world_point(other.part_3d.origin, other.part_3d.orientation, other.part_3d.scale, candidate.grip_3d.position);
                     if target != *source && !self.fastened.contains(&target) && ((from[0] - at[0]).powi(2) + (from[1] - at[1]).powi(2) + (from[2] - at[2]).powi(2)).sqrt() <= self.radius {
                         self.record.fastenings.push((source.clone(), target));
                     }
@@ -225,9 +225,10 @@ impl Puzzle5dRelocateScan {
     }
 }
 
-fn puzzle5d_world_point(origin: [f64; 3], orientation: Option<[f64; 4]>, local: [f64; 3]) -> [f64; 3] {
-    let turned = quat_rotate_vector(orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]), local);
-    [origin[0] + turned[0], origin[1] + turned[1], origin[2] + turned[2]]
+fn puzzle5d_world_point(origin: [f64; 3], orientation: Option<[f64; 4]>, scale: Option<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dScale>, local: [f64; 3]) -> [f64; 3] {
+    use crate::standards::v1::subsets::any::schema::document_records::Puzzle5dScale;
+    let scale = match scale { Some(Puzzle5dScale::Uniform(value)) => [value; 3], Some(Puzzle5dScale::Vec3(axes)) => axes, None => [1.0; 3] };
+    transform_grip_point(origin, orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]), scale, local)
 }
 //#endregion 🎬️Record
 

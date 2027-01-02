@@ -1,0 +1,11 @@
+{
+  "name": "core fallback appears before preferred picture",
+  "preferred": "preferred",
+  "fallback": "core",
+  "uvSet": 1,
+  "scale": [
+    2,
+    3
+  ],
+  "wrapS": 33071
+}

@@ -156,5 +156,43 @@
         0.8046667341955286
       ]
     ]
-  }
+  },
+  "controls": [
+    {
+      "opacity": null,
+      "softness": null,
+      "expectedOpacity": 1,
+      "expectedRadius": 1
+    },
+    {
+      "opacity": 0,
+      "softness": 0,
+      "expectedOpacity": 0,
+      "expectedRadius": 1
+    },
+    {
+      "opacity": 0.35,
+      "softness": 0.5,
+      "expectedOpacity": 0.35,
+      "expectedRadius": 4.5
+    },
+    {
+      "opacity": 1,
+      "softness": 1,
+      "expectedOpacity": 1,
+      "expectedRadius": 8
+    },
+    {
+      "opacity": -1,
+      "softness": 2,
+      "expectedOpacity": 0,
+      "expectedRadius": 8
+    },
+    {
+      "opacity": 2,
+      "softness": -1,
+      "expectedOpacity": 1,
+      "expectedRadius": 1
+    }
+  ]
 }

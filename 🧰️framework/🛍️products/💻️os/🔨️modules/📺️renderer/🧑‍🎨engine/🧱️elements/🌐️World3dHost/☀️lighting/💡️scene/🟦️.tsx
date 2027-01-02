@@ -20,12 +20,12 @@ export function World3dLightingV1({ rig, bounds, shadows, mapSize, frozen }: {
   const keyRef = useRef<World3dShadowLightV1>(null);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const cast = shadows && rig.shadow.enabled && bounds !== null;
+  const cast = shadows && rig.shadow.enabled && rig.shadow.opacity > 0 && bounds !== null;
   const frustum = useMemo(() => (rig.key ? world3dShadowFrustumV1(bounds ?? UNIT_BOUNDS, rig.key.direction, world3dGroundDatumV1(bounds)) : null), [bounds, rig]);
   useLayoutEffect(() => {
     const light = keyRef.current;
     if (!light?.shadow || !frustum) return;
-    applyWorld3dShadowFrustumV1(light, frustum, { mapSize, radius: rig.shadow.radius });
+    applyWorld3dShadowFrustumV1(light, frustum, { mapSize, radius: rig.shadow.radius, opacity: rig.shadow.opacity });
     invalidate();
   }, [frustum, mapSize, rig, cast, invalidate]);
   useLayoutEffect(() => {
@@ -46,7 +46,7 @@ export function World3dLightingV1({ rig, bounds, shadows, mapSize, frozen }: {
       {cast && frustum ? (
         <mesh name="world3d-shadow-catcher" position={frustum.ground.center} receiveShadow raycast={noRaycast} userData={{ world3dShadowCatcher: true }}>
           <planeGeometry args={frustum.ground.size} />
-          <shadowMaterial opacity={rig.shadow.opacity} depthWrite={false} />
+          <shadowMaterial depthWrite={false} />
         </mesh>
       ) : null}
     </>

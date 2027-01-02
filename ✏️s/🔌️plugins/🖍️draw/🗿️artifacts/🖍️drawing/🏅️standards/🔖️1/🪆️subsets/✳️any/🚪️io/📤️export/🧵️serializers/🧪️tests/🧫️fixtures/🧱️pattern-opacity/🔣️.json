@@ -1,0 +1,158 @@
+{
+  "description": "One shared opaque/translucent image tile, independent fill and stroke alpha, and separate element and group alpha.",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"32\" height=\"32\"><defs><pattern id=\"tile\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\"><image width=\"4\" height=\"4\" preserveAspectRatio=\"none\" image-rendering=\"optimizeSpeed\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></pattern></defs><g opacity=\"0.8\"><path d=\"M8 8H24V24H8Z\" fill=\"url(#tile)\" fill-opacity=\"0.25\" stroke=\"url(#tile)\" stroke-opacity=\"0.75\" stroke-width=\"4\" opacity=\"0.6\"/></g></svg>",
+  "size": [
+    32,
+    32
+  ],
+  "authored": {
+    "fillOpacity": 0.25,
+    "strokeOpacity": 0.75,
+    "elementOpacity": 0.6,
+    "groupOpacity": 0.8
+  },
+  "samples": {
+    "fill": [
+      12,
+      12
+    ],
+    "stroke": [
+      6,
+      12
+    ],
+    "background": [
+      1,
+      1
+    ]
+  },
+  "scene": {
+    "name": "pattern-opacity",
+    "title": "Pattern opacity",
+    "viewBox": [
+      0,
+      0,
+      32,
+      32
+    ],
+    "assets": [
+      {
+        "id": "tile",
+        "width": 2,
+        "height": 1,
+        "pixels": [
+          255,
+          0,
+          0,
+          255,
+          0,
+          0,
+          255,
+          128
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "path",
+        "groups": [
+          {
+            "id": "group",
+            "opacity": 0.8,
+            "blendMode": "normal"
+          }
+        ],
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "visible": true,
+        "opacity": 0.6,
+        "blendMode": "normal",
+        "content": {
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                8,
+                8
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                24,
+                8
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                24,
+                24
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                8,
+                24
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ],
+          "fillRule": "nonzero",
+          "fill": {
+            "kind": "pattern",
+            "asset": "tile",
+            "width": 4,
+            "height": 4,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "opacity": 0.25
+          },
+          "stroke": {
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "width": 4,
+            "cap": "butt",
+            "join": "miter",
+            "paint": {
+              "kind": "pattern",
+              "asset": "tile",
+              "width": 4,
+              "height": 4,
+              "transform": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "opacity": 0.75
+            }
+          }
+        }
+      }
+    ]
+  },
+  "pdfChannelTolerance": 8,
+  "epsMeanTolerance": 3
+}

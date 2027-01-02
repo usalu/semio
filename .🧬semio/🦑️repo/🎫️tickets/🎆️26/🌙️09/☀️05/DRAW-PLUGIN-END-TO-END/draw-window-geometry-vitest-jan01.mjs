@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🧪️tests/**/*.test.*","🧰️framework/🔨️modules/🖱️ui/🔨️modules/🛟️chrome-safe-area/🧪️tests/**/*.test.*","🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/⚓️dock/🧪️tests/**/*.test.*"] } };

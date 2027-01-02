@@ -43,3 +43,9 @@ fn irrigation_demand_scales_with_et0() {
     let high = irrigation.demand_m3_s(8.0, 1.0);
     assert!(high > low);
 }
+
+#[test]
+fn condensate_volume_uses_independent_room_temperature_density() {
+    let system = CondensateRecovery { collection_efficiency: 0.5, storage_tank: WaterTank { volume_m3: 1.0, level_m: 0.5, max_level_m: 1.0, min_level_m: 0.0, inlet_temperature_c: 20.0 } };
+    assert!((system.accumulate_m3(0.02, 1000.0) - 10.0 / 998.2).abs() < 1e-12);
+}

@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "token",
+    "ready",
+    "commitArgs",
+    "diagnostics",
+    "diagnosticOffset",
+    "diagnosticTotal"
+  ],
+  "properties": {
+    "token": {
+      "const": {
+        "action": "ifc.editSelectedName",
+        "generation": "7",
+        "revision": "r1",
+        "window": "ifc-inspector-1"
+      }
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "commitArgs": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "diagnostics": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "code",
+          "label"
+        ],
+        "properties": {
+          "path": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "en",
+              "de"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagnosticOffset": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "diagnosticTotal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ready": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "commitArgs": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "commitArgs": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

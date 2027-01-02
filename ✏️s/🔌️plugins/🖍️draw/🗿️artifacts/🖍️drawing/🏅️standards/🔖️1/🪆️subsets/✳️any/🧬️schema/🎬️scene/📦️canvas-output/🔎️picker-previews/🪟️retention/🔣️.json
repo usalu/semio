@@ -1,0 +1,95 @@
+[
+  {
+    "name": "under capacity",
+    "entries": [
+      1,
+      2
+    ],
+    "visible": [
+      2
+    ],
+    "previous": [],
+    "limit": 2,
+    "victim": null
+  },
+  {
+    "name": "first unprotected",
+    "entries": [
+      1,
+      2,
+      3
+    ],
+    "visible": [
+      3
+    ],
+    "previous": [],
+    "limit": 2,
+    "victim": 1
+  },
+  {
+    "name": "previous window protected",
+    "entries": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "visible": [
+      4
+    ],
+    "previous": [
+      1,
+      2
+    ],
+    "limit": 2,
+    "victim": 3
+  },
+  {
+    "name": "visible exceeds budget",
+    "entries": [
+      1,
+      2,
+      3
+    ],
+    "visible": [
+      1,
+      2,
+      3
+    ],
+    "previous": [],
+    "limit": 2,
+    "victim": null
+  },
+  {
+    "name": "revisited old item stays",
+    "entries": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "visible": [
+      1
+    ],
+    "previous": [
+      4
+    ],
+    "limit": 2,
+    "victim": 2
+  },
+  {
+    "name": "empty picker retains recent",
+    "entries": [
+      1,
+      2,
+      3
+    ],
+    "visible": [],
+    "previous": [
+      2,
+      3
+    ],
+    "limit": 2,
+    "victim": 1
+  }
+]

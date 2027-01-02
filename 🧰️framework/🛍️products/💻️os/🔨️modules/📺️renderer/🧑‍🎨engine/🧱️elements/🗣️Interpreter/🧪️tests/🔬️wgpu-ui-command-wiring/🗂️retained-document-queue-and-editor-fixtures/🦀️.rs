@@ -108,3 +108,34 @@ fn retained_document_page_of_another_generation_remains_a_terminal_fault() {
     while !document.close_step() {}
     while !foreign.close_step() {}
 }
+
+#[test]
+fn retained_document_lease_ingress_keeps_source_stamp() {
+    let mut document = ingress_opportunity_document(1);
+    let stamp = document.slot_epoch().expect("published lease owns a source stamp");
+    let mut engine = semio_ui_wgpu_engine::Ui::new(semio_ui_locale::Locale::En);
+    let mut cursor = UiDocumentFrameCursor::default();
+    let mut sequence = 0;
+    let mut retained = semio_framework_job::RetainedCloneProgress::default();
+    let cancel = semio_framework_job::CancelToken::root_now();
+    let mut step = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(4096, u64::MAX, UNBOUNDED_STEP_GRANT), cancel, || Some(0), &mut sequence, &mut retained);
+    let header = document.header().unwrap();
+    let node_count = header.node_count;
+    engine.begin_document_from_lease("stamped-ingress", header, &document, &mut step).unwrap();
+    for index in 0..node_count {
+        apply_retained_document_page(&mut engine, &mut cursor, "stamped-ingress", document.read_node_page(index).unwrap().unwrap(), &mut step);
+        assert!(!cursor.terminal_is_fault());
+    }
+    let mut complete = false;
+    for _ in 0..64 {
+        match engine.finish_document("stamped-ingress", 1, &mut step) {
+            Ok(()) => { complete = true; break; }
+            Err(semio_ui_wgpu_engine_surface::UiDocumentIngressFault::ValidationPending) => {}
+            Err(fault) => panic!("unexpected ingress fault: {fault:?}"),
+        }
+    }
+    assert!(complete);
+    assert_eq!(engine.tree("stamped-ingress").unwrap().document().unwrap().source_stamp(), Some(stamp));
+    drop(step);
+    while !document.close_step() {}
+}

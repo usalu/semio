@@ -7,7 +7,7 @@ fn vortex(id: &str, position: [f64; 3], direction: [f64; 3]) -> Puzzle3dVortex {
 }
 
 fn object(id: &str, origin: [f64; 3], vortices: Vec<Puzzle3dVortex>) -> Puzzle3dObject {
-    Puzzle3dObject { id: id.into(), label: None, object_kind: None, anchor: Puzzle3dObjectAnchor::Fixed, origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, vortices, hidden: false, locked: false }
+    Puzzle3dObject { representation_id: None, id: id.into(), label: None, object_kind: None, anchor: Puzzle3dObjectAnchor::Fixed, origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, vortices, hidden: false, locked: false }
 }
 
 #[test]

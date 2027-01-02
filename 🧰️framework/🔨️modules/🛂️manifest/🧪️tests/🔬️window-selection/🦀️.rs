@@ -37,6 +37,12 @@ async fn a_window_kind_without_interactions_is_offered_no_interaction_verb() {
         sorted.sort_unstable();
         expected.sort_unstable();
         assert_eq!(sorted, expected, "{} offers", window.id);
+        for id in app.actions.iter().chain(app.window_kinds.iter().flat_map(|kind| kind.actions.iter())).map(|action| action.id.as_str()).chain(["unknownAction"]) {
+            let resolved = window_kind_action(&app, window, id);
+            let listed = window_kind_actions(&app, window).into_iter().find(|action| action.id == id);
+            assert_eq!(resolved.map(std::ptr::from_ref), listed.map(std::ptr::from_ref), "{} resolves {id}", window.id);
+            assert_eq!(resolved.is_some(), expected.contains(&id), "{} accepts {id}", window.id);
+        }
         assert_eq!(window_kind_has_selection(window), fixture["hasSelection"][window.id.as_str()].as_bool().expect("hasSelection"), "{} has selection", window.id);
         assert_eq!(resolve_window_actions(&app, window).len(), offered.len(), "{} panel", window.id);
     }

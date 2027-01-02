@@ -1,0 +1,21 @@
+{
+  "chunks": [
+    1,
+    2,
+    7,
+    64,
+    65536
+  ],
+  "cases": [
+    {
+      "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"3\" height=\"4\"/></svg>",
+      "sha256": "ddfd2ca0ee2eb9de1c8622aef6edbfd25eeb98892634655b8b7a21bb396186fa",
+      "rootId": "layer-e9a95cd773117cc9c13bbedf09c1fd3ead22f254982bd52cb859ea47681c0012"
+    },
+    {
+      "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Grüße ☀</title><rect width=\"2\" height=\"1\"/></svg>",
+      "sha256": "90c7dc6404328fe5e711f195f10b60674adef74aef1d98986fef1a7c95f5e754",
+      "rootId": "layer-2ee2faccca7fdeb306613299e9409c79b126e6fd11b048db24a4685fc128febe"
+    }
+  ]
+}

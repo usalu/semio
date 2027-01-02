@@ -43,8 +43,6 @@ pub trait Tools {
     fn process_commands(&self) -> Option<Vec<String>>;
     /// 💓️ Whether a process id is alive; `None` when it cannot be told.
     fn process_alive(&self, pid: u64) -> Option<bool>;
-    /// 🗑️ Removes a path from the git index and the working tree.
-    fn git_remove(&self, root: &Path, relative: &str);
     /// 📜️ Runs a script of the checkout through the repository launcher with inherited streams and returns its exit code.
     fn run_script(&self, script: &Path, arguments: &[String], directory: &Path) -> i32;
 }
@@ -117,7 +115,4 @@ impl Tools for SystemTools {
         Command::new(program).arg(script).args(arguments).current_dir(directory).status().ok().and_then(|status| status.code()).unwrap_or(1)
     }
 
-    fn git_remove(&self, root: &Path, relative: &str) {
-        let _ = git_command(root).args(["rm", "-f", "--", relative]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-    }
 }

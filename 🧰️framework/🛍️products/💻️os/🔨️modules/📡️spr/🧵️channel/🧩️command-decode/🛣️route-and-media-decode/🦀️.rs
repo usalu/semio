@@ -167,15 +167,7 @@ impl PagedMediaExportHandleDecode {
     }
 
     pub(in super::super) fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize) {
-        if let Some(bytes) = self.rejected.as_ref() {
-            if bytes.len() > maximum_bytes {
-                return (false, 0);
-            }
-            let bytes = self.rejected.take().expect("rejected media export field");
-            let released = bytes.len();
-            drop(bytes);
-            return (false, released);
-        }
+        if let Some(result) = close_rejected(&mut self.rejected, maximum_bytes) { return result; }
         let Some(parent_document_id) = self.parent_document_id.take() else { return (true, 0) };
         let bytes = parent_document_id.into_bytes();
         if bytes.len() > maximum_bytes {

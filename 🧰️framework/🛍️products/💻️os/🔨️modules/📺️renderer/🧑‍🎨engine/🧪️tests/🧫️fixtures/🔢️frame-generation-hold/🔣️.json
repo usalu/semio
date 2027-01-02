@@ -75,6 +75,54 @@
       "why": "`redraw_core` has always honoured this half (`else if !self.frame_build.has_live_session()`); the input callbacks did not, which is what made the law true in one writer and false in the other.",
       "steps": [{ "op": "buildAdmit" }, { "op": "redraw", "repeat": 5 }, { "op": "buildComplete" }, { "op": "present" }],
       "expect": { "generation": 0, "delivered": 0, "supersessions": 0, "framesPresented": 1, "quarantines": 0 }
+    },
+    {
+      "id": "worker-wakes-coalesce-without-cancelling-a-live-build",
+      "why": "A live frame can finish while background results arrive. The retained refresh requests a new frame once that build ends.",
+      "steps": [
+        {
+          "op": "redraw"
+        },
+        {
+          "op": "buildAdmit"
+        },
+        {
+          "op": "workerWake",
+          "repeat": 64
+        },
+        {
+          "op": "redraw"
+        },
+        {
+          "op": "buildComplete"
+        },
+        {
+          "op": "present"
+        },
+        {
+          "op": "flushWorkerWake",
+          "repeat": 3
+        },
+        {
+          "op": "redraw"
+        },
+        {
+          "op": "buildAdmit"
+        },
+        {
+          "op": "buildComplete"
+        },
+        {
+          "op": "present"
+        }
+      ],
+      "expect": {
+        "generation": 3,
+        "delivered": 0,
+        "supersessions": 0,
+        "framesPresented": 2,
+        "quarantines": 0
+      }
     }
   ],
   "laws": [
@@ -82,6 +130,7 @@
     "an-input-event-is-always-delivered-whether-or-not-its-number-was-held",
     "the-generation-still-advances-on-every-event-when-no-build-is-live",
     "the-presenter-admits-a-packet-against-the-pair-its-build-was-admitted-under",
-    "a-scene-change-between-build-completion-and-presentation-never-quarantines-the-surface"
+    "a-scene-change-between-build-completion-and-presentation-never-quarantines-the-surface",
+    "worker-wake-during-a-live-build-keeps-generation-and-requests-one-follow-up"
   ]
 }

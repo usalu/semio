@@ -1,0 +1,1 @@
+{"cases":[{"name":"base64","header":"data:image/png;base64,","prefix":"QUJD","repeat":20000,"suffix":"RA=="},{"name":"utf8-boundary","header":"data:image/svg+xml,","prefix":"x","repeat":65530,"suffix":"%F0%9F%8C%8D%20ok"},{"name":"plain-unicode","header":"data:text/plain,","prefix":"A","repeat":65535,"suffix":"🌍"}]}

@@ -19,7 +19,7 @@
 #[cfg(test)]
     fn drive_pointer_commit(host: &mut BoardHost) {
         let cancel = semio_framework_job::root_cancel_token();
-        for _ in 0..4096 {
+        for _ in 0..(4 * semio_os_infinite_board_normal_model::BOARD_DESCRIPTOR_ITEM_CAPACITY + 64) {
             match with_board_step_context(1, cancel.clone(), |context| host.step_pointer_commit(context)) {
                 BoardAuthorityStep::Pending => {}
                 BoardAuthorityStep::Complete => return,
@@ -270,6 +270,222 @@
         }
         set_selection_ids(&mut saturated.scene, &mut saturated.focus, &mut saturated.outbox, &["retained".into()]);
         assert!(saturated.focus.selection.is_empty());
-        assert!(saturated.outbox.event_overflow.is_some());
+        assert!(saturated.outbox.event_overflow.is_none(), "an unapplied selection cannot escape into the overflow queue");
         assert_eq!(saturated.outbox.events.len(), BOARD_EVENT_ITEM_CAPACITY);
     }
+
+#[cfg(test)]
+#[test]
+fn extended_area_commit_preserves_exact_selection_after_local_preview() {
+    use semio_os_infinite_board_normal_focus::{board_apply_area_preselect, commit_area_select_from_initial};
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🔬️board-host-standalone/🧫️oversized-area-selection.json")).unwrap();
+    let ids = |key: &str| fixture[key].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let initial: std::collections::BTreeSet<_> = ids("initial").into_iter().collect();
+    let stem = fixture["idStem"].as_str().unwrap();
+    let large: Vec<_> = (0..fixture["count"].as_u64().unwrap()).map(|index| format!("{stem}{index}")).collect();
+
+    let mut host = BoardHost::default();
+    host.focus.selection = initial.clone();
+    commit_area_select_from_initial(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &large, None);
+    assert_eq!(host.focus.selection, initial);
+    assert!(host.outbox.pop_owned_event().is_none());
+    host.outbox.extended_selection_enabled = true;
+    board_apply_area_preselect(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &ids("firstPreview"), None);
+    assert_eq!(host.outbox.pop_owned_event().unwrap().kind(), BoardEventKind::Preselect);
+    board_apply_area_preselect(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &large, None);
+    assert_eq!(host.focus.preselect.len(), large.len());
+    assert_eq!(host.focus.selection, initial);
+    assert!(!host.outbox.event_terminal_faulted());
+
+    commit_area_select_from_initial(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &large, None);
+    let selected: std::collections::BTreeSet<_> = large.into_iter().collect();
+    assert_eq!(host.focus.selection, selected);
+    assert!(host.focus.preselect.is_empty());
+    assert!(host.focus.preselect_removed.is_empty());
+    assert!(!host.outbox.event_terminal_faulted());
+    let event = host.outbox.pop_owned_event().unwrap();
+    assert_eq!(event.kind(), BoardEventKind::Select);
+    let payload: serde_json::Value = serde_json::from_str(event.payload_json()).unwrap();
+    assert_eq!(payload["ids"], serde_json::json!(selected));
+    assert_eq!(payload["anchorIds"], fixture["initial"]);
+
+    commit_area_select_from_initial(&mut host.scene, &mut host.focus, &mut host.outbox, &selected, &ids("firstPreview"), None);
+    assert_eq!(host.focus.selection.iter().cloned().collect::<Vec<_>>(), ids("firstPreview"));
+    assert_eq!(host.outbox.pop_owned_event().unwrap().kind(), BoardEventKind::Select);
+}
+
+#[cfg(test)]
+#[test]
+fn blocked_area_commit_cannot_publish_an_unapplied_selection() {
+    use semio_os_infinite_board_normal_focus::{board_apply_area_preselect, commit_area_select_from_initial};
+    let mut host = BoardHost::default();
+    let initial = std::collections::BTreeSet::from(["existing".to_string()]);
+    host.focus.selection = initial.clone();
+    board_apply_area_preselect(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &["candidate".into()], None);
+    assert_eq!(host.outbox.pop_owned_event().unwrap().kind(), BoardEventKind::Preselect);
+    for _ in 0..BOARD_EVENT_ITEM_CAPACITY {
+        host.outbox.events.push(BoardOwnedEvent::from_payload(BoardEventKind::Hover, r#"{"id":null}"#, None).unwrap()).unwrap();
+    }
+
+    commit_area_select_from_initial(&mut host.scene, &mut host.focus, &mut host.outbox, &initial, &["candidate".into()], None);
+    assert_eq!(host.focus.selection, initial);
+    assert!(host.focus.preselect.is_empty());
+    let events: Vec<_> = std::iter::from_fn(|| host.outbox.pop_owned_event()).collect();
+    assert!(events.iter().all(|event| event.kind() != BoardEventKind::Select));
+    assert_eq!(events.last().unwrap().kind(), BoardEventKind::PreselectCancel);
+    assert!(host.outbox.event_overflow.is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn pending_extended_selection_blocks_a_competing_direct_selection() {
+    let mut host = BoardHost::default();
+    host.outbox.extended_selection_enabled = true;
+    let ids = |stem| (0..900).map(|index| format!("{stem}-a-long-authored-identity-{index}")).collect::<Vec<_>>();
+    let first = ids("first");
+    let second = ids("second");
+    let first_set: std::collections::BTreeSet<_> = first.iter().cloned().collect();
+    set_selection_ids(&mut host.scene, &mut host.focus, &mut host.outbox, &first);
+    assert_eq!(host.focus.selection, first_set);
+    set_selection_ids(&mut host.scene, &mut host.focus, &mut host.outbox, &second);
+    assert_eq!(host.focus.selection, first_set);
+    assert!(host.outbox.event_overflow.is_none());
+    assert_eq!(host.outbox.pop_owned_event().unwrap().kind(), BoardEventKind::Select);
+    assert!(host.outbox.pop_owned_event().is_none());
+
+    set_selection_ids(&mut host.scene, &mut host.focus, &mut host.outbox, &second);
+    let second_set: std::collections::BTreeSet<_> = second.into_iter().collect();
+    assert_eq!(host.focus.selection, second_set);
+    assert_eq!(host.outbox.pop_owned_event().unwrap().kind(), BoardEventKind::Select);
+}
+
+#[cfg(test)]
+#[test]
+fn retained_selection_wire_matches_fixture_and_admits_large_parallel_sets() {
+    use serde_json::Value;
+    let cases: Value = serde_json::from_str(include_str!("retained-selection.json")).unwrap();
+    let ids = |value: &Value| value.as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
+    for case in cases.as_array().unwrap() {
+        let wire = BoardPayloadBuilder::retained_selection(&ids(&case["ids"]), &ids(&case["anchor"]), case["merge"].as_bool().unwrap()).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&wire).unwrap(), case["expected"]);
+    }
+    let dense = (0..8_192).map(|id| format!("bulk-parallel-edge-{id:04}")).collect();
+    let wire = BoardPayloadBuilder::retained_selection(&dense, &Default::default(), false).unwrap();
+    assert!(wire.len() > semio_os_infinite_board_normal_model::BOARD_EVENT_PAYLOAD_BYTE_CAPACITY);
+    let parsed: Value = serde_json::from_str(&wire).unwrap();
+    assert_eq!(ids(&parsed["ids"]), dense);
+    let oversized = (0..900).map(|id| format!("{}-{id:03}", "\t".repeat(300))).collect();
+    assert!(matches!(BoardPayloadBuilder::retained_selection(&oversized, &Default::default(), false), Err(BoardEventFault::ByteCredits)));
+}
+
+#[cfg(test)]
+#[test]
+fn retained_pointer_selection_keeps_preview_on_the_board_and_owns_one_terminal_value() {
+    let mut host = BoardHost::default();
+    host.scene.set_size(800, 600, 1.0);
+    host.pointer_down_screen(100.0, 100.0, 0, false, false);
+    let mut intent = BoardPointerIntent { phase: BoardPointerPhase::Move, x: 180.0, y: 160.0, shift: false, ctrl_or_meta: false, alt: false };
+    let preview = host.plan_pointer_with_retained_selection(intent).unwrap();
+    assert_eq!(preview.event_count(), 0);
+    assert!(!preview.publishes());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, preview).unwrap();
+    drive_pointer_commit(&mut host);
+    assert!(host.commit.take_pointer_publication().is_none());
+    intent.phase = BoardPointerPhase::Up;
+    let plan = host.plan_pointer_with_retained_selection(intent).unwrap();
+    let mut plan = begin_pointer_commit(&mut host.scene, &mut host.commit, plan).expect_err("claim the retained value before commit");
+    assert!(plan.publishes());
+    let wire = plan.take_selection_json().unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&wire).unwrap(), serde_json::json!({"mode": "replace", "ids": []}));
+    assert!(plan.take_selection_json().is_none());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, plan).unwrap();
+    drive_pointer_commit(&mut host);
+    assert!(host.commit.take_pointer_publication().is_none());
+    assert!(matches!(host.focus.interaction, Interaction::None));
+}
+
+#[cfg(test)]
+#[test]
+fn retained_pointer_reaches_every_identity_on_a_full_board_page() {
+    let mut host = BoardHost::default();
+    host.scene.set_size(800, 600, 1.0);
+    host.pointer_down_screen(100.0, 100.0, 0, false, false);
+    let next: std::collections::BTreeSet<_> = (0..8_192).map(|id| format!("edge-{id:04}")).collect();
+
+    let mut plan = host.scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, next.clone(), &Default::default(), None, &[], &[], true).unwrap();
+    assert_eq!(plan.selection_ids().count(), next.len());
+    assert_eq!(plan.delta_len, 0);
+    assert!(plan.take_selection_json().is_some());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, plan).unwrap();
+    let cancel = semio_framework_job::root_cancel_token();
+    cancel.cancel_now();
+    for _ in 0..next.len() {
+        assert!(matches!(with_board_step_context(1, cancel.clone(), |context| host.step_pointer_commit(context)), BoardAuthorityStep::Pending));
+    }
+    assert!(matches!(with_board_step_context(1, cancel, |context| host.step_pointer_commit(context)), BoardAuthorityStep::Cancelled));
+    assert!(host.focus.selection.is_empty());
+
+    let mut plan = host.scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, next.clone(), &Default::default(), None, &[], &[], true).unwrap();
+    assert!(plan.take_selection_json().is_some());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, plan).unwrap();
+    drive_pointer_commit(&mut host);
+    assert_eq!(host.focus.selection, next);
+    assert!(host.commit.take_pointer_publication().is_none());
+
+    host.pointer_down_screen(100.0, 100.0, 0, false, false);
+    assert!(matches!(host.focus.interaction, Interaction::SelectionPending { .. }));
+    assert_eq!(host.focus.selection, next);
+    let replacement: std::collections::BTreeSet<_> = (0..8_192).map(|id| format!("next-edge-{id:04}")).collect();
+    let mut plan = host.scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, replacement.clone(), &next, None, &[], &[], true).unwrap();
+    assert!(plan.take_selection_json().is_some());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, plan).unwrap();
+    let cancel = semio_framework_job::root_cancel_token();
+    while !host.focus.selection.contains("next-edge-0000") {
+        assert!(matches!(with_board_step_context(1, cancel.clone(), |context| host.step_pointer_commit(context)), BoardAuthorityStep::Pending));
+    }
+    assert!(host.pointer_cancel_screen());
+    loop {
+        match with_board_step_context(1, cancel.clone(), |context| host.step_pointer_commit(context)) {
+            BoardAuthorityStep::Pending => {}
+            BoardAuthorityStep::Cancelled => break,
+            other => panic!("late selection cancel failed: {other:?}"),
+        }
+    }
+    assert_eq!(host.focus.selection, next);
+    assert!(!host.focus.is_dragging_area_select());
+    assert!(host.commit.take_pointer_publication().is_none());
+
+    host.pointer_down_screen(100.0, 100.0, 0, false, false);
+    let mut plan = host.scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, replacement.clone(), &next, None, &[], &[], true).unwrap();
+    assert!(plan.take_selection_json().is_some());
+    begin_pointer_commit(&mut host.scene, &mut host.commit, plan).unwrap();
+    drive_pointer_commit(&mut host);
+    assert_eq!(host.focus.selection, replacement);
+    assert!(host.commit.take_pointer_publication().is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn authoritative_selection_reconciliation_is_paid_and_has_no_publication() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("selection-reconciliation.json")).unwrap();
+    let ids = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    for case in rows.as_array().unwrap() {
+        let mut host = BoardHost::default();
+        let optimistic = ids(&case["optimistic"]);
+        let restored = ids(&case["authoritative"]);
+        host.focus.selection = optimistic.iter().cloned().collect();
+        host.begin_selection_reconciliation(std::sync::Arc::new(restored.clone())).unwrap();
+        assert_eq!(host.focus.selection.iter().cloned().collect::<Vec<_>>(), optimistic);
+        drive_pointer_commit(&mut host);
+        assert_eq!(host.focus.selection.iter().cloned().collect::<Vec<_>>(), restored);
+        assert!(host.commit.take_pointer_publication().is_none());
+        assert!(host.outbox.drain_events_json().len() <= 2);
+    }
+    let mut host = BoardHost::default();
+    let ids = (0..8_192).map(|id| format!("edge-{id:04}")).collect::<Vec<_>>();
+    host.begin_selection_reconciliation(std::sync::Arc::new(ids.clone())).unwrap();
+    drive_pointer_commit(&mut host);
+    assert_eq!(host.focus.selection.iter().cloned().collect::<Vec<_>>(), ids);
+    assert!(matches!(host.begin_selection_reconciliation(std::sync::Arc::new(vec![String::new()])), Err(BoardPointerPlanFault::Unsupported)));
+    assert!(matches!(host.begin_selection_reconciliation(std::sync::Arc::new(vec!["edge".into(); 8_193])), Err(BoardPointerPlanFault::ItemCredits)));
+}

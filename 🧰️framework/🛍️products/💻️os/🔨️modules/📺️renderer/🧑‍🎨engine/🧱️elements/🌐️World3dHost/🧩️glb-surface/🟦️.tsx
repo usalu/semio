@@ -2,6 +2,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
+import { markWorldMaskAlpha, markWorldOpaqueAlpha, preserveWorldOpaqueAlphaFade, worldHasMaskAlpha } from "../🎨️mesh-render/🌫️instance-opacity/opaque-alpha.ts";
 import { applyWorldMaterialOpacityV1 } from "../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 
 import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
@@ -59,7 +60,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
     if(revision === "neutral" || revision === "disabled"){
       const clone=(material:MeshStandardMaterial)=>{
         let result=retained.get(material);
-        if(!result && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});if(style.opacity<1)result.depthWrite=false;retained.set(material,result);owned.add(result);}
+        if(!result && !worldHasMaskAlpha(material) && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});if(style.opacity<1)result.depthWrite=false;retained.set(material,result);owned.add(result);}
         if(!result){
           result=applyWorldMaterialOpacityV1(material.clone(),style.opacity);retained.set(material,result);owned.add(result);
           for(const [role,srgb] of WORLD_GLB_TEXTURE_ROLES){
@@ -70,6 +71,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
           }
           const extra=[...new Set(WORLD_GLB_TEXTURE_ROLES.map(([role])=>(result as unknown as Record<string,Texture|null>)[role]?.channel ?? 0).filter(set=>set>3))].sort((a,b)=>a-b);
           if(extra.length){result.onBeforeCompile=shader=>{shader.vertexShader=extra.map(set=>`attribute vec2 uv${set};`).join("\n")+"\n"+shader.vertexShader;};result.customProgramCacheKey=()=>`surface-uv:${extra.join(",")}`;}
+          preserveWorldOpaqueAlphaFade(material,result,style.opacity);
         }
         return result;
       };
@@ -120,6 +122,7 @@ const httpAssets = ownedWorldMeshRequests(async (url, signal) => {
   try {
     const loaded = await parseWorldGlb(enableGltfMeshopt(new GLTFLoader()), await read(url), read, signal);
     signal.throwIfAborted();
+    markWorldGlbOpaqueAlpha(loaded);
     return loaded;
   } finally {
     if (activeHttpAssets.get(url) === active) activeHttpAssets.delete(url);
@@ -151,6 +154,17 @@ export const worldGlbProgress: WorldMeshProgress = {
 const loadingHttpAssets = new Map<string, { readonly promise: Promise<unknown>; failed: boolean }>();
 const openingHttpAssets = new Map<string, number>();
 
+/** 🎭️ Records alpha modes confirmed by the glTF parser before the materials are cloned. */
+export function markWorldGlbOpaqueAlpha(gltf: Awaited<ReturnType<GLTFLoader["loadAsync"]>>): void {
+  const parser = gltf.parser;
+  for (const [object, association] of parser.associations) {
+    if (!("isMaterial" in object) || !object.isMaterial || association?.materials === undefined) continue;
+    const definition = parser.json.materials?.[association.materials];
+    if (definition && (definition.alphaMode === undefined || definition.alphaMode === "OPAQUE")) markWorldOpaqueAlpha(object);
+    else if (definition?.alphaMode === "MASK") markWorldMaskAlpha(object);
+  }
+}
+
 export class WorldGlbLoader extends GLTFLoader {
   constructor(manager?: ConstructorParameters<typeof GLTFLoader>[0]) {
     super(manager);
@@ -159,7 +173,7 @@ export class WorldGlbLoader extends GLTFLoader {
 
   override load(...args: Parameters<GLTFLoader["load"]>) {
     const [url, onLoad, , onError] = args;
-    if (!/^https?:\/\//u.test(url)) return super.load(...args);
+    if (!/^https?:\/\//u.test(url)) return super.load(url, gltf => { markWorldGlbOpaqueAlpha(gltf); onLoad(gltf); }, args[2], onError);
     const job = httpAssets.load(url);
     const entry = { promise: job, failed: false };
     loadingHttpAssets.set(url, entry);
@@ -274,7 +288,11 @@ export function GlbInstanceMesh({
     return cloned;
   }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, brand]);
   useEffect(()=>()=>disposeWorldGlbSurface(scene),[scene]);
-  useLayoutEffect(() => onDraw ? observeGlbDrawV1(scene, onDraw) : undefined, [scene, onDraw]);
+  useLayoutEffect(() => {
+    const detach = onDraw && observeGlbDrawV1(scene, onDraw);
+    invalidate();
+    return detach;
+  }, [invalidate, scene, onDraw]);
   const metals = useMemo(() => worldMetalMaterialsV1(scene), [scene]);
   useFrame((state) => lightWorldMetalsV1(metals, state.scene.environment, state.gl as WebGLRenderer));
   useFrame(() => {
@@ -288,9 +306,6 @@ export function GlbInstanceMesh({
     });
     invalidate();
   });
-  useLayoutEffect(() => {
-    invalidate();
-  }, [invalidate, scene]);
   useLayoutEffect(() => {
     applyWorldInstanceMeshRaycast(scene, pickEnabled, Mesh.prototype.raycast);
   }, [scene, pickEnabled]);

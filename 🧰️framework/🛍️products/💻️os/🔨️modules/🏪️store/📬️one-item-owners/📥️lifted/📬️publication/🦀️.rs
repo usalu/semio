@@ -199,11 +199,42 @@ impl<Mutation> ArtifactStoreBatchAdmissionRejected<Mutation> {
     }
 }
 
+/// 🔗️ Store-owned identity of the last accepted immutable candidate in one batch.
+#[derive(Default)]
+pub struct ArtifactStoreAcceptedLineage { last: Option<usize>, count: usize, finalized: bool }
+
+impl ArtifactStoreAcceptedLineage {
+    /// 🪞️ Accepts one successor only while the exact predecessor and its original read remain held.
+    pub fn accept<P>(&mut self, base: Option<&P>, previous: Option<&Arc<P>>, next: &Arc<P>, folded: usize) -> bool {
+        if self.finalized || self.count != folded || self.last != previous.map(|root| Arc::as_ptr(root) as usize) || matches!((base, previous), (Some(base), Some(root)) if !std::ptr::eq(base, root.as_ref())) { return false; }
+        let Some(count) = self.count.checked_add(1) else { return false; };
+        self.last = Some(Arc::as_ptr(next) as usize);
+        self.count = count;
+        true
+    }
+
+    /// 🔒️ Requires the final candidate to be the last successor this batch accepted.
+    pub fn matches<P>(&self, post: Option<&Arc<P>>, count: usize) -> bool {
+        self.count == count && self.last.is_some() && self.last == post.map(|root| Arc::as_ptr(root) as usize)
+    }
+
+    /// 🔐️ Finalizes the exact accepted root once before cursor preparation.
+    pub fn finalize<P>(&mut self, post: Option<&Arc<P>>, count: usize) -> bool {
+        if self.finalized || !self.matches(post, count) { return false; }
+        self.finalized = true;
+        true
+    }
+
+    /// ✅️ Checks the finalized root immediately before publication preflight.
+    pub fn finalized<P>(&self, post: Option<&Arc<P>>, count: usize) -> bool { self.finalized && self.matches(post, count) }
+}
+
 /// 🧾️ One gesture's staged edit. Every admitted mutation is folded into these exact owners against
 /// the running post root, so the whole gesture commits as ONE `Edit` in ONE history ledger slot and
 /// is ONE undo step. It carries its own retirement authority: a cancelled batch retires the staged
 /// forwards, inverses, metadata and post root one owner per bounded turn.
 pub struct ArtifactStoreBatchStage<P, Mutation> {
+    pub accepted_lineage: ArtifactStoreAcceptedLineage,
     pub diagnostics: semio_os_store_one_item_publication::diagnostics::ArtifactStoreDiagnosticStage,
     pub diagnostic_row: usize,
     pub handoff_ids: [Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>; 2],
@@ -230,6 +261,9 @@ pub struct ArtifactStoreBatchStage<P, Mutation> {
     pub post: Option<Arc<P>>,
     /// 🍂️ The intermediate post roots later folds replaced, never published, each held until the reads lent from it have returned.
     pub superseded: Vec<Arc<P>>,
+    pub superseded_scan: usize,
+    pub superseded_pending: bool,
+    pub superseded_final: Option<usize>,
     pub next_clock: HybridLogicalTimestamp,
     pub local_actor: Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,
     pub applied_edit_id: String,
@@ -1025,7 +1059,8 @@ mod stage_work_tests {
     #[test]
     fn original_stage_flag_backing_needs_one_funded_work_turn() {
         let mut stage=ArtifactStoreBatchStage::<(),()> {
-            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, superseded: Vec::new(), digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
+            accepted_lineage: Default::default(),
+            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, superseded: Vec::new(), superseded_scan: 0, superseded_pending: false, superseded_final: None, digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
         };
         let extent=stage.unit_flags.capacity()*size_of::<(usize,bool)>();
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};

@@ -1,6 +1,10 @@
 /** 🪢️ Original typed-wire ownership and ordinary DOM controls share the staged form path. */
 import { container, grant, leaf, nativeInstanceFixture, createTypedWireSupport, type TypedWireVitest, type TypedWireDependencies, type UiNodeRecord } from "../🪛️typedwire-helpers/🟦️.tsx";
 
+import textPrefillCases from "../../../../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/text-prefill-cases.json" with { type: "json" };
+
+const ifcLabelFixture = textPrefillCases.cases[0]!;
+
 export async function registerOwnedStagedControlTests(vitest: TypedWireVitest, dependencies: TypedWireDependencies): Promise<void> {
   const { describe, expect, it } = vitest;
   const { close, finish } = await createTypedWireSupport(vitest, dependencies);
@@ -24,14 +28,16 @@ export async function registerOwnedStagedControlTests(vitest: TypedWireVitest, d
       const source = lookup.takeResult()!;
       close(lookup);
       const token = { action: "ifc.edit", generation: "9007199254740993", revision: "source:1", window: "window" };
-      const session = new StagedFormSession<number, number>({ token, locale: "de", controllerId: "ifc" }, { count: "0", axis: "x" });
+      const parts = ifcLabelFixture.partScalars.map(count => ifcLabelFixture.scalar.repeat(count));
+      const issuedLabel = parts.join("");
+      const session = new StagedFormSession<number, number>({ token, locale: "de", controllerId: "ifc" }, { axis: "x" });
       const changes: unknown[] = [];
       const controls = new OwnedStagedControls(source, "window", session, result => { changes.push(result); });
       const maintenance = async () => { await act(async () => { for (let turn = 0; owner.maintenancePending; turn++) { expect(turn).toBeLessThan(10000); const step = owner.advanceMaintenance(grant); expect(step.items).toBeLessThanOrEqual(1); expect(step.bytes).toBeLessThanOrEqual(4096); } }); };
       const nodes = (current: typeof token, ready: boolean): UiNodeRecord[] => {
         const binding = (name: string, trigger: "change" | "activate", args: unknown) => [{ trigger, action: { scope: "ifc", name, version: 1 }, args, capability: null }];
-        const status = { ...leaf(0, "stage.status"), component: { type: "extension", extension: STAGED_FORM_STATUS_EXTENSION, props: { token: current, ready, commitArgs: ready ? { count: 0, axis: "x" } : null, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" } } };
-        const input = { ...leaf(7, "stage.count"), accessibility: { label: "Wert / Value", description: null, live: "off", shortcut: null, hidden: false }, component: { type: "input", kind: "text", value: String(session.request()!.args.count), placeholder: null, commit: null, min: null, max: null, step: null, accept: null, precision: null, snaps: [], displayFactor: null, limits: null, draftTarget: "ifc.count", publicationRevision: null }, bindings: binding(STAGED_FORM_EVENT_ACTION, "change", { token: current, layout: "preserve", edits: [{ source: "text", path: ["count"] }] }) };
+        const status = { ...leaf(0, "stage.status"), component: { type: "extension", extension: STAGED_FORM_STATUS_EXTENSION, props: { token: current, ready, commitArgs: ready ? { count: ["uint", "0"], axis: "x" } : null, diagnostics: [], diagnosticOffset: "0", diagnosticTotal: "0" } } };
+        const input = { ...leaf(7, "stage.count"), accessibility: { label: "Wert / Value", description: null, live: "off", shortcut: null, hidden: false }, component: { type: "input", kind: "text", value: "", placeholder: null, commit: null, min: null, max: null, step: null, accept: null, precision: null, snaps: [], displayFactor: null, limits: null, draftTarget: "ifc.count", publicationRevision: null }, bindings: binding(STAGED_FORM_EVENT_ACTION, "change", { token: current, layout: "preserve", edits: [{ source: "text", path: ["count"] }], textPrefill: parts }) };
         const select = { ...leaf(8, "stage.axis"), accessibility: { label: "Achse / Axis", description: null, live: "off", shortcut: null, hidden: false }, component: { type: "select", value: String(session.request()!.args.axis), placeholder: null, appearance: "segmented", items: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] }, bindings: binding(STAGED_FORM_EVENT_ACTION, "change", { token: current, layout: "replace", edits: [{ source: "choice", kind: "set", path: ["axis"], options: [{ key: "x", value: "x" }, { key: "y", value: "y" }] }] }) };
         const page = { ...leaf(9, "stage.page"), component: { type: "button", label: "Weiter / Next", icon: "arrow-right" }, bindings: binding(STAGED_FORM_PAGE_ACTION, "activate", { token: current, page: { fieldOffset: "16", diagnosticOffset: "0" } }) };
         const preview = { ...leaf(12, "stage.type"), component: { type: "text", value: "IfcLengthMeasure", emphasize: null, dataAttributes: null } };
@@ -69,11 +75,21 @@ export async function registerOwnedStagedControlTests(vitest: TypedWireVitest, d
       expect(input.ownerDocument.activeElement).toBe(input);
       const description = input.getAttribute("aria-describedby")!;
       expect(input.ownerDocument.getElementById(description)?.textContent).toBe("Exakter IFC-Wert / Exact IFC value");
-      const selected = mounted.getByRole("radio", { name: "Achse / Axis" }) as HTMLButtonElement;
-      const choiceLabel = labels().find(label => label.htmlFor === selected.id)!;
-      expect(choiceLabel.control).toBe(selected);
-      await act(async () => { await user.click(choiceLabel); });
+      const axis = mounted.getByRole("radiogroup", { name: "Achse / Axis" });
+      const selected = mounted.getByRole("radio", { name: "X" }) as HTMLButtonElement;
+      expect(axis.contains(selected)).toBe(true);
+      expect(selected.getAttribute("aria-checked")).toBe("true");
+      await act(async () => { await user.tab(); });
       expect(selected.ownerDocument.activeElement).toBe(selected);
+      expect(input.value).toBe(issuedLabel);
+      const fullLabel = "🏗" + issuedLabel.slice(2);
+      expect(new TextEncoder().encode(fullLabel).byteLength).toBe(ifcLabelFixture.bytes);
+      fireEvent.change(input, { target: { value: fullLabel } });
+      expect(input.value).toBe(fullLabel);
+      expect(session.request()!.args).toEqual(applyPatch({ axis: "x" }, [{ op: "add", path: "/count", value: fullLabel }], true, false, true).newDocument);
+      await publish(session.request()!.token, false, 2);
+      expect(mounted.getByRole("textbox", { name: "Wert / Value" })).toBe(input);
+      expect(input.value).toBe(fullLabel);
       fireEvent.change(input, { target: { value: "-" } });
       fireEvent.change(input, { target: { value: "-1e" } });
       expect(input.value).toBe("-1e");
@@ -88,7 +104,7 @@ export async function registerOwnedStagedControlTests(vitest: TypedWireVitest, d
       const oldSnapshot = held.snapshot!;
       const oldPort = controls.control(held, oldSnapshot, source.view);
       const oldRecord = oldPort.read(7)!;
-      await publish(session.request()!.token, false, 2);
+      await publish(session.request()!.token, false, 3);
       const refreshedInput = mounted.getByRole("textbox", { name: "Wert / Value" }) as HTMLInputElement;
       expect(refreshedInput).toBe(input);
       expect(refreshedInput.getAttribute("aria-invalid")).toBe("true");
@@ -105,7 +121,7 @@ export async function registerOwnedStagedControlTests(vitest: TypedWireVitest, d
       expect(session.request()!.page?.fieldOffset).toBe("16");
       expect(session.request()!.args).toBe(before.args);
       expect((mounted.getByRole("textbox", { name: "Wert / Value" }) as HTMLInputElement).disabled).toBe(true);
-      expect(changes).toHaveLength(4);
+      expect(changes).toHaveLength(5);
       mounted.unmount();
       controls.close();
       native.lease.beginClose();

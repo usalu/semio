@@ -63,6 +63,10 @@ const PENDING_SELECTION_TTL_MS = 1500;
 
 export type CanvasPhysicalPressV1 = (kind: "release" | "double", x: number, y: number) => void;
 
+function invisibleNormalScope(layer: CanvasLayerRecord): boolean {
+  return layer.groups?.some(group => group.opacity === 0 && group.blendMode === "normal") ?? false;
+}
+
 export class JsonLayersCanvasSession implements WasmCanvasSession {
   private primaryPointerId: number | undefined;
   private canvas: HTMLCanvasElement | null = null;
@@ -582,7 +586,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (cached && cached.layers === layers && cached.sources === sources && cached.x === x && cached.y === y && cached.zoom === zoom && cached.width === width && cached.height === height) return cached.keys;
     const keys = new Set<string>();
     for (const layer of layers) {
-      if (layer.visible === false || layer.role === "meta") continue;
+      if (layer.visible === false || layer.role === "meta" || invisibleNormalScope(layer)) continue;
       const source = layer.image?.assetId !== undefined || layer.image?.src
         ? canvasImageSource(layer, sources)
         : layer.kind === "image" ? layer.dataUrl : undefined;
@@ -768,6 +772,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
         interim.add(preview);
       } else wanted.set(preview, { linkId, hash, side: ORIGINAL_PREVIEW_SIDE });
     }
+    for (const key of this.failedOriginals) if (!shown.has(key)) this.failedOriginals.delete(key);
     for (const key of this.originalImages.keys()) {
       if (!wanted.has(key) && !interim.has(key)) this.releaseOriginal(key);
     }
@@ -855,7 +860,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.rasterOwner = nextOwner;
     this.rasterAssetsByUrl.clear();
     for (const layer of layers) {
-      if (layer.visible === false || layer.role === "meta") continue;
+      if (layer.visible === false || layer.role === "meta" || invisibleNormalScope(layer)) continue;
       const source = layer.image?.assetId !== undefined || layer.image?.src
         ? canvasImageSource(layer, rasterSources)
         : layer.kind === "image" ? layer.dataUrl : undefined;

@@ -14,10 +14,12 @@ fn fits(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_it
 impl StagedBodyOutput{
     pub fn donor(&mut self)->Result<&mut Option<BuiltNode>,ValueError>{if self.closing||!self.close.terminal_is_empty(){return Err(invalid());}Ok(&mut self.node)}
     pub fn ready(&self)->bool{!self.closing&&self.node.is_some()}
+    /// 📏️ Quotes the physical grant needed to move the published tree root.
+    pub fn take_tree_demand(&self) -> RetirementDemand { metadata() }
     /// 🎟️ The paid move creates no backing and leaves the existing original root stationary on refusal.
     pub fn take_tree(&mut self,cx:&mut StepContext<'_>)->Result<Option<ComponentTree>,OriginalTurnFailure>{
         if self.closing||self.node.is_none(){return Err(invalid().into());}cx.original_source_parent()?;if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"io.cancelled").into());}
-        let demand=metadata();if cx.should_yield()||!fits(cx.retained_grant(),demand){return Ok(None);}
+        let demand=self.take_tree_demand();if cx.should_yield()||!fits(cx.retained_grant(),demand){return Ok(None);}
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
         Ok(Some(ComponentTree::new(self.node.take().unwrap())))
     }

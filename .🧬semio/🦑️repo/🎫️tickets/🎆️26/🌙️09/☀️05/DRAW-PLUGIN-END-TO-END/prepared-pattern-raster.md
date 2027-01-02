@@ -1,0 +1,9 @@
+# Prepared pattern raster geometry
+
+The TypeScript rasterizer creates a `PreparedFill` for both fill and stroke. Pattern preparation used to retain the original mutable paint object: every sample recomputed its inverse transform and reread its dimensions and opacity. Unlike the Rust prepared geometry and other TypeScript prepared paints, a change to that object after preparation changed pixels in the existing prepared owner.
+
+The TypeScript preparation now captures the inverse matrix, tile dimensions and opacity as scalar fields and uses those values for every sample. The decoded tile remains the existing borrowed raster source. The direct unprepared `samplePattern` API retains its existing behavior. No Rust path or pending-picture scheduling changed.
+
+The shared `🧱️prepared-pattern.json` fixture covers a translated repeating 2×2 tile, wraparound and half opacity. The new focused test failed before the fix when source geometry and opacity were mutated (`20270101T130152452Z-51957-p6zhhe`), and the complete fill unit suite passed 12 tests after it (`20270101T130440126Z-61640-buq2wk`). Chrome Canvas2D independently matched all five fixture pixels, allowing one alpha byte of rounding (`prepared-pattern-oracle.mjs`, `20270101T130215887Z-53377-d8jndf`). Scoped `repo limits` reported zero near and zero over.
+
+The retained `prepared-pattern-bench.test.mjs` measures 300,000 point samples from that fixture across five alternating rounds after warmup. Its final run reported medians 32.09 ms for direct per-sample inversion and 12.76 ms for the prepared owner with equal checksums (`20270101T130449973Z-62396-91kbkt`). Direct sampling is a proxy for the previous repeated inversion, not an end-to-end before/after browser benchmark; machine load and JIT variance apply. Native build was not started because the Rust geometry already owns its inverse.

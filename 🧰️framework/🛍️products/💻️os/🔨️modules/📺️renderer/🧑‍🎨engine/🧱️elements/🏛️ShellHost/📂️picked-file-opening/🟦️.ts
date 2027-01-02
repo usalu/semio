@@ -1,10 +1,13 @@
 import vocabulary from "./🔣️.json" with { type: "json" };
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+import { readBlobSliceV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
 import { inspectPackageV1, type PackageClaimV1, type PackageSourceV1 } from "../../🛠️ShellHelpers/🗜️package-sniff/🟦️.ts";
 import { FormatResolutionErrorV1, pickRevisionV1, resolveFormatV1, type FormatClaimsV1, type FormatResolutionV1, type RevisionSniffV1 } from "../../🛠️ShellHelpers/🧭️format-resolution/🟦️.ts";
 
 
 export type PickedFileRefusalReasonV1 = keyof typeof vocabulary.reasons;
+
+export type PickedFileContentProbeV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array, signal?: AbortSignal): string | null | Promise<string | null> }>;
 
 export type PickedFilePreviewRowV1 = Readonly<{ id: string; label: Readonly<Record<string, string>>; value: string }>;
 export type PickedFilePreviewProviderV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array): readonly PickedFilePreviewRowV1[] | null }>;
@@ -32,17 +35,20 @@ export type PickedFileFormatCatalogPortV1 = Readonly<{
   descriptors(): readonly FormatClaimsV1[];
   artifactRefOf(kindId: string): string | undefined;
   revisionsOf?(kindId: string): readonly RevisionSniffV1[];
+  probeOf?(kindId: string): PickedFileContentProbeV1 | undefined;
   packageOf?(kindId: string): PackageClaimV1 | undefined;
   previewOf?(kindId: string): PickedFilePreviewProviderV1 | undefined;
 }>;
 
 /** 🔬️ How many leading bytes of a picked file the revision sniff may read. */
 export const PICKED_FILE_SNIFF_BYTES_V1 = 4096;
+export const PICKED_FILE_CONTENT_PROBE_MAXIMUM_BYTES_V1 = 256 * 1024;
 
 export type PickedFileRouteV1 = Readonly<{ kind: "routed"; artifactRef: string; resolution: FormatResolutionV1; kindId?: string }> | Readonly<{ kind: "refused"; reason: PickedFileRefusalReasonV1 }>;
 
 /** 📂️ Routes one picked file to the dialect whose owner editor opens it, picking among a format\'s revisions by sniffing the file head and, for a format that claims a package check, verifying the package content and routing by the dialect its root namespace declares; every dead end is a named refusal, never a guess or a fallback format. */
-export async function routePickedFileV1(catalog: PickedFileFormatCatalogPortV1 | undefined, file: Readonly<{ name: string; type?: string }>, readHead: (bytes: number) => Promise<Uint8Array>, content?: Readonly<{ source: PackageSourceV1; signal: AbortSignal }>): Promise<PickedFileRouteV1> {
+export async function routePickedFileV1(catalog: PickedFileFormatCatalogPortV1 | undefined, file: Readonly<{ name: string; type?: string }>, readHead: (bytes: number) => Promise<Uint8Array>, content?: Readonly<{ source: PackageSourceV1; signal: AbortSignal }>, signal = content?.signal): Promise<PickedFileRouteV1> {
+  signal?.throwIfAborted();
   if (catalog === undefined) return { kind: "refused", reason: "format-catalog-unavailable" };
   let resolution: FormatResolutionV1 | null;
   try {
@@ -51,8 +57,25 @@ export async function routePickedFileV1(catalog: PickedFileFormatCatalogPortV1 |
     return { kind: "refused", reason: error instanceof FormatResolutionErrorV1 && error.code === "ambiguous" ? "format-ambiguous" : "format-unresolved" };
   }
   if (resolution === null) return { kind: "refused", reason: "format-unresolved" };
-  const revisions = catalog.revisionsOf?.(resolution.format.kindId) ?? [];
-  const kindId = revisions.length === 0 ? resolution.format.kindId : pickRevisionV1(resolution.format.kindId, revisions, await readHead(PICKED_FILE_SNIFF_BYTES_V1));
+  const ownerKind = resolution.format.kindId;
+  const probe = catalog.probeOf?.(ownerKind);
+  let kindId: string;
+  if (probe === undefined) {
+    const revisions = catalog.revisionsOf?.(ownerKind) ?? [];
+    kindId = revisions.length === 0 ? ownerKind : pickRevisionV1(ownerKind, revisions, await readHead(PICKED_FILE_SNIFF_BYTES_V1));
+  } else {
+    if (!Number.isSafeInteger(probe.headBytes) || probe.headBytes <= 0 || probe.headBytes > PICKED_FILE_CONTENT_PROBE_MAXIMUM_BYTES_V1) {
+      return { kind: "refused", reason: "format-catalog-unavailable" };
+    }
+    const head = await readHead(probe.headBytes);
+    signal?.throwIfAborted();
+    if (head.length > probe.headBytes) return { kind: "refused", reason: "content-mismatch" };
+    const identified = await probe.inspect(head, signal);
+    signal?.throwIfAborted();
+    if (identified === null) return { kind: "refused", reason: "content-mismatch" };
+    kindId = identified;
+  }
+  signal?.throwIfAborted();
   const claim = catalog.packageOf?.(kindId);
   const verdict = claim === undefined || content === undefined ? null : await inspectPackageV1(content.source, claim, content.signal);
   if (verdict?.kind === "mismatch") return { kind: "refused", reason: "content-mismatch" };
@@ -75,24 +98,15 @@ export function pickedFileRefusalCodeV1(reason: PickedFileRefusalReasonV1): stri
   return `${vocabulary.codePrefix}${reason}`;
 }
 
-/** 📖️ Reads the leading bytes of a picked blob; a cancel settles the wait at once even though the browser read itself cannot be aborted. */
+/** 📖️ Reads the leading bytes of a picked blob under its routing task’s cancellation signal. */
 export function readPickedFileHeadV1(blob: Pick<Blob, "slice">, bytes: number, signal: AbortSignal): Promise<Uint8Array> {
   return readPickedFileRangeV1(blob, 0, bytes, signal);
 }
 
 /** 📖️ Reads `[start, end)` of a picked blob under the same cancellation rule as the head read. */
 export async function readPickedFileRangeV1(blob: Pick<Blob, "slice">, start: number, end: number, signal: AbortSignal): Promise<Uint8Array> {
-  if (signal.aborted) throw signal.reason ?? new DOMException("The operation was aborted", "AbortError");
-  let onAbort: (() => void) | undefined;
-  const cancelled = new Promise<never>((_resolve, reject) => {
-    onAbort = () => reject(signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  try {
-    return await Promise.race([blob.slice(start, end).arrayBuffer().then((buffer) => new Uint8Array(buffer)), cancelled]);
-  } finally {
-    if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
-  }
+  signal.throwIfAborted();
+  return new Uint8Array(await readBlobSliceV1(blob.slice(start, end), signal));
 }
 
 export type PickedFileTaskV1 = Readonly<{ signal: AbortSignal; cancel: () => void; finish: () => void; progress: (completed: number, total: number | null) => void }>;
@@ -146,6 +160,31 @@ async function commitPickedFileV1<TOwner, TPicked extends Readonly<{ name: strin
   }
 }
 
+/** 🛑 Stops waiting on cancellation and retires a result that arrives after the caller leaves. */
+async function waitPickedFileResolutionV1<T>(signal: AbortSignal, start: () => Promise<T>, discard?: (result: T) => Promise<void>): Promise<T> {
+  signal.throwIfAborted();
+  let abort!: () => void;
+  let pending: Promise<T> | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    abort = () => reject(signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
+    signal.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    pending = Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return start();
+    });
+    return await Promise.race([cancelled, pending]);
+  } catch (error) {
+    if (signal.aborted && pending !== undefined && discard !== undefined) {
+      void pending.then(discard, () => undefined).catch(() => undefined);
+    }
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+}
+
 /** 📂️ One Open file gesture, every failure visible and every created instance released: selection, routing, head read, owner resolution, import and the panel commit all run inside one guarded, cancellable task. */
 export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: string }>>(port: PickedFileFlowPortV1<TOwner, TPicked>): Promise<void> {
   let picked: TPicked | undefined;
@@ -157,9 +196,10 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
   }
   if (picked === undefined) return;
   if (!port.claim()) return port.notify({ kind: "busy", name: picked.name });
-  const task = port.track(picked.name);
+  let task: PickedFileTaskV1 | undefined;
   let created: { owner: TOwner; instanceId: number } | null = null, adopted = false;
   try {
+    task = port.track(picked.name);
     task.signal.throwIfAborted();
     const route = await port.route(picked, task.signal);
     task.signal.throwIfAborted();
@@ -169,7 +209,20 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
     if (owner === null) return port.notify({ kind: "refused", reason: "owner-unavailable", name: picked.name });
     const refusal = port.admit?.(owner, picked) ?? null;
     if (refusal !== null) return port.notify({ kind: "refused", reason: refusal, name: picked.name });
-    const instanceId = await port.importInto(owner, picked, task);
+    const importTask = task, importFile = picked;
+    const instanceId = await waitPickedFileResolutionV1(
+      importTask.signal,
+      () => port.importInto(owner, importFile, {
+        ...importTask,
+        progress: (completed, total) => {
+          if (!importTask.signal.aborted) importTask.progress(completed, total);
+        },
+      }),
+      async (retired) => {
+        try { await port.destroy(owner, retired); }
+        catch (error) { port.report("opened instance could not be closed", error); }
+      },
+    );
     created = { owner, instanceId };
     if (!await commitPickedFileV1(port, owner, instanceId, task, () => { adopted = true; })) throw new Error("open-file.commit-unavailable");
     created = null;
@@ -178,10 +231,12 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
     if (adopted) { port.report("opened file finalization failed", error); port.notify({ kind: "opened", name: picked.name }); return; }
     port.report("file open failed", error);
     if (created !== null) await port.destroy(created.owner, created.instanceId).catch((destroyError: unknown) => port.report("opened instance could not be closed", destroyError));
-    if (error instanceof PickedFileRefusedV1 && !task.signal.aborted) port.notify({ kind: "refused", reason: error.reason, name: picked.name });
-    else port.notify({ kind: task.signal.aborted ? "cancelled" : "failed", name: picked.name });
+    const cancelled = task?.signal.aborted === true;
+    if (error instanceof PickedFileRefusedV1 && !cancelled) port.notify({ kind: "refused", reason: error.reason, name: picked.name });
+    else port.notify({ kind: cancelled ? "cancelled" : "failed", name: picked.name });
   } finally {
-    task.finish();
-    port.release();
+    try { task?.finish(); }
+    catch (error) { port.report("file open task could not be finished", error); }
+    finally { port.release(); }
   }
 }

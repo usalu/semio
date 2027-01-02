@@ -14,7 +14,7 @@ generated = pathlib.Path(workspace.name)
 rs, binary = generated / "harness.rs", generated / "harness"
 engine = next(root.glob("✏️s/*plugins/*nest/*engine"))
 math = next(engine.glob("*solid/*math/*.rs"))
-clip = next(engine.glob("*spatial/*subset-sum/*box-intersection.rs"))
+clip = next(engine.glob("*solid/*boxes/*intersection.rs"))
 cylinder = json.loads(next(engine.glob("*spatial/*subset-sum/*cylinder-intersection.json")).read_text())
 quarter = next(case for case in cylinder["cases"] if case["name"] == "quarter")
 view = (base / "🎭️modes/✏️edit/🛠️tools/🪺️nest/👁️view/🦀️.rs").read_text()

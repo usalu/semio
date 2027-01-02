@@ -120,3 +120,15 @@ fn more_surfaces_than_bands_still_span_the_whole_ramp_monotonically() {
     assert_eq!((0..40).map(index).collect::<std::collections::BTreeSet<_>>().len(), 8, "40 surfaces use all eight bands");
     assert!((0..39).all(|id| index(id) <= index(id + 1)), "the ramp never runs backwards");
 }
+
+#[test]
+fn uneven_values_follow_the_ranked_legend_fixture() {
+    let values = [0.0, 1.0, 1.0, 4.0, 100.0];
+    let expected = [0, 2, 2, 5, 7];
+    let map = map_of(values.into_iter().enumerate().map(|(index, value)| summary(index as u32, value, 0.0, 0.0, 0.0)));
+    let (colors, minimum, maximum) = surface_colors(&map, ResultField::ConductionLoss);
+    assert_eq!((minimum, maximum), (0.0, 100.0));
+    for (index, band) in expected.into_iter().enumerate() {
+        assert_eq!(colors[&(index as u32)], hex_to_rgb01(SURFACE_ENERGY_BANDS[band]));
+    }
+}

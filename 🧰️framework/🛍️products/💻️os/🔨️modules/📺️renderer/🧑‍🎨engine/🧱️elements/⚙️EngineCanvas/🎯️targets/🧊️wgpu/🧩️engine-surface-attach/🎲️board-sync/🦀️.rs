@@ -13,13 +13,24 @@ use super::*;
 /// selectable-kind filter decides which granularity a pick may reach at all.
 pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut BoardSyncCache, board: &semio_ui_declaration::ui::Board2dScene, width: u32, height: u32) -> Result<bool, &'static str> {
     let mut changed = false;
+    let recovery_enabled = board.selection_action.as_deref().is_some_and(|action| !action.is_empty());
+    let snapshot_applied = cache.snapshot_json.as_deref() != Some(board.snapshot_json.as_str());
+    let same_selection = cache.selection_json.as_deref() == Some(board.selection_json.as_str());
+    let selection_changed = snapshot_applied || !same_selection || (recovery_enabled && !cache.selection_recovery_evaluated);
+    let retained_ids = cache.accepted_selection_ids.as_ref().filter(|_| recovery_enabled && same_selection);
+    let selection_ids = if selection_changed && retained_ids.is_none() {
+        if cache.selection_sync_blocked(&board.snapshot_json, &board.selection_json, recovery_enabled) {
+            return Err("Board selection retirement is pending.");
+        }
+        let ids = serde_json::from_str::<Vec<String>>(&board.selection_json).map_err(|_| "Board selection is invalid.")?;
+        Some(ids)
+    } else { None };
     let size_key = format!("{width}x{height}");
     if cache.size_key.as_deref() != Some(size_key.as_str()) {
         host.scene.set_size(width, height, 1.0);
         cache.size_key = Some(size_key);
         changed = true;
     }
-    let snapshot_applied = cache.snapshot_json.as_deref() != Some(board.snapshot_json.as_str());
     if snapshot_applied {
         let accepted = {let mut progress=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024*1024,&mut progress);infinite_canvas::board::io::text::snapshot_assembly::load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox,&board.snapshot_json,&mut control)};
         if !accepted { return Err("Board snapshot was rejected; correct the scene data and retry."); }
@@ -57,10 +68,21 @@ pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut Boar
         cache.grid_visible = Some(board.grid_visible);
         changed = true;
     }
-    if snapshot_applied || cache.selection_json.as_deref() != Some(board.selection_json.as_str()) {
-        let ids = serde_json::from_str::<Vec<String>>(&board.selection_json).unwrap_or_default();
+    if let Some(ids) = selection_ids {
         set_selection_ids_silent(&mut host.scene, &mut host.focus, &mut host.outbox, &ids);
-        cache.selection_json = Some(board.selection_json.clone());
+        if let Some(previous) = cache.accepted_selection_ids.take() {
+            cache.retiring_selection_arc = Some(previous);
+        }
+        cache.accepted_selection_ids = (recovery_enabled && board.selection_json.len() <= 512 * 1024 && ids.len() <= 8192).then(|| std::sync::Arc::new(ids));
+        cache.selection_recovery_evaluated = recovery_enabled;
+        if !same_selection {
+            cache.selection_json = Some(board.selection_json.clone());
+        }
+        cache.selection_revision = cache.selection_revision.wrapping_add(1);
+        changed = true;
+    } else if let Some(ids) = retained_ids.filter(|_| snapshot_applied) {
+        set_selection_ids_silent(&mut host.scene, &mut host.focus, &mut host.outbox, ids);
+        cache.selection_revision = cache.selection_revision.wrapping_add(1);
         changed = true;
     }
     if snapshot_applied || cache.highlighted_ids_json.as_deref() != Some(board.highlighted_ids_json.as_str()) {
@@ -255,6 +277,9 @@ pub fn sync_board2d_scene(scene: &UiComponentSceneNode, window_id: &str, bounds:
                 return entry.board_sync_cache.snapshot_json.as_ref().map(|_| created);
             }
         };
+        entry.board_sync_cache.selection_action_owner = board.selection_action.as_deref().filter(|_| entry.board_sync_cache.accepted_selection_ids.is_some()).and_then(|action| {
+            Some((EngineSurfaceId::try_from_str(action).ok()?, EngineSurfaceId::try_from_str(&scene.controller_id).ok()?, EngineSurfaceId::try_from_str(window_id).ok()?, EngineSurfaceId::try_from_str(&scene.surface_id).ok()?))
+        });
         let trace_changed = sync_board_tool_run_trace(entry, board, window_id, theme, catalogs_changed);
         if engine_changed || trace_changed || created {
             entry.scene_revision = entry.scene_revision.wrapping_add(1);

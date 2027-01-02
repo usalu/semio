@@ -37,7 +37,7 @@ fn ledger(law: &serde_json::Value) -> Ledger {
 
 fn prices(law: &serde_json::Value) -> Assumptions {
     let prices = &law["prices"];
-    Assumptions { currency: prices["currency"].as_str().expect("currency").into(), electricity_per_kwh: number_of(&prices["electricityPerKwh"]), electricity_per_kw_month: number_of(&prices["electricityPerKwMonth"]), electricity_per_month: number_of(&prices["electricityPerMonth"]), ..Assumptions::default() }
+    Assumptions { currency: prices["currency"].as_str().expect("currency").into(), electricity_per_kwh: number_of(&prices["electricityPerKwh"]), electricity_per_kw_month: number_of(&prices["electricityPerKwMonth"]), electricity_per_month: number_of(&prices["electricityPerMonth"]), price_presence: 0b111, ..Assumptions::default() }
 }
 
 fn close(actual: f64, expected: &serde_json::Value) {
@@ -245,11 +245,11 @@ fn the_shown_electricity_figures_balance_and_cost_applies_to_import() {
         assert!(report.contains(&format!("<tr>{cells}</tr>")), "report lacks {row:?}");
     }
 
-    let priced = Assumptions { currency: "CHF".into(), electricity_per_kwh: 0.3, ..Assumptions::default() };
+    let priced = Assumptions { currency: "CHF".into(), electricity_per_kwh: 0.3, price_presence: 0b1, ..Assumptions::default() };
     let cost = costs(&figures, &source, &priced)[0].1;
     assert!((cost - 0.3 * annual(Flow::Import)).abs() < 1e-3, "cost {cost} applies to the import, not to {consumption} kWh consumed");
     assert_eq!(export_revenue(&figures, &priced), None, "no export price is assumed");
-    let paid = Assumptions { electricity_export_per_kwh: 0.1, ..priced };
+    let paid = Assumptions { electricity_export_per_kwh: 0.1, price_presence: priced.price_presence | 1 << 3, ..priced };
     assert!((export_revenue(&figures, &paid).expect("entered price") - 0.1 * annual(Flow::Export)).abs() < 1e-9);
 }
 
@@ -319,7 +319,14 @@ fn comparison_cost_is_unavailable_until_consumed_energy_and_export_are_priced() 
         ledger.book(Carrier::NaturalGas, EndUse::Heating, value("gasW"));
         ledger.record_flow(Flow::Import, value("importW")); ledger.record_flow(Flow::Export, value("exportW")); ledger.end_hour();
         let source = ledger.bytes(); let figures = LedgerFigures::read(&source).unwrap();
-        let prices = Assumptions { electricity_per_kwh: value("electricRate"), natural_gas_per_kwh: value("gasRate"), electricity_export_per_kwh: value("exportRate"), ..Assumptions::default() };
+        let prices = Assumptions {
+            currency: case["currency"].as_str().unwrap().into(),
+            electricity_per_kwh: value("electricRate"),
+            natural_gas_per_kwh: value("gasRate"),
+            electricity_export_per_kwh: value("exportRate"),
+            price_presence: u32::try_from(case["ratePresence"].as_u64().unwrap()).unwrap(),
+            ..Assumptions::default()
+        };
         let actual = comparable(&figures, &source, &prices); let cost = actual.values[COMPARED - 1];
         if let Some(expected) = case["expected"].as_f64() { assert!((cost - expected).abs() < 1e-8, "{}: {cost}", case["id"]); } else { assert!(cost.is_nan(), "{}: {cost}", case["id"]); }
         for locale in [Locale::En, Locale::De] {
@@ -331,7 +338,9 @@ fn comparison_cost_is_unavailable_until_consumed_energy_and_export_are_priced() 
                 let mut priced = actual; priced.values[COMPARED - 1] = 0.25;
                 let mixed = comparison_table(priced, &[("kept".into(), actual)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale });
                 assert_eq!(&mixed.rows[COMPARED - 1][2..], &["–", "–"]);
-            } else { assert_eq!(row[3], "–"); }
+            } else {
+                assert_eq!(row[3], number(0.0, 1, locale));
+            }
         }
     }
 }
@@ -341,13 +350,13 @@ fn comparison_cost_is_unavailable_until_consumed_energy_and_export_are_priced() 
 fn unrecorded_tariff_basis_never_produces_a_cost_difference() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/comparison-basis.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
-        let mut current = Comparable { values: [0.0; COMPARED] }; let mut kept = current;
+        let mut current = Comparable { values: [0.0; COMPARED], basis: None }; let mut kept = current;
         current.values[COMPARED - 1] = case["current"]["cost"].as_f64().unwrap(); kept.values[COMPARED - 1] = case["kept"]["cost"].as_f64().unwrap();
         for locale in [Locale::En, Locale::De] {
             let table = comparison_table(current, &[("kept".into(), kept)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale });
             let row = &table.rows[COMPARED - 1]; assert_eq!(row[3], "–", "{}", case["id"]);
             assert_eq!(row[1], number(current.values[COMPARED - 1], 1, locale)); assert_eq!(row[2], number(kept.values[COMPARED - 1], 1, locale));
-            assert!(row[0].contains(if locale == Locale::En { "currency not retained" } else { "Währung nicht gespeichert" }));
+            assert!(row[0].contains(if locale == Locale::En { "prices per run" } else { "Preise je Lauf" }));
         }
     }
 }

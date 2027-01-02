@@ -25,7 +25,7 @@ import { type MeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-p
 import { buildMeshVisuals, disposeMeshVisuals, emptyMeshVisuals, worldMeshImageSignature, type MeshVisuals, type VertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { parseWorldViewOptions, worldDefaultEdgesShown } from "../🌤️view-environment/🟦️.ts";
 import { worldInstanceRootPoseV1, worldMatrixMirrors, writeWorldInstanceRootPose } from "./🔢️instance-matrix/🟦️.ts";
-import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceIdSet } from "./🔖️instance-aliases/🟦️.ts";
+import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceByIdV1, worldInstanceIdSet } from "./🔖️instance-aliases/🟦️.ts";
 import { world3dAuthoredComponents, world3dComponentInteractionTarget, world3dInstanceHoverGroups, world3dSelectedComponentIdsByInstanceV1 } from "../🔗️instance-selection/🟦️.ts";
 import { applyGumballLivePreviewDeltaToPose, gumballCommitAnsweredV1, clearWorldGumballTransformPreview, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldComponentScaleFrameV1, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
@@ -185,6 +185,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
 export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLayer({
   meshVisuals,
   sceneRevision,
+  committedRevision,
   instances,
   meshes,
   selection,
@@ -224,6 +225,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
 }: {
   readonly meshVisuals:ReadonlyMap<string,MeshVisuals>;
   readonly sceneRevision?: number;
+  readonly committedRevision?: string;
   readonly instances: readonly WorldInstanceRecord[];
   readonly meshes: readonly WorldMeshRecord[];
   readonly selection: WorldSelectionRecord;
@@ -541,7 +543,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       const delta = gumballLivePreviewDeltaBetweenPoses(preview.transformMode, preview.before, preview.after, preview.handleKind ?? undefined);
       const poses = new Map<string, WorldGumballLivePose>();
       for (const id of preview.instanceIds) {
-        const instance = instances.find((entry) => entry.id === id);
+        const instance = worldInstanceByIdV1(instances, id);
         if (!instance) continue;
         const position = instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0];
         const scale = instance.scale ?? [1, 1, 1];
@@ -595,7 +597,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     const hold = gumballCommitHoldRef.current;
     if (hold.size === 0) return;
     const answered = [...gumballCommitStartRef.current].some(([id, start]) => {
-      const instance = instances.find((entry) => entry.id === id);
+      const instance = worldInstanceByIdV1(instances, id);
       return instance !== undefined && gumballCommitAnsweredV1(start, {
         position: instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0],
         quaternion: instance.rotation ?? [0, 0, 0, 1],
@@ -642,7 +644,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       if (transforms?.length) {
         const unique = new Set(transforms.map(entry => entry.instanceId));
         const entries = transforms.map(entry => {
-          const instance = instances.find(item => item.id === entry.instanceId);
+          const instance = worldInstanceByIdV1(instances, entry.instanceId);
           const root = instanceRootsRef.current.get(entry.instanceId);
           const meshId = instance?.meshId ?? instance?.id;
           const record = meshId ? meshVisuals.get(meshId)?.record : undefined;
@@ -663,7 +665,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
             if (latest.selection !== observed.selection && selectionSignature(latest.selection) !== (signature ??= selectionSignature(selection))) return false;
             if (latest.instances !== observed.instances || latest.meshVisuals !== observed.meshVisuals) {
               if (!members.every(member => {
-                const instance = latest.instances.find(item => item.id === member.entry.instanceId);
+                const instance = worldInstanceByIdV1(latest.instances, member.entry.instanceId);
                 return (instance?.meshId ?? instance?.id) === member.meshId && latest.meshVisuals.get(member.meshId)?.record === member.record;
               })) return false;
             }
@@ -811,6 +813,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
               key={instance.id}
               instance={instance}
               sceneRevision={sceneRevision}
+              committedRevision={committedRevision}
               visualCurrent={visuals !== undefined && visualRevisions.get(visuals) === sceneRevision}
               previewInstanceSelected={undefined}
               index={index}

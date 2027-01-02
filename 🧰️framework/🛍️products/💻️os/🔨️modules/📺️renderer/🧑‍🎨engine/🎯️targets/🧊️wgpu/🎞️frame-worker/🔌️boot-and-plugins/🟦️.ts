@@ -5,6 +5,7 @@ import { admittedHubSourceSuppressed, manualPluginSuppression, setHubPluginGener
 import { framePluginBridge as pluginHandleForBridge } from "../📤️segmented-download/bridge.ts";
 import { declaredStep, driveChunks, macrotask, monitoredSuspension, ownedStep, post, progress } from "../⏱️steps-and-reporting/🟦️.ts";
 import { admittedPluginModules, hubPluginOwnerAuthority, bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
+import { playbackKeep } from "../🎬️keep-artifact/🏃️runtime/🟦️.ts";
 import type { BrowserRendererBootStep, RendererBindings } from "../🧬️bindings-types/🟦️.ts";
 import { evictCachedRendererModule, readCachedRendererModule, rendererArtifactTag, writeCachedRendererModule } from "../../🗄️wasm-module-cache/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
@@ -126,6 +127,11 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
   if (typeof message.extensionStoreConfigured !== "boolean") { fault("worker-boot-failed", "browser extension Store deployment capability is missing"); return; }
   setBrowserExtensionStoreConfigured(message.extensionStoreConfigured);
   installWgpuLinkedArtifacts();
+  const dataDir = message.descriptor.hub?.dataDir;
+  if (dataDir === "/@browser" || dataDir?.startsWith("/@browser/")) {
+    const signal = AbortSignal.any([bootAbort.signal, AbortSignal.timeout(3000)]);
+    void playbackKeep.refresh(signal).then(available => { if (available) frameTurns?.requestRuntimeWake(); }).catch(() => {});
+  }
   try {
     progress("renderer-module", 0.05);
     const loaded = await monitoredSuspension("renderer-module", () => import(/* @vite-ignore */ message.bindingsModuleUrl) as Promise<RendererBindings>, suspensionLedger);
@@ -196,6 +202,23 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       },
       onStatus: (status) => { if (diagnosticsStamp === true) console.debug(`[TRACE] wgpu on-demand ${onDemandStatusLabel(status, message.locale)}`); },
     }));
+    const keepEditorRequests = new Map<string, number>();
+    playbackKeep.setEditorCatalog(new Map([...prepared.packages].map(([pluginId, descriptor]) => [pluginId, descriptor.manifest])), {
+      available: pluginId => !admittedHubSourceSuppressed(pluginId) && manualPluginSuppression.allows(pluginId, false)
+        && (keepEditorRequests.has(pluginId) || onDemandActivator?.owners({ kind: "plugin", pluginId }).includes(pluginId) === true),
+      activate: async (pluginId, signal) => {
+        keepEditorRequests.set(pluginId, (keepEditorRequests.get(pluginId) ?? 0) + 1);
+        try {
+          await onDemandActivator?.request({ kind: "plugin", pluginId }, signal);
+          signal.throwIfAborted();
+          if (!typedMediaPlugins.has(pluginId)) throw new Error("browser-media.keep-editor-unavailable");
+        } finally {
+          const remaining = keepEditorRequests.get(pluginId)! - 1;
+          if (remaining > 0) keepEditorRequests.set(pluginId, remaining);
+          else keepEditorRequests.delete(pluginId);
+        }
+      },
+    });
     const bootExample = await openExampleAfterActivation({
       examples: plugins.flatMap((mount) => mount.typedHandle.manifest.examples ?? []), exampleId: message.descriptor.appExample, activator: onDemandActivator ?? { request: async () => ({ requested: [], active: [], unavailable: [], cancelled: [] }) },
       locale: message.locale, signal: bootAbort.signal, handoff: ({ report }) => report,

@@ -225,20 +225,29 @@ impl ImpulseCursor {
     /// 📏️ Returns the exact final WAV size in bytes.
     pub fn total_bytes(&self) -> usize { 44+4*self.frames }
 
-    /// ➡️ Advances at most the requested frames and writes into the supplied buffer.
-    /// Work and output are capped at 4096 frames and 16384 bytes per call; both limits
-    /// must be nonzero. Empty output with positive work indicates peak scanning.
-    pub fn step_into(&mut self, max_frames: usize, output: &mut [u8]) -> Result<ImpulseProgress, &'static str> {
-        if max_frames == 0 || output.is_empty() { return Err("step limits must be positive"); }
-        let work_limit = max_frames.min(MAX_STEP_FRAMES); let byte_limit = output.len().min(MAX_STEP_BYTES);
-        let mut work = 0; let mut written = 0;
-        while self.phase == Phase::Peak && work < work_limit {
+    fn scan_peak(&mut self, limit: usize) -> usize {
+        let mut work = 0;
+        while self.phase == Phase::Peak && work < limit {
             let sample = self.sample(); self.peak = self.peak.max(sample[0].abs()).max(sample[1].abs()); work += 1;
             if self.frame == self.frames {
                 self.scale = if self.peak > 0.98 { 0.98/self.peak } else { 1.0 };
                 self.phase = Phase::Output; self.frame = 0; self.event_index = 0; self.tails = self.initial_tails; self.filters = std::array::from_fn(|_| std::array::from_fn(OctaveFilter::new));
             }
         }
+        work
+    }
+
+    fn pcm16_frame(&mut self) -> [i16; 2] {
+        self.sample().map(|value| (value * self.scale * 32767.0).round().clamp(-32767.0, 32767.0) as i16)
+    }
+
+    /// ➡️ Advances at most the requested frames and writes into the supplied buffer.
+    /// Work and output are capped at 4096 frames and 16384 bytes per call; both limits
+    /// must be nonzero. Empty output with positive work indicates peak scanning.
+    pub fn step_into(&mut self, max_frames: usize, output: &mut [u8]) -> Result<ImpulseProgress, &'static str> {
+        if max_frames == 0 || output.is_empty() { return Err("step limits must be positive"); }
+        let work_limit = max_frames.min(MAX_STEP_FRAMES); let byte_limit = output.len().min(MAX_STEP_BYTES);
+        let mut work = self.scan_peak(work_limit); let mut written = 0;
         while self.phase == Phase::Output && written < byte_limit {
             if self.header_index < self.header.len() {
                 let count = (self.header.len()-self.header_index).min(byte_limit-written);
@@ -249,9 +258,8 @@ impl ImpulseCursor {
             } else if self.frame == self.frames { self.phase = Phase::Finished; }
             else if work == work_limit { break; }
             else {
-                let sample = self.sample(); work += 1;
-                let value = |x: f64| ((x*self.scale*32767.0).round().clamp(-32767.0,32767.0) as i16).to_le_bytes();
-                self.pending[..2].copy_from_slice(&value(sample[0])); self.pending[2..].copy_from_slice(&value(sample[1])); self.pending_index = 0;
+                let [left, right] = self.pcm16_frame(); work += 1;
+                self.pending[..2].copy_from_slice(&left.to_le_bytes()); self.pending[2..].copy_from_slice(&right.to_le_bytes()); self.pending_index = 0;
             }
         }
         if self.phase == Phase::Output && self.header_index == 44 && self.frame == self.frames && self.pending_index == 4 { self.phase = Phase::Finished; }
@@ -270,6 +278,36 @@ impl ImpulseCursor {
         let result = self.step_into(max_frames,&mut bytes)?;
         bytes.truncate(result.bytes_written);
         Ok(ImpulseChunk { bytes, frames_processed:result.frames_processed, finished:result.finished })
+    }
+}
+
+/// 🧮️ Counts stereo PCM frames written and total frames processed in one bounded step.
+pub struct Pcm16ImpulseProgress { pub frames_written: usize, pub frames_processed: usize, pub finished: bool }
+
+/// 🔉️ Renders the same peak-scaled stereo frames as WAV for typed artifact consumers.
+pub struct Pcm16ImpulseCursor(ImpulseCursor);
+
+impl Pcm16ImpulseCursor {
+    /// 🌿️ Prepares a PCM response from a compact room and pair.
+    pub fn from_pair(seed: &ImpulsePairSeed, options: &ImpulseOptions) -> Result<Self, &'static str> {
+        ImpulseCursor::from_pair_mode(seed, options, ImpulseMode::Room).map(Self)
+    }
+
+    /// ↔️ Returns the full stereo frame count at the impulse sample rate.
+    pub fn total_frames(&self) -> usize { self.0.frames }
+
+    /// ⏭️ Uses up to the supplied frame count or 4096 frames for peak scanning and stereo output.
+    pub fn step_into(&mut self, output: &mut [[i16; 2]]) -> Result<Pcm16ImpulseProgress, &'static str> {
+        if output.is_empty() { return Err("step limits must be positive"); }
+        let limit = output.len().min(MAX_STEP_FRAMES);
+        let scanned = self.0.scan_peak(limit);
+        let mut written = 0;
+        if self.0.phase == Phase::Output {
+            written = (limit - scanned).min(self.0.frames - self.0.frame);
+            for frame in &mut output[..written] { *frame = self.0.pcm16_frame(); }
+            if self.0.frame == self.0.frames { self.0.phase = Phase::Finished; }
+        }
+        Ok(Pcm16ImpulseProgress { frames_written: written, frames_processed: scanned + written, finished: self.0.phase == Phase::Finished })
     }
 }
 

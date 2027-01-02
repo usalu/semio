@@ -248,3 +248,40 @@ fn the_weather_summary_matches_the_neutral_law_and_an_independent_csv_read() {
     close(summary.direct_normal_kwh_m2, column(14).iter().sum::<f64>() / 1000.0);
     close(summary.diffuse_horizontal_kwh_m2, column(15).iter().sum::<f64>() / 1000.0);
 }
+
+#[test]
+fn the_weather_summary_accumulates_across_prefixes() {
+    let law: serde_json::Value = serde_json::from_str(SUMMARY_LAW).unwrap();
+    let weather = parse(DENVER_EPW).unwrap();
+    let finish = |accumulator: WeatherSummaryAccumulator| accumulator.finish(
+        weather.location.clone(), weather.latitude_deg, weather.longitude_deg, weather.elevation_m, weather.time_zone_hours,
+    );
+    for case in law["prefixCases"].as_array().unwrap() {
+        let hours = case["hours"].as_u64().unwrap() as usize;
+        let mut accumulator = WeatherSummaryAccumulator::default();
+        for page in weather.records[..hours].chunks(37) {
+            for record in page { accumulator.push(record); }
+        }
+        let summary = finish(accumulator);
+        if hours == 0 { assert!(summary.is_none()); continue; }
+        let summary = summary.unwrap();
+        assert_eq!(summary.hours, hours);
+        for (day, key) in [(summary.first_month_day, "firstMonthDay"), (summary.last_month_day, "lastMonthDay")] {
+            assert_eq!(serde_json::json!([day.0, day.1]), case[key]);
+        }
+        let close = |actual: Option<f64>, expected: &serde_json::Value| match (actual, expected.as_f64()) {
+            (Some(actual), Some(expected)) => assert!((actual - expected).abs() < 1e-9, "{actual} differs from {expected}"),
+            (actual, expected) => assert_eq!(actual, expected),
+        };
+        for (actual, key) in [
+            (summary.mean_dry_bulb_c, "meanDryBulbC"),
+            (summary.minimum_dry_bulb_c, "minimumDryBulbC"),
+            (summary.maximum_dry_bulb_c, "maximumDryBulbC"),
+            (summary.direct_normal_kwh_m2, "directNormalKwhM2"),
+            (summary.diffuse_horizontal_kwh_m2, "diffuseHorizontalKwhM2"),
+        ] { close(Some(actual), &case[key]); }
+        for (actual, expected) in summary.monthly_mean_dry_bulb_c.into_iter().zip(case["monthlyMeanDryBulbC"].as_array().unwrap()) {
+            close(actual, expected);
+        }
+    }
+}

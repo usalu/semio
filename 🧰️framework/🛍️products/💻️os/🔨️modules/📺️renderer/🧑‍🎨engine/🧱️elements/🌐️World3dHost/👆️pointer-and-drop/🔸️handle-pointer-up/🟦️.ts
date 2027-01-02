@@ -23,8 +23,9 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
   const handlePointerUp = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (marqueePointerId !== undefined && event.pointerId !== marqueePointerId) return;
-      if (event.type === "pointercancel" && cancelMarqueeSelection()) return;
-      if (event.type !== "pointercancel" && event.button !== 0 && event.button !== -1) return;
+      const released = event.type === "pointerup";
+      if (!released && cancelMarqueeSelection()) return;
+      if (released && event.button !== 0 && event.button !== -1) return;
       const verdict = gestureRecognizer.up(event.pointerId);
       if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -40,7 +41,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
       if (faceDragSession) {
         const session = faceDragSession;
         setFaceDragSession(null);
-        if (hostRef.current && cameraRef.current) {
+        if (released && hostRef.current && cameraRef.current) {
           const rect = hostRef.current.getBoundingClientRect();
           const distance = axisDragParam(event.clientX, event.clientY, rect, cameraRef.current, session.startPoint, session.normal);
           if (distance != null && Math.abs(distance) > 1e-4) {
@@ -57,12 +58,12 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
         }
         return;
       }
-      finalizeMarqueeSelection();
+      if (released) finalizeMarqueeSelection();
       const pressStart = marqueeStartRef.current;
       const releaseLocal = toLocalPoint(event);
       const orbitDragged = pressStart !== null && world3dLeftReleaseIsDrag(pressStart.x, pressStart.y, releaseLocal.x, releaseLocal.y);
       if (orbitDragged) wasMarqueeDragRef.current = true;
-      if (event.type !== "pointercancel" && wholePickEnabled && !world3dMarkerReleases.has(event.nativeEvent) && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
+      if (released && wholePickEnabled && !world3dMarkerReleases.has(event.nativeEvent) && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
         const host = hostRef.current;
         const camera = cameraRef.current;
         if (host && camera) {

@@ -4,7 +4,7 @@ use crate::range_wire::{encode_range_fields, encode_range_wire_projected, RangeW
 
 /// 🧳 Retains one fixed wire and the exact issued Source that paid for its construction.
 #[must_use]
-pub(crate) struct OriginRangeWire {
+pub struct OriginRangeWire {
     root: RetainedTurnInput,
     actor: u64,
     deadline_us: u64,
@@ -23,7 +23,7 @@ pub(crate) struct OriginRangeWire {
 
 /// 📥 One pre-admitted inline slot that keeps its owner in place.
 #[derive(Default)]
-pub(crate) struct FixedNativeRangeSlot { owner: Option<OriginRangeWire>, closing: Option<FixedWireCloseCursor>, #[cfg(test)] pub(super) inject_bad_guest_return: bool }
+pub struct FixedNativeRangeSlot { owner: Option<OriginRangeWire>, closing: Option<FixedWireCloseCursor>, #[cfg(test)] pub(super) inject_bad_guest_return: bool }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FixedWireClosePhase { Held, Debited, Returned, Retiring, RetireDebited, Retired, Failed }
@@ -43,12 +43,12 @@ struct FixedWireCloseCursor {
 }
 
 impl FixedNativeRangeSlot {
-    pub(crate) fn occupied(&self) -> bool { self.owner.is_some() || self.closing.as_ref().is_some_and(|cursor| cursor.phase != FixedWireClosePhase::Retired || cursor.wire.is_some()) }
-    pub(crate) fn output_mut(&mut self) -> Option<&mut Option<OriginRangeWire>> { if self.occupied() { None } else { Some(&mut self.owner) } }
-    pub(crate) fn close_failed(&self) -> bool {
+    pub fn occupied(&self) -> bool { self.owner.is_some() || self.closing.as_ref().is_some_and(|cursor| cursor.phase != FixedWireClosePhase::Retired || cursor.wire.is_some()) }
+    pub fn output_mut(&mut self) -> Option<&mut Option<OriginRangeWire>> { if self.occupied() { None } else { Some(&mut self.owner) } }
+    pub fn close_failed(&self) -> bool {
         self.closing.as_ref().is_some_and(|cursor| !matches!(cursor.phase, FixedWireClosePhase::Returned | FixedWireClosePhase::Retired))
     }
-    pub(crate) fn close_route(&self) -> Option<(u64, RetainedTurnInput, bool)> {
+    pub fn close_route(&self) -> Option<(u64, RetainedTurnInput, bool)> {
         if let Some(owner) = self.owner.as_ref() {
             return owner.bytes().map(|_| (owner.actor, owner.root, false));
         }
@@ -57,8 +57,8 @@ impl FixedNativeRangeSlot {
     }
     pub(crate) fn close_status(&self) -> Option<(bool, bool)> { self.closing.as_ref().map(|cursor| (cursor.accepted, matches!(cursor.phase, FixedWireClosePhase::Returned | FixedWireClosePhase::Retired))) }
     pub(crate) fn owner(&self) -> Option<&OriginRangeWire> { self.owner.as_ref() }
-    pub(crate) fn owner_mut(&mut self) -> Option<&mut OriginRangeWire> { self.owner.as_mut() }
-    pub(crate) fn inspect(&self) -> Option<(u64, RetainedTurnInput, u64, &[u8; NATIVE_RANGE_WIRE_BYTES])> {
+    pub fn owner_mut(&mut self) -> Option<&mut OriginRangeWire> { self.owner.as_mut() }
+    pub fn inspect(&self) -> Option<(u64, RetainedTurnInput, u64, &[u8; NATIVE_RANGE_WIRE_BYTES])> {
         let owner = self.owner.as_ref()?;
         Some((owner.actor, owner.input, owner.sequence, owner.bytes()?))
     }
@@ -85,7 +85,7 @@ impl OriginRangeRecipient<'_> {
     }
 
     /// 📏 Writes the fixed owner directly from the actual captured Effect without a packet or Vec.
-    pub(crate) fn prepare_wire_direct(&mut self, actor: u64, output: &mut Option<OriginRangeWire>) -> Result<bool, ValueError> {
+    pub fn prepare_wire_direct(&mut self, actor: u64, output: &mut Option<OriginRangeWire>) -> Result<bool, ValueError> {
         let input = self.input;
         let sequence = self.sequence;
         let deadline_us = self.deadline_us;
@@ -121,7 +121,7 @@ impl OriginRangeRecipient<'_> {
 }
 
 /// 📌 Borrows the exact issued recipient and committed wire while one owner move is quoted.
-pub(crate) struct OriginRangeWireMoveReservation<'borrow, 'source> {
+pub struct OriginRangeWireMoveReservation<'borrow, 'source> {
     _recipient: &'borrow mut OriginRangeRecipient<'source>,
     owner: std::pin::Pin<&'borrow OriginRangeWire>,
     demand: RetainedCloneProgress,
@@ -131,7 +131,7 @@ pub(crate) struct OriginRangeWireMoveReservation<'borrow, 'source> {
 impl OriginRangeWireMoveReservation<'_, '_> {
     pub(crate) fn demand(&self) -> (RetainedCloneProgress, u64) { (self.demand, self.work) }
     pub(crate) fn owner_address(&self) -> usize { self.owner.as_ref().get_ref() as *const OriginRangeWire as usize }
-    pub(crate) fn bytes(&self) -> &[u8; NATIVE_RANGE_WIRE_BYTES] { self.owner.as_ref().get_ref().bytes().expect("reserved wire remains committed") }
+    pub fn bytes(&self) -> &[u8; NATIVE_RANGE_WIRE_BYTES] { self.owner.as_ref().get_ref().bytes().expect("reserved wire remains committed") }
 }
 
 impl<'source> OriginRangeRecipient<'source> {
@@ -148,7 +148,7 @@ impl<'source> OriginRangeRecipient<'source> {
 
 impl OriginalShardEvent {
     /// 📥 Moves the fixed owner into a retained close cursor under the actual fresh actor checkout.
-    pub(crate) fn begin_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
+    pub fn begin_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
         if slot.closing.as_ref().is_some_and(|cursor| cursor.phase != FixedWireClosePhase::Retired) { return Err(mesh_refusal("fixed range wire close cursor is occupied")); }
         let capture = self.range.as_ref().ok_or_else(|| mesh_refusal("fixed range close has no capture"))?;
         let accepted = match capture.phase { RangePhase::Accepted => true, RangePhase::Returned => false, _ => return Err(mesh_refusal("fixed range close has no receipt")) };
@@ -190,7 +190,7 @@ impl OriginalShardEvent {
     }
 
     /// ♻️ Physically removes the fixed owner only after a second exact fresh Source checkout.
-    pub(crate) fn finish_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
+    pub fn finish_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
         let cursor = slot.closing.as_ref().ok_or_else(|| mesh_refusal("fixed range close cursor is absent"))?;
         if cursor.phase != FixedWireClosePhase::Returned || cursor.wire.is_none() || cursor.actor != actor || self.input.issued_input() != Some(&cursor.root) || turn.original_input() != &cursor.root { return Err(mesh_refusal("fixed range close cursor is not returnable")); }
         let capture = self.range.as_ref().ok_or_else(|| mesh_refusal("fixed range close capture is absent"))?;
@@ -237,7 +237,7 @@ impl OriginalShardEvent {
     }
 
     /// 🧾 Commits a directly encoded wire against its exact captured Source once.
-    pub(crate) fn record_origin_wire_direct(&mut self, actor: u64, wire: &mut OriginRangeWire) -> Result<(), ValueError> {
+    pub fn record_origin_wire_direct(&mut self, actor: u64, wire: &mut OriginRangeWire) -> Result<(), ValueError> {
         let capture = self.range.as_mut().ok_or_else(|| mesh_refusal("originating fixed range capture is absent"))?;
         if !wire.valid || wire.committed || !capture.wire_reserved.get() || capture.wire_recorded || self.input.issued_input() != Some(&wire.root) || capture.phase != RangePhase::Sent || wire.actor != actor || capture.input != wire.input || capture.sequence != wire.sequence || capture.deadline_us != wire.deadline_us || capture.stamp != wire.stamp || capture.spent != wire.prior_spent || capture.work != wire.prior_work || &wire.bytes[NATIVE_RANGE_WIRE_BYTES - RANGE_SOURCE_BYTES..] != capture.bytes.as_slice() { return Err(mesh_refusal("originating fixed range wire belongs to a different Source")); }
         let effect = self.pending.as_ref().and_then(|result| result.effects.get(capture.index)).ok_or_else(|| mesh_refusal("originating fixed range Effect is absent"))?;

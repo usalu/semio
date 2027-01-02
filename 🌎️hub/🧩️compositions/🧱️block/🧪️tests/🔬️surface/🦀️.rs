@@ -49,3 +49,12 @@ async fn every_app_contributes_the_one_kit_catalog_spelling() {
     }
     crate::plugin().expect("the block plugin assembles");
 }
+
+/// 🪪️ The public BRep picker retains the issuing editor and window across the guest boundary.
+#[test]
+fn brep_picker_custody_is_declared_for_each_authoring_surface() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!("picker-custody.json")).unwrap();
+    let plugin = crate::plugin().expect("the block plugin assembles");
+    let actual = serde_json::to_value(&plugin.descriptor_extras().picker_custody_receipts).unwrap();
+    assert_eq!(actual, expected);
+}

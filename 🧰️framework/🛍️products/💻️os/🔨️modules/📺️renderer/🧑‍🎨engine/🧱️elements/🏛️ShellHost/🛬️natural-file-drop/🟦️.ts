@@ -62,9 +62,9 @@ export async function readDroppedTreeV1(entries: readonly DroppedEntryV1[], { si
 /** 🎨️ Takes files dropped onto something that places them inside the open document; undefined leaves them to Open File. `tree` is present when the drop holds folders and reads the files inside them, as often as it is asked. */
 export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarget | null, client: Readonly<{ x: number; y: number }>, tree?: NaturalFileTreeV1) => Promise<void> | undefined;
 
-/** ⌛️ Holds a drop the shell cannot take yet: resolves to the element it then lands on, or to null when the files are not taken;
- * undefined takes them at once. */
-export type NaturalFileHoldV1 = (files: readonly File[], client: Readonly<{ x: number; y: number }>) => Promise<EventTarget | null> | undefined;
+/** ⌛️ Keeps a drop with its current owner and optionally waits for a new landing point. */
+export type NaturalFileHoldV1 = (files: readonly File[], client: Readonly<{ x: number; y: number }>, signal: AbortSignal) =>
+  Readonly<{ current: () => boolean; wait?: Promise<EventTarget | null> }> | undefined;
 
 /** 📌️ Keeps a whole drop until the document on its way in is there, and says whether it did; the last kept drop counts. */
 export type NaturalFileKeepV1 = (deliver: () => void) => boolean;
@@ -170,16 +170,16 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
       }
     })();
     const failed = (error: unknown): void => console.warn("[os-shell] dropped file opening failed", error);
+    const held = hold?.(files, client, lifetime.signal);
     const land = (at: EventTarget | null): void => {
       if (!mounted || !owns(at)) return;
       const deliver = (): void => {
-        if (mounted && owns(at)) void take(at).catch(failed);
+        if (mounted && owns(at) && held?.current() !== false) void take(at).catch(failed);
       };
       if (!keep?.(deliver)) deliver();
     };
-    const held = hold?.(files, client);
-    if (held === undefined) land(event.target);
-    else void held.then((at) => (at === null ? undefined : land(at))).catch(failed);
+    if (!held?.wait) land(event.target);
+    else void held.wait.then((at) => (at === null ? undefined : land(at))).catch(failed);
   };
   target.addEventListener("dragover", over);
   target.addEventListener("dragleave", leave);

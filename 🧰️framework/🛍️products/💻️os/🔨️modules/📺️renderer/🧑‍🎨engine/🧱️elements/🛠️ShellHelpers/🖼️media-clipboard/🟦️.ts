@@ -73,7 +73,9 @@ export type RoutedMediaFilesV1 = Readonly<{
   unrouted: readonly File[];
 }>;
 
-const headBytes = async (file: File): Promise<Uint8Array> => {
+const mediaHeaders = new WeakMap<File, Promise<Uint8Array>>();
+
+const readHeadBytes = async (file: File): Promise<Uint8Array> => {
   const head = file.slice(0, MEDIA_SNIFF_BYTES_V1);
   if (typeof head.arrayBuffer === "function") return new Uint8Array(await head.arrayBuffer());
   return new Promise((resolve, reject) => {
@@ -84,12 +86,30 @@ const headBytes = async (file: File): Promise<Uint8Array> => {
   });
 };
 
+function headBytes(file: File): Promise<Uint8Array> {
+  const prior = mediaHeaders.get(file);
+  if (prior) return prior;
+  const reading = readHeadBytes(file).catch(error => {
+    mediaHeaders.delete(file);
+    throw error;
+  });
+  mediaHeaders.set(file, reading);
+  return reading;
+}
+
 /** 🚏️ Routes each file by {@link routeMediaFileV1}; a placed file carries the media type of its content. */
 export async function routeMediaFilesV1(ports: readonly MediaPortV1[], files: readonly File[]): Promise<RoutedMediaFilesV1> {
   const routes: MediaFileRouteV1[] = [];
   for (const file of files) routes.push(routeMediaFileV1(ports, { declaredType: file.type, size: file.size, head: ports.length === 0 ? new Uint8Array() : await headBytes(file) }));
   const sorted = groupMediaRoutesV1(routes);
-  const typed = (index: number): File => routes[index]!.mimeType === files[index]!.type ? files[index]! : new File([files[index]!], files[index]!.name, { type: routes[index]!.mimeType });
+  const typed = (index: number): File => {
+    const file = files[index]!, type = routes[index]!.mimeType;
+    if (type === file.type) return file;
+    const routed = new File([file], file.name, { type, lastModified: file.lastModified });
+    const header = mediaHeaders.get(file);
+    if (header) mediaHeaders.set(routed, header);
+    return routed;
+  };
   return {
     groups: sorted.groups.map((group) => ({ port: group.port, files: group.files.map(typed) })),
     refused: sorted.refused.flatMap((index) => {

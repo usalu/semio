@@ -587,7 +587,7 @@ message EnergyFaultRows {
 message EnergyOutputVariablePatch {
   string name = 1;
   string key = 2;
-  optional string reporting_frequency = 3;
+  string reporting_frequency = 3;
 }
 
 message EnergyOutputVariableRows {

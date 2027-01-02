@@ -441,6 +441,7 @@ fn frame_maintenance_test_owner(generation: u64, actions: usize) -> FrameMainten
         pointer_down: false,
         pointer_button: 0,
         pointer_capture: semio_renderer_wgpu_shell_input::PointerCapture::default(),
+        pending_board_pointer: None,
         modifiers: PointerModifiers::default(),
         space_pressed: false,
         wheel_zoom_deadline_ms: 0.0,
@@ -671,5 +672,353 @@ fn cancelled_deferred_handback_rejects_foreign_and_finishes_retirement() {
         while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
     }
     drop(owner);
+    caller.finish();
+}
+
+#[test]
+fn retained_fifo_head_keeps_later_input_behind_the_owned_selection() {
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut frame = FrameActionOwners::default();
+    input.reserve_action("c", "before", 16).unwrap().publish().unwrap();
+    let claim = input.reserve_ordered_owned_string_action(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".repeat(8192)).unwrap();
+    input.reserve_action("c", "after", 16).unwrap().publish().unwrap();
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Transferred));
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Blocked));
+    assert_eq!(frame.pop_front().unwrap().descriptor.action, "before");
+    input.publish_ordered_owned_string_action(claim).unwrap();
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Transferred));
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Transferred));
+    assert_eq!(frame.pop_front().unwrap().descriptor.action, "selection");
+    assert_eq!(frame.pop_front().unwrap().descriptor.action, "after");
+}
+
+#[test]
+fn retained_fifo_capacity_deferral_leaves_the_head_owned_and_runnable() {
+    let mut input = InputState::<ActionDescriptor>::default();
+    let claim = input.reserve_ordered_owned_string_action(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".repeat(8192)).unwrap();
+    assert!(!input.queued_action_runnable());
+    input.publish_ordered_owned_string_action(claim).unwrap();
+    assert!(input.queued_action_runnable());
+    let mut frame = FrameActionOwners::default();
+    for _ in 0..WORLD3D_DEADLINE_CAPACITY { frame.try_push(ActionDescriptor { controller_id: "c".into(), action: "earlier".into(), args: None }).unwrap(); }
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::DeferredOwned));
+    assert!(input.queued_action_runnable());
+    frame.pop_front().unwrap();
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Transferred));
+    assert!(!input.queued_action_runnable());
+}
+
+#[test]
+fn board_authority_gate_preserves_the_original_dispatch_cursor_and_order() {
+    let mut events = ui_host::DrainedEvents::default();
+    for (index, key) in ["A", "B"].iter().enumerate() {
+        events.discrete[index] = Some(ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: (*key).into(), modifiers: Default::default(), repeat: false, physical: None }, generation: ui_host::InputGeneration(index as u64 + 1) });
+    }
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 7);
+    let mut source=None;
+    for _ in 0..16 { if caller.turn_funded(64, |cx| super::RuntimeDispatchSource::admit(&mut source,cx)).unwrap() { break; } }
+    let cursor = RuntimeDispatchCursor::new(events, source.unwrap());
+    let mut apply = RuntimeApply::DispatchEvents(Some(cursor));
+    assert!(apply.waits_for_board_authority(true, true, false));
+    assert!(apply.waits_for_board_authority(true, true, false));
+    assert!(!apply.waits_for_board_authority(false, false, false));
+    let RuntimeApply::DispatchEvents(Some(cursor)) = &mut apply else { panic!("the original cursor remains owned") };
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::KeyDown { key, .. }) if key == "A"));
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::KeyDown { key, .. }) if key == "B"));
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn board_gate_does_not_block_returning_the_checked_out_interaction() {
+    let interaction = frame_maintenance_test_owner(151, 0).interaction.take().unwrap();
+    let returning = RuntimeApply::ResumeDispatch { interaction: Some(interaction), cursor: None };
+    assert!(!returning.waits_for_board_authority(true, true, false));
+    assert!(!RuntimeApply::DispatchEvents(None).waits_for_board_authority(true, true, false));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn board_claim_parks_mailbox_cursor_until_claim_cancellation() {
+    use semio_renderer_wgpu_engine_registry::engine_surface_registry::{empty_engine_surface, ENGINE_SURFACES};
+    let runtime = native_reference_runtime();
+    let mut interaction = frame_maintenance_test_owner(152, 0).interaction.take().unwrap();
+    let claim = interaction.input.reserve_ordered_owned_string_action(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".into()).unwrap();
+    let token = ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let token = registry.reserve("gate-board").unwrap();
+        let mut surface = empty_engine_surface(20, 20);
+        surface.board_pointer_owned_claim = Some(claim);
+        assert!(registry.publish_reserved(token, surface).is_ok());
+        token
+    });
+    runtime.try_lock().unwrap().interaction = Some(interaction);
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 7);
+    let mut source=None;
+    for _ in 0..16 { if caller.turn_funded(64, |cx| super::RuntimeDispatchSource::admit(&mut source,cx)).unwrap() { break; } }
+    let mut events=ui_host::DrainedEvents::default();
+    events.discrete[0]=Some(ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: "A".into(), modifiers: Default::default(), repeat: false, physical: None }, generation: ui_host::InputGeneration(1) });
+    let cursor=RuntimeDispatchCursor::new(events,source.unwrap());
+    assert!(runtime.0.completions.lock().unwrap().enqueue(RuntimeCompletion { key: None, revision: 152, requires_interaction: true, restores_interaction: false, apply: RuntimeApply::DispatchEvents(Some(cursor)) }));
+    assert!(!runtime.has_runnable_applies());
+    assert!(!caller.turn_funded(64, |cx| runtime.apply_pending_step(cx)).unwrap());
+    assert!(!caller.turn_funded(64, |cx| runtime.apply_pending_step(cx)).unwrap());
+    assert_eq!(runtime.0.completions.lock().unwrap().ready.len(), 1);
+    ENGINE_SURFACES.with(|cell| { cell.borrow_mut().get_mut("gate-board").unwrap().board_pointer_owned_claim = None; });
+    runtime.try_lock().unwrap().interaction.as_mut().unwrap().input.cancel_ordered_owned_string_action(claim).unwrap();
+    assert!(runtime.has_runnable_applies());
+    let mut completion=runtime.0.completions.lock().unwrap().take_at(0).unwrap();
+    let RuntimeApply::DispatchEvents(Some(cursor))=&mut completion.apply else { panic!("the parked cursor remains owned") };
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::KeyDown { key, .. }) if key == "A"));
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    ENGINE_SURFACES.with(|cell| { assert!(cell.borrow_mut().begin_close(token)); });
+    let mut closed=false;
+    for _ in 0..8192 {
+        let mut runtime_owner=runtime.try_lock().unwrap();
+        let input=&mut runtime_owner.interaction.as_mut().unwrap().input;
+        if caller.turn_funded(64, |cx| ENGINE_SURFACES.with(|cell| cell.borrow_mut().close_step(token,cx,input))) { closed=true; break; }
+    }
+    assert!(closed);
+    caller.finish();
+}
+
+#[test]
+fn board_gate_allows_only_the_next_ordered_pointer_cancel() {
+    let pointer=ui_render::PointerInfo { id: ui_render::PointerId(1), kind: ui_render::PointerKind::Mouse, pressure: None, tilt: None };
+    let mut events=ui_host::DrainedEvents::default();
+    events.pointer_move=Some(ui_host::PointerMoveSample { pointer, x: 1.0, y: 2.0, modifiers: Default::default(), generation: ui_host::InputGeneration(1) });
+    events.discrete[0]=Some(ui_host::DiscreteEvent { event: ui_render::DispatchEvent::PointerCancel { pointer }, generation: ui_host::InputGeneration(2) });
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 7);
+    let mut source=None;
+    for _ in 0..16 { if caller.turn_funded(64, |cx| super::RuntimeDispatchSource::admit(&mut source,cx)).unwrap() { break; } }
+    let mut apply=RuntimeApply::DispatchEvents(Some(RuntimeDispatchCursor::new(events,source.unwrap())));
+    assert!(apply.waits_for_board_authority(true, true, false), "the earlier pointer move cannot be overtaken");
+    let RuntimeApply::DispatchEvents(Some(cursor))=&mut apply else { unreachable!() };
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::PointerMove { .. })));
+    assert!(!apply.waits_for_board_authority(true, true, false), "the next cancellation can release the authority");
+    assert!(apply.waits_for_board_authority(true, false, false), "a published selection waits for its guest receipt");
+    let RuntimeApply::DispatchEvents(Some(cursor))=&mut apply else { unreachable!() };
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::PointerCancel { .. })));
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[test]
+fn board_gate_allows_unmodified_escape_in_order() {
+    let mut events=ui_host::DrainedEvents::default();
+    events.discrete[0]=Some(ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: "Escape".into(), modifiers: Default::default(), repeat: false, physical: None }, generation: ui_host::InputGeneration(1) });
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 7);
+    let mut source=None;
+    for _ in 0..16 { if caller.turn_funded(64, |cx| super::RuntimeDispatchSource::admit(&mut source,cx)).unwrap() { break; } }
+    let mut apply=RuntimeApply::DispatchEvents(Some(RuntimeDispatchCursor::new(events,source.unwrap())));
+    assert!(!apply.waits_for_board_authority(true, true, false));
+    assert!(apply.waits_for_board_authority(true, false, false), "Escape waits for a published receipt");
+    let RuntimeApply::DispatchEvents(Some(cursor))=&mut apply else { unreachable!() };
+    assert!(matches!(cursor.take_next(), Some(ui_render::DispatchEvent::KeyDown { key, .. }) if key == "Escape"));
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[test]
+fn board_receipt_stays_attached_through_owned_frame_transfer() {
+    let mut input=InputState::<ActionDescriptor>::default();
+    let receipt=semio_ui_action::ActionQueueReceipt { source: semio_ui_action::ActionQueueReceiptSource::BoardSelection, token: std::num::NonZeroU64::new(73).unwrap(), member: 0, abort_correlation_on_error: false };
+    let claim=input.reserve_ordered_owned_string_action_with_receipt(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".repeat(8192), Some(receipt)).unwrap();
+    input.publish_ordered_owned_string_action(claim).unwrap();
+    let mut frame=FrameActionOwners::default();
+    assert_eq!(transfer_frame_input_action(&mut input, &mut frame), Ok(FrameInputActionStep::Transferred));
+    let action=frame.pop_front().unwrap();
+    assert_eq!(action.receipt,Some(receipt));
+    assert!(serde_json::to_value(action.descriptor).unwrap().get("receipt").is_none());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn board_receipt_gate_releases_on_guest_success_refusal_and_retirement() {
+    use semio_renderer_wgpu_engine_registry::engine_surface_registry::{empty_engine_surface, ENGINE_SURFACES};
+    use semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome;
+    let token=ENGINE_SURFACES.with(|cell| {
+        let mut registry=cell.borrow_mut();
+        let token=registry.reserve("receipt-board").unwrap();
+        assert!(registry.publish_reserved(token,empty_engine_surface(20,20)).is_ok());
+        token
+    });
+    let receipt=|| ENGINE_SURFACES.with(|cell| {
+        let mut registry=cell.borrow_mut();
+        let token=registry.reserve_board_selection_receipt("receipt-board").unwrap();
+        assert!(registry.publish_board_selection_receipt(token));
+        semio_ui_action::ActionQueueReceipt { source: semio_ui_action::ActionQueueReceiptSource::BoardSelection, token, member: 0, abort_correlation_on_error: false }
+    });
+    let pending=|| semio_renderer_wgpu_engine_board::board2d::board_selection_gate_pending();
+    let mut accepted=semio_renderer_wgpu_frame_actions::FrameActionReceiptOwner { receipt: Some(receipt()) };
+    assert!(pending()); accepted.settle(TextEditorActionOutcome::Accepted); assert!(!pending());
+    let refused_receipt=receipt();
+    let mut refused=semio_renderer_wgpu_frame_actions::FrameActionReceiptOwner { receipt: Some(refused_receipt) };
+    assert!(pending()); refused.settle(TextEditorActionOutcome::Refused("fixture")); assert!(pending());
+    semio_renderer_wgpu_engine_board::board2d::finish_board_selection_reconciliation(refused_receipt.token);
+    assert!(!pending());
+    let mut actions=FrameActionOwners::default();
+    let retirement_receipt=receipt();
+    actions.try_push_queued(semio_ui_action::QueuedActionDescriptor { descriptor: ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, receipt: Some(retirement_receipt) }).unwrap();
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY,7);
+    for _ in 0..1024 { if caller.turn_funded(64, |cx| actions.close_step(cx)).unwrap() { break; } }
+    assert!(actions.is_empty()); assert!(pending());
+    semio_renderer_wgpu_engine_board::board2d::finish_board_selection_reconciliation(retirement_receipt.token);
+    assert!(!pending());
+    ENGINE_SURFACES.with(|cell| { assert!(cell.borrow_mut().begin_close(token)); });
+    let mut input=InputState::<ActionDescriptor>::default();
+    let mut closed=false;
+    for _ in 0..8192 { if caller.turn_funded(64, |cx| ENGINE_SURFACES.with(|cell| cell.borrow_mut().close_step(token,cx,&mut input))) { closed=true; break; } }
+    assert!(closed); caller.finish();
+}
+
+#[test]
+fn failed_board_receipt_parks_later_deferred_actions_until_reconciliation() {
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY,7);
+    let mut actions=FrameActionOwners::default();
+    actions.try_push(ActionDescriptor { controller_id: "c".into(), action: "later".into(), args: None }).unwrap();
+    let cursor=FrameDeferredCursor::new(actions,false,false,false,false,7,caller.alias());
+    let mut apply=RuntimeApply::ResumeFrameDeferred { interaction: None, cursor: Some(cursor) };
+    assert!(apply.waits_for_board_authority(true,false,true));
+    assert!(!apply.waits_for_board_authority(false,false,false));
+    let RuntimeApply::ResumeFrameDeferred { cursor: Some(cursor), .. }=&mut apply else { unreachable!() };
+    assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::Action(action)) if action.descriptor.action == "later"));
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn board_receipt_gate_parks_direct_media_actions() {
+    let action=RuntimeApply::MediaAction(Some("{}".into()));
+    assert!(action.waits_for_board_authority(true,false,false));
+    assert!(!action.waits_for_board_authority(false,false,false));
+}
+
+#[test]
+fn board_receipt_keeps_prior_actions_ahead_of_deferred_maintenance() {
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY,7);
+    let mut actions=FrameActionOwners::default();
+    actions.try_push(ActionDescriptor { controller_id: "c".into(), action: "before".into(), args: None }).unwrap();
+    let receipt=semio_ui_action::ActionQueueReceipt { source: semio_ui_action::ActionQueueReceiptSource::BoardSelection, token: std::num::NonZeroU64::new(73).unwrap(), member: 0, abort_correlation_on_error: false };
+    actions.try_push_queued(semio_ui_action::QueuedActionDescriptor { descriptor: ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, receipt: Some(receipt) }).unwrap();
+    let mut cursor=FrameDeferredCursor::new(actions,true,true,true,true,7,caller.alias());
+    assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::Action(action)) if action.descriptor.action == "before"));
+    assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::Action(action)) if action.descriptor.action == "selection" && action.receipt == Some(receipt)));
+    assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::ShellMaintenance)));
+    assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::PumpSync)));
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn faulted_board_recovery_does_not_request_frames_for_parked_input() {
+    use semio_renderer_wgpu_engine_registry::engine_surface_registry::{empty_engine_surface, ENGINE_SURFACES};
+    let runtime=native_reference_runtime();
+    runtime.try_lock().unwrap().interaction=Some(frame_maintenance_test_owner(153,0).interaction.take().unwrap());
+    let (surface, receipt)=ENGINE_SURFACES.with(|cell| {
+        let mut registry=cell.borrow_mut();
+        let surface=registry.reserve("fault-board").unwrap();
+        assert!(registry.publish_reserved(surface,empty_engine_surface(20,20)).is_ok());
+        let receipt=registry.reserve_board_selection_receipt("fault-board").unwrap();
+        assert!(registry.publish_board_selection_receipt(receipt));
+        assert!(registry.refuse_board_selection_receipt(receipt));
+        registry.fault_board_selection_recovery("fault-board");
+        (surface, receipt)
+    });
+    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY,7);
+    let mut source=None;
+    for _ in 0..16 { if caller.turn_funded(64, |cx| super::RuntimeDispatchSource::admit(&mut source,cx)).unwrap() { break; } }
+    let mut events=ui_host::DrainedEvents::default();
+    events.discrete[0]=Some(ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: "A".into(), modifiers: Default::default(), repeat: false, physical: None }, generation: ui_host::InputGeneration(1) });
+    let cursor=RuntimeDispatchCursor::new(events,source.unwrap());
+    assert!(runtime.0.completions.lock().unwrap().enqueue(RuntimeCompletion { key: None, revision: 153, requires_interaction: true, restores_interaction: false, apply: RuntimeApply::DispatchEvents(Some(cursor)) }));
+    assert!(runtime.has_pending_applies());
+    assert!(runtime.board_recovery_faulted());
+    assert!(!runtime.has_progressable_applies());
+    assert!(!runtime.has_pending_board_receipt_work());
+    semio_renderer_wgpu_engine_board::board2d::finish_board_selection_reconciliation(receipt);
+    let mut completion=runtime.0.completions.lock().unwrap().take_at(0).unwrap();
+    let RuntimeApply::DispatchEvents(Some(cursor))=&mut completion.apply else { unreachable!() };
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    ENGINE_SURFACES.with(|cell| { assert!(cell.borrow_mut().begin_close(surface)); });
+    let mut input=InputState::<ActionDescriptor>::default(); let mut closed=false;
+    for _ in 0..8192 { if caller.turn_funded(64, |cx| ENGINE_SURFACES.with(|cell| cell.borrow_mut().close_step(surface,cx,&mut input))) { closed=true; break; } }
+    assert!(closed); caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn dropped_staged_future_returns_original_seed_and_receipt_through_frame_guard() {
+    use std::{future::Future, sync::Arc, task::{Context, Poll, Waker}};
+    use semio_framework_value::DslValue;
+    use semio_renderer_wgpu_frame_actions::{FrameActionEnvelope, FrameActionReceiptOwner, FrameExecutionOwnerCell};
+    use semio_renderer_wgpu_runtime_mailbox::{FrameDeferredExecutionEnvelope, FrameDeferredExecutionOwner};
+    use semio_renderer_wgpu_shell_pointer::BorrowedFrameStagedInput;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("staged-seed.json")).unwrap();
+    let runtime = native_reference_runtime();
+    assert!(runtime.reserve_interaction_future());
+    let interaction = frame_maintenance_test_owner(171, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 171, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    let receipt = semio_ui_action::ActionQueueReceipt {
+        source: semio_ui_action::ActionQueueReceiptSource::RetainedInput,
+        token: std::num::NonZeroU64::new(fixture["receipt"].as_u64().unwrap()).unwrap(),
+        member: 0, abort_correlation_on_error: false,
+    };
+    assert!(caller.turn_funded(64, |cx| {
+        if !semio_renderer_wgpu_frame_actions::frame_action_metadata(cx)? { return Ok(false); }
+        Ok(cursor.park_deferred_action_receipt(FrameActionReceiptOwner { receipt: Some(receipt) }).is_ok())
+    }).unwrap());
+    let entity = fixture["entityId"].as_str().unwrap().to_owned();
+    let original = entity.as_ptr();
+    let descriptor = ActionDescriptor {
+        controller_id: fixture["controller"].as_str().unwrap().into(),
+        action: fixture["action"].as_str().unwrap().into(),
+        args: Some(DslValue::Object(vec![
+            ("windowId".into(), DslValue::String(fixture["window"].as_str().unwrap().into())),
+            ("entityId".into(), DslValue::String(entity)),
+        ])),
+    };
+    let action = FrameActionEnvelope::from(semio_ui_action::QueuedActionDescriptor { descriptor, receipt: None });
+    let owner = FrameDeferredExecutionOwner::new(interaction, cursor, FrameDeferredWork::Action(action));
+    let registry = runtime.0.frame_deferred_executions.clone();
+    let cell = Arc::new(FrameExecutionOwnerCell::new(owner));
+    assert!(registry.try_publish(171, cell).is_ok());
+    let envelope = FrameDeferredExecutionEnvelope::new(runtime.clone(), registry.clone(), 171, 171);
+    let mut future = Box::pin(async move {
+        let mut guard = envelope.begin().expect("original frame guard");
+        let owner = guard.owner_mut().expect("guarded owner");
+        let Some(FrameDeferredWork::Action(action)) = owner.work.as_ref() else { panic!("original action missing") };
+        let input = BorrowedFrameStagedInput::from_action(&action.descriptor).expect("borrowed seed");
+        let (_, DslValue::String(entity)) = input.seed().next().unwrap() else { panic!("entity seed") };
+        assert_eq!(entity.as_ptr(), original);
+        std::future::pending::<()>().await;
+        assert_eq!(entity.as_ptr(), original);
+    });
+    let waker = Waker::noop();
+    let mut context = Context::from_waker(waker);
+    assert!(matches!(future.as_mut().poll(&mut context), Poll::Pending));
+    drop(future);
+    let (_, returned) = registry.try_take_returned().expect("dropped guard returns its original owner");
+    let mut owner = returned.try_take().expect("returned owner");
+    let Some(FrameDeferredWork::Action(action)) = owner.work.as_ref() else { panic!("action was lost") };
+    let input = BorrowedFrameStagedInput::from_action(&action.descriptor).unwrap();
+    let (_, DslValue::String(entity)) = input.seed().next().unwrap() else { panic!("entity seed") };
+    assert_eq!(entity.as_ptr(), original);
+    let held = owner.cursor.as_mut().unwrap().deferred_action_receipt.as_mut().unwrap().receipt.take();
+    assert_eq!(held, Some(receipt));
+    owner.cancel_current();
+    let (_interaction, mut cursor) = owner.take_pair().expect("original owners returned");
+    returned.restore_taken(owner);
+    cursor.begin_close();
+    for _ in 0..32768 { if cursor.terminal_is_empty() { break; } caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap(); }
+    assert!(cursor.terminal_is_empty());
     caller.finish();
 }

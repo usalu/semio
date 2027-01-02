@@ -2,7 +2,7 @@
 import {test,expect} from "bun:test";
 import {createActor,createMachine,assign} from "xstate";
 import fixture from "./🔣️.json";
-import {IconExportLedger,cancelIconExport,iconExportTaskId,iconExportJobsSnapshot,subscribeIconExportJobs,runIconExportBatch,iconExportText,iconExportProgressText,type IconExportEvent} from "../📤️export/🟦️.ts";
+import {ICON_EXPORT_RENDER_SHARE,IconExportLedger,cancelIconExport,iconExportTaskId,iconExportJobsSnapshot,subscribeIconExportJobs,runIconExportBatch,iconExportText,iconExportProgressText,type IconExportEvent} from "../📤️export/🟦️.ts";
 for(const sample of fixture.cases)test(sample.id+" event oracle",()=>{
  const ledger=new IconExportLedger();
  const expectedLog=JSON.stringify(sample.events);
@@ -23,7 +23,7 @@ for(const sample of fixture.cases)test(sample.id+" event oracle",()=>{
   expect(state.value).toBe(expected.state);
   expect(state.context.completed).toBe(expected.completed);
   expect(rows.length).toBe(expected.state==="finished"?0:1);
-  if(rows[0]){expect(rows[0]).toEqual({job:1,owner:"shooting",label:"shots",total:2,atMs:10,completed:state.context.completed,cancelling:state.value==="cancelling"});}
+  if(rows[0]){expect(rows[0]).toEqual({job:1,owner:"shooting",label:"shots",total:2,atMs:10,completed:state.context.completed,work:0,cancelling:state.value==="cancelling",stage:"rendering"});}
   expect(ledger.snapshot()).toBe(rows);
  }
  expect(JSON.stringify(ledger.log())).toBe(expectedLog);
@@ -100,6 +100,11 @@ test("explicit image export languages",()=>{
  expect(iconExportText("done","en")).toContain("exported");
  expect(iconExportText("cancelled","de")).toContain("abgebrochen");
  expect(iconExportProgressText(1,2,"de")).toBe("Bild 1 von 2");
+ expect(ICON_EXPORT_RENDER_SHARE).toBe(0.95);
+ expect(iconExportProgressText(2,2,"en","rendering",2)).toBe("Image 2 of 2 · 95%");
+ expect(iconExportProgressText(1,2,"en","rendering",1.5)).toBe("Image 1 of 2 · 71%");
+ expect(iconExportProgressText(1,2,"de","rendering",1.5)).toBe("Bild 1 von 2 · 71 %");
+ expect(iconExportProgressText(1,2,"en","packaging",2)).toBe("Packaging images");
  expect(()=>iconExportText("started","fr")).toThrow();
 });
 test("cancel between render admission and its microtask avoids starting work",async()=>{
@@ -112,4 +117,17 @@ test("cancel between render admission and its microtask avoids starting work",as
   const result=await runIconExportBatch(items,host({render:async()=>{renders++;return 1}}));
   expect(result.outcome).toBe("cancelled");expect(renders).toBe(0);expect(iconExportJobsSnapshot()).toEqual([]);
  }finally{stop();}
+});
+
+
+test("render progress is bounded, monotonic and ignores callbacks after cancellation",async()=>{
+ let report!:(completed:number,total:number)=>void,entered!:()=>void;
+ const ready=new Promise<void>(resolve=>{entered=resolve});
+ const pending=runIconExportBatch(items,host({render:(_request:number,_signal:AbortSignal,progress:(completed:number,total:number)=>void)=>{report=progress;entered();return new Promise<number>(()=>{})}}));
+ await ready;
+ report(1,2);report(-1,2);report(NaN,1);report(1,0);report(5,2);report(1,2);
+ const row=iconExportJobsSnapshot()[0]!;expect(row.work).toBe(1);expect(row.completed).toBe(0);
+ expect(cancelIconExport(iconExportTaskId(row.job))).toBe(true);
+ expect(await pending).toEqual({outcome:"cancelled",completed:0});
+ expect(()=>report(1,1)).not.toThrow();expect(iconExportJobsSnapshot()).toEqual([]);
 });

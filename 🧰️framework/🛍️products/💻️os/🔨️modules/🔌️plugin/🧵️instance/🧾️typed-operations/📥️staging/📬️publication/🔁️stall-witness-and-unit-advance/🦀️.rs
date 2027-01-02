@@ -87,15 +87,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.advance_typed_operation_publication_unit(identity,cx).await
     }
 
-    /// ♻️ A retiring operation answers `has_runnable_typed_operations`, so the turn driver that reports it
-    /// runnable must be the one that releases its slot — see [`Self::retire_typed_operation_run`].
-    ///
-    /// 🕹️ "After EVERY artifact (document) dispatch, re-derive fresh topology and prune any
-    /// selection/hover id no longer present" — the clause `dispatch_emit_inner` carries, which
-    /// the migrated publication ladder never reaches (see the emit backstops above it). A
-    /// migrated dispatch's document change lands on the Artifact lane, so this is where the
-    /// revalidation belongs; `mounted` is out of the registry here, so the async pass is free
-    /// to borrow the app, and the flag makes it exactly one pass per operation.
+    /// ♻️ Advances runnable retirement and revalidates selections once after the artifact lane publishes.
     async fn advance_typed_operation_publication_unit(&mut self,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let retained=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,cx.retained_grant());if cx.fuel_exhausted(){return Ok(())}
         let projection = self.ingest.projection_capture_worker(cx).and_then(|wanted| self.tools.tool_operations.entries_from(0).find(|(_, (_, mounted))| mounted.operation.operation == wanted && (mounted.stage == MountedTypedCommandFullOperationStage::Worker || self.ingest.projection_capture_closing(cx) && mounted.stage == MountedTypedCommandFullOperationStage::Retiring)).map(|(index, (id, _))| (index, *id)));

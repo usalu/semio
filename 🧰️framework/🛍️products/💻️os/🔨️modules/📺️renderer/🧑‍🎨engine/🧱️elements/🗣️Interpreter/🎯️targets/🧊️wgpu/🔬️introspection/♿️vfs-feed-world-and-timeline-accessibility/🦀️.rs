@@ -42,6 +42,7 @@ pub(super) fn append_vfs_accessibility_nodes(window_id: &str, tree: &semio_ui_re
         }
         let focused = focus.as_ref().is_some_and(|focus| focus.0 == window_id && focus.2 == entry.scene_node && focus.3 == entry.host_id && focus.4.row_id == entry.control.row_id && focus.4.kind == entry.control.kind);
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -121,6 +122,7 @@ pub(super) fn append_block_list_accessibility_nodes(tree: &semio_ui_retained_tre
             break;
         }
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -221,6 +223,7 @@ pub(super) fn append_world3d_accessibility_nodes(tree: &semio_ui_retained_tree::
             break;
         }
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -266,6 +269,7 @@ pub(super) fn append_event_feed_accessibility_nodes(tree: &semio_ui_retained_tre
         }
         let actionable = entry.control.action.is_some();
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -345,6 +349,7 @@ pub(super) fn append_graph_timeline_accessibility_nodes(tree: &semio_ui_retained
             break;
         }
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -478,6 +483,7 @@ pub(super) fn append_canvas_outline_accessibility_nodes(tree: &semio_ui_retained
         let actionable = entry.action.is_some();
         let list = entry.key.ends_with("::outline-list");
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: entry.place.map(|(_, total)| total),

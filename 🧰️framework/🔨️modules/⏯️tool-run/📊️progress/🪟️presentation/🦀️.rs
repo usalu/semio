@@ -23,6 +23,8 @@ impl ToolRunCapturedView{
  pub fn capture_copy_bytes()->usize{size_of::<Self>().max(ToolRunPresentation::capture_copy_bytes())}
  pub fn borrowed_view(&self)->ToolRunView<'_>{self.presentation.borrowed_view(self.identity,self.state)}
  pub fn source_identity(&self)->usize{self.presentation.identity()}
+ /// ⛽️ Quotes the original strong-alias duplication.
+ pub fn duplicate_work_demand(&self)->Result<u64,ValueError>{self.presentation.body.duplicate_work_demand()}
  /// 📸️ Duplicates this exact immutable capture under the caller’s retained effect.
  pub fn duplicate(&self,effect:&mut RetainedAllocationEffect<'_>)->Result<(Self,RetainedCloneProgress),ValueError>{self.presentation.capture_view(self.identity,self.state,effect)}
  pub fn body(&self)->&ToolRunPresentationBody{self.presentation.body()}

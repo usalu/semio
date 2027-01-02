@@ -24,7 +24,7 @@ impl SolidProvenance {
             Self::Frustum(source,_)=>frustum_signed_distance(source.frame,source.radii,source.height,point),
             Self::TorusSector(source,_)=>source.signed_boundary_distance(point),
             Self::Annular(source,_)=>source.signed_boundary_distance(point),
-            Self::PlanarBoundary(None)=>return Err(unsupported()),
+            Self::PlanarBoundary(None) | Self::MultiBore { .. }=>return Err(unsupported()),
         })
     }
 }

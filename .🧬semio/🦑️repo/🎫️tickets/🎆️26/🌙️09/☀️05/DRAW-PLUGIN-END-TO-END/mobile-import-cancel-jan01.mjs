@@ -1,0 +1,60 @@
+/** 📱️ Pinned mobile file chooser, caller-owned cancellation and retry. */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { preflightPagesPinV1,navigatePagesReleaseV1,reloadPagesReleaseV1 } from "./pages-smoke-pin-dec30.mjs";
+import { openCommandForm } from "./command-panel-28.mjs";
+import { assertDrawSvgImageExport } from "./pages-draw-svg-image-proof-dec30.mjs";
+import { installMobileImportGateV1 } from "./mobile-import-gate-jan01.mjs";
+
+const args=process.argv.slice(2),flag=(name,fallback)=>{const index=args.indexOf(name);if(index<0)return fallback;assert(args[index+1]&&!args[index+1].startsWith("--"),name+" needs a value");return args[index+1];};
+const origin=flag("--serve"),locale=flag("--locale"),version=flag("--release-version"),manifest=flag("--manifest-sha256"),wasm=flag("--wasm-sha256"),outputArg=flag("--output"),width=Number(flag("--width","390")),preview=args.includes("--preview-baseline");
+assert(origin&&["en","de"].includes(locale)&&[version,manifest,wasm].every(x=>/^[a-f0-9]{64}$/u.test(x??""))&&outputArg&&[320,390].includes(width),"Expected --serve, --locale en|de, --release-version, --manifest-sha256, --wasm-sha256, --output and optional --width 320|390");
+const ticket=dirname(fileURLToPath(import.meta.url)),generated=resolve(ticket,"🗑️generated"),output=resolve(outputArg),local=relative(generated,output);
+assert(local&&!isAbsolute(local)&&local!==".."&&!local.startsWith(".."+sep),"Output must be a fresh directory within the ticket generated folder");assert(join(output,"mobile-import.json").length<=256,"output path too long");await mkdir(output,{recursive:false});
+const report={origin,locale,version,manifest,wasm,preview,viewport:{width,height:844},phase:"preflight",steps:[],errors:[],status:"running"};
+const save=()=>writeFile(join(output,"mobile-import.json"),JSON.stringify(report,null,2)+"\n");
+const note=async name=>{report.phase=name;report.steps.push(name);console.log("[mobile-import] "+name);await save();};
+let browser,page,context;
+try {
+ await note("preflight");
+ const pin=await preflightPagesPinV1(origin,version,fetch,{manifestSha256:manifest,...(preview?{previewUpgradeBaseline:true}:{})});report.release=pin;
+ const receiptUrl=new URL("🔌️plugin-modules/🖍️draw/🧾️receipt.json".split("/").map(encodeURIComponent).join("/"),origin);
+ const receipt=async()=>{const response=await fetch(receiptUrl,{cache:"no-store"});assert(response.ok,"Draw receipt missing");assert.equal((await response.json()).wasmSha256,wasm,"Draw Wasm receipt changed");};await receipt();
+ const tests=resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser"),require=createRequire(join(tests,"🟦️.mjs"));
+ const {repoCacheDirectory}=require(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📍️path/🟦️.ts"));
+ process.env.PLAYWRIGHT_BROWSERS_PATH??=repoCacheDirectory(process.cwd(),"tools","ms-playwright");const {chromium}=require("playwright");
+ browser=await chromium.launch({headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--enable-unsafe-webgpu"]});report.browserVersion=browser.version();
+ context=await browser.newContext({locale,viewport:report.viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,acceptDownloads:true});
+ await context.addInitScript(installMobileImportGateV1);
+ page=await context.newPage();page.on("pageerror",error=>report.errors.push(String(error)));page.on("console",message=>{if(message.type()==="error")report.errors.push(message.text());});
+ const url=new URL(origin);url.searchParams.set("plugin","draw");url.searchParams.set("lang",locale);
+ await note("cold");await navigatePagesReleaseV1(page,url.href,pin,"mobile-import-cold");
+ const ready=async()=>{await page.waitForFunction(()=>document.documentElement.dataset.semioOsReady||document.documentElement.dataset.semioOsError,undefined,{timeout:180000});assert.equal(await page.locator("html").getAttribute("data-semio-os-ready"),"draw");assert.equal(await page.locator("html").getAttribute("lang"),locale);await page.locator('[data-surface-role="editor"] canvas:visible').first().waitFor({state:"visible",timeout:90000});};await ready();
+ const status=page.locator('[id="drawing-composite"] [data-slot="engagement-status"]'),engagement=page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first();
+ const layers=async count=>{if(!await status.isVisible())await engagement.tap();await page.waitForFunction(n=>{const m=document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent?.match(/(\d+) (?:layers?|Ebenen?)/);return m&&Number(m[1])===n;},count,{timeout:90000});};
+ const pick=async(name,png)=>{if(!await page.getByRole("button",{name:/^(Command|Befehl)/}).first().isVisible().catch(()=>false))await page.locator('[id="ui.mobilePanel.toggle"]').tap();const form=await openCommandForm(page,"addLayer");await form.arg("kind").click();await page.getByRole("option",{name:locale==="de"?"Bild":"Image",exact:true}).click();const chooser=page.waitForEvent("filechooser",{timeout:30000});await form.execute.click();await (await chooser).setFiles({name,mimeType:"image/png",buffer:png});};
+ await layers(0);
+ const previewClose=page.locator("[data-semio-preview] button").last();if(await previewClose.isVisible().catch(()=>false))await previewClose.tap();
+ const raw=Buffer.allocUnsafe(1024*1024*3);let seed=1234567;for(let i=0;i<raw.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;raw[i]=seed>>>24;}const large=await sharp(raw,{raw:{width:1024,height:1024,channels:3}}).png().toBuffer();assert(large.length>1_048_576,"cancellation fixture must span two source chunks");
+ await page.evaluate(size=>{globalThis.__mobileImportGate.target=size;},large.length);await note("choose-cancel");await pick("mobile-cancel.png",large);
+ await note("await-held-chunk");await page.waitForFunction(()=>globalThis.__mobileImportGate.held>0,undefined,{timeout:15000});
+ await note("task-progress");await page.locator('[id="os.task-manager"]').click({timeout:15000});
+ const row=page.locator('[data-semio-task-manager-lane="documentTransfer"]').filter({hasText:"mobile-cancel.png"}).first();await row.waitFor({state:"visible",timeout:15000});
+ const progress=await row.locator('[role="progressbar"],progress').first().getAttribute("aria-valuenow").catch(()=>null);report.progress=progress;
+ assert(progress!==null&&Number(progress)>0,"import task must expose positive progress before cancellation");
+ await note("cancel");await row.locator('[data-semio-task-manager-cancel]').click();await page.evaluate(()=>globalThis.__mobileImportGate.release());
+ await row.waitFor({state:"hidden",timeout:90000});await layers(0);
+ await note("retry");
+ const pixels=Buffer.from([255,0,0,0,255,0,0,0,255,255,255,0]);const png=await sharp(pixels,{raw:{width:2,height:2,channels:3}}).png().toBuffer();assert((await sharp(png).removeAlpha().raw().toBuffer()).equals(pixels));
+ await pick("mobile-retry.png",png);await layers(1);
+ await note("save");await page.evaluate(async()=>{const pending=[];window.dispatchEvent(new CustomEvent("semio:before-update",{detail:{waitUntil:promise=>pending.push(promise)}}));if(!pending.length)throw Error("The document save barrier is not attached");await Promise.all(pending);});
+ await page.locator('[data-semio-save-state="saved"]').first().waitFor({state:"visible",timeout:90000});
+ await note("reload");await reloadPagesReleaseV1(page,url.href,pin,"mobile-import-reload");await ready();await layers(1);
+ await note("pixel-oracle");report.pixel=await assertDrawSvgImageExport(page,{width:2,height:2,pixels},join(output,"proof.svg"));
+ await receipt();assert.equal(report.errors.length,0,JSON.stringify(report.errors));report.status="passed";await note("passed");
+}catch(error){report.status="failed";report.failure={phase:report.phase,message:String(error?.stack??error)};console.error("[mobile-import] "+JSON.stringify(report.failure));if(page)report.gate=await page.evaluate(()=>({held:globalThis.__mobileImportGate?.held,slices:globalThis.__mobileImportGate?.slices,reads:globalThis.__mobileImportGate?.reads})).catch(()=>null);if(page)report.controls=await page.evaluate(()=>[...document.querySelectorAll("button,[role=button],[role=tab]")].filter(e=>e.getClientRects().length).map(e=>({id:e.id,role:e.getAttribute("role"),label:e.getAttribute("aria-label"),text:e.textContent?.trim().slice(0,80)}))).catch(()=>[]);await page?.screenshot({path:join(output,"failure.png"),timeout:5000}).catch(()=>undefined);process.exitCode=1;}
+finally{await page?.evaluate(()=>globalThis.__mobileImportGate?.release()).catch(()=>undefined);await save();await context?.close().catch(()=>undefined);await browser?.close().catch(()=>undefined);}

@@ -28,8 +28,8 @@ async fn wheel_core_pop_expired_respects_now_ms_boundary() {
 }
 
 /// ⏲️ Jumps far past several repeat periods: a naive `expiry += repeat` applied once would
-/// still land before `now_ms` and fire again immediately on the next call; the catch-up loop
-/// in `pop_expired` must land beyond `now_ms` instead.
+/// still land before `now_ms` and fire again immediately on the next call; the next scheduled
+/// expiry must land beyond `now_ms`.
 #[semio_framework_async_macros::async_test]
 async fn wheel_core_repeat_rearms_and_catches_up_without_drift_accumulation() {
     let mut wheel = WheelCore::new(10).await;
@@ -42,6 +42,34 @@ async fn wheel_core_repeat_rearms_and_catches_up_without_drift_accumulation() {
     assert_eq!(second.len(), 1, "a repeating timer must fire exactly once per pop_expired call even after a large time jump");
     assert!(wheel.next_expiry_ms().unwrap() > 450);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn repeat_catchup_preserves_late_timer_ownership() {
+    for (expiry, now, period, next) in [
+        (100, 450, 100, Some(500)),
+        (30, 30, 10, Some(40)),
+        (0, 1_000_000_000_000, 1, Some(1_000_000_000_001)),
+        (u64::MAX - 3, u64::MAX - 2, 2, Some(u64::MAX - 1)),
+        (0, u64::MAX, 1, None),
+        (u64::MAX, u64::MAX, 1, None),
+    ] {
+        let mut wheel = WheelCore::new(2).await;
+        let plugin = PackageId("repeat".to_string());
+        let id = wheel.arm(plugin.clone(), 1, 0, 0, expiry, Some(period)).unwrap();
+        assert_eq!(wheel.pop_expired(now).iter().map(|fired| fired.id).collect::<Vec<_>>(), [id]);
+        assert_eq!(wheel.next_expiry_ms(), next);
+        assert!(wheel.pop_expired(now).is_empty());
+        assert_eq!(wheel.armed_count(&plugin), 1);
+
+        let one_off = wheel.arm(plugin.clone(), 2, 0, 0, now, None).unwrap();
+        assert_eq!(wheel.pop_expired(now).iter().map(|fired| fired.id).collect::<Vec<_>>(), [one_off]);
+        assert_eq!(wheel.next_expiry_ms(), next);
+        assert!(wheel.disarm(id));
+        assert_eq!(wheel.armed_count(&plugin), 0);
+        assert_eq!(wheel.next_expiry_ms(), None);
+    }
+}
+
 
 #[semio_framework_async_macros::async_test]
 async fn wheel_core_disarm_prevents_a_future_fire() {
@@ -118,3 +146,35 @@ async fn timer_wheel_driver_posts_a_fired_timer_through_the_completion_sink() {
     pool.shutdown();
 }
 //#endregion ⏲️TimerWheelDriverTests
+
+#[semio_framework_async_macros::async_test]
+async fn disarmed_far_future_deadlines_leave_no_retained_head_and_quota_reopens() {
+    let mut wheel = WheelCore::new(1).await;
+    let plugin = PackageId("cancel-proof".to_owned());
+    for actor in 0..2048 {
+        let id = wheel.arm(plugin.clone(), actor, 7, 0, 1_000_000, None).unwrap();
+        assert_eq!(wheel.armed_count(&plugin), 1);
+        assert!(wheel.disarm(id));
+        assert!(!wheel.disarm(id));
+        assert_eq!(wheel.armed_count(&plugin), 0);
+        assert_eq!(wheel.next_expiry_ms(), None);
+    }
+    assert!(wheel.pop_expired(1_000_000).is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn exact_cancel_preserves_equal_deadline_order_and_repeating_owner() {
+    let mut wheel = WheelCore::new(4).await;
+    let plugin = PackageId("cancel-order".to_owned());
+    let first = wheel.arm(plugin.clone(), 1, 0, 0, 30, None).unwrap();
+    let second = wheel.arm(plugin.clone(), 2, 0, 0, 30, Some(10)).unwrap();
+    let cancelled = wheel.arm(plugin.clone(), 3, 0, 0, 10, None).unwrap();
+    assert!(wheel.disarm(cancelled));
+    assert_eq!(wheel.next_expiry_ms(), Some(30));
+    let fired: Vec<_> = wheel.pop_expired_batch(30, 2).into_iter().map(|f| f.id).collect();
+    assert_eq!(fired, vec![first, second]);
+    assert_eq!(wheel.next_expiry_ms(), Some(40));
+    assert!(wheel.disarm(second));
+    assert_eq!(wheel.armed_count(&plugin), 0);
+    assert_eq!(wheel.next_expiry_ms(), None);
+}

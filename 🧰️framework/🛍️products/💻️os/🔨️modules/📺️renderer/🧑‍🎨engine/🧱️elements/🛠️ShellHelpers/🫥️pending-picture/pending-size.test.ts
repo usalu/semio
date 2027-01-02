@@ -14,7 +14,7 @@ function pngHeader(width: number, height: number): Uint8Array<ArrayBuffer> {
   return head;
 }
 
-test.each([[4000, 3000, 768], [3000, 4000, 768], [200, 100, undefined]])("bounds either orientation of %i by %i", async (width, height, expected) => {
+test.each([[4000, 3000, 1024], [3000, 4000, 768], [200, 100, undefined]])("bounds either orientation of %i by %i", async (width, height, expected) => {
   const head = pngHeader(width, height);
   const file = new File([head], "photo.png", { type: "image/png" });
   const decode = vi.fn(async () => ({ width: expected ?? width, height: expected ?? height, close() {} }));

@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
-import { SharedBorderRow, SharedBorderRowCell, useTranslation } from "@semio-tech/ui-react";
+import { SharedBorderRow, useTranslation } from "@semio-tech/ui-react";
 import type { ObservedCameraRefV1 } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import type { PixelLayer } from "../✍️editing/🟦️.ts";
 
@@ -65,10 +65,12 @@ function ObservedImagePlaceholders({ layers, camera }: PlaceholderProps) {
 export function Paint2dImageProgress({ received, total, cancelled, onCancel, onResume }: { readonly received: number; readonly total: number; readonly cancelled: boolean; readonly onCancel: () => void; readonly onResume: () => void }) {
   const text = useImageLabels();
   return (
-    <SharedBorderRow overlay="chip" className="absolute top-1/2 right-2 z-50 -translate-y-1/2 p-2 text-sm" data-paint2d-image-progress={cancelled ? "cancelled" : "loading"} onKeyDown={(event) => event.stopPropagation()}>
-      <SharedBorderRowCell><span role="status">{cancelled ? text?.cancelled : text?.loading}</span></SharedBorderRowCell>
-      <SharedBorderRowCell><progress aria-label={text?.loading} value={received} max={Math.max(1, total)} /></SharedBorderRowCell>
-      <SharedBorderRowCell><button type="button" onClick={cancelled ? onResume : onCancel}>{cancelled ? text?.resume : text?.cancel}</button></SharedBorderRowCell>
+    <SharedBorderRow overlay="chip" edges={["bottom"]} className="absolute inset-x-0 top-0 z-50 text-sm" data-paint2d-image-progress={cancelled ? "cancelled" : "loading"} onKeyDown={event => event.stopPropagation()}>
+      <span data-shared-border-cell="" role="status" className="min-w-0 flex-1 px-double py-single">{cancelled ? text?.cancelled : text?.loading}</span>
+      <div data-shared-border-cell="" className="flex w-1/4 items-center px-double">
+        <progress className="w-full" aria-label={text?.loading} value={received} max={Math.max(1, total)} />
+      </div>
+      <button data-shared-border-cell="" type="button" className="min-h-6 shrink-0 px-double py-single hover:bg-hover-interactive-fill focus-visible:outline focus-visible:outline-2" onClick={cancelled ? onResume : onCancel}>{cancelled ? text?.resume : text?.cancel}</button>
     </SharedBorderRow>
   );
 }

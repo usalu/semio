@@ -1,0 +1,24 @@
+{
+  "name": "clearcoat texture uses UV set four",
+  "extension": "KHR_materials_clearcoat",
+  "texCoord": 4,
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "uv": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    1
+  ]
+}

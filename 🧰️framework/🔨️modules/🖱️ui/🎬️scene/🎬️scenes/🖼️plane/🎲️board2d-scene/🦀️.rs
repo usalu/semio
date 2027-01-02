@@ -46,6 +46,9 @@ pub struct Board2dScene {
     /// 📑️ A page request and its resolved rendered page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page_resolution: Option<BoardPageResolution>,
+    /// 📬️ The owning app action that admits a complete structured Board selection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_action: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hovered_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -141,6 +144,8 @@ scene_pack_wire!(Board2dScenePack, Board2dScene {
     lanes: Vec<SceneLaneRef>,
     #[serde(default)]
     page_resolution: Option<BoardPageResolution>,
+    #[serde(default)]
+    selection_action: Option<String>,
 });
 
 impl SceneDoc for Board2dScene {
@@ -316,6 +321,7 @@ impl Board2dScene {
             interactive,
             browse: false,
             page_resolution: None,
+            selection_action: None,
             hovered_id: None,
             active_utility: None,
             selection_method: board2d_default_selection_method(),
@@ -353,6 +359,7 @@ impl ToValue for Board2dScene {
         value_push(&mut entries, "interactive", &self.interactive);
         value_push(&mut entries, "browse", &self.browse);
         value_push_option(&mut entries, "pageResolution", &self.page_resolution);
+        value_push_option(&mut entries, "selectionAction", &self.selection_action);
         value_push_option(&mut entries, "hoveredId", &self.hovered_id);
         value_push_option(&mut entries, "activeUtility", &self.active_utility);
         value_push(&mut entries, "selectionMethod", &self.selection_method);
@@ -389,6 +396,7 @@ impl FromValue for Board2dScene {
             interactive: value_decode_default(&entries, "interactive", Default::default)?,
             browse: value_decode_default(&entries, "browse", Default::default)?,
             page_resolution: value_decode_option(&entries, "pageResolution")?,
+            selection_action: value_decode_option(&entries, "selectionAction")?,
             hovered_id: value_decode_option(&entries, "hoveredId")?,
             active_utility: value_decode_option(&entries, "activeUtility")?,
             selection_method: value_decode_default(&entries, "selectionMethod", board2d_default_selection_method)?,

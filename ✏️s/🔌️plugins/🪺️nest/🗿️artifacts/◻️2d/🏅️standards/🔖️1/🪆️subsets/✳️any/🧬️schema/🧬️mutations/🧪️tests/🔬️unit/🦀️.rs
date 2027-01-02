@@ -71,7 +71,8 @@ fn one_curve_vertex_merges_and_undo_preserves_later_peer_changes() {
 #[test]
 fn resize_stock_preserves_metadata_and_guards_undo() {
     use crate::schema::mutations::resize_stock::{successor, ResizeStock};
-    use crate::schema::snapshot::{Nest2dRectangle, Nest2dStock, Nest2dStockOutline};
+    use crate::schema::snapshot::{Nest2dRectangle, Nest2dSnapshot, Nest2dStock, Nest2dStockOutline};
+    use super::inverse_nest2d_mutation;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/resize-stock.json")).unwrap();
     let rectangle = |key: &str| Nest2dRectangle { width: fixture[key]["width"].as_f64().unwrap(), height: fixture[key]["height"].as_f64().unwrap() };
     let stock = Nest2dStock {

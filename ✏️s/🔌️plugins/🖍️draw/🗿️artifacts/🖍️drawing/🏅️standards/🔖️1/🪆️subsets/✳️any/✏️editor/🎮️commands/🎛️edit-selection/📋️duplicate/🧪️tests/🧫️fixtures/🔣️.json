@@ -1,0 +1,144 @@
+[
+  {
+    "name": "one copied group selects its root, not its child",
+    "mutations": [
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "group",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "child",
+            "target": "child-copy"
+          },
+          {
+            "source": "group",
+            "target": "group-copy"
+          }
+        ]
+      }
+    ],
+    "selection": [
+      "group-copy"
+    ],
+    "ids": [
+      "group"
+    ]
+  },
+  {
+    "name": "multiple copies preserve selection order",
+    "mutations": [
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "a",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "a",
+            "target": "a-copy"
+          }
+        ]
+      },
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "b",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "b",
+            "target": "b-copy"
+          }
+        ]
+      }
+    ],
+    "selection": [
+      "b-copy",
+      "a-copy"
+    ],
+    "ids": [
+      "b",
+      "a"
+    ]
+  },
+  {
+    "name": "missing root assignment refuses",
+    "mutations": [
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "group",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "child",
+            "target": "child-copy"
+          }
+        ]
+      }
+    ],
+    "selection": null,
+    "ids": [
+      "group"
+    ]
+  },
+  {
+    "name": "empty batch",
+    "mutations": [],
+    "selection": [],
+    "ids": []
+  },
+  {
+    "name": "stale and repeated selected ids are ignored",
+    "mutations": [
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "a",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "a",
+            "target": "a-copy"
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "missing",
+      "a",
+      "a"
+    ],
+    "selection": [
+      "a-copy"
+    ]
+  },
+  {
+    "name": "text path repair does not become a selected layer",
+    "mutations": [
+      {
+        "mutation": "duplicateLayer",
+        "layerId": "t",
+        "nameSuffix": " copy",
+        "identities": [
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      },
+      {
+        "mutation": "replaceTextPath",
+        "layerId": "t2",
+        "path": {
+          "layerId": "p2",
+          "startOffset": 0,
+          "side": "left"
+        }
+      }
+    ],
+    "ids": [
+      "t"
+    ],
+    "selection": [
+      "t2"
+    ]
+  }
+]

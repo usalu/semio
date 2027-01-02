@@ -6,6 +6,14 @@
     "de"
   ],
   "messages": {
+    "birth.norms-release-usage": {
+      "en": "Usage: dev norms-release <stage> [source-cut-digest]",
+      "de": "Aufruf: dev norms-release <Phase> [Quellstand-Prüfsumme]"
+    },
+    "birth.norms-release-mode-required": {
+      "en": "Norms publishing requires release mode",
+      "de": "Die Veröffentlichung der Normen erfordert den Release-Modus"
+    },
     "birth.same-original-native-gateway-resources-required": {
       "en": "Same original native gateway resources required",
       "de": "Dieselben originalen nativen Gateway-Ressourcen erforderlich"

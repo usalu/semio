@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import fixture from "./raster-proof-fixture.json" with { type: "json" };
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { retainRasterProof, verifyRasterProofFiles } from "./raster-proof-retention.ts";
+import { copyRasterPromotionV1, retainRasterProof, verifyRasterProofFiles } from "./raster-proof-retention.ts";
 
 const generated = fileURLToPath(new URL("../🗑️generated/", import.meta.url));
 
@@ -73,6 +73,28 @@ test("retained browser files must match the independent distribution digest befo
     await expect(verify()).rejects.toThrow("assets/extra.js");
     await rm(join(proof, "assets"), { recursive: true });
     await expect(verify()).rejects.toThrow("assets/entry.js");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("copies the exact packed promotion file without copying its internal receipt", async () => {
+  await mkdir(generated, { recursive: true });
+  const root = await mkdtemp(join(generated, "promotion-test-"));
+  const source = join(root, "source"), output = join(root, "output");
+  const { page, contents, changed } = fixture.promotion;
+  const digest = (data: string) => bytesToHex(sha256(new TextEncoder().encode(data)));
+  try {
+    await mkdir(source);
+    await writeFile(join(source, page), contents);
+    const manifest = JSON.stringify({ version: 1, files: [{ path: page, bytes: Buffer.byteLength(contents), sha256: digest(contents) }] });
+    await writeFile(join(source, ".semio-site.json"), manifest);
+    await copyRasterPromotionV1(source, output, digest(manifest));
+    expect(await readdir(output)).toEqual([page]);
+    expect(digest(await readFile(join(output, page), "utf8"))).toBe(digest(contents));
+    await expect(copyRasterPromotionV1(source, join(root, "other"), "0".repeat(64))).rejects.toThrow("receipt digest");
+    await writeFile(join(source, page), changed);
+    await expect(copyRasterPromotionV1(source, join(root, "other"), digest(manifest))).rejects.toThrow("file digest changed");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

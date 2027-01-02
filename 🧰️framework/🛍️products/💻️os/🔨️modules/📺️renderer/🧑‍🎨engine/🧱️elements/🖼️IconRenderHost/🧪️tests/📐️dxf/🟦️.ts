@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fixture from "../🧫️fixtures/📐️dxf/🔣️.json";
+import contourFixture from "../../📤️export/📐️dxf/🧪️tests/🔣️.json";
+import lineweights from "../../📤️export/📐️dxf/🧪️tests/lineweights.json";
 import * as THREE from "three";
 import { iconRenderCameraPose } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
 import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
@@ -35,6 +37,14 @@ describe("Icon DXF export", () => {
     for (const [index, sample] of fixture.drawings.entries()) expect(summaries[index], sample.name).toEqual(sample.expected);
   }, 120_000);
 
+  it("rounds custom widths to valid CAD lineweights while retaining editable centerlines", () => {
+    const drawings = lineweights.cases.map(({ width }) => writeIconDxf(`<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="M1,2L9,8" fill="none" stroke="black" stroke-width="${width}"/></svg>`));
+    for (const [index, drawing] of read(drawings).entries()) {
+      expect(drawing.audit).toEqual([]);
+      expect(drawing.entities).toMatchObject([{ type: "LWPOLYLINE", lineweight: lineweights.cases[index]!.lineweight, points: [[1, 8], [9, 2]] }]);
+    }
+  }, 120_000);
+
   it("preserves calibrated orthographic scale in paper millimetres at both densities", async () => {
     const [modelWidth, modelHeight] = fixture.calibrated.modelMetres;
     const scene = new THREE.Scene();
@@ -45,12 +55,12 @@ describe("Icon DXF export", () => {
         assetUrl: "calibration.glb", format: "svg" as const, width: sample.width, height: sample.height,
         resolution: sample.dpi, scale: sample.scale,
         camera: { position: [0, -10, 0] as [number, number, number], target: [0, 0, 0] as [number, number, number], up: [0, 0, 1] as [number, number, number], zoom: 20, projection: "orthographic" as const },
-        lights: { sunAzimuth: 45, sunElevation: 35, sunIntensity: 1, ambientIntensity: 1 },
+        lights: { sunAzimuth: 45, sunElevation: 35, sunIntensity: 1, ambientIntensity: 1, sunColor: "#ffffff", ambientColor: "#ffffff" },
         drawing: { background: false, fill: false, visibleLines: true },
       };
       const pose = iconRenderCameraPose(request, scene);
       const camera = new THREE.OrthographicCamera(-sample.width / 2, sample.width / 2, sample.height / 2, -sample.height / 2, 0.1, 100);
-      camera.position.fromArray(pose.position); camera.up.fromArray(pose.up); camera.lookAt(...pose.target); camera.zoom = pose.zoom; camera.updateProjectionMatrix();
+      camera.position.fromArray(pose.position); camera.up.fromArray(pose.up ?? request.camera.up); camera.lookAt(...pose.target); camera.zoom = pose.zoom; camera.updateProjectionMatrix();
       outputs.push(writeIconDxf(await drawIconSvg(scene, camera, request, { stroke: "#000000" })));
     }
     const drawings = read(outputs);
@@ -72,11 +82,49 @@ describe("Icon DXF export", () => {
     expect(drawing!.entities).toMatchObject([{ type: "LWPOLYLINE", color: "#ff0000", opacity: 0.25, points: [[0, 5], [10, 5]] }]);
   }, 120_000);
 
+  it("retains independently translucent CAD entities when group compositing may differ", () => {
+    const sample = contourFixture.groupOpacity[0]!;
+    const svg = `<svg width="10mm" height="10mm" viewBox="0 0 10 10">${sample.content}</svg>`;
+    let warnings = 0;
+    const [drawing] = read([writeIconDxf(svg, () => warnings++)]);
+    expect(warnings).toBe(1);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.entities).toMatchObject([{ type: "HATCH", opacity: 0.5 }, { type: "HATCH", opacity: 0.5 }]);
+  }, 120_000);
+
+  it("keeps oversized ellipse hatch clipping within physical tolerance", () => {
+    const folder = mkdtempSync(join(tmpdir(), "semio-dxf-clip-"));
+    try {
+      const file = join(folder, "clip.dxf");
+      writeFileSync(file, writeIconDxf(contourFixture.largeClip.markup));
+      const result = JSON.parse(execFileSync("uv", ["run", "--script", ORACLE, "--clip-error", file], { encoding: "utf8" }));
+      expect(result.audit).toBe(0);
+      expect(result.error).toBeLessThanOrEqual(contourFixture.largeClip.toleranceMm);
+    } finally { rmSync(folder, { recursive: true, force: true }); }
+  }, 120_000);
+
   it("scales authored dash patterns to millimetres", () => {
     const svg = '<svg width="10mm" height="10mm" viewBox="0 0 20 20"><path d="M0,10L20,10" fill="none" stroke="#ff0000" stroke-dasharray="6 2"/></svg>';
     const [drawing] = read([writeIconDxf(svg)]);
     expect(drawing!.audit).toEqual([]);
     expect(drawing!.linetypes).toEqual({ DASHED: [3, -1] });
+  }, 120_000);
+
+  it("continues dash patterns through open and closed contour vertices", () => {
+    const folder = mkdtempSync(join(tmpdir(), "semio-dxf-dash-"));
+    try {
+      const file = join(folder, "dash.dxf");
+      writeFileSync(file, writeIconDxf(contourFixture.dashContinuity.markup));
+      const result = JSON.parse(execFileSync("uv", ["run", "--script", ORACLE, "--polyline-flags", file], { encoding: "utf8" }));
+      expect(result.audit).toBe(0);
+      expect(result.flags).toEqual(contourFixture.dashContinuity.flags);
+    } finally { rmSync(folder, { recursive: true, force: true }); }
+  }, 120_000);
+
+  it("retains touching subpaths as separate editable CAD contours", () => {
+    const [drawing] = read([writeIconDxf(contourFixture.touchingSubpaths.markup)]);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.entities).toMatchObject(contourFixture.touchingSubpaths.points.map(points => ({ type: "LWPOLYLINE", points })));
   }, 120_000);
 
   it("keeps disjoint filled loops as separate outer boundaries", () => {

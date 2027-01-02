@@ -30,6 +30,7 @@ PLUGIN_SOURCE = Path("🧰️framework/🛍️products/💻️os/🔨️modules/
 RAW_MEDIA_SOURCE = PLUGIN_SOURCE / "📜️declaration/🎞️media/📥️original-media"
 CATALOG_BUNDLE_CODEC = BLOCK_ARTIFACTS.parent / "🔨️modules/🔀️exchange/🎒️catalog-bundles/🦀️.rs"
 BLOCK_RELEASE_INPUTS = (
+    Path("🌎️hub/🧩️compositions/🧱️block/🦀️.rs"),
     CATALOG_BUNDLE_CODEC,
     BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📋️manifest/🦀️.rs",
     BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📂️brep-import/🦀️.rs",
@@ -55,6 +56,14 @@ PUZZLE_HANDOFF_INPUTS = {
     )),
     "puzzle3d": (CATALOG_BUNDLE_CODEC,) + tuple(PUZZLE_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR.parent / path for path in (
         "🚪️io/🧩️catalog-bundles/🦀️.rs", "🚪️io/🧩️catalog-bundles/🧳️staged/🦀️.rs",
+        "✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+        "✏️editor/📬️store-preparation/🦀️.rs",
+        "✏️editor/🧵️retained/🗂️document/🔍️patch-inspector-work/🦀️.rs",
+        "✏️editor/🧵️retained/🗂️document/➕️add-object-kind-work/🦀️.rs",
+        "🧬️schema/📚️document-model/🦀️.rs",
+        "🧬️schema/🧬️mutations/🧊️object/🧱change-object-mesh/🦀️.rs",
+        "🧬️schema/🧬️mutations/🧊️object/🧱change-object-mesh/🎟️validation/🦀️.rs",
+        "🧬️schema/🧬️mutations/🧊️object/🏗️change-object-kind/↩️inverse/🦀️.rs",
     )),
     "puzzle5d": (CATALOG_BUNDLE_CODEC,) + tuple(PUZZLE_ASSEMBLY / path for path in (
         "🦀️.rs", "🗂️delivery/🦀️.rs", "🧊️stream-stl.rs", "🧰️glb-scene-prepare.rs",
@@ -494,9 +503,32 @@ def verify_guest(candidate: Path, expected_payload: bytes) -> dict:
     return {"wasmSha256": expected["wasmSha256"], "sourceTreeDigest": expected["sourceTreeDigest"], "cores": len(cores), "coreSha256": [member["sha256"] for _, member in cores]}
 
 
+def verify_block_picker_capability(descriptor: dict, kind: str) -> None:
+    """🪪️ Require the exact signed Block editor picker addresses in a capability table."""
+    owners = {(f"s.block.{variant}@1/*#editor", f"{variant}-world", "openImportBrep") for variant in ("block3d", "block5d")}
+    if kind == "pickerCustodyReceipts":
+        owners.add(("s.block.block5d@1/*#editor", "block5d-board", "openImportBrep"))
+    fields = {"version", "appId", "windowKindId", "actionId"}
+    rows = descriptor.get(kind)
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 64:
+        raise ValueError(f"Block descriptor has no valid {kind} capability table")
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or row.keys() != fields or type(row["version"]) is not int or row["version"] != 1:
+            raise ValueError(f"Invalid Block {kind} capability")
+        address = tuple(row[name] for name in ("appId", "windowKindId", "actionId"))
+        if any(not isinstance(part, str) or not part for part in address) or address in seen:
+            raise ValueError(f"Invalid or duplicate Block {kind} address")
+        seen.add(address)
+    if not owners <= seen:
+        raise ValueError(f"Block 3D or 5D picker is absent from {kind}")
+
+
 def verify_exchange_descriptor(candidate: Path, *, require_raw_picker: bool = False) -> None:
     """🧩️ Reject a release that omits its mesh, original BRep or Puzzle exchange entry points."""
     descriptor = json.loads((candidate / BLOCK_MODULE / "🔣️.json").read_bytes())
+    if require_raw_picker:
+        verify_block_picker_capability(descriptor, "pickerCustodyReceipts")
     apps = {app["id"]: app for app in descriptor["manifest"]["apps"]}
     required = {"openImportMesh", "exportPuzzleCatalog"}
     for variant in ("block3d", "block5d"):

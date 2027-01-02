@@ -38,8 +38,8 @@ test("actual root Original is passed once and other selections refuse before the
   expect(original?.arguments).toEqual(["repo", ...args]);
   expect(original?.buildMode).toBe("release");
   expect(await loadNormsReleaseOwnerV1()).toBe(NormsReleaseScriptV1);
-  await expect(rootNormsReleaseFreshCapabilitiesV1(root, args, { SEMIO_BUILD_MODE: "prototype" })).rejects.toThrow("release mode");
-  await expect(rootNormsReleaseFreshCapabilitiesV1(root, ["dev", "norms-release", "bundle-release"], {})).rejects.toThrow("Usage");
+  await expect(rootNormsReleaseFreshCapabilitiesV1(root, args, { SEMIO_BUILD_MODE: "prototype" })).rejects.toMatchObject({ code: "invalid", key: "birth.birth.norms-release-mode-required" });
+  await expect(rootNormsReleaseFreshCapabilitiesV1(root, ["dev", "norms-release", "bundle-release"], {})).rejects.toMatchObject({ code: "usage", key: "birth.birth.norms-release-usage" });
   const envelope = createScriptProcessEnvelope(readScriptPolicy({ version: 1, owner: "norms-route-test", maximumElapsedMilliseconds: 0 }), original!, Date.now());
   await withScriptProcessEnvelope(envelope, async invocation => {
     const owner = new NormsReleaseScriptV1(resolve(root, "🏢️semio-tech/📕️norms"), root, invocation);

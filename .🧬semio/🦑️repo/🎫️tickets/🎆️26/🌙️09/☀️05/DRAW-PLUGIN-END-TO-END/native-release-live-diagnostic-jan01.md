@@ -1,0 +1,3 @@
+# Native release live diagnostic
+
+Read-only inspection of run `20270101T154044468Z-79109-yjhixr`: run.json reported running. The output continued past snapshot removal into Cargo lock refresh. Process sample showed PID 79109 → 79125 → Bun 42412 → cargo update --workspace --locked --offline on the staged hub manifest. The log then reported the staged hub Cargo.lock current again and snapshot `9b708ca93ae8` captured 213,302 files / 1,991 MiB in 151 seconds after three observations; the live lockfile was untouched. No terminal success or failure established at observation time. No duplicate build started.

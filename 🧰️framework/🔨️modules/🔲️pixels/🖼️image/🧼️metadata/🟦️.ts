@@ -133,6 +133,15 @@ export class CleanImage {
   }
 }
 
+type WebpFrame = {
+  start: number;
+  body: number;
+  end: number;
+  header: Uint8Array | null;
+  keptChunks: number;
+  keptBytes: number;
+};
+
 /** 🧽️ Finds the runs to keep, about `maximumBytes` of source per call, so the caller shows progress and cancels by dropping it. */
 export class MetadataRemovalJob {
   private readonly format: Format;
@@ -146,6 +155,7 @@ export class MetadataRemovalJob {
   private exifPending = false;
   private turned: Orientation = 1;
   private extended: Uint8Array | null = null;
+  private frame: WebpFrame | null = null;
   private control: readonly [number, number] | null = null;
   private end: number;
   private readonly source: Uint8Array;
@@ -187,7 +197,7 @@ export class MetadataRemovalJob {
   advance(maximumBytes: number): boolean {
     const stop = this.at + Math.max(1, maximumBytes);
     while (!this.done && this.at < stop) {
-      if (this.parts.length >= METADATA_PART_LIMIT) this.finish();
+      if (!this.frame && this.parts.length >= METADATA_PART_LIMIT) this.finish();
       else if (this.format === "jpeg") this.jpegStep(stop);
       else if (this.format === "png") this.pngStep();
       else if (this.format === "webp") this.webpStep();
@@ -300,6 +310,7 @@ export class MetadataRemovalJob {
   }
 
   private webpStep(): void {
+    if (this.frame) return this.webpFrameStep(this.frame);
     const source = this.source, at = this.at;
     if (at + 8 > this.end) return this.finish();
     const length = little32(source, at + 4), kind = ascii(source, at, 4), body = at + 8 + length;
@@ -317,26 +328,45 @@ export class MetadataRemovalJob {
       this.parts.push(this.extended);
       return;
     }
-    if (kind === "ANMF" && length >= 16) this.webpFrame(at, body);
-    else this.keep(at, end);
+    if (kind === "ANMF" && length >= 16) {
+      this.frame = { start: at, body, end, header: null, keptChunks: 0, keptBytes: 0 };
+      this.at = at + 24;
+      return;
+    }
+    this.keep(at, end);
     if (end === body && length & 1) this.write([0]);
   }
 
-  private webpFrame(at: number, body: number): void {
-    const source = this.source, kept: [number, number][] = [];
-    let next = at + 24, dropped = false;
-    while (next + 8 <= body) {
-      const length = little32(source, next + 4), end = next + 8 + length + (length & 1);
-      if (end > body) break;
-      if (WEBP_FRAME_KEPT.has(ascii(source, next, 4)) && kept.length < METADATA_PART_LIMIT) kept.push([next, end]);
-      else dropped = true;
-      next = end;
+  private rewriteWebpFrame(frame: WebpFrame): void {
+    if (frame.header) return;
+    frame.header = Uint8Array.from(text("ANMF\0\0\0\0"));
+    frame.keptBytes = this.at - (frame.start + 8);
+    this.parts.push(frame.header);
+    this.keep(frame.start + 8, this.at);
+  }
+
+  private webpFrameStep(frame: WebpFrame): void {
+    const source = this.source, at = this.at;
+    if (frame.body - at >= 8) {
+      const length = little32(source, at + 4), end = at + 8 + length + (length & 1);
+      if (end <= frame.body) {
+        if (WEBP_FRAME_KEPT.has(ascii(source, at, 4)) && frame.keptChunks < METADATA_PART_LIMIT) {
+          frame.keptChunks++;
+          if (frame.header) {
+            this.keep(at, end);
+            frame.keptBytes += end - at;
+          }
+        } else this.rewriteWebpFrame(frame);
+        this.at = end;
+        return;
+      }
     }
-    if (!dropped && next === body) return this.keep(at, body + (body & 1 && body < this.end ? 1 : 0));
-    const size = 16 + kept.reduce((sum, [start, end]) => sum + end - start, 0);
-    this.write([...text("ANMF"), ...littleBytes(size, 4)]);
-    this.keep(at + 8, at + 24);
-    for (const [start, end] of kept) this.keep(start, end);
+    if (at !== frame.body) this.rewriteWebpFrame(frame);
+    if (frame.header) frame.header.set(littleBytes(frame.keptBytes, 4), 4);
+    else this.keep(frame.start, frame.end);
+    if (frame.end === frame.body && frame.body & 1) this.write([0]);
+    this.at = frame.end;
+    this.frame = null;
   }
 
   private gifStep(stop: number): void {

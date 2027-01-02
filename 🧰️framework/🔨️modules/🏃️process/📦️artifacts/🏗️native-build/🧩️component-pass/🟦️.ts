@@ -29,6 +29,7 @@ import {formatStampProtocolV1} from "../../../../../🛍️products/🦑️repo/
 import { closeReleaseProvenanceV1, RELEASE_PROVENANCE_COMPLETION_V1 } from "./📦️partial-provenance/🟦️.ts";
 import {nativeBuildPassPrerequisitesV1,nativeBuildPrerequisiteOrderV1} from "./📋️prerequisites/🟦️.ts";
 import { nativeBuildJobAttemptLogPathV1, nativeBuildJobLogNamesV1, runNativeBuildJobAttemptsV1 } from "./🔁️job-attempts/🟦️.ts";
+import {isSettledAdmissionWaitV1,readSettledAdmissionWaitV1,settledAdmissionContinuationV1,type SettledAdmissionWaitV1} from "./🔁️settled-wait/🟦️.ts";
 import {CargoInputContinuationTransactionV1,withNestedInputOwnersRetiredV1} from "../📥️inputs/🤲️continuations/🟦️.ts";
 import type {CompletedCargoCompilationViewV1} from "../🧾️receipt/📦️retention/📥️snapshot/🟦️.ts";
 import compilationSourceSchema from "../../📤️publication/📥️sources/🧬️schema/🔣️.json" with { type: "json" };
@@ -565,8 +566,8 @@ export function componentCompileUnitsV1(hostDecision: CompileUnitsDecisionV1) {
  * report. The caller's remaining deadline bounds admission and every child. A stall watchdog additionally stops a run with no unit activity for `stallMs`
  * while no rustc runs, after sampling every Cargo. Original cancellation stops every Cargo tree, job, wrapper and stage.
  * @see ../../📓️2026-10-13-scalable-build-architecture.md §6.1–6.5, §7.1, §7.3 (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT) */
-export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Promise<NativeBuildOutcomeV1> {
- requireIssuedResourceControlV1(options.control);return withIssuedResourceOperationV1(options.control,async()=>{
+export async function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Promise<NativeBuildOutcomeV1> {
+ requireIssuedResourceControlV1(options.control);const completion=await withIssuedResourceOperationV1(options.control,async()=>{
   if(options.withCargoInputs&&!options.withPassInputs)throw Error("Actual Cargo configuration inputs require a retained pass transaction");
   const jobOrder=nativeBuildPrerequisiteOrderV1(options.plan.jobs??[]);
   if(options.consume){requireIssuedResourceControlV1(options.control);if(typeof options.consume!=="function"||validateJsonSchemaSubset(schema.definitions.ObservationDeliveryV1,{version:1,maximumBytes:options.maximumObservationBytes},schema).length)throw Error("Finite actual Native observation delivery required");}
@@ -925,7 +926,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   let outcome: NativeBuildOutcomeV1 | undefined, custodyClosed = false, resourcesClosing:Promise<Awaited<ReturnType<typeof timeline.stop>>>|undefined;
   const closeResources=()=>resourcesClosing??=(async()=>{let failed=false,failure:unknown,rows:Awaited<ReturnType<typeof timeline.stop>>=[];try{rows=await timeline.stop();}catch(error){failed=true;failure=error;}try{await broker.close();}catch(error){if(!failed){failed=true;failure=error;}}try{componentMemory?.releaseGrowth();}catch(error){if(!failed){failed=true;failure=error;}}try{jobserver.close();}catch(error){if(!failed){failed=true;failure=error;}}try{fleetServer?.close();}catch(error){if(!failed){failed=true;failure=error;}}if(failed)throw failure;return rows;})();
   const disposeDriver=async()=>{clearInterval(progress);clearInterval(watchdog);graphOperations?.stop();for(const child of children)terminateOwnedChildTree(child);let failed=false,failure:unknown;try{await stallWork;}catch(error){failed=true;failure=error;}try{await graphOperations?.close();}catch(error){failed=true;failure=error;}while(pending.size)await Promise.allSettled([...pending]);finishCompilerScope();try{if(!custodyClosed)await sessionOwner?.discard();}catch(error){if(!failed){failed=true;failure=error;}}try{await sourceWitness?.close();}catch(error){if(!failed){failed=true;failure=error;}}try{await closeResources();}catch(error){if(!failed){failed=true;failure=error;}}if(failed)throw failure;};dispose=disposeDriver;
-  const executePasses=async(actualControl:CompilerAdmissionControl):Promise<()=>Promise<NativeBuildOutcomeV1>>=>{
+  const executePasses=async(actualControl:CompilerAdmissionControl):Promise<()=>Promise<NativeBuildOutcomeV1|SettledAdmissionWaitV1>>=>{
   requireIssuedResourceControlRefinementV1(options.control,actualControl);options={...options,control:actualControl};
   if(options.retainCompilationBytes===undefined)sourceWitness=new CargoSourceWitnessV1(options.cwd,join(generation.root,"cs"),options.storage,actualControl);
   const session=new CargoProvenanceSessionV1(custody,options.retainCompilationBytes===undefined?undefined:{workspace:options.cwd,mode:profileBuildModeV1(plan.passes[0]?.profile),buildDirectory:generation.build,targetDirectory:generation.target,cargoHome,directory:join(generation.root,"q"),maximumBytes:options.retainCompilationBytes,storage:options.storage,control:actualControl},sourceWitness);sessionOwner=session;
@@ -1726,7 +1727,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   }
   const stageEdit = concurrentEditErrorOfV1(firstStageFailure?.error);
   if (stageEdit) { holdLaneForRestart(); throw stageEdit; }
-  if (failures.length) {const original=Error([`Native build failed: ${failures.map((row) => `${row.package} (${row.pass})`).join(", ")}; report ${outcome.report}`, ...compilerDiagnostics.failure(policy.stderrTailLines), ...stderrTails.map((row) => `[${row.pass}] cargo stderr tail:\n${row.lines.join("\n")}`)].join("\n"),{cause:firstStageFailure?.error});if(passWardenCancel&&!signal.aborted&&!stopped&&!executionFailure&&!firstStageFailure&&!linkedComponents&&!staged.length&&componentPassReplayStagesV1(plan.passes[0]!.id,stages)){holdLaneForRestart();const error=new HostWardenCancelledErrorV1([passWardenCancel]);Object.defineProperty(error,"cause",{value:original});throw error;}if(firstStageFailure?.error instanceof HostWardenCancelledErrorV1&&!signal.aborted&&!stopped&&!executionFailure&&componentStageReplayV1(stages)){holdLaneForRestart();throw firstStageFailure.error;}if(componentPassTempfailOnlyV1(passTempfail,{cancelled:signal.aborted||stopped,driverFailed:!!executionFailure,stageFailed:!!firstStageFailure,jobFailed:failures.some(row=>row.pass==="job")})){holdLaneForRestart();throw refuseNativeBuildV1("failed","component-pass.native-build-failed-only-on-compiler-admission-tempfail",{value:failures.map((row) => `${row.package} (${row.pass})`).join(", "),value2:outcome.report,value3:stderrTails.map((row) => `\n[${row.pass}] cargo stderr tail:\n${row.lines.join("\n")}`).join("")},{cause:cargoAdmissionTempfailEvidenceV1()});}throw original;}
+  if (failures.length) {const original=Error([`Native build failed: ${failures.map((row) => `${row.package} (${row.pass})`).join(", ")}; report ${outcome.report}`, ...compilerDiagnostics.failure(policy.stderrTailLines), ...stderrTails.map((row) => `[${row.pass}] cargo stderr tail:\n${row.lines.join("\n")}`)].join("\n"),{cause:firstStageFailure?.error});if(passWardenCancel&&!signal.aborted&&!stopped&&!executionFailure&&!firstStageFailure&&!linkedComponents&&!staged.length&&componentPassReplayStagesV1(plan.passes[0]!.id,stages)){holdLaneForRestart();const error=new HostWardenCancelledErrorV1([passWardenCancel]);Object.defineProperty(error,"cause",{value:original});throw error;}if(firstStageFailure?.error instanceof HostWardenCancelledErrorV1&&!signal.aborted&&!stopped&&!executionFailure&&componentStageReplayV1(stages)){holdLaneForRestart();throw firstStageFailure.error;}if(componentPassTempfailOnlyV1(passTempfail,{cancelled:signal.aborted||stopped,driverFailed:!!executionFailure,stageFailed:!!firstStageFailure,jobFailed:failures.some(row=>row.pass==="job")})){holdLaneForRestart();return settledAdmissionContinuationV1(refuseNativeBuildV1("failed","component-pass.native-build-failed-only-on-compiler-admission-tempfail",{value:failures.map((row) => `${row.package} (${row.pass})`).join(", "),value2:outcome.report,value3:stderrTails.map((row) => `\n[${row.pass}] cargo stderr tail:\n${row.lines.join("\n")}`).join("")},{cause:cargoAdmissionTempfailEvidenceV1()}));}throw original;}
   const completedOutcome=outcome;return async()=>{
   let consumerFailed=false;
   try{inputContinuations.check();planContinuations.check();if(options.consume)await withIssuedResourceOperationV1(options.control,()=>options.consume!(completedOutcome,options.control));for(const scope of compilationScopes)scope.accepting=false;for(const scope of compilationScopes){while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(scope.failures.length)throw scope.failures[0];await scope.view.recheck();}return completedOutcome;}
@@ -1759,13 +1760,13 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const requests = nativeBuildPassInputRequestsV1(plan, { cwd: options.cwd, build: generation.build, target: generation.target, environment: inputEnvironment, control: options.control });
     const withPassInputs = options.withPassInputs, first = requests[0];
     if (!first) throw refuseNativeBuildV1("invalid","component-pass.actual-declared-pass-input-required");
-    let completed: undefined | (() => Promise<NativeBuildOutcomeV1>);
+    let completed: undefined | (() => Promise<NativeBuildOutcomeV1|SettledAdmissionWaitV1>);
     await planContinuations.start(
       consume => withCargoCompilerInputsV1(first, withPassInputs ? (request, consume) => withPassInputs(requests, control => consume(Object.freeze({ ...request, control }))) : undefined, consume),
       async actual => { completed = await withNestedInputOwnersRetiredV1(inputContinuations, () => executePasses(actual.control)); },
     );
     if (!completed) throw refuseNativeBuildV1("invalid","component-pass.actual-completed-compiler-continuation-required");
-    if (!options.consume && options.retainCompilationBytes === undefined) {
+    if (readSettledAdmissionWaitV1(completed)!==undefined || (!options.consume && options.retainCompilationBytes === undefined)) {
       await inputContinuations.close();
       await planContinuations.close();
     }
@@ -1779,6 +1780,8 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   }));
   } catch(error){primaryFailed=true;primaryError=error;if(!(error instanceof ResourceLoanDeadlineExhaustedV1||stopped&&signal.aborted&&Object.is(error,signal.reason)))throw error;stop(ended(error));throw stopReason;}finally {let cleanupFailed=false,cleanupFailure:unknown;for(const lease of buildLeases.reverse())try{lease.release();}catch(error){if(primaryError instanceof HostWardenCancelledErrorV1&&!cleanupFailed){cleanupFailed=true;cleanupFailure=error;}}for(const scope of compilationScopes)scope.accepting=false;for(const scope of compilationScopes){while(scope.pending.size)await Promise.allSettled([...scope.pending]);scope.live=false;}try{await dispose?.();}catch(error){if(!cleanupFailed&&nativeBuildCleanupFailureV1(primaryFailed,primaryError,[error]).failed){cleanupFailed=true;cleanupFailure=error;}}try{await inputContinuations.close();}catch(error){if(!cleanupFailed&&nativeBuildCleanupFailureV1(primaryFailed,primaryError,[error]).failed){cleanupFailed=true;cleanupFailure=error;}}try{if(options.retainCompilationBytes!==undefined)rmSync(join(generation.root,"q"),{recursive:true,force:true});}catch(error){if(!cleanupFailed&&nativeBuildCleanupFailureV1(primaryFailed,primaryError,[error]).failed){cleanupFailed=true;cleanupFailure=error;}}try{await planContinuations.close();}catch(error){if(!cleanupFailed&&nativeBuildCleanupFailureV1(primaryFailed,primaryError,[error]).failed){cleanupFailed=true;cleanupFailure=error;}}finally{if(deadline)clearTimeout(deadline);signal.removeEventListener("abort",abortStop);}if(generation.kind==="warm"&&!cleanupFailed)endRunV1(generation.root);if(cleanupFailed&&(primaryError instanceof HostWardenCancelledErrorV1||primaryError instanceof NativeBuildReserveShortfallV1))throw new AggregateError([primaryError,cleanupFailure],"Native compiler failure and cleanup failed");if(!primaryFailed&&cleanupFailed)throw cleanupFailure; }
  });
+ if(isSettledAdmissionWaitV1(completion))throw readSettledAdmissionWaitV1(completion);
+ return completion;
 }
 
 /** 🧮️ Counts completed compiler reports without counting restored broker records. */

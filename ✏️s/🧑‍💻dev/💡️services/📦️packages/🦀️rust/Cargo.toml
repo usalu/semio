@@ -26,5 +26,7 @@ path = "../../🌉️mcp/⌨️entrypoint/🦀️.rs"
 [dependencies]
 semio-os-kernel.workspace = true
 semio-renderer-wgpu = { workspace = true }
+semio-os-io.workspace = true
+semio-s-artifact-stdio-contract-part21.workspace = true
 semio-os-mcp = { workspace = true }
 

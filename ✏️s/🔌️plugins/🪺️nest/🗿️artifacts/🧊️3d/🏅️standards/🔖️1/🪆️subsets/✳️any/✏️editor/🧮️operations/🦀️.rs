@@ -11,9 +11,83 @@ use crate::Nest3dMutation;
 use semio_s_artifact_nest_3d_run::fill::{copy_state_batch_with_source, SpatialFillWork};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// ⏭️ Selects the adjacent bounded inventory copy.
+pub fn step_copy(document: &Nest3dSnapshot, selection: &[String], forward: bool) -> Option<String> {
+    use std::collections::{BTreeMap, BTreeSet};
+    use crate::scene::{key_id, parse_key};
+    use crate::schema::snapshot::{Part3d, PlacementKey};
+    let mut selected = BTreeMap::<String, u32>::new();
+    for key in selection.iter().filter_map(|id| parse_key(id)) {
+        selected.entry(key.part_id).and_modify(|copy| *copy = (*copy).min(key.copy)).or_insert(key.copy);
+    }
+    let kinds: BTreeSet<_> = selection.iter().filter_map(|id| id.strip_prefix("part:")).collect();
+    let mut budget = semio_s_plugin_nest_spatial::problem::INSTANCE_LIMIT;
+    let mut stock = document.parts.iter().filter_map(|part| {
+        let count = u64::from(part.quantity).min(budget);
+        budget -= count;
+        (count > 0).then_some((part, count as u32))
+    }).peekable();
+    let key = |part: &Part3d, copy| key_id(&PlacementKey { part_id: part.id.clone(), copy });
+    let first = stock.peek().copied()?;
+    let mut earlier = None;
+    let mut part_anchor = None;
+    while let Some((part, count)) = stock.next() {
+        if let Some(copy) = selected.get(&part.id).copied().filter(|copy| *copy < count) {
+            if forward {
+                let (next, offset) = if copy + 1 < count { (part, copy + 1) } else { (stock.next().unwrap_or(first).0, 0) };
+                return Some(key(next, offset));
+            }
+            if copy > 0 { return Some(key(part, copy - 1)); }
+            let (last, count) = earlier.unwrap_or_else(|| stock.last().unwrap_or((part, count)));
+            return Some(key(last, count - 1));
+        }
+        if part_anchor.is_none() && kinds.contains(part.id.as_str()) {
+            part_anchor = Some((part, earlier));
+        }
+        earlier = Some((part, count));
+    }
+    if let Some((part, previous)) = part_anchor {
+        if forward { return Some(key(part, 0)); }
+        let (part, count) = previous.or(earlier)?;
+        return Some(key(part, count - 1));
+    }
+    let (part, copy) = if forward { (first.0, 0) } else { earlier.map(|(part, count)| (part, count - 1))? };
+    Some(key(part, copy))
+}
+
+
 /// 📏️ Fine and coarse nudge distances in millimetres.
 pub const NUDGE_MM: [f64; 2] = [1.0, 10.0];
 const FILL_QUANTA: usize = 256;
+
+/// 🔢️ Expands exact integral decimal and exponent input for an inspector field.
+pub fn integral_text(value: &str) -> Option<String> {
+    let value = value.trim();
+    let (mantissa, exponent) = match value.find(['e', 'E']) {
+        Some(index) => (&value[..index], value[index + 1..].parse::<i32>().ok()?),
+        None => (value, 0),
+    };
+    let (sign, mantissa) = match mantissa.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", mantissa.strip_prefix('+').unwrap_or(mantissa)),
+    };
+    let mut parts = mantissa.split('.');
+    let whole = parts.next()?;
+    let fraction = parts.next().unwrap_or("");
+    if parts.next().is_some() || (whole.is_empty() && fraction.is_empty()) || !whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit()) { return None; }
+    let digits = format!("{whole}{fraction}");
+    if digits.bytes().all(|byte| byte == b'0') { return Some(format!("{sign}0")); }
+    let shift = i64::from(exponent) - i64::try_from(fraction.len()).ok()?;
+    let integer = if shift >= 0 {
+        if shift > 40 { return None; }
+        format!("{digits}{}", "0".repeat(shift as usize))
+    } else {
+        let removed = usize::try_from(-shift).ok()?;
+        if removed > digits.len() || !digits[digits.len() - removed..].bytes().all(|byte| byte == b'0') { return None; }
+        digits[..digits.len() - removed].to_string()
+    };
+    Some(format!("{sign}{}", if integer.is_empty() { "0" } else { &integer }))
+}
 
 /// 📐️ Reads an editable dimension from its matching target shape.
 pub fn target_dimension(shape: &ContainerShape3d, field: &str) -> Option<f64> {
@@ -332,32 +406,32 @@ pub fn place_waiting_with_content(document: &Nest3dSnapshot, rows: &[Placement3d
 }
 
 /// 🫳️ Drops the named copies, placed or waiting, `delta` away from where they are: each moves into the container copy under its new centre, snaps to whole millimetres and, alone, to the closest valid pose, and is pinned in the same entry when asked.
-pub fn drop_by(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, page: u32) -> Vec<Nest3dMutation> {
-    drop_bodies(document, rows, chosen_on_waiting_page(document, rows, ids, page), delta, pin, snap, &[], None, None)
+pub fn drop_by(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, page: u32, reveal: Option<&str>) -> Vec<Nest3dMutation> {
+    drop_bodies(document, rows, chosen_on_waiting_page(document, rows, ids, page), delta, pin, snap, &[], None, None, reveal)
 }
 
 /// 🫳️ Drops from the staged positions captured at the start of a streamed gesture.
-pub fn drop_from(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, origins: &[Placement3d]) -> Vec<Nest3dMutation> {
-    drop_bodies(document, rows, chosen(document, rows, ids), delta, pin, snap, origins, None, None)
+pub fn drop_from(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, origins: &[Placement3d], reveal: Option<&str>) -> Vec<Nest3dMutation> {
+    drop_bodies(document, rows, chosen(document, rows, ids), delta, pin, snap, origins, None, None, reveal)
 }
 
-pub fn drop_from_with_children(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: &scene::ViewerChildMeshes, problem: Option<&Nest3dProblem>) -> Vec<Nest3dMutation> {
-    drop_bodies(document, rows, chosen_with_children(document, rows, ids, 0, children), delta, pin, snap, origins, Some(children), problem)
+pub fn drop_from_with_children(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: &scene::ViewerChildMeshes, problem: Option<&Nest3dProblem>, reveal: Option<&str>) -> Vec<Nest3dMutation> {
+    drop_bodies(document, rows, chosen_with_children(document, rows, ids, 0, children), delta, pin, snap, origins, Some(children), problem, reveal)
 }
 
-pub fn drop_projected(document: &Nest3dSnapshot, rows: &[Placement3d], bodies: Vec<Body>, delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: &scene::ViewerChildMeshes, problem: Option<&Nest3dProblem>) -> Vec<Nest3dMutation> {
-    drop_bodies(document, rows, bodies, delta, pin, snap, origins, Some(children), problem)
+pub fn drop_projected(document: &Nest3dSnapshot, rows: &[Placement3d], bodies: Vec<Body>, delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: &scene::ViewerChildMeshes, problem: Option<&Nest3dProblem>, reveal: Option<&str>) -> Vec<Nest3dMutation> {
+    drop_bodies(document, rows, bodies, delta, pin, snap, origins, Some(children), problem, reveal)
 }
 
 pub fn turn_projected(bodies: Vec<Body>, by: [f64; 4], together: bool) -> Vec<Nest3dMutation> {
     turn_bodies(bodies, by, together)
 }
 
-fn drop_bodies(document: &Nest3dSnapshot, rows: &[Placement3d], dragged: Vec<Body>, delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: Option<&scene::ViewerChildMeshes>, captured_problem: Option<&Nest3dProblem>) -> Vec<Nest3dMutation> {
+fn drop_bodies(document: &Nest3dSnapshot, rows: &[Placement3d], dragged: Vec<Body>, delta: V3, pin: bool, snap: bool, origins: &[Placement3d], children: Option<&scene::ViewerChildMeshes>, captured_problem: Option<&Nest3dProblem>, reveal: Option<&str>) -> Vec<Nest3dMutation> {
     if still(delta) || delta.iter().any(|coordinate| !coordinate.is_finite()) {
         return Vec::new();
     }
-    let bins = scene::bins_for_with(document, rows, children);
+    let bins = scene::bins_for_reveal(document, rows, children, reveal);
     let single = dragged.len() == 1;
     let owned_problem = if snap && single && captured_problem.is_none() && children.is_none() { Nest3dProblem::new(document).ok() } else { None };
     let problem = captured_problem.or(owned_problem.as_ref());

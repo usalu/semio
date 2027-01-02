@@ -173,6 +173,8 @@ pub struct IconRenderSectionFields {
     pub hatch: IconRenderHatch,
     #[serde(default)]
     pub fill: Option<String>,
+    #[serde(default)]
+    pub fill_opacity: Option<f64>,
 }
 
 #[derive(Clone, Copy, Deserialize)]

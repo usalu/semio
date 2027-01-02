@@ -1,0 +1,5 @@
+# Accelerated surface picking with shared positions
+
+The surface picker used the position array alone as its sliced BVH cache key. When two mesh records share that array but have different index buffers, and have at least 100,000 triangles, the second mesh could reuse the first mesh's tree and report a hit on geometry it does not contain. This is conditional on shared array identity; this audit does not establish that a specific glTF import shares the array.
+
+The picker now keys the index by the complete mesh data object, which distinguishes topology while retaining reuse for instances of that mesh. The neutral `shared-positions.json` supplies two disjoint triangles over one position array. A focused test warms the first topology, checks the second against an independent Three.js ray/triangle intersection, and verifies both the initial and built-index paths. Before the fix it reported a false hit; after the fix it passed (run `20270101T053201712Z-51758-rdjsl3`). The broader surface-pick suite passed 15 tests and 81 assertions before the final additional positive assertion. No native build or browser was run.

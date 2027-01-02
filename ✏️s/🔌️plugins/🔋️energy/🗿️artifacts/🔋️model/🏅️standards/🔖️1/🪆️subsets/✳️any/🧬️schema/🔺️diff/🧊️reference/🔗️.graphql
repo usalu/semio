@@ -576,7 +576,7 @@ type EnergyFaultRows {
 type EnergyOutputVariablePatch {
   name: String!
   key: String!
-  reporting_frequency: String
+  reporting_frequency: String!
 }
 
 type EnergyOutputVariableRows {

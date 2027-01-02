@@ -34,6 +34,18 @@ export async function holdDroppedFilesV1(read: () => DroppedDocumentSignalsV1, w
   }
 }
 
+/** 🪢️ Retires a drop when its owner disappears and reports the loss once. */
+export function retainedDropOwnerV1(owned: () => boolean, refuse: () => void): () => boolean {
+  let retired = false;
+  return () => {
+    if (retired) return false;
+    if (owned()) return true;
+    retired = true;
+    refuse();
+    return false;
+  };
+}
+
 /** 🗣️ Notice text with `{file}` filled. */
 export function droppedOpeningTextV1(notice: keyof typeof vocabulary.notices, file: string, locale: string): string {
   return localizedLabelTextV1(vocabulary.notices[notice], locale).replaceAll("{file}", file);

@@ -150,11 +150,7 @@ pub use semio_s_artifact_energy_model_editor_file_transfer as file_transfer;
 #[path = "🎞️media-export/🦀️.rs"]
 mod media_export;
 
-#[path = "🧵️gesture-reduce/🦀️.rs"]
-mod gesture_reduce;
-
-#[path = "🧵️arrange-reduce/🦀️.rs"]
-mod arrange_reduce;
+use semio_s_artifact_energy_model_editor_direct_reduce::{arrange_reduce, gesture_reduce, camera_emit, visibility_emit};
 
 #[path = "🖥️editor-impl/🦀️.rs"]
 mod editor_impl;

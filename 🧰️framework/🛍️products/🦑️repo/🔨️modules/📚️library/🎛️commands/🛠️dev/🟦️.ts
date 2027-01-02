@@ -43,6 +43,13 @@ export class DevScript extends Script {
   }
 
   async run(segments: string[]): Promise<void> {
+    if (segments[0] === "norms-release") {
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      const { loadRootCommandOwnerV1 } = await import("../🗂️registry/🟦️.ts");
+      const { Owner, packageRoot } = await loadRootCommandOwnerV1(this.repoRoot, "dev", segments);
+      issueRepositoryScriptProvidersV1(process.env);
+      return new Owner(packageRoot, this.repoRoot, this.invocation).run(segments.slice(1));
+    }
     if (segments[0] === "energy-site-export") {
       const argv=["dev",...segments];
       const {preparedEnergySiteSelectionV1}=await import("./🌱️birth/🌐️browser/🟦️.ts");

@@ -222,7 +222,7 @@ function cleanGitPaths(root: string, selection: readonly string[], timeout: numb
 }
 
 export const cleanGitTrackedFiles: CleanTrackedFiles = (root, folder) => {
-  const paths = cleanGitPaths(root, ["--cached", "--", folder.split(sep).join("/")], 120_000);
+  const paths = cleanGitPaths(root, ["--cached", "--", `:(literal)${folder.split(sep).join("/")}`], 120_000);
   return paths && new Set(paths);
 };
 

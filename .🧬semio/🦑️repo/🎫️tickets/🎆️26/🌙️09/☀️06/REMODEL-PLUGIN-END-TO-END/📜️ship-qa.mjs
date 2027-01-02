@@ -619,6 +619,23 @@ async function importFlows() {
       return "synthetic DOM drop, not an OS drag";
     });
   }
+  if (only?.includes("photos-drop-fixture")) await step("import", "photos-drop-fixture", async () => {
+    const fixture = join(repo, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/📚️examples/🎬️demo/🖼️assets/🖼️.jpg");
+    expect(fs.existsSync(fixture), "JPEG fixture missing");
+    await empty();
+    await drop([fixture], "remodelingFrames");
+    await listed(1);
+    const window = page.locator('[id="framework.window.remodelingFrames"]');
+    const gallery = window.getByRole("region", { name: /All photos|Alle Fotos/ });
+    const cards = gallery.getByRole("list").getByRole("button");
+    await until(async () => await cards.count() === 1, 60, "dropped photo card did not appear");
+    await cards.first().click();
+    const back = window.getByRole("button", { name: /^(All photos|Alle Fotos)$/ });
+    await until(() => seen(back), 30, "dropped photo could not be selected");
+    await back.click();
+    await until(async () => await cards.first().getAttribute("aria-current") === "true", 30, "dropped photo selection was not retained");
+    return "JPEG DOM drop created a photo card and retained its selection";
+  }, { seconds: 200 });
   await step("import", "wrong-file-notice", async () => {
     await empty();
     const path = join(out, "photos", "notes.txt");

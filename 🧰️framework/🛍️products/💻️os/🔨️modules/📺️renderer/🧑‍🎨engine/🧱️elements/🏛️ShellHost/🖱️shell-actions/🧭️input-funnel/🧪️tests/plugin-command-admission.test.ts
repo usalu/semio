@@ -12,6 +12,7 @@ import { runShellInput } from "../🟦️.ts";
 import fixture from "./plugin-command-admission.json";
 import windowFixture from "./window-command-collision.json";
 import stagedWindow from "./staged-window-mount.json";
+import stagedOwner from "./staged-owner-custody.json";
 import undoFixture from "./undo-command-owner.json";
 import findFixture from "./app-find-ownership.json";
 
@@ -72,9 +73,9 @@ it.each(windowFixture.cases)("$windowKind pane sends a shared verb through the $
   expect(handleCommand).toHaveBeenCalledTimes(row.route === "command" ? 1 : 0);
 });
 
-it("retires a staged window form before a replacement mount receives its late controls", async () => {
+it.each(stagedOwner.cases)("$id", async row => {
   const { actionId, windowId, windowKind } = stagedWindow;
-  const command = { id: actionId, kind: "view", args: [], staging: { bodyKey: "stage-inspect" } };
+  const command = { id: actionId, kind: "view", args: [], staging: { bodyKey: "stage-inspect", revisionPolicy: "fixed" } };
   const app = {
     id: fixture.appId, controllerId: "catalogue.editor", role: "editor", defaultModeId: fixture.activeModeId,
     modes: [{ id: fixture.activeModeId }], windowKinds: [{ id: windowKind, bodyKey: windowKind, actions: [command] }],
@@ -86,7 +87,7 @@ it("retires a staged window form before a replacement mount receives its late co
   const mountedWindowOwnersRef = createWindowMountRegistryV1();
   mountedWindowOwnersRef.reconcile(mountedWindowIdsRef.current);
   const windowIsCurrent = captureWindowMountV1(() => mountedWindowOwnersRef.current, windowId);
-  const sourceOwner = { active: true, identity: { pluginId: session.pluginId, appId: app.id, sessionInstanceId: session.instanceId } };
+  const sourceOwner = { active: row.active, identity: { pluginId: row.plugin === "same" ? session.pluginId : row.plugin, appId: row.app === "same" ? app.id : row.app, sessionInstanceId: row.instance } };
   const revision = "a".repeat(64);
   const revisionSource = { read: () => ({ documentRevision: revision }), subscribe: () => () => {} };
   const publication = Promise.withResolvers<{ forms: { key: string }[] }>();
@@ -129,6 +130,12 @@ it("retires a staged window form before a replacement mount receives its late co
   } as unknown as Parameters<typeof runShellInput>[0]);
   void pending.catch(queried.reject);
   try {
+    if (!row.admitted) {
+      expect(await pending).toMatchObject({ kind: "refused", reason: "owner-mismatch" });
+      expect(handle.refreshUi).not.toHaveBeenCalled();
+      expect(handle.handleAction).not.toHaveBeenCalled();
+      return;
+    }
     for (const event of stagedWindow.events) {
       if (event === "open") await queried.promise;
       if (event === "retire" || event === "remount") {

@@ -5,6 +5,7 @@ import { SectionCut, clipSectionSegment, sectionFrame, type SectionBody, type Se
 import { touchingSections, uniteSections, type SectionRegion } from "../../🧩️section-union/🟦️.ts";
 import { MeshTopologyBuilder } from "../../🕸️mesh-topology/🟦️.ts";
 import type { LayerTable } from "../🗂️layers/🟦️.ts";
+import { surfaceColor } from "../🎨️paint/🟦️.ts";
 import type { Body, DrawingModel, Primitive } from "../🧊️model/🟦️.ts";
 import type { Slices } from "../⏱️slices/🟦️.ts";
 import type { TextureMeans } from "../🧵️textures/🟦️.ts";
@@ -99,10 +100,12 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
     }
     bodies.push({ topology, faces: Int32Array.from(faces) });
   }
-  const lines = model.lines.flatMap(({ points, slot }) => {
+  const lines: DrawingModel["lines"] = [];
+  for (const { points, slot } of model.lines) {
+    if (slices.due()) await slices.pause();
     const kept = clipSectionSegment(plane, result.tolerance, points[0], points[1]);
-    return kept ? [{ points: kept, slot }] : [];
-  });
+    if (kept) lines.push({ points: kept, slot });
+  }
   const section: ModelSection = {
     tolerance: result.tolerance,
     frame: sectionFrame(plane),
@@ -141,7 +144,7 @@ export async function cutFaces(model: DrawingModel, primitives: readonly Primiti
     let surface = (material as THREE.MeshStandardMaterial | undefined)?.color;
     if (mean) surface = new THREE.Color(...mean).multiply(surface ?? new THREE.Color(1, 1, 1));
     const ink = `#${new THREE.Color(plane.fill ?? halfColor(`#${(own ? new THREE.Color(own) : (surface ?? new THREE.Color(1, 1, 1))).getHexString()}`)).getHexString()}`;
-    looks.push({ target: placement.target, ink, opacity: Math.min(1, Math.max(0, material?.opacity ?? 1)) * placement.opacity, shown: material?.visible === true });
+    looks.push({ target: placement.target, ink, opacity: (material ? surfaceColor(material).opacity : 1) * placement.opacity, shown: material?.visible === true });
     members.push(body);
   }
   const faces: CutFace[] = [];

@@ -47,6 +47,7 @@ type Puzzle3dObject {
   origin: [Float!]!
   orientation: [Float!]
   meshUrl: String
+  representationId: String
   vortices: [Puzzle3dVortex!]!
   hidden: Boolean!
   locked: Boolean!

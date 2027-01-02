@@ -11,6 +11,16 @@
 /// through the `engine` barrel shim.
 //#endregion 🔖️Submodules
 
+#[path = "native-export-header.rs"]
+mod native_export_header;
+pub use native_export_header::Ifc4NativeExportHeader;
+#[path = "native-export-syntax.rs"]
+mod native_export_syntax;
+pub use native_export_syntax::{Ifc4NativeSyntaxFragment, Ifc4NativeSyntaxStream};
+#[path = "native-export-graph.rs"]
+mod native_export_graph;
+pub use native_export_graph::Ifc4NativeExportPreflight;
+
 //#region 🔖️Codec
 /// 📐️ The IFC4 (ADD2 TC1) `FILE_SCHEMA` name a conforming Part-21 file must declare.
 pub const IFC4_SCHEMA_NAME: &str = "IFC4";
@@ -103,7 +113,7 @@ fn validate_ifc4_document(document: &semio_s_artifact_stdio_contract::part21::Pa
     if !matches!(document.header.file_name.as_slice(), [Part21Value::Str(_), Part21Value::Str(_), Part21Value::List(authors), Part21Value::List(organizations), Part21Value::Str(_), Part21Value::Str(_), Part21Value::Str(_)] if text_list(authors) && text_list(organizations)) {
         return Err("ifc4: FILE_NAME requires seven correctly typed attributes".into());
     }
-    if !matches!(document.header.file_schema.as_slice(), [Part21Value::List(names)] if matches!(names.as_slice(), [Part21Value::Str(name)] if name == IFC4_SCHEMA_NAME)) {
+    if document.header.single_schema_identifier() != Some(IFC4_SCHEMA_NAME) {
         return Err(format!("ifc4: FILE_SCHEMA must contain exactly {IFC4_SCHEMA_NAME}"));
     }
     let mut ids = std::collections::BTreeSet::new();
@@ -433,3 +443,11 @@ pub fn register_artifact_inferences() {
     ::semio_framework_schema_registry::register_artifact_inference_descriptor(inferences::ifc_artifact_inference_descriptor()).expect("schema descriptor publication");
 }
 //#endregion 🔖️Register
+
+#[path = "native-export-output.rs"]
+mod native_export_output;
+pub use native_export_output::Ifc4NativeExportOutput;
+
+#[path = "native-export-page.rs"]
+mod native_export_page;
+pub use native_export_page::{IfcNaturalFragment,IfcNaturalProof,IfcNaturalPage};

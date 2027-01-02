@@ -65,3 +65,21 @@ test("original media chunk donation retains its receiving bytes before paid EOF 
  for(const row of fixture.chunkReceiving){const db=new Database(":memory:");db.exec("CREATE TABLE custody (owner TEXT)");if(!row.empty)db.exec("INSERT INTO custody VALUES ('queue')");db.exec("BEGIN");db.exec("UPDATE custody SET owner='receiver'");db.exec(row.funded&&!row.busy?"COMMIT":"ROLLBACK");expect(db.query("SELECT owner FROM custody").all()).toEqual(row.expectedOwner==="empty"?[]:[{owner:row.expectedOwner}]);expect(row.terminal).toBe(row.empty&&row.funded&&!row.busy);db.close();}
  const declaration=readFileSync(resolve(import.meta.dir,"../../../📜️declaration/🎞️media/🦀️.rs"),"utf8");expect(declaration.includes("take_chunk_original")).toBe(true);const media=readFileSync(resolve(import.meta.dir,"../../../🎞️media/🦀️.rs"),"utf8");expect(media.includes("MediaDownloadRetirement")).toBe(true);
 });
+
+import downloadCancellation from "./🧫️fixtures/download-cancellation.json";
+import downloadCancellationSchema from "./🧫️fixtures/download-cancellation.schema.json";
+
+test("exact cancellation holds the completed worker until the original download poll closes", () => {
+    expect(new Ajv({ strict: true }).validate(downloadCancellationSchema, downloadCancellation)).toBe(true);
+    const db = new Database(":memory:");
+    try {
+        const transition = db.query(`WITH completion (phase, exact, posted, recipient) AS (VALUES (?, ?, ?, ?)),
+          cancelled AS (SELECT CASE WHEN exact = 1 AND phase IN ('pending', 'cancelled') THEN 'cancelled' ELSE phase END AS phase, posted, recipient FROM completion)
+          SELECT phase, phase <> 'idle' AS waiting, phase = 'cancelled' OR (posted = 1 AND recipient = 0) AS refuses FROM cancelled`);
+        for (const row of downloadCancellation.cases) {
+            expect(transition.get(row.before, Number(row.exact), Number(row.posted), Number(row.recipient))).toEqual({
+                phase: row.after, waiting: Number(row.before !== "idle"), refuses: Number(row.refuses),
+            });
+        }
+    } finally { db.close(); }
+});

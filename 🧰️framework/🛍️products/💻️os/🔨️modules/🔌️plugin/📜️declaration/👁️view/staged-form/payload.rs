@@ -4,9 +4,10 @@ use semio_framework_value::{DslValue,Number,RetainedCloneGrant,RetainedCloneProg
 use semio_framework_value::retirement::{RetireOwned,RetirementCursor,RetirementStep};
 use std::mem::{ManuallyDrop,size_of};
 pub const STAGED_PAYLOAD_DEPTH:usize=16;
+const PUBLISHED_STATUS_DEPTH:usize=2*STAGED_PAYLOAD_DEPTH;
 pub const STAGED_PAYLOAD_MAP_MEMBERS:usize=32;
 #[derive(Clone,Copy)]
-pub enum StagedPayloadKind<'a>{Null,Bool(bool),Number(f64),Text(&'a str),List(usize),Map(usize)}
+pub enum StagedPayloadKind<'a>{Null,Bool(bool),Number(f64),Text(&'a str),NumberWord(Number),List(usize),Map(usize)}
 pub struct StagedPayloadNode<'a>{pub key:Option<&'a str>,pub value:StagedPayloadKind<'a>}
 pub trait StagedPayloadSource {fn identity(&self)->usize;fn node(&self,path:&[usize])->Result<StagedPayloadNode<'_>,ValueError>;}
 pub struct StagedDslPayload<'a>{pub source:&'a DslValue}
@@ -32,13 +33,14 @@ enum Collection {Map(ManuallyDrop<UiMapBuilder>),List(ManuallyDrop<UiListBuilder
 impl Collection {fn finish(self)->UiValue{match self{Self::Map(value)=>UiValue::Map(ManuallyDrop::into_inner(value).finish_initialized()),Self::List(value)=>UiValue::List(ManuallyDrop::into_inner(value).finish_initialized())}}}
 struct Frame {collection:Collection,parent_key:Option<UiText>,next:usize,len:usize}
 pub struct StagedPayloadCursor {
-    frames:ManuallyDrop<[Option<Frame>;STAGED_PAYLOAD_DEPTH]>,depth:usize,path:[usize;STAGED_PAYLOAD_DEPTH],source:Option<usize>,
+    frames:ManuallyDrop<[Option<Frame>;PUBLISHED_STATUS_DEPTH]>,depth:usize,limit:usize,path:[usize;PUBLISHED_STATUS_DEPTH],source:Option<usize>,
     pending:ManuallyDrop<Option<(Option<UiText>,UiValue)>>,retiring:UiTypedRetirementCursor,failed:bool,closing:bool,done:bool,
 }
-impl Default for StagedPayloadCursor{fn default()->Self{Self{frames:ManuallyDrop::new(std::array::from_fn(|_|None)),depth:0,path:[0;STAGED_PAYLOAD_DEPTH],source:None,pending:ManuallyDrop::new(None),retiring:UiTypedRetirementCursor::empty(),failed:false,closing:false,done:false}}}
+impl Default for StagedPayloadCursor{fn default()->Self{Self{frames:ManuallyDrop::new(std::array::from_fn(|_|None)),depth:0,limit:STAGED_PAYLOAD_DEPTH,path:[0;PUBLISHED_STATUS_DEPTH],source:None,pending:ManuallyDrop::new(None),retiring:UiTypedRetirementCursor::empty(),failed:false,closing:false,done:false}}}
 impl StagedPayloadCursor{
+    pub(super) fn published_status()->Self{let mut cursor=Self::default();cursor.limit=PUBLISHED_STATUS_DEPTH;cursor}
     pub(super) fn adopt_for_close(&mut self,value:UiValue){assert!(self.terminal_is_empty());*self.pending=Some((None,value));self.closing=true;}
-    pub fn demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Frame>()+2*size_of::<UiValue>(),depth:STAGED_PAYLOAD_DEPTH,..Default::default()}}
+    pub fn demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Frame>()+2*size_of::<UiValue>(),depth:self.limit,..Default::default()}}
     fn advance(&mut self,source:&impl StagedPayloadSource,output:&mut Option<UiValue>)->Result<bool,ValueError>{
         if self.pending.is_some(){
             if self.depth==0{*output=self.pending.take().map(|(_,value)|value);self.done=true;return Ok(true);}
@@ -57,15 +59,20 @@ impl StagedPayloadCursor{
         if self.depth>0{
             let frame=self.frames[self.depth-1].as_ref().ok_or_else(invalid)?;
             if frame.next==frame.len{let frame=self.frames[self.depth-1].take().unwrap();self.depth-=1;*self.pending=Some((frame.parent_key,frame.collection.finish()));return Ok(true);}
-            if self.depth==STAGED_PAYLOAD_DEPTH{return Err(resource());}self.path[self.depth-1]=frame.next;
+            if self.depth==self.limit{return Err(resource());}self.path[self.depth-1]=frame.next;
         }
         let node=source.node(&self.path[..self.depth])?;
         let key=node.key.map(|value|UiText::try_from_str(value).ok_or_else(resource)).transpose()?;
         let value=match node.value{
             StagedPayloadKind::Null=>UiValue::Null,StagedPayloadKind::Bool(value)=>UiValue::Bool(value),StagedPayloadKind::Number(value)if value.is_finite()&&! (value==0.0&&value.is_sign_negative())=>UiValue::Number(value),
             StagedPayloadKind::Text(value)=>UiValue::Text(UiText::try_from_str(value).ok_or_else(resource)?),
+            StagedPayloadKind::NumberWord(value)=>UiValue::Text(match value {
+                Number::UInt(value)=>UiText::try_format(format_args!("{value}")),
+                Number::Int(value)=>UiText::try_format(format_args!("{value}")),
+                Number::Float(value)=>UiText::try_format(format_args!("{:016x}",value.to_bits())),
+            }.ok_or_else(resource)?),
             StagedPayloadKind::Map(len)|StagedPayloadKind::List(len)=>{
-                if self.depth==STAGED_PAYLOAD_DEPTH||len>semio_ui_contract::UI_VALUE_MAX_ITEMS||matches!(node.value,StagedPayloadKind::Map(_))&&len>STAGED_PAYLOAD_MAP_MEMBERS{return Err(resource());}
+                if self.depth==self.limit||len>semio_ui_contract::UI_VALUE_MAX_ITEMS||matches!(node.value,StagedPayloadKind::Map(_))&&len>STAGED_PAYLOAD_MAP_MEMBERS{return Err(resource());}
                 let collection=match node.value{StagedPayloadKind::Map(_)=>UiMapBuilder::try_new_initialized().map_err(|reason|ValueError::literal(ValueRefusalKind::UnsupportedOwner,reason))?.map(|value|Collection::Map(ManuallyDrop::new(value))),_=>UiListBuilder::try_new_initialized().map_err(|reason|ValueError::literal(ValueRefusalKind::UnsupportedOwner,reason))?.map(|value|Collection::List(ManuallyDrop::new(value)))};
                 let Some(collection)=collection else{return Ok(false)};self.frames[self.depth]=Some(Frame{collection,parent_key:key,next:0,len});self.depth+=1;return Ok(true);
             },
@@ -82,7 +89,7 @@ impl StagedPayloadCursor{
     }
     pub fn close_demand(&self)->Result<RetirementDemand,ValueError>{
         if self.terminal_is_empty(){return Ok(Default::default());}
-        Ok(RetirementDemand{copy_bytes:size_of::<Frame>()+size_of::<UiValue>(),release_bytes:if let Some((_,value))=self.pending.as_ref(){self.retiring.original_release_demand(value).map_err(|reason|ValueError::literal(ValueRefusalKind::InvariantViolated,reason))?}else{0},depth:STAGED_PAYLOAD_DEPTH,..Default::default()})
+        Ok(RetirementDemand{copy_bytes:size_of::<Frame>()+size_of::<UiValue>(),release_bytes:if let Some((_,value))=self.pending.as_ref(){self.retiring.original_release_demand(value).map_err(|reason|ValueError::literal(ValueRefusalKind::InvariantViolated,reason))?}else{0},depth:self.limit,..Default::default()})
     }
     pub fn close(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
         self.closing=true;if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}

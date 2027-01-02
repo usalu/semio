@@ -1,0 +1,5 @@
+# Vector picture MIME boundary
+
+Draw native vector source mapped all non-PNG values to JPEG; the input snapshot admission currently permits only PNG and JPEG, so this is a latent malformed/future-input error. A neutral five-case fixture and Rust/TypeScript explicit fallback mapping now return application/octet-stream for unknown values. TypeScript focused Bun fixture passed 5 assertions. Rust not built.
+
+The shared TypeScript VectorPictureSourceV1 interface currently restricts mediaType to PNG/JPEG, while the Rust trait returns any static string. The shared interface now includes the explicit generic-binary value, matching the native trait. No PDF/SVG receiver call to this vector capability was found in the inspected Draw/framework trees; receiver refusal remains unverified across other trees and dynamic dispatch. Direct lexical search in Draw and framework found no production `.mediaType()` or `.media_type()` call sites; dynamic dispatch or other source trees remain unverified. Existing drawing admission remains unchanged.

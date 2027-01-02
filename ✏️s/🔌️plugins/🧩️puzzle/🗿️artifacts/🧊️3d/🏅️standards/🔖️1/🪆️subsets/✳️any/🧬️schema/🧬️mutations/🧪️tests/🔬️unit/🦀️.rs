@@ -64,7 +64,7 @@ fn puzzle3d_delta_ops_round_trip_and_stay_granular() {
     let canonical = |value: &Value| serde_json::to_value(serde_json::from_value::<Puzzle3dSnapshot>(value.clone()).expect("typed puzzle3d scene_snapshot")).expect("canonical puzzle3d JSON");
     let before_snapshot: Puzzle3dSnapshot=semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::from(&before)).expect("base admits");
     let after_snapshot: Puzzle3dSnapshot=semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::from(&after)).expect("result admits");
-    let created = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { id: "o3".into(), label: None, object_kind: None, anchor: Default::default(), origin: [2.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
+    let created = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: None, id: "o3".into(), label: None, object_kind: None, anchor: Default::default(), origin: [2.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
     let operations = vec![delete_object::<Puzzle3dMutation>("o1".into()), move_object::<Puzzle3dMutation>("o2".into(), [9.0, 0.0, 0.0]), create_object::<Puzzle3dMutation>(created, None)];
     assert!(operations.iter().any(|operation| matches!(operation, Puzzle3dMutation::MoveObject(_))));
     assert!(operations.iter().any(|operation| matches!(operation, Puzzle3dMutation::CreateObject(_))));
@@ -90,7 +90,7 @@ use semio_os_spr::protocol_laws::assert_mutation_inverse_law;
 async fn move_object_diff_absorb_law() {
     use semio_s_artifact_puzzle_3d_model::Puzzle3dObject;
     let base = empty();
-    let object = Puzzle3dObject { id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
+    let object = Puzzle3dObject { representation_id: None, id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
     let with_object = protocol::apply_diff_cold(create_object::<Puzzle3dMutation>(object, None).diff(&base).diff(), &base).expect("valid mutation diff");
     let d1 = move_object::<Puzzle3dMutation>("o1".into(), [10.0, 10.0, 10.0]).diff(&with_object).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &with_object).expect("valid mutation diff");
@@ -106,7 +106,7 @@ fn empty() -> Puzzle3dSnapshot {
 async fn create_delete_object_inverse_law() {
     use semio_s_artifact_puzzle_3d_model::Puzzle3dObject;
     let base = empty();
-    let object = Puzzle3dObject { id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
+    let object = Puzzle3dObject { representation_id: None, id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
     (assert_mutation_inverse_law(&base, &create_object::<Puzzle3dMutation>(object.clone(), None))).await;
     let with_object = protocol::apply_diff_cold(create_object::<Puzzle3dMutation>(object, None).diff(&base).diff(), &base).expect("valid mutation diff");
     (assert_mutation_inverse_law(&with_object, &delete_object::<Puzzle3dMutation>("o1".into()))).await;
@@ -116,7 +116,7 @@ async fn create_delete_object_inverse_law() {
 async fn object_field_mutations_inverse_law() {
     use {semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dObjectAnchor, semio_s_artifact_puzzle_3d_model::Puzzle3dScale, semio_s_artifact_puzzle_3d_model::Puzzle3dVortex};
     let base = empty();
-    let object = Puzzle3dObject {
+    let object = Puzzle3dObject { representation_id: None,
         id: "o1".into(),
         label: None,
         object_kind: None,
@@ -133,7 +133,7 @@ async fn object_field_mutations_inverse_law() {
     (assert_mutation_inverse_law(&with_object, &move_object::<Puzzle3dMutation>("o1".into(), [1.0, 2.0, 3.0]))).await;
     (assert_mutation_inverse_law(&with_object, &rotate_object::<Puzzle3dMutation>("o1".into(), Some([0.0, 0.0, 0.0, 1.0])))).await;
     (assert_mutation_inverse_law(&with_object, &scale_object::<Puzzle3dMutation>("o1".into(), Some(Puzzle3dScale::Uniform(2.0))))).await;
-    (assert_mutation_inverse_law(&with_object, &change_object_mesh::<Puzzle3dMutation>("o1".into(), Some("mesh://a".into())))).await;
+    (assert_mutation_inverse_law(&with_object, &change_object_mesh::<Puzzle3dMutation>("o1".into(), Some("mesh://a".into()), None))).await;
     (assert_mutation_inverse_law(&with_object, &edit_object_label::<Puzzle3dMutation>("o1".into(), Some("Label".into())))).await;
     (assert_mutation_inverse_law(&with_object, &change_object_kind::<Puzzle3dMutation>("o1".into(), Some("core.capsule".into())))).await;
     (assert_mutation_inverse_law(&with_object, &change_object_anchor::<Puzzle3dMutation>("o1".into(), Puzzle3dObjectAnchor::Derived))).await;
@@ -154,7 +154,7 @@ async fn object_field_mutations_inverse_law() {
 async fn connect_disconnect_vortices_inverse_law_and_cascade() {
     use {semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dVortex};
     let base = empty();
-    let object_a = Puzzle3dObject {
+    let object_a = Puzzle3dObject { representation_id: None,
         id: "a".into(),
         label: None,
         object_kind: None,
@@ -167,7 +167,7 @@ async fn connect_disconnect_vortices_inverse_law_and_cascade() {
         hidden: false,
         locked: false,
     };
-    let object_b = Puzzle3dObject {
+    let object_b = Puzzle3dObject { representation_id: None,
         id: "b".into(),
         label: None,
         object_kind: None,
@@ -263,7 +263,7 @@ async fn missing_target_is_error_per_verb_family() {
 async fn create_duplicate_id_is_fatal_and_never_applies() {
     use semio_s_artifact_puzzle_3d_model::Puzzle3dObject;
     let mut base = empty();
-    let object = Puzzle3dObject { id: "o0".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
+    let object = Puzzle3dObject { representation_id: None, id: "o0".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false };
     base.objects.push(object.clone());
     let outcome = create_object::<Puzzle3dMutation>(object, None).diff(&base);
     (assert_fatal_never_applies(&outcome)).await;
@@ -277,7 +277,7 @@ async fn create_duplicate_id_is_fatal_and_never_applies() {
 fn selection_scene(origin: [f64; 3]) -> Puzzle3dSnapshot {
     use {semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dTargetVolume};
     let mut scene = empty();
-    scene.objects.push(Puzzle3dObject { id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin, orientation: None, scale: Some(semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Uniform(2.0)), mesh_url: None, vortices: Vec::new(), hidden: false, locked: false });
+    scene.objects.push(Puzzle3dObject { representation_id: None, id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin, orientation: None, scale: Some(semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Uniform(2.0)), mesh_url: None, vortices: Vec::new(), hidden: false, locked: false });
     scene.target_volumes.push(Puzzle3dTargetVolume { id: "v1".into(), origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, hidden: false, locked: false });
     scene
 }
@@ -362,7 +362,7 @@ async fn middle_row_removals_restore_their_position() {
     use semio_os_spr::protocol_laws::assert_mutation_inverse_sum_law;
     let step = |base: Puzzle3dSnapshot, mutation: Puzzle3dMutation| protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     let vortex = |id: &str| Puzzle3dVortex { id: id.into(), vortex_kind: None, label: None, position: [0.0, 0.0, 0.0], direction: None, radius: None, hidden: false, locked: false };
-    let object = |id: &str| Puzzle3dObject { id: id.into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: vec![vortex("v1"), vortex("v2"), vortex("v3")], hidden: false, locked: false };
+    let object = |id: &str| Puzzle3dObject { representation_id: None, id: id.into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0, 0.0, 0.0], orientation: None, scale: None, mesh_url: None, vortices: vec![vortex("v1"), vortex("v2"), vortex("v3")], hidden: false, locked: false };
     let mut base = empty();
     for id in ["a", "b", "c"] {
         base = step(base, create_object::<Puzzle3dMutation>(object(id), None));
@@ -424,5 +424,33 @@ fn puzzle3d_native_float_typed_mutation_fixture() {
         let patch=<Puzzle3dObjectPatch as semio_framework_value::FromValue>::from_value(value).expect("typed patch");
         let actual:Vec<String>=patch.origin.expect("native origin").iter().map(|number|number.to_bits().to_string()).collect();
         assert_eq!(serde_json::to_value(actual).expect("third-party output"),case["words"]);
+    }
+}
+
+#[test]
+fn representation_identity_same_url_override_and_kind_change_round_trip() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/representation-choice.json")).unwrap();
+    let expected = &fixture["persistence"];
+    let mut before = Puzzle3dSnapshot::default();
+    before.objects.push(semio_s_artifact_puzzle_3d_model::Puzzle3dObject { id: "placed".into(), label: None, object_kind: Some("beam".into()), anchor: Default::default(), origin: [0.0; 3], orientation: None, scale: None, mesh_url: Some(expected["before"]["meshUrl"].as_str().unwrap().into()), representation_id: Some(expected["before"]["representationId"].as_str().unwrap().into()), vortices: Vec::new(), hidden: false, locked: false });
+    let change = change_object_mesh::<Puzzle3dMutation>("placed".into(), Some(expected["choose"]["meshUrl"].as_str().unwrap().into()), Some(expected["choose"]["representationId"].as_str().unwrap().into()));
+    let direct = change_object_mesh::<Puzzle3dMutation>("placed".into(), Some(expected["override"]["meshUrl"].as_str().unwrap().into()), None);
+    let kind = change_object_kind::<Puzzle3dMutation>("placed".into(), Some("other".into()));
+    for (operation, mesh, representation) in [(change, "bytes://wire", Some("wire-alt")), (direct, "mesh://independent", None), (kind, "bytes://wire", None)] {
+        let wire = serde_json::to_string(&operation).unwrap();
+        let decoded_operation: Puzzle3dMutation = serde_json::from_str(&wire).unwrap();
+        assert_eq!(decoded_operation, operation);
+        let diff = <Puzzle3dMutation as protocol::ColdMutation<Puzzle3dSnapshot>>::diff(&operation, &before);
+        let mut after = protocol::apply_diff_cold(diff.diff(), &before).unwrap();
+        assert_eq!(after.objects[0].mesh_url.as_deref(), Some(mesh));
+        assert_eq!(after.objects[0].representation_id.as_deref(), representation);
+        let json = serde_json::to_string(&after).unwrap();
+        let decoded: Puzzle3dSnapshot = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, after);
+        let inverse = <Puzzle3dMutation as protocol::ColdMutation<Puzzle3dSnapshot>>::inverse(&operation, &before).unwrap();
+        for undo in inverse.iter().rev() {
+            after = protocol::apply_diff_cold(<Puzzle3dMutation as protocol::ColdMutation<Puzzle3dSnapshot>>::diff(undo, &after).diff(), &after).unwrap();
+        }
+        assert_eq!(after, before);
     }
 }

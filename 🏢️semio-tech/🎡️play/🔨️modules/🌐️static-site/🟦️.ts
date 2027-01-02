@@ -280,8 +280,9 @@ export function staticSiteChannelFindings(bundle: string, interfaceSource: strin
 }
 
 /** 🛂️ Matches each published plugin to its own described component and verifies the main editor's required actions. */
-export function staticSiteDescriptorFindings(bundle: string, components: readonly string[], selection: Pick<StaticSiteSelection, "variant" | "editor" | "requiredActions">): string[] {
-  const {variant: primary, editor, requiredActions} = selection;
+export function staticSiteDescriptorFindings(bundle: string, components: readonly string[], selection: Pick<StaticSiteSelection, "variant" | "editor" | "requiredActions"> &
+  Partial<Pick<StaticSiteSelection, "requiredActionInputs">>): string[] {
+  const {variant: primary, editor, requiredActions, requiredActionInputs = []} = selection;
   const findings: string[] = [], sources = new Map<string, {folder: string; bytes: Buffer}>(), seen = new Set<string>();
   for (const folder of components) {
     const bytes = readFileSync(join(folder, "🔣️.json"));
@@ -319,13 +320,35 @@ export function staticSiteDescriptorFindings(bundle: string, components: readonl
         continue;
       }
       const app = resolveManifestApp(descriptor.manifest, selectedApp);
-      const declared = new Set([
+      const actions = [
         ...list(app.actions), ...list(app.commands),
         ...list(app.modes).flatMap(mode => list(mode?.commands)),
         ...list(app.windowKinds).flatMap(kind => list(kind?.actions)),
-      ].map(action => action?.id));
+      ];
+      const declared = new Set(actions.map(action => action?.id));
       const missing = requiredActions.filter(action => !declared.has(action));
       if (missing.length) findings.push(`${name} lacks the actions ${missing.join(", ")}`);
+      for (const {action, fields} of requiredActionInputs) {
+        const matches = actions.filter(candidate => candidate?.id === action);
+        if (matches.length !== 1) {
+          findings.push(`${name} must declare exactly one action ${action}`);
+          continue;
+        }
+        for (const field of fields) {
+          const inputs = list(matches[0]?.args).filter(argument => argument?.id === field.id);
+          const input = inputs[0];
+          if (inputs.length !== 1 || input?.required !== true || input.nullable === true || input.schema?.kind !== field.kind) {
+            findings.push(`${name} action ${action} must require input ${field.id} as ${field.kind}`);
+            continue;
+          }
+          if (field.values) {
+            const values = input.schema.kind === "string" ? list(input.schema.options).map(option => option?.value) : [];
+            if (values.length !== field.values.length || field.values.some(value => !values.includes(value))) {
+              findings.push(`${name} action ${action} input ${field.id} must offer ${field.values.join(", ")}`);
+            }
+          }
+        }
+      }
     }
   }
   for (const id of new Set([primary, ...sources.keys()])) if (!seen.has(id)) findings.push(`missing component descriptor ${id}`);

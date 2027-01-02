@@ -1,0 +1,139 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+@@ -1,7 +1,7 @@
+ //! 🧾️ Source-bound storage for one paid picker poll receipt.
+ use super::{Ack, DecodedLoan, OriginalMediaLoan, Phase, PickerPublishedCommit, ResultCode, Transport};
+ use super::picker_published_text::{PickerPublishedField, PickerPublishedText};
+-use semio_framework::kernel::OriginalMediaWireLoan;
++use semio_framework::kernel::{OriginalMediaWireLoan, OriginalMediaWireAck, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePhase, OriginalMediaWireResult};
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+ use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
+ use std::mem::ManuallyDrop;
+@@ -18,7 +18,7 @@
+ pub struct PickerPreparedReplacement { pub incarnation: u64, pub id: String }
+ 
+ /// 🧰️ Holds the exact paid wire loan and one fixed receipt until delivery or paid retirement.
+-pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, work: Option<PickerPublishedText>, fields: ManuallyDrop<[Option<String>; 5]>, next_field: usize, prepared: ManuallyDrop<Option<PickerPreparedPublished>>, prepared_retirement: RetainedCloneClose, field_retirement: RetainedCloneClose, retirement: RetainedCloneClose, closing: bool }
++pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, work: Option<PickerPublishedText>, fields: ManuallyDrop<[Option<String>; 5]>, next_field: usize, ack: ManuallyDrop<Option<OriginalMediaWireAck>>, ack_retirement: RetainedCloneClose, prepared: ManuallyDrop<Option<PickerPreparedPublished>>, prepared_retirement: RetainedCloneClose, field_retirement: RetainedCloneClose, retirement: RetainedCloneClose, closing: bool }
+ impl PickerPollHold {
+     /// 🎟️ Moves the already funded loan into an empty paid slot before polling.
+     pub fn admit(loan: &mut Option<OriginalMediaWireLoan>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+@@ -27,7 +27,7 @@
+         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>() + size_of::<Option<OriginalMediaWireLoan>>(), ..Default::default() };
+         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+         cx.consume_retained(progress)?; cx.consume_fuel(1);
+-        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, work: None, fields: ManuallyDrop::new([None, None, None, None, None]), next_field: 0, prepared: ManuallyDrop::new(None), prepared_retirement: RetainedCloneClose::default(), field_retirement: RetainedCloneClose::default(), retirement: RetainedCloneClose::default(), closing: false });
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, work: None, fields: ManuallyDrop::new([None, None, None, None, None]), next_field: 0, ack: ManuallyDrop::new(None), ack_retirement: RetainedCloneClose::default(), prepared: ManuallyDrop::new(None), prepared_retirement: RetainedCloneClose::default(), field_retirement: RetainedCloneClose::default(), retirement: RetainedCloneClose::default(), closing: false });
+         Ok(true)
+     }
+     fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+@@ -37,7 +37,8 @@
+     /// 🔒️ Checks the paid slot before the picker can consume a transition.
+     pub fn validate_for(&self, loan: OriginalMediaLoan<'_>, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+         self.validate(cx)?;
+-        let saved = self.loan.as_ref().and_then(|value| DecodedLoan::read(&value.operation_id, &value.generation, value.instance_id, &value.document_id, &value.base_revision));
++        let owner = self.loan.as_ref().or_else(|| self.ack.as_ref().map(|ack| &ack.loan));
++        let saved = owner.and_then(|value| DecodedLoan::read(&value.operation_id, &value.generation, value.instance_id, &value.document_id, &value.base_revision));
+         if self.closing || saved.as_ref().map(DecodedLoan::as_loan) != Some(loan) {
+             return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll changed its exact loan").into());
+         }
+@@ -76,6 +77,33 @@
+         cx.consume_retained(progress)?; cx.consume_fuel(1); self.work.take(); self.next_field += 1;
+         Ok(self.next_field == count)
+     }
++    /// 🧾️ Moves paid fields and the exact held loan into one resident wire ACK.
++    pub fn prepare_ack(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll is closing").into()); }
++        if self.ack.is_some() { return Ok(true); }
++        if self.prepared.is_some() { return Err(ValueError::invariant("picker output already prepared for WIT").into()); }
++        let Some(receipt) = self.receipt else { return Ok(false); };
++        if receipt.commit.is_some() && !self.build_fields(cx)? { return Ok(false); }
++        if self.loan.is_none() { return Err(ValueError::invariant("picker ACK loan is absent").into()); }
++        let count = receipt.commit.map_or(0, |commit| if commit.replacement.is_some() { 5 } else { 3 });
++        if self.work.is_some() || (0..count).any(|index| self.fields[index].is_none()) { return Err(ValueError::invariant("picker ACK fields are incomplete").into()); }
++        let (phase, page_index) = match receipt.phase { Phase::Begin => (OriginalMediaWirePhase::Begin, None), Phase::Page(index) => (OriginalMediaWirePhase::Page, Some(index)), Phase::Complete => (OriginalMediaWirePhase::Complete, None), Phase::Cancel => (OriginalMediaWirePhase::Cancel, None) };
++        let result = match receipt.result { ResultCode::Retry => OriginalMediaWireResult::Retry, ResultCode::Pending => OriginalMediaWireResult::Pending, ResultCode::Accepted => OriginalMediaWireResult::Accepted, ResultCode::Stale => OriginalMediaWireResult::Stale, ResultCode::Refused => OriginalMediaWireResult::Refused };
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalMediaWireAck>>() + size_of::<Option<OriginalMediaWireLoan>>() + 5 * size_of::<Option<String>>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        let published = receipt.commit.map(|commit| OriginalMediaWirePublished {
++            operation: self.fields[0].take().expect("checked operation"),
++            generation: self.fields[1].take().expect("checked generation"),
++            revision: self.fields[2].take().expect("checked revision"),
++            replacement: commit.replacement.map(|_| OriginalMediaWireReplacement { incarnation: self.fields[3].take().expect("checked incarnation"), id: self.fields[4].take().expect("checked ID") }),
++        });
++        *self.ack = Some(OriginalMediaWireAck { loan: self.loan.take().expect("checked loan"), owner: receipt.transport.owner, seq: receipt.transport.seq, kind: receipt.transport.kind, extent: receipt.transport.extent, phase, page_index, commit: None, published, custody: None, preview: None, result });
++        Ok(true)
++    }
++    #[cfg(test)]
++    pub fn prepared_ack(&self) -> Option<&OriginalMediaWireAck> { self.ack.as_ref() }
+     /// 📦️ Prepares an owned WIT-shaped destination using the same paid revision and ID allocations.
+     pub fn prepare_wit(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         self.validate(cx)?;
+@@ -120,6 +148,17 @@
+     pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         self.validate(cx)?;
+         if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if self.ack.is_some() || !self.ack_retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let demand = self.ack_retirement.next_owner_demands::<OriginalMediaWireAck>(self.ack.is_some(), &None, body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.ack_retirement.is_empty() {
++                    let turn = self.ack_retirement.begin_granted(&mut self.ack, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.ack_retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
+         if self.prepared.is_some() || !self.prepared_retirement.is_empty() {
+             let body = cx.retained_grant().maximum_copy_bytes;
+             let demand = self.prepared_retirement.next_owner_demands::<PickerPreparedPublished>(self.prepared.is_some(), &None, body)?;
+@@ -175,8 +214,8 @@
+         Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
+     }
+     /// ✅️ The held receipt and all loan allocations have retired.
+-    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty() }
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.ack.is_none() && self.ack_retirement.is_empty() && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty() }
+ }
+ impl Drop for PickerPollHold {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.ack.is_none() && self.ack_retirement.is_empty() && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -405,6 +405,12 @@
+         Ok(false)
+     }
+ 
++    /// 🧾️ Drives the real held poll into its Source-paid resident ACK.
++    pub(crate) fn poll_held_prepare_ack(&mut self, current: OriginalMediaLoan<'_>, format_closed: bool, hold: &mut super::picker_poll_hold::PickerPollHold, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if !self.poll_held(current, format_closed, hold, cx)? { return Ok(false); }
++        hold.prepare_ack(cx)
++    }
++
+     /// 🪪️ Matches the exact control crossing before a preview page can leave.
+     pub fn preview_matches(&self, offered: OriginalMediaLoan<'_>, transport: Transport) -> bool {
+         self.issued_loan() == Some(offered) && self.active == Some(transport) && self.preview_ready()
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -225,7 +225,7 @@
+     pub mod command_ingress {
+         pub use semio_framework_replication_command_ingress::{
+             NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+-            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
++            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePreview, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
+             OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
+             OriginalMediaWireResult,
+         };
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -909,7 +909,7 @@
+ pub use ::replication::wire::command_ingress::{
+     command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+-    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
++    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePreview, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+ };
+ 
+ /// 📬️ Everything the host delivers into a guest's `reactor::poll` — the full inbound contract

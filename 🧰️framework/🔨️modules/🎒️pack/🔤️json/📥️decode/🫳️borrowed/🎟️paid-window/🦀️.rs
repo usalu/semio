@@ -5,6 +5,8 @@ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, Ret
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use std::mem::size_of;
 
+const MAXIMUM_SPAN_COPY_BYTES: u64 = 128;
+
 pub trait JsonReadSource {
     fn byte_len(&self)->usize;
     fn byte_at(&self,index:usize)->Option<u8>;
@@ -45,6 +47,15 @@ impl<const N:usize> JsonReadSource for semio_framework_value_persistent::list::P
         if index >= self.len() { return Ok(None); }
         self.byte_span_source_work_demand(index, usize::MAX).map(Some).map_err(ValueError::from)
     }
+}
+
+/// 📄️ Reads the original paged octet owner using its backing tree's exact lookup quotes.
+impl<const N: usize> JsonReadSource for semio_framework_value::paged::PagedBytes<N> {
+    fn byte_len(&self) -> usize { self.retained_bytes().byte_len() }
+    fn byte_at(&self, index: usize) -> Option<u8> { self.retained_bytes().byte_at(index) }
+    fn byte_work_demand(&self, index: usize) -> Result<u64, ValueError> { self.retained_bytes().byte_work_demand(index) }
+    fn byte_span_at(&self, index: usize) -> Option<&[u8]> { self.retained_bytes().byte_span_at(index) }
+    fn byte_span_work_demand(&self, index: usize) -> Result<Option<u64>, ValueError> { self.retained_bytes().byte_span_work_demand(index) }
 }
 
 /// 📄️ A fixed-capacity source range assembled one funded byte at a time without allocating.
@@ -154,6 +165,46 @@ impl<const N: usize> JsonPaidReadWindow<N> {
             Ok(work) => RetainedWorkOutcome { result, work },
             Err(error) => RetainedWorkOutcome { result: Err(error), work: 0 },
         }
+    }
+
+    fn span_lookup<S: JsonReadSource + ?Sized>(&self, source: &S) -> Result<Option<u64>, ValueError> {
+        self.validate(source)?;
+        if self.ready() { return Ok(None); }
+        let lookup = source.byte_span_work_demand(self.start + self.filled)?;
+        if lookup == Some(0) { return Err(ValueError::invariant("JSON source quoted zero span work")); }
+        Ok(lookup)
+    }
+
+    /// 🧾️ Quotes copy and lookup for one byte, with exact work known for a scalar lookup.
+    pub fn fill_demand<S: JsonReadSource + ?Sized>(&self, source: &S) -> Result<Option<(RetirementDemand, u64, bool)>, ValueError> {
+        let Some(lookup) = self.span_lookup(source)? else { return Ok(self.next_demand(source)?.map(|(demand, work)| (demand, work, true))); };
+        let work = lookup.checked_add(1).ok_or_else(|| ValueError::invariant("JSON span work overflow"))?;
+        Ok(Some((RetirementDemand { copy_bytes: 1, depth: 1, ..Default::default() }, work, false)))
+    }
+
+    /// 🗂️ Copies one bounded span when available, or advances by one funded byte.
+    pub fn fill<S: JsonReadSource + ?Sized>(&mut self, source: &S, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<bool, ValueError> {
+        let boundary = effect.performed_boundary();
+        let result = (|| {
+            let Some(lookup) = self.span_lookup(source)? else { return self.step(source, control, effect).result; };
+            self.progress = RetainedCloneProgress::default();
+            let grant = effect.grant();
+            let available = effect.remaining_work_units()?.saturating_sub(lookup).min(MAXIMUM_SPAN_COPY_BYTES) as usize;
+            let maximum = (self.length - self.filled).min(grant.maximum_copy_bytes).min(available);
+            let demand = RetirementDemand { copy_bytes: maximum, depth: 1, ..Default::default() };
+            if grant.maximum_items == 0 || maximum == 0 || !effect.funds(demand, lookup + maximum as u64)? { return Ok(false); }
+            control.checkpoint()?;
+            if !effect.performed(lookup)? { return Err(ValueError::invariant("JSON span lookup exceeded its work quote")); }
+            let span = source.byte_span_at(self.start + self.filled).filter(|span| !span.is_empty())
+                .ok_or_else(|| ValueError::invariant("quoted JSON source span disappeared"))?;
+            let count = maximum.min(span.len());
+            if !effect.performed(count as u64)? { return Err(ValueError::invariant("JSON span copy exceeded its work quote")); }
+            self.bytes[self.filled..self.filled + count].copy_from_slice(&span[..count]);
+            self.filled += count;
+            self.progress = RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() };
+            Ok(self.ready())
+        })();
+        match effect.performed_since(boundary) { Ok(work) => RetainedWorkOutcome { result, work }, Err(error) => RetainedWorkOutcome { result: Err(error), work: 0 } }
     }
 
     /// 📐️ Whether the complete paid range covers the requested in-source interval.

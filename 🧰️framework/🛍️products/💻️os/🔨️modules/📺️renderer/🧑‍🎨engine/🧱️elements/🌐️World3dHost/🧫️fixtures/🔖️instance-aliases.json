@@ -1,5 +1,12 @@
 {
   "lookupCount": 4000,
+  "exactRoster": {
+    "count": 10000,
+    "selected": 4000,
+    "duplicate": "part-9999",
+    "absent": "unloaded",
+    "aliased": "entity-part-0"
+  },
   "instances": [
     { "id": "node-0-0", "interactionId": "node-0" },
     { "id": "node-0-1", "interactionId": "node-0" },

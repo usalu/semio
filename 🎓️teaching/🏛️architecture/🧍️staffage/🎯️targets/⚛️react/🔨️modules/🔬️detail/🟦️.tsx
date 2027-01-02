@@ -135,7 +135,7 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
     </>
   );
   return (
-    <PageFrame page={`asset:${row.entry.id}`} wide eyebrow={category} title={title} lede={asset === undefined ? row.entry.distinction[language] : undefined} actions={actions}>
+    <PageFrame page={`asset:${row.entry.id}`} eyebrow={category} title={title} lede={asset === undefined ? row.entry.distinction[language] : undefined} actions={actions}>
       <p role="status" className="sr-only">{announce}</p>
       {progress}
       {row.findings === undefined ? null : <FindingsNotice findings={row.findings} />}

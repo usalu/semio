@@ -3,7 +3,7 @@ import { CURRENT_BYTE_REFERENCE_CAPABILITY, type BrowserDocumentQueryOwner, type
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
-import { createNaturalSourceReceiptsV1, parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { browserActorActionOwnerMatchesV1, isReplayableOriginalMediaCompleteV1, createNaturalSourceReceiptsV1, parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { documentActorRecoveryStepV1 } from "../../🚑️actor-recovery/🟦️.ts";
 import type { ActorMutationHoldV1 } from "../🛑️mutation-barrier/🟦️.ts";
 import { browserActorTurnResult, type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorMountedDownloadAckV1, browserActorSettledRevisionRefusalV1, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
@@ -21,6 +21,15 @@ const WINDOW_SELECTION_RECEIPT_TRANSPORT_READY = false;
 
 type CommitWitnessCustody = { readonly receivers: ReturnType<ReservationSession["witnessReceivers"]>; readonly child: NonNullable<ReservationSession["child"]>; publication?: BrowserActorActionPublication };
 
+type OriginalMediaCompleteReplay = {
+  readonly request: BrowserActorActionRequestV1;
+  readonly requestKey: string;
+  readonly child: NonNullable<ReservationSession["child"]>;
+  readonly bindingGeneration: ReservationSession["documentBindingGeneration"];
+  readonly clientInstanceId: string;
+  readonly result: Promise<BrowserActorActionResultV1>;
+};
+
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { actions: ReservationActionDispatch }
 }
@@ -32,6 +41,7 @@ export const COMMIT_WITNESS_UNAVAILABLE = "action-witness-unavailable: the plugi
 export class ReservationActionDispatch {
   private readonly session: ReservationSession;
   private readonly hub: ReservationHub;
+  private originalMediaCompleteReplay: OriginalMediaCompleteReplay | undefined;
   private nextRangeQuery = (1n << 63n) | (1n << 62n);
   constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
@@ -169,8 +179,47 @@ export class ReservationActionDispatch {
 
   /** 🧾️ Admit the action once and retain each dependent publication before releasing the turn. */
   async dispatchAction(raw: BrowserActorActionRequestV1, clientInstanceId?: string): Promise<BrowserActorActionResultV1> {
+    const session = this.session;
+    if (!isReplayableOriginalMediaCompleteV1(raw) || clientInstanceId === undefined) {
+      return this.dispatchOnce(raw, clientInstanceId);
+    }
+    const request = parseBrowserActorActionRequestV1(raw);
+    const child = session.child;
+    if (session.closed || session.abort.signal.aborted || child === null || session.artifact.openClientInstanceId !== clientInstanceId) {
+      return browserActorActionDisposition(request, "rejected", 0, null, [], "action-owner-mismatch");
+    }
+    const bindingGeneration = session.documentBindingGeneration;
+    const requestKey = JSON.stringify(request.payload);
+    const replay = this.originalMediaCompleteReplay;
+    if (replay !== undefined && replay.child === child && replay.bindingGeneration === bindingGeneration &&
+        replay.clientInstanceId === clientInstanceId && replay.request.actionSequence === request.actionSequence) {
+      const refused = () => browserActorActionDisposition(request, "rejected", 0, null, [], "action-owner-mismatch");
+      if (session.lastActionSequence > request.actionSequence || replay.requestKey !== requestKey ||
+          !browserActorActionOwnerMatchesV1(replay.request, request)) return refused();
+      const result = await replay.result;
+      if (session.closed || session.abort.signal.aborted || session.child !== child ||
+          session.documentBindingGeneration !== bindingGeneration || session.artifact.openClientInstanceId !== clientInstanceId ||
+          session.lastActionSequence > request.actionSequence) return refused();
+      try { this.hub.backbone.assertDocumentOwnerCurrent(); } catch { return refused(); }
+      return result;
+    }
+    if (!this.addressesActivation(request, session.lease.fields())) {
+      return browserActorActionDisposition(request, "rejected", 0, null, [], "action-owner-mismatch");
+    }
+    const hold = session.mutationBarrier.admit();
+    if (hold === null) return browserActorActionDisposition(request, "rejected", 0, null, [], "action-busy");
+    const result = this.dispatchHeld(request, clientInstanceId, hold);
+    this.originalMediaCompleteReplay = { request, requestKey, child, bindingGeneration, clientInstanceId, result };
+    return result;
+  }
+
+  private async dispatchOnce(raw: BrowserActorActionRequestV1, clientInstanceId: string | undefined): Promise<BrowserActorActionResultV1> {
     const hold = this.session.mutationBarrier.admit();
     if (hold === null) return browserActorActionDisposition(raw, "rejected", 0, null, [], "action-busy");
+    return this.dispatchHeld(raw, clientInstanceId, hold);
+  }
+
+  private async dispatchHeld(raw: BrowserActorActionRequestV1, clientInstanceId: string | undefined, hold: ActorMutationHoldV1): Promise<BrowserActorActionResultV1> {
     let confirmed = false;
     const session = this.session;
     const child = raw.publicationReceipt ? session.child : null;
@@ -241,6 +290,8 @@ export class ReservationActionDispatch {
           }
         }
         this.session.lastActionSequence = request.actionSequence;
+        if (this.originalMediaCompleteReplay !== undefined &&
+            this.originalMediaCompleteReplay.request.actionSequence < request.actionSequence) this.originalMediaCompleteReplay = undefined;
         if (payload.kind === "natural-source") {
           const publication:BrowserActorActionPublication={kind:"ui-intent",sequence:request.actionSequence,frames:0,commit:null,refusals:[],hostEffects:[],historyPatches:[]};
           const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("natural-source.owner-retired")};

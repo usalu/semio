@@ -102,3 +102,48 @@ fn the_bim_energy_export_opens_and_exports_to_energyplus() {
         crate::export::idf::serialize(&opened).expect(id);
     }
 }
+
+#[test]
+fn natural_idf_save_refuses_loss_and_explicit_export_keeps_the_conversion() {
+    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy::Reject};
+    use semio_framework_value::DslValue;
+    let law: DslValue = from_json_str(include_str!("natural-idf-save.json"), Reject).unwrap();
+    let weather: DslValue = from_json_str(include_str!("../../../🧬️schema/📸️snapshot/🌧️portable-weather/🧪️.json"), Reject).unwrap();
+    let link = weather.get("link").unwrap().clone();
+    let capture = DslValue::object([("link".into(), link.clone()), ("source".into(), weather.get("source").unwrap().clone())]);
+    for row in law.as_array().unwrap() {
+        let multiplier = row["multiplier"].as_u64().unwrap() as u32;
+        let mut model = if multiplier > 1 { examples::bestest_600::model() } else { crate::model::Model::default() };
+        if multiplier > 1 { model.surfaces[0].multiplier = multiplier; }
+        let (weather_link, portable) = match row["weather"].as_str().unwrap() {
+            "linked" => (link.clone(), DslValue::Null),
+            "portable" => (link.clone(), capture.clone()),
+            _ => (DslValue::Null, DslValue::Null),
+        };
+        let mut document = EnergyModelSnapshot::document_value(&model);
+        let DslValue::Object(fields) = &mut document else { panic!("model document is not an object") };
+        fields.iter_mut().find(|(key, _)| key == "weatherLink").unwrap().1 = weather_link.clone();
+        fields.iter_mut().find(|(key, _)| key == "portableWeather").unwrap().1 = portable.clone();
+        let snapshot = EnergyModelSnapshot::from_document(document).unwrap();
+        let explicit = crate::export::idf::serialize_noticed(&snapshot).unwrap();
+        assert!(!explicit.value.is_empty());
+        let ordinary = crate::export::idf::serialize_bytes(&snapshot);
+        match row["expected"].as_str() {
+            Some("links") => {
+                assert!(ordinary.unwrap_err().contains("links or embedded data"));
+                let reopened = json::deserialize_bytes(&native(&snapshot)).unwrap();
+                assert_eq!(native(&reopened), native(&snapshot));
+                assert_eq!(snapshot.selected_portable_weather().is_some(), row["weather"].as_str() == Some("portable"));
+            }
+            Some("settings") => {
+                assert!(explicit.notices.iter().any(|note| note.code.as_str() == "epjson.surface.multiplier-dropped"));
+                assert!(ordinary.unwrap_err().contains("authored settings"));
+            }
+            None => {
+                assert!(explicit.notices.is_empty());
+                assert_eq!(ordinary.unwrap(), explicit.value.into_bytes());
+            }
+            other => panic!("unknown expected natural IDF Save outcome: {other:?}"),
+        }
+    }
+}

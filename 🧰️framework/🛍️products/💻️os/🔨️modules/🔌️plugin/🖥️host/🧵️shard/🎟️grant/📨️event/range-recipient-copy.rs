@@ -2,7 +2,7 @@
 use super::*;
 
 /// 🧳️ Holds one bounded copy and its exact original Source binding.
-pub(crate) struct OriginRangeCopy {
+pub struct OriginRangeCopy {
     root: RetainedTurnInput,
     input: RetainedTurnInput,
     sequence: u64,
@@ -24,7 +24,7 @@ impl OriginRangeCopy {
 }
 
 /// 🧾️ Actual Source-recipient work for the local destination, with no pool acceptance.
-pub(crate) struct OriginRangeCopyReceipt { root: RetainedTurnInput, input: RetainedTurnInput, sequence: u64, stamp: RangeStamp, progress: RetainedCloneProgress, work: u64, complete: bool }
+pub struct OriginRangeCopyReceipt { root: RetainedTurnInput, input: RetainedTurnInput, sequence: u64, stamp: RangeStamp, progress: RetainedCloneProgress, work: u64, complete: bool }
 impl OriginRangeCopyReceipt {
     /// 📊️ Reads the conserved local physical and work deltas.
     pub(super) fn amounts(&self) -> (RetainedCloneProgress, u64) { (self.progress, self.work) }
@@ -34,7 +34,7 @@ impl OriginRangeCopyReceipt {
 
 impl OriginalShardEvent {
     /// 📥️ Incorporates only a complete local copy receipt from this exact held Source.
-    pub(crate) fn record_origin_copy(&mut self, receipt: &OriginRangeCopyReceipt, packet: &mut super::super::super::ShardOutcome) -> Result<(), ValueError> {
+    pub fn record_origin_copy(&mut self, receipt: &OriginRangeCopyReceipt, packet: &mut super::super::super::ShardOutcome) -> Result<(), ValueError> {
         let capture = self.range.as_mut().ok_or_else(|| mesh_refusal("originating range capture is absent"))?;
         if !receipt.complete || capture.local_copy_recorded || self.input.issued_input() != Some(&receipt.root) || capture.phase != RangePhase::Sent || capture.input != receipt.input || capture.sequence != receipt.sequence || capture.stamp != receipt.stamp { return Err(mesh_refusal("originating range copy receipt belongs to a different Source")); }
         let super::super::super::ShardOutcome::OriginalRange { input, retained_policy, work_fuel, deadline_us, receiving_sequence, source_spent, source_work_units_spent, bytes, .. } = packet else { return Err(mesh_refusal("originating range packet differs")); };
@@ -53,14 +53,14 @@ impl OriginalShardEvent {
 
 impl OriginRangeRecipient<'_> {
     /// 📏️ Quotes the complete bounded local copy, including destination birth and close.
-    pub(crate) fn full_copy_is_funded(&self) -> Result<bool, ValueError> {
+    pub fn full_copy_is_funded(&self) -> Result<bool, ValueError> {
         let copy_bytes = std::mem::size_of::<Option<OriginRangeCopy>>().checked_mul(2).and_then(|bytes| bytes.checked_add(std::mem::size_of::<Option<OriginRangeCopyReceipt>>())).and_then(|bytes| bytes.checked_add(RANGE_SOURCE_BYTES)).ok_or_else(|| mesh_refusal("originating range copy quote overflow"))?;
         let progress = RetainedCloneProgress { copied_items: 6, copied_bytes: copy_bytes, ..Default::default() };
         Ok(progress.fits(self.remaining_grant()?) && self.remaining_fuel()? >= 317)
     }
 
     /// 🌱️ Publishes one fixed destination only after the actual issued recipient can fund it.
-    pub(crate) fn begin_copy(&mut self, output: &mut Option<OriginRangeCopy>) -> Result<bool, ValueError> {
+    pub fn begin_copy(&mut self, output: &mut Option<OriginRangeCopy>) -> Result<bool, ValueError> {
         if output.is_some() { return Err(mesh_refusal("originating range copy slot is occupied")); }
         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<OriginRangeCopy>>(), ..Default::default() };
         let work = 1;
@@ -74,7 +74,7 @@ impl OriginRangeRecipient<'_> {
     }
 
     /// ♻️ Returns a paid local copy receipt while retiring the fixed destination.
-    pub(crate) fn close_copy(&mut self, output: &mut Option<OriginRangeCopy>, returned: &mut Option<OriginRangeCopyReceipt>) -> Result<bool, ValueError> {
+    pub fn close_copy(&mut self, output: &mut Option<OriginRangeCopy>, returned: &mut Option<OriginRangeCopyReceipt>) -> Result<bool, ValueError> {
         if returned.is_some() { return Err(mesh_refusal("originating range copy receipt slot is occupied")); }
         let Some(copy) = output.as_ref() else { return Err(mesh_refusal("originating range copy slot is empty")) };
         if copy.root != *self.original_input() || copy.input != self.input || copy.sequence != self.sequence || copy.stamp != self.stamp { return Err(mesh_refusal("originating range copy belongs to a different Source")); }
@@ -98,7 +98,7 @@ impl OriginRangeRecipient<'_> {
     }
 
     /// 👣️ Copies one at-most-64-byte segment directly from the still-borrowed original Effect.
-    pub(crate) fn copy_step(&mut self, output: &mut OriginRangeCopy) -> Result<bool, ValueError> {
+    pub fn copy_step(&mut self, output: &mut OriginRangeCopy) -> Result<bool, ValueError> {
         if output.failed { return Err(mesh_refusal("originating range copy has a retained receipt failure")); }
         if output.root != *self.original_input() || output.input != self.input || output.sequence != self.sequence || output.stamp != self.stamp { return Err(mesh_refusal("originating range copy belongs to a different Source")); }
         let source = RangeSource::from_effect(self.effect)?;

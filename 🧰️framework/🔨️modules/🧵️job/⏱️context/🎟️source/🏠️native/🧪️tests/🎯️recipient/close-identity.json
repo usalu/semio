@@ -1,0 +1,9 @@
+{
+  "targeted": true,
+  "untargeted": true,
+  "unfundedAbandonmentYields": true,
+  "abandonedReservationCannotReplay": true,
+  "protectedSiblingBorrowRefused": true,
+  "differentRecipientRefused": true,
+  "closeRefundCannotReplay": true
+}

@@ -40,6 +40,12 @@
       ],
       "proofOnly": true,
       "events": []
+    },
+    {
+      "args": ["dist", "checkout", "--prepare-only"],
+      "proofOnly": false,
+      "prepareOnly": true,
+      "events": []
     }
   ],
   "failures": [

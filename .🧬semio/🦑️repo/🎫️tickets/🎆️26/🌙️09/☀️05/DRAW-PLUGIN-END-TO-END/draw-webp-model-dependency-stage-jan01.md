@@ -1,0 +1,13 @@
+# Draw WebP model dependency stage
+
+The active production owner was identified as `semio-s-artifact-draw-drawing-model`, not the IO crate. The two correct manifest edits and eight candidate lock projections are staged at `🗑️generated/webp-model-stage`; no live manifest or lock was changed. The `repo land checkout` stage records bases for concurrent-edit protection.
+
+`repo stage lock` discovered 259 affected workspaces from the shared drawing workspace manifest and waited for capacity; the owned run `20270101T164930518Z-58389-dx1o42` was cancelled before it staged any lockfiles to avoid a broad competing queue. A targeted drawing-workspace `repo stage cargo ... generate-lockfile --offline` is still waiting for its 512 MB tool-query reservation, nested run `20270101T165352181Z-39469-cbgbnm`; no Cargo verification has completed.
+
+The observed minimal projection adds the WebP dependency to the model row in eight existing lockfiles. Three lack both `semio-framework-pixels-webp` and `semio-framework-pixels-decode-turn`; their candidate package rows derive from existing first-party lock records and match the current runtime manifests. The root workspace keeps its existing WebP dev dependency row. `project-webp-model-locks.py` produces these candidate edits, and Python TOML checks confirmed the added records and eight edges (`20270101T165628921Z-88330-v6u9hi`). This structural check does not replace Cargo frozen resolution.
+
+The live fixture-sweep lock changed concurrently after checkout (`semio-plugin-decl-projection` gained dependencies), so its stage base is stale; a repeated `repo land checkout` preserved the old base. Before any landing, resolve the drift with a new stage or the repository rebase mechanism, retain the concurrent additions, and obtain successful governed offline Cargo verification of each affected workspace. Do not apply these candidates as verified locks yet. No production build or admission rule was changed.
+
+## Fresh-base refresh
+
+`repo land checkout` created `🗑️generated/webp-model-fresh` from all ten current live bases, then the same deterministic projection was reapplied. `20270101T165919550Z-42542-uvk29l` confirmed zero stale bases at that instant and eight TOML lock differences limited to the intended model edge plus two new package records in the three locks that lacked them; the concurrent fixture-sweep additions are preserved. The independent scope check is structural only, not a Cargo resolution. The scoped offline Cargo run `20270101T165352181Z-39469-cbgbnm` remains queued for 512 MB after 307 seconds, with seven requests ahead at the last log. Recheck all bases and obtain governed frozen resolution before landing; the coordinator has the fresh stage path for isolated preflight.

@@ -1,0 +1,7 @@
+# Draw managed admission at 15:45 UTC
+
+Current exact native producer `20270101T154044468Z-79109-yjhixr` remains running and has not acquired its initial governed command reservation. Its run log reports queue priority and a 512 MB admission need; the live ledger identifies its waiter as PID 79125. The ordered stage watcher `20270101T154155644Z-82599-hdak17` remains running and reports that it is waiting for this exact receipt. No new native source or terminal build verdict exists yet. The earlier failed `20270101T103925219Z-15475-hldray` is a different, superseded run.
+
+The read-only capacity sample showed 11 running grants, 8 waiters, 4,114 MB available, a 2,457 MB free floor and −913 MB calculated headroom; a subsequent ledger showed the Draw request behind earlier tool-query and Cargo requests, with no idle grants. Disk warden was in hard/cooling state with approximately 16.2 GB free, its last automatic pass marked futile. These are point-in-time observations, not a promise of admission time. No observed grant or queue owner was demonstrated orphaned and authorized to reap; there is no supported immediate repair established by this check that preserves other work and the existing queue. No processes, policies, or chain receipts were changed.
+
+Evidence: `repo capacity status --json --summary`, `repo capacity status --json`, and read-only run records `20270101T154523824Z-91968-xd484v` and `20270101T154538614Z-92696-ajbirm`.

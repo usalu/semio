@@ -64,6 +64,7 @@ fn append_text_editor_accessibility_nodes(window_id: &str, tree: &semio_ui_retai
         }
         let focused = focus.as_ref().is_some_and(|focus| focus.window_id == window_id && focus.node == entry.scene_node && focus.host_id == entry.host_id);
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: entry.invalid,
             set_size: None,
@@ -142,6 +143,7 @@ pub fn build_accessibility_dump(engine: &semio_ui_wgpu_engine::Ui, requested: Op
             if let Some(modal) = engine.modal_overlay_document_id(&window_id) {
                 semio_ui_wgpu_hosting::accessibility::hide_outside_modal(&mut nodes, modal.0);
             }
+            if let Some(access) = accessibility_surface_access(&window_id) { apply_accessibility_surface_access(access, &mut nodes); }
             let window_generation = engine.surface_generation(&window_id).unwrap_or_default();
             DumpAccessibilityWindow { window_id, window_generation, nodes }
         })

@@ -1,0 +1,1 @@
+{"nodes":[{"id":"path","kind":"path","name":"Path","segments":[]},{"id":"text","kind":"text","name":"Text","path":{"layerId":"path","startOffset":0,"side":"left"}}],"assignments":[{"source":"path","target":"path-copy"},{"source":"text","target":"text-copy"}],"expectedTextPath":"path-copy"}

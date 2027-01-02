@@ -10,6 +10,10 @@ pub const BOARD_EVENT_PAYLOAD_BYTE_CAPACITY: usize = 16 * 1024;
 
 pub const BOARD_EVENT_KEY_BYTE_CAPACITY: usize = 256;
 
+const BOARD_RETAINED_SELECTION_WIRE_BYTE_CAPACITY: usize = 512 * 1024;
+
+const BOARD_SELECT_EXTENDED_BYTE_CAPACITY: usize = 2 * (BOARD_DESCRIPTOR_BYTE_CAPACITY * 6 + BOARD_DESCRIPTOR_ITEM_CAPACITY * 3) + 1024;
+
 /// 🏷️ Every row kind the board engine publishes. `NodeMove` and `TransformPreview` are live-preview
 /// frames hosts mirror into sibling panes and never dispatch; a finished pointer gesture is ONE `Gesture`
 /// record (drag, rotate), riding one batch with the `select` row its press staged.
@@ -125,6 +129,7 @@ pub struct BoardOwnedEvent {
     pub kind: BoardEventKind,
     pub payload: Box<[u8; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]>,
     pub(super) payload_len: u16,
+    pub(super) extended_payload: Option<String>,
     pub key: [u8; BOARD_EVENT_KEY_BYTE_CAPACITY],
     pub(super) key_len: u16,
 }
@@ -132,18 +137,83 @@ pub struct BoardOwnedEvent {
 pub struct BoardPayloadBuilder {
     pub bytes: Box<[u8; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]>,
     pub len: u16,
+    extended: Option<String>,
+    byte_limit: usize,
 }
 
 impl BoardPayloadBuilder {
     pub fn new() -> Self {
-        Self { bytes: Box::new([0; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]), len: 0 }
+        Self { bytes: Box::new([0; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]), len: 0, extended: None, byte_limit: BOARD_EVENT_PAYLOAD_BYTE_CAPACITY }
+    }
+
+    pub(super) fn selection() -> Self {
+        let mut builder = Self::new();
+        builder.byte_limit = BOARD_SELECT_EXTENDED_BYTE_CAPACITY;
+        builder
+    }
+
+    /// 📦️ Encodes one complete retained Board selection within the native input byte budget.
+    pub fn retained_selection(ids: &BTreeSet<String>, anchor: &BTreeSet<String>, merge: bool) -> Result<String, BoardEventFault> {
+        let removed = || merge.then(|| anchor.difference(ids)).into_iter().flatten();
+        let count = ids.len().checked_add(removed().count()).ok_or(BoardEventFault::ItemCredits)?;
+        if count > BOARD_DESCRIPTOR_ITEM_CAPACITY || anchor.len() > BOARD_DESCRIPTOR_ITEM_CAPACITY {
+            return Err(BoardEventFault::ItemCredits);
+        }
+        let bytes = ids.iter().chain(removed()).try_fold(0usize, |total, id| total.checked_add(id.len())).ok_or(BoardEventFault::ByteCredits)?;
+        if bytes > BOARD_DESCRIPTOR_BYTE_CAPACITY {
+            return Err(BoardEventFault::ByteCredits);
+        }
+        if ids.contains("") || anchor.contains("") {
+            return Err(BoardEventFault::Schema);
+        }
+        let mut payload = Self::new();
+        payload.byte_limit = BOARD_RETAINED_SELECTION_WIRE_BYTE_CAPACITY;
+        payload.raw(if merge { "{\"mode\":\"delta\",\"ids\":" } else { "{\"mode\":\"replace\",\"ids\":" })?;
+        payload.string_array(ids.iter().map(String::as_str))?;
+        if merge {
+            payload.raw(",\"removedIds\":")?;
+            payload.string_array(removed().map(String::as_str))?;
+            payload.raw(",\"anchorOrdinals\":[")?;
+            let mut first = true;
+            for (index, _) in ids.iter().enumerate().filter(|(_, id)| anchor.contains(*id)) {
+                if !first {
+                    payload.raw(",")?;
+                }
+                first = false;
+                payload.usize(index)?;
+            }
+            payload.raw("]")?;
+        }
+        payload.raw("}")?;
+        if let Some(value) = payload.extended {
+            return Ok(value);
+        }
+        std::str::from_utf8(&payload.bytes[..usize::from(payload.len)]).map(str::to_owned).map_err(|_| BoardEventFault::Schema)
     }
 
     pub fn raw(&mut self, value: &str) -> Result<(), BoardEventFault> {
+        if let Some(extended) = self.extended.as_mut() {
+            let end = extended.len().checked_add(value.len()).filter(|end| *end <= self.byte_limit).ok_or(BoardEventFault::ByteCredits)?;
+            if end > extended.capacity() {
+                let target = end.max(extended.capacity().saturating_mul(2)).min(self.byte_limit);
+                extended.try_reserve_exact(target - extended.len()).map_err(|_| BoardEventFault::ByteCredits)?;
+                if extended.capacity() > self.byte_limit { return Err(BoardEventFault::ByteCredits); }
+            }
+            extended.push_str(value);
+            return Ok(());
+        }
         let start = usize::from(self.len);
         let end = start.checked_add(value.len()).ok_or(BoardEventFault::ByteCredits)?;
         if end > BOARD_EVENT_PAYLOAD_BYTE_CAPACITY {
-            return Err(BoardEventFault::ByteCredits);
+            if end > self.byte_limit { return Err(BoardEventFault::ByteCredits); }
+            let prefix = std::str::from_utf8(&self.bytes[..start]).map_err(|_| BoardEventFault::Schema)?;
+            let mut extended = String::new();
+            extended.try_reserve_exact(end).map_err(|_| BoardEventFault::ByteCredits)?;
+            if extended.capacity() > self.byte_limit { return Err(BoardEventFault::ByteCredits); }
+            extended.push_str(prefix);
+            extended.push_str(value);
+            self.extended = Some(extended);
+            return Ok(());
         }
         self.bytes[start..end].copy_from_slice(value.as_bytes());
         self.len = end as u16;
@@ -152,23 +222,20 @@ impl BoardPayloadBuilder {
 
     pub fn string(&mut self, value: &str) -> Result<(), BoardEventFault> {
         self.raw("\"")?;
-        for character in value.chars() {
-            match character {
-                '"' => self.raw("\\\"")?,
-                '\\' => self.raw("\\\\")?,
-                '\n' => self.raw("\\n")?,
-                '\r' => self.raw("\\r")?,
-                '\t' => self.raw("\\t")?,
-                character if character <= '\u{1f}' => {
-                    let escaped = format!("\\u{:04x}", character as u32);
-                    self.raw(&escaped)?;
-                }
-                character => {
-                    let mut encoded = [0; 4];
-                    self.raw(character.encode_utf8(&mut encoded))?;
-                }
+        let mut start = 0;
+        for (index, byte) in value.bytes().enumerate().filter(|(_, byte)| *byte <= 0x1f || matches!(*byte, b'"' | b'\\')) {
+            self.raw(&value[start..index])?;
+            match byte {
+                b'"' => self.raw("\\\"")?,
+                b'\\' => self.raw("\\\\")?,
+                b'\n' => self.raw("\\n")?,
+                b'\r' => self.raw("\\r")?,
+                b'\t' => self.raw("\\t")?,
+                byte => self.raw(&format!("\\u{byte:04x}"))?,
             }
+            start = index + 1;
         }
+        self.raw(&value[start..])?;
         self.raw("\"")
     }
 
@@ -201,12 +268,20 @@ impl BoardPayloadBuilder {
     }
 
     pub fn finish(self, kind: BoardEventKind, key: Option<&str>) -> Result<BoardOwnedEvent, BoardEventFault> {
+        if let Some(extended_payload) = self.extended {
+            if kind != BoardEventKind::Select { return Err(BoardEventFault::Schema); }
+            let key = key.unwrap_or_default();
+            if key.len() > BOARD_EVENT_KEY_BYTE_CAPACITY { return Err(BoardEventFault::KeyCredits); }
+            let mut event = BoardOwnedEvent { kind, payload: self.bytes, payload_len: self.len, extended_payload: Some(extended_payload), key: [0; BOARD_EVENT_KEY_BYTE_CAPACITY], key_len: key.len() as u16 };
+            event.key[..key.len()].copy_from_slice(key.as_bytes());
+            return Ok(event);
+        }
         let payload = std::str::from_utf8(&self.bytes[..usize::from(self.len)]).map_err(|_| BoardEventFault::Schema)?;
         BoardOwnedEvent::from_payload(kind, payload, key)
     }
 
     pub fn finish_owned(self, kind: BoardEventKind) -> BoardOwnedEvent {
-        BoardOwnedEvent { kind, payload: self.bytes, payload_len: self.len, key: [0; BOARD_EVENT_KEY_BYTE_CAPACITY], key_len: 0 }
+        BoardOwnedEvent { kind, payload: self.bytes, payload_len: self.len, extended_payload: self.extended, key: [0; BOARD_EVENT_KEY_BYTE_CAPACITY], key_len: 0 }
     }
 }
 

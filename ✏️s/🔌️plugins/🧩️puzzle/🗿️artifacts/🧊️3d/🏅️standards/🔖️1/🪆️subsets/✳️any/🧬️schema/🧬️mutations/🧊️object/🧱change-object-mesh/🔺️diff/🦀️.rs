@@ -12,6 +12,7 @@ pub fn diff(payload: &super::mutation::ChangeObjectMesh, base: &Puzzle3dSnapshot
     };
     let patch = Puzzle3dObjectPatch {
         mesh_url: (payload.new_mesh_url != item.mesh_url).then(|| payload.new_mesh_url.clone()),
+        representation_id: (payload.new_representation_id != item.representation_id).then(|| payload.new_representation_id.clone()),
         ..Default::default()
     };
     if patch.is_empty() {

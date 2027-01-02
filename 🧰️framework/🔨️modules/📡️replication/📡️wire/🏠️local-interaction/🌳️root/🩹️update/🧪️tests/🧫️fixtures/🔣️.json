@@ -1,7 +1,16 @@
 {
   "version": 1,
-  "cases": ["sparse-anchor-comma-private-preserved", "sparse-remove-domain", "empty-selection-not-absent", "anchor-outside-current-selection"],
-  "grants": [1, 64, 4096],
+  "cases": [
+    "sparse-anchor-comma-private-preserved",
+    "sparse-remove-domain",
+    "empty-selection-not-absent",
+    "anchor-outside-current-selection"
+  ],
+  "grants": [
+    1,
+    64,
+    4096
+  ],
   "cancelSourceCase": "sparse-anchor-comma-private-preserved",
   "cancelOwnedKeyBytes": 36,
   "cancelDomainKeyBytes": 5,
@@ -12,5 +21,10 @@
   "comparisonBytesAreRetiredBytes": false,
   "zeroGrantMutates": false,
   "absentFieldsRemoveOnlyTargetDomain": true,
-  "publishedCandidateUsesOriginalPayloadPointers": true
+  "publishedCandidateUsesOriginalPayloadPointers": true,
+  "candidateHandoffRequiresOriginalSource": true,
+  "deniedHandoffLeavesOutputEmpty": true,
+  "deniedAdmissionPreservesOriginalOwners": true,
+  "completedSelectionRowBorrowsOriginal": true,
+  "deniedSelectionRowLeavesCandidate": true
 }

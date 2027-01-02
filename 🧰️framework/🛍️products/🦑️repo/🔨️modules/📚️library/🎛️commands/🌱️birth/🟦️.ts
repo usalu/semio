@@ -3,6 +3,7 @@ import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPl
 import { playgroundDefersRootCapacityV1, rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";
+import { rootNormsReleaseFreshCapabilitiesV1 } from "./📕️norms/🟦️.ts";
 import { refuseBirthV1 } from "./📖️texts/🟦️.ts";
 import { SCRIPT_PROCESS_INVOCATION_ENV } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
@@ -34,6 +35,7 @@ export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonl
     ?? await rootDevPlaygroundFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevHubFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevProcessMatrixFreshCapabilitiesV1(root, argv, environment)
+    ?? await rootNormsReleaseFreshCapabilitiesV1(root, argv, environment)
     ?? await rootTestFreshCapabilitiesV1(root, argv, environment);
 }
 

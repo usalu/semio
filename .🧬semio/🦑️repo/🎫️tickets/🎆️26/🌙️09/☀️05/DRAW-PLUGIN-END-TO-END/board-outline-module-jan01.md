@@ -1,0 +1,5 @@
+# Board outline module restoration
+
+Restored the missing `🖥️Board2dHost/🌳️outline/🟦️.ts` used by the existing React view. It filters selectable domains, identifies duplicate labels for the view, implements replace/toggle selection, and searches the complete ordered outline with wrapping, 64-row page offsets, bounded yielding and abort handling. The former local test referenced an export no longer used by the view; it now exercises the current exported contract with a neutral schema and fixture.
+
+The schema was independently checked with Ajv. Five scoped Bun tests passed, including disabled domains, duplicate labels, selection, normalization, wrapped page search and cancellation after a yield (`20270101T151054124Z-65945-9oy554`). The actual React view module imports successfully (`20270101T151054119Z-65944-nrrjds`). The initial test reproduced the missing module before restoration (`20270101T151006107Z-50073-zvkh1s`). Full Draw authored linkage is owned by the coordinator, and no production browser build or mounted browser test was run here.

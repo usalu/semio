@@ -1,0 +1,15 @@
+# Browser section helper follow-up
+
+Restored `World3dHost/📏️modelling/section-source-stencil.ts` and `section-uniform-opacity.ts`. Stencil passes preserve the source geometry, local identity, instanced transform buffer and live count, morph state, skin references and per-group material visibility. Opacity helpers refuse mixed effective material opacities; instance tint alpha controls RGB mixing and does not change opacity. The independent Three-backed fixture covers world and instance transforms, morph/skin ownership, visibility changes and uniform/mixed opacity.
+
+Focused Bun run: 10 tests passed, receipt `20270101T191443751Z-96235-a8zjs3`. The initial missing-module regression failed as expected, receipt `20270101T191058499Z-23320-wa9fde`. A standalone tsc invocation used unsuitable compiler flags and failed in unrelated imports, receipt `20270101T191516688Z-7742-93xzxf`; it is not a valid repository typecheck result.
+
+During this work the shared modelling file changed concurrently to import a new, absent `section-translucent-caps` and different opacity functions. The opacity helper supports those current functions, but the translucent module is outside this assignment and is still missing. Real direct actor dispatch could not import: receipt `20270101T191221161Z-49751-q1dzj7`. A separate test with only that unrelated rendering module mocked reached another unrelated pre-existing missing export, `MediaExportTerminalFault` in media lifecycle, receipt `20270101T191651322Z-37692-y78f1u`; the temporary mocked test was removed. The full direct actor Pack regression and pixel rendering are therefore not verified.
+
+## Import-graph continuation
+
+Restored canonical media terminal faults and localized app notices, scoped to the current plugin, app and instance; terminal poll refusals do not cancel an already retired export. Added the missing translucent-cap owner with separate per-source stencil and paint passes, borrowed geometry, owned material retirement and camera-depth ordering. The existing modelling owner supplies its camera without altering its other geometry.
+
+The focused run `20270101T193024329Z-60002-h8147k` passed 17 tests across the media lifecycle, independent Three geometry fixtures and actual direct actor action-to-AppCommand-to-Pack regression. The media notice fixture is also checked with Ajv against the canonical manifest notice schema. The direct actor test decodes the emitted Pack and checks UInt 7 and Int -3 carriers. This replaces the earlier direct-import blocker.
+
+The requested Bun plugin-command-admission command `20270101T192615656Z-42054-jjdm9o` loaded but ran no tests after 30 seconds; it imports Vitest APIs and was cancelled. `repo test-file --dry-run` identified the Vitest runner (`20270101T192704907Z-47169-cfgb5p`), but the correct scheduled run `20270101T192809716Z-50875-qfz0ji` remained in the saturated capacity queue for 106 seconds and was cancelled. Direct Vitest without repo policy was refused (`20270101T192755922Z-50289-kvxypq`). Pixel-level cap rendering and full typecheck remain unverified.

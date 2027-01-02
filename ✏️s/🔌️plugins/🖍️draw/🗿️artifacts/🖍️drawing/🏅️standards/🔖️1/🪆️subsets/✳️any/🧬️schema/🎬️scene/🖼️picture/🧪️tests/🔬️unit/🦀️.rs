@@ -94,3 +94,12 @@ fn svg_picture_reuses_original_bytes_without_indexing_page_rows() {
  assert!(Arc::ptr_eq(&svg_file.bytes,&page_file.bytes));
  assert_eq!(svg_file.bytes.as_slice(),bytes.as_slice());
 }
+
+#[test]
+fn svg_requests_pixels_for_webp_and_oriented_files(){
+ let make=|media,orientation|ScenePicture::new(1,1,media,orientation,Arc::new(vec![1]));
+ assert!(!PicturePixels::SvgFiles.passes(&make("image/webp",Orientation::NoTransforms)));
+ assert!(!PicturePixels::SvgFiles.passes(&make("image/webp",Orientation::Rotate90)));
+ assert!(!PicturePixels::SvgFiles.passes(&make("image/jpeg",Orientation::Rotate90)));
+ assert!(PicturePixels::SvgFiles.passes(&make("image/jpeg",Orientation::NoTransforms)));
+}

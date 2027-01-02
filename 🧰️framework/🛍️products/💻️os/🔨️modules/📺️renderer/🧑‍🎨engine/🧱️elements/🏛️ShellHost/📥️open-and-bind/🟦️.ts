@@ -3,25 +3,29 @@ import vocabulary from "./🔣️.json" with { type: "json" };
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { PickedFileFlowPortV1, PickedFileTaskV1 } from "../📂️picked-file-opening/🟦️.ts";
 
-/** 🪢️ What an Open file gesture does instead of showing the new document: keep it open beside the asking one and run `action` on the program that asked, with the address of the kept one. */
-export type NaturalBindV1 = Readonly<{ action: string; extensions: readonly string[] }>;
-
+/** 🪢️ Keeps a picked file for the requesting program and binds its address or captures its verified snapshot. */
+export type NaturalBindV1 = Readonly<{ action: string; captureAction?: string; extensions: readonly string[] }>;
 
 /** 🧾️ Reads the hidden `bindAction` and `extensions` arguments of the Open file verb; without both it is a plain open. */
 export function naturalBindV1(args: unknown): NaturalBindV1 | null {
-  const { bindAction, extensions } = (typeof args === "object" && args !== null ? args : {}) as Readonly<{ bindAction?: unknown; extensions?: unknown }>;
+  const { bindAction, captureAction, extensions } = (typeof args === "object" && args !== null ? args : {}) as Readonly<{ bindAction?: unknown; captureAction?: unknown; extensions?: unknown }>;
   if (typeof bindAction !== "string" || bindAction === "" || typeof extensions !== "string") return null;
   const offered = extensions.split(",").map((extension) => extension.trim().toLowerCase()).filter((extension) => extension.length > 1 && extension.startsWith("."));
-  return offered.length === 0 ? null : { action: bindAction, extensions: offered };
+  if (offered.length === 0) return null;
+  const bind = { action: bindAction, extensions: offered };
+  return typeof captureAction === "string" && captureAction !== "" ? { ...bind, captureAction } : bind;
 }
 
+type NaturalBindSnapshotV1 = Readonly<{ hash: string; size: number }>;
+
 /** 🪝️ What binding needs from the shell beside the Open file flow. */
-export type NaturalBindPortV1<TOwner> = Readonly<{
+export type NaturalBindPortV1<TOwner, TPicked> = Readonly<{
   invokingAlive: () => boolean;
-  keep: (owner: TOwner, instanceId: number, task: PickedFileTaskV1) => Promise<string | null>;
+  keep: (owner: TOwner, instanceId: number, task: PickedFileTaskV1) => Promise<Readonly<{ artifactId: string; snapshot?: NaturalBindSnapshotV1; retireImportedInstance?: boolean }> | null>;
   show: (owner: TOwner, instanceId: number, task: PickedFileTaskV1) => Promise<boolean>;
   returnToInvoker: () => void;
   dispatch: (action: string, args: Readonly<{ value: string }>) => unknown;
+  capture: (action: string, file: TPicked, args: NaturalBindSnapshotV1 & Readonly<{ value: string }>, task: PickedFileTaskV1) => Promise<void>;
   tell: (text: string, kind: "warning" | "error") => void;
   report: (message: string, error: unknown) => void;
   locale: () => string;
@@ -29,11 +33,11 @@ export type NaturalBindPortV1<TOwner> = Readonly<{
 
 const dialectOfV1 = (artifactRef: string): ArtifactDialect => (artifactRef.includes("#") ? parseSurfaceAppId(artifactRef).dialect : parseDialectCoordinate(artifactRef));
 
-/** 📥️ The Open file flow of a binding gesture: the document is kept and stays open, the asking program gets its address, and
- * a host with tabs then shows it as one and goes back to the asking program. A host without tabs keeps it open unseen. */
-export function boundPickedFileFlowV1<TOwner, TPicked extends Readonly<{ name: string }>>(flow: PickedFileFlowPortV1<TOwner, TPicked>, bind: NaturalBindV1, port: NaturalBindPortV1<TOwner>): PickedFileFlowPortV1<TOwner, TPicked> {
+/** 📥️ Delivers the kept file to its requesting editor and presents it when the host retains the imported instance. */
+export function boundPickedFileFlowV1<TOwner, TPicked extends Readonly<{ name: string }>>(flow: PickedFileFlowPortV1<TOwner, TPicked>, bind: NaturalBindV1, port: NaturalBindPortV1<TOwner, TPicked>): PickedFileFlowPortV1<TOwner, TPicked> {
   let routed = "";
   let name = "";
+  let selected: TPicked | undefined;
   const tell = (key: keyof typeof vocabulary, kind: "warning" | "error"): void =>
     port.tell(localizedLabelTextV1(vocabulary[key], port.locale()).replaceAll("{file}", name).replaceAll("{extensions}", bind.extensions.join(", ")), kind);
   return {
@@ -47,21 +51,34 @@ export function boundPickedFileFlowV1<TOwner, TPicked extends Readonly<{ name: s
       return undefined;
     },
     resolveOwner: (route, picked, task) => {
+      selected = picked;
       routed = route.artifactRef;
       return flow.resolveOwner(route, picked, task);
     },
-    commit: async (owner, instanceId, task) => {
-      const artifactId = await port.keep(owner, instanceId, task);
-      if (artifactId === null) return false;
+    commit: async (owner, instanceId, task, adopt) => {
+      const kept = await port.keep(owner, instanceId, task);
+      if (kept === null) return false;
       task.signal.throwIfAborted();
       if (!port.invokingAlive()) tell("sessionGone", "warning");
       else {
         try {
-          await port.dispatch(bind.action, { value: artifactRefUri({ artifactId, dialect: dialectOfV1(routed) }) });
+          const value = artifactRefUri({ artifactId: kept.artifactId, dialect: dialectOfV1(routed) });
+          if (bind.captureAction === undefined) await port.dispatch(bind.action, { value });
+          else {
+            if (selected === undefined || kept.snapshot === undefined) throw new Error("natural-file.capture-source-unavailable");
+            await port.capture(bind.captureAction, selected, { value, ...kept.snapshot }, task);
+          }
         } catch (error) {
+          task.signal.throwIfAborted();
           port.report("kept file could not be bound", error);
           tell("bindFailed", "error");
         }
+      }
+      task.signal.throwIfAborted();
+      if (kept.retireImportedInstance) {
+        adopt();
+        await flow.destroy(owner, instanceId);
+        return true;
       }
       try {
         if ((await port.show(owner, instanceId, task)) && port.invokingAlive()) port.returnToInvoker();

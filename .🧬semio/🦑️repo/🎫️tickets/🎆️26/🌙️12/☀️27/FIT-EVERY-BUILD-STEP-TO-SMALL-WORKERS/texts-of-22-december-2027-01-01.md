@@ -35,3 +35,28 @@ Allowed by the coordinating session at 15:00: trial first, then the stage, and b
 2. Growth of running work (`cargo-growth`, 512 MB and more) would be held too. The running build keeps its memory and waits, while the warden waits for memory to come free. A case must show that this ends, or growth is left out of the rule.
 3. Starting the warden from a named directory (g1-m12's `ensuresHostWardenV1`): tests name folders of their own and must not start one.
 4. Waiting outside carries the question along already (`warden: true` in the ticket).
+
+## The memory guard's handover: joined into today's live (1 January, 19:35)
+Stage `the-memory-guard-gets-its-lost-handover-back-stage` (8 files: loop, `🛡️warden/🟦️.ts`, handover, its schema, one line in the metrics collector, and tests), joined three-way from g1-m03's texts in the store; five small collisions, both sides kept each time. The schema entry `SuccessorDiagnostic` had never reached live; it lay in the store too (22 December, 06:00).
+
+**What the lost part does:** just before letting go, the old guard looks once more whether its successor still lives and the text is still the same. Without it a Mac is without a guard until `🚦️ready` starts one, if the successor dies in that moment.
+
+| The guard's tests, 69 files, real copies | Green | Red |
+|---|---|---|
+| live's text | 358 | 31, of them 7 only because of links in my copy |
+| joined and mended | 381 | 12, none of them new; 4 new cases |
+
+**Mended by it (12):** `🔐️ensure-lock` 7, `📖️state-skew` 2, `🤝️cleanup`, `🧱️containment` and the handover 1 each.
+**Still red, on live too (12):** `🤝️cleanup` 3 (they need `settleOrphan`, which is nowhere: store of that night searched, g1-m03 read over the mesh); pressure checkpoint 3, `collector-memory` 3, `🚨️swap-churn` 1, `🧬️sources` 1, `🪓️memory-safety` 1, not looked at one by one.
+
+**Faults in g1-m03's text, found by the coordinating session's questions and mended:**
+- It took a state newer than the caller's clock for "no guard". The gate takes its time before it reads, so a hold could be missed for a moment. Worse: the metrics collector reads with time 0, so the guard's values would have vanished from every Mac's history.
+- After the successor's answer the loop ran without a pause while the lock could not be read. The answer now wakes it once.
+- A claim with a long owner threw an error. The owner is now shortened.
+
+**With the next native `repo`:** the gate's shared table of cases and its TypeScript test (a state 1 ms ahead is fresh, one beyond the window is not). Until then `warden-admission.test.ts` stays red, as on live, where it does not even load.
+
+**Real handovers** (`guard-real-handover.py`, private folder, observe mode): 11 of 11 good, no record older than 9.3 s; "stale" is 30.
+**Order of arrival:** any. All 12 mixtures of old and new files load in 13 programs; the first form, whose loop needed the new `📖️process`, fails there in all 13.
+**g1-m08** has its own gate, which asks for `formatHostWardenUncoveredPressureV1`; g1-m03 had the same function under another name. The stage has g1-m08's name.
+**A trap in such trials:** a guard started by a test program stays as a zombie when it ends, and its successor takes it for alive. Start it so that the system is its parent.

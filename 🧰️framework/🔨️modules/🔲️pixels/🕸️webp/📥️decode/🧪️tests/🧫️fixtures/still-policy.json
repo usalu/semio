@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "scope": "owned-native-still-webp-decoder",
+  "cases": [
+    {
+      "name": "lossless-scene",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossless-alpha",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossless-palette",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossless-noise",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossless-large",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossless-maximum-color-cache",
+      "family": "vp8l",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-q80",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-q5-filtered",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-q100",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-one-pixel-wide",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-noise",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-alpha",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-alpha-filtered",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-raw-alpha-none",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-raw-alpha-horizontal",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-raw-alpha-vertical",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "lossy-raw-alpha-gradient",
+      "family": "vp8",
+      "expected": "decode"
+    },
+    {
+      "name": "animated",
+      "family": "animation",
+      "expected": "refuse"
+    }
+  ]
+}

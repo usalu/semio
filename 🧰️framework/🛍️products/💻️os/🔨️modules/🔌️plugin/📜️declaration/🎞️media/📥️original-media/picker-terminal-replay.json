@@ -1,0 +1,30 @@
+{
+  "operation": 812,
+  "generation": 9,
+  "revisionByte": 37,
+  "cases": [
+    {
+      "result": "published",
+      "terminal": "accepted",
+      "replay": "accepted",
+      "commit": true,
+      "replacement": true
+    },
+    {
+      "result": "published-unavailable",
+      "terminal": "accepted",
+      "replay": "accepted",
+      "commit": true,
+      "replacement": false
+    },
+    {
+      "result": "refused",
+      "terminal": "refused",
+      "replay": "refused",
+      "commit": false,
+      "replacement": false
+    }
+  ],
+  "incarnation": 17,
+  "representationId": "representation-1"
+}

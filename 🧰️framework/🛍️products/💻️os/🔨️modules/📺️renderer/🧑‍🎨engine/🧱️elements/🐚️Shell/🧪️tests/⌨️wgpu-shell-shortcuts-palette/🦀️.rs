@@ -468,7 +468,7 @@ impl semio_framework::PluginShellHooks for OwnedToolHook {
 
 /// 🪪️ A plugin hook changes the focused program even when another instance shares its controller.
 #[test]
-fn keyboard_and_touch_hooks_keep_the_focused_program_owner() {
+fn keyboard_focus_and_touch_origin_keep_their_program_owner() {
     for touch in [false, true] {
         let mut shell = split_pane_shell();
         let primary = shell.docs.session.as_mut().unwrap();
@@ -480,11 +480,11 @@ fn keyboard_and_touch_hooks_keep_the_focused_program_owner() {
         let plugin_id = guest.plugin_id.clone();
         shell.docs.replace_spawned_session(Some(guest));
         shell.plugins.space_mode = true;
-        shell.windows.active_window_id = Some("guest::pane".into());
+        shell.windows.active_window_id = Some(if touch { "main" } else { "guest::pane" }.into());
         shell.dock.shell_hooks.registry.install(plugin_id, std::sync::Arc::new(OwnedToolHook));
         let mut input = InputState::<ActionDescriptor>::default();
         let result = if touch {
-            semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_touch_gesture(semio_framework::ShellTouchGesture::Tap, 0.0, 0.0))
+            semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_touch_gesture("guest::pane", semio_framework::ShellTouchGesture::Tap, 0.0, 0.0))
         } else {
             let (key, modifiers) = chord_event("q");
             semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(key, &modifiers, &mut input))

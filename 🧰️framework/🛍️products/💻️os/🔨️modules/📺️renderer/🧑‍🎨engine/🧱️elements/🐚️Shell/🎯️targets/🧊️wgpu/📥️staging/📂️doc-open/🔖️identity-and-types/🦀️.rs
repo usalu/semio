@@ -99,6 +99,26 @@ pub struct ShellDocumentOpenTarget {
     pub checkpoint: Option<semio_os_kernel::os_directory::DocumentOpenCheckpointV1>,
 }
 
+/// 🎧️ Identifies the mounted playback owner while a generated artifact is imported.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeMediaNoticeOwner {
+    pub plugin_id: String,
+    pub app_id: String,
+    pub instance: u32,
+    pub window_id: Option<String>,
+    pub package: Option<String>,
+    pub component: Option<String>,
+}
+
+/// 📖️ Encodes an actual native file-read percentage in the opening status.
+pub const NATIVE_PICK_READ_BASE: u8 = 128;
+/// ⏳️ The native file has been read and the actor import is pending.
+pub const NATIVE_PICK_IMPORTING: u8 = 229;
+/// 🗂️ The actor import finished and its archive is being kept.
+pub const NATIVE_PICK_KEEPING: u8 = 230;
+/// ✅️ The fresh import completed its host-side keep.
+pub const NATIVE_PICK_COMPLETE: u8 = 231;
+
 /// 🚪️ The one document open this shell runs at a time (`os.open-artifact`), advanced by the frame pump
 /// ([`ShellState::advance_document_opening`]). Every guest turn it waits on — the app instance, the
 /// genesis load — runs detached ([`ShellDetached`]), so the frame loop keeps building frames, painting
@@ -112,6 +132,10 @@ pub struct ShellDocumentOpening {
     pub kept: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_kept: Option<KeptFileContinuation>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_media_source: Option<NativeMediaNoticeOwner>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_file_window: Option<(String, String, semio_renderer_wgpu_program_bridge::NativeWindowWitness)>,
     pub started_at_ms: f64,
     pub plugin_id: String,
     pub app_id: String,
@@ -129,8 +153,19 @@ pub struct ShellDocumentOpening {
 impl ShellDocumentOpening {
     /// 🚪️ An open whose first detached step is `pending`, in `phase`.
     pub fn new(label: String, phase: ShellDocumentOpenPhase, plugin_id: String, app_id: String, document: Option<ShellDocumentOpenTarget>, pending: Option<ShellDetached<Result<ShellDocumentOpenAnswer, semio_renderer_wgpu_program_bridge::ProgramFault>>>) -> Self {
-        Self { label, phase, cancel_requested: false, kept: false, #[cfg(not(target_arch = "wasm32"))] native_kept: None, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
+        Self { label, phase, cancel_requested: false, kept: false, #[cfg(not(target_arch = "wasm32"))] native_kept: None, #[cfg(not(target_arch = "wasm32"))] native_media_source: None, #[cfg(not(target_arch = "wasm32"))] native_file_window: None, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
             native_transfer_progress: std::sync::Arc::default(), observed_native_transfer_progress: 0 }
+    }
+
+    /// 📖️ Decodes native picked-file read and waiting phases without estimating actor work.
+    pub fn native_pick_phase(&self) -> Option<(&'static str, Option<u8>)> {
+        match self.observed_native_transfer_progress {
+            NATIVE_PICK_READ_BASE..=228 => Some(("reading", Some(self.observed_native_transfer_progress - NATIVE_PICK_READ_BASE))),
+            NATIVE_PICK_IMPORTING => Some(("importing", None)),
+            NATIVE_PICK_KEEPING => Some(("keeping", None)),
+            NATIVE_PICK_COMPLETE => Some(("complete", None)),
+            _ => None,
+        }
     }
 
     /// ⏳️ Whether a step is still out; a settled record only waits for its band to be closed.

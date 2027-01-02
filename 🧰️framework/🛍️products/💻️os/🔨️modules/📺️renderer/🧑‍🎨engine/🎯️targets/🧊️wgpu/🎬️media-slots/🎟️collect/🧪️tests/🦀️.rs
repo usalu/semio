@@ -131,11 +131,22 @@ fn original_presented_roster_nonempty_same_source_system_receipts_cancellation_a
 fn configuration_generation_is_optional_and_canonical() {
     let mut props = super::super::tests::props();
     let owner = super::super::tests::owner();
+    use semio_ui_retained_tree::reconcile::media_transport_contract_valid;
     assert!(contract(&DslValue::from(props.clone()), &owner));
+    assert!(media_transport_contract_valid(&props.to_string()));
     for (value, valid) in [("0", true), ("18446744073709551615", true), ("01", false), ("+1", false), ("18446744073709551616", false)] {
         props["resource"]["windowConfigGeneration"] = value.into();
         assert_eq!(contract(&DslValue::from(props.clone()), &owner), valid, "{value}");
+        assert_eq!(media_transport_contract_valid(&props.to_string()), valid, "{value}");
     }
     props["resource"]["windowConfigGeneration"] = 1.into();
+    assert!(!media_transport_contract_valid(&props.to_string()));
     assert!(!contract(&DslValue::from(props), &owner));
+}
+
+#[test]
+fn resource_scope_is_optional_but_when_present_canonical() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("resource-scope.json")).unwrap();
+ let owner=PresentedMediaOwner{plugin_id:"p".into(),controller_id:"c".into(),app_instance_id:3,parent_document_id:"doc".into()};
+ for case in fixture["cases"].as_array().unwrap(){let mut props=fixture["props"].clone();if let Some(scope)=case["scope"].as_str(){let resource=props["resource"].as_object_mut().unwrap();if scope=="extra"{resource.insert("other".into(),true.into());}else{resource.insert("windowConfigGeneration".into(),scope.into());}}assert_eq!(contract(&DslValue::from(props),&owner),case["accepted"].as_bool().unwrap());}
 }

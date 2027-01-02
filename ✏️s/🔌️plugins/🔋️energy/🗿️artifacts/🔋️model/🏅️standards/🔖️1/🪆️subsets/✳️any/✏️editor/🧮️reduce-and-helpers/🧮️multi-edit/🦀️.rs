@@ -51,7 +51,7 @@ fn target_of(command: &EnergyModelEditorCommand) -> Option<String> {
 fn retargeted(command: &EnergyModelEditorCommand, id: &str) -> Option<EnergyModelEditorCommand> {
     let mut next = command.clone();
     match &mut next {
-        EnergyModelEditorCommand::SetEntityField { target, .. } => *target = id.to_string(),
+        EnergyModelEditorCommand::SetEntityField { target, original, .. } => { *target = id.to_string(); *original = None; },
         EnergyModelEditorCommand::SetSurfaceProperty { surface: target, .. }
         | EnergyModelEditorCommand::SetFenestrationProperty { fenestration: target, .. }
         | EnergyModelEditorCommand::SetZoneProperty { zone: target, .. }
@@ -110,6 +110,7 @@ fn peer_edits(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyM
 /// One refused row refuses the whole edit.
 pub(crate) fn reduce_selected(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, view_state: Option<&semio_plugin::ViewModel>, selection: &[String]) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
     let mut emit = reduce(command, doc, view_state)?;
+    if emit.artifact_mutations.is_empty() && matches!(command, EnergyModelEditorCommand::SetEntityField { original: Some(_), .. }) { return Ok(emit); }
     for edit in peer_edits(command, doc, selection)? {
         emit.artifact_mutations.extend(reduce(&edit, doc, view_state)?.artifact_mutations);
     }
@@ -136,4 +137,15 @@ pub(crate) fn admitted(step: &EnergyModelMutation, snapshot: &EnergyModelSnapsho
         Some(message) => Err(Fault::new(FaultOrigin::App, message.code, message.message)),
         None => Ok(()),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn retargeted_ip_edit_does_not_apply_primary_baseline_to_peers() {
+    let command = EnergyModelEditorCommand::SetEntityField {
+        target: "64".into(), field: "design_flow_m3_s".into(), value: "2".into(),
+        typed: Some("3".into()), held: Some("1".into()), unit: Some("airFlowHourly".into()), original: Some("0.1".into()),
+    };
+    let peer = retargeted(&command, "65").unwrap();
+    assert!(matches!(peer, EnergyModelEditorCommand::SetEntityField { target, original: None, value, .. } if target == "65" && value == "2"));
 }

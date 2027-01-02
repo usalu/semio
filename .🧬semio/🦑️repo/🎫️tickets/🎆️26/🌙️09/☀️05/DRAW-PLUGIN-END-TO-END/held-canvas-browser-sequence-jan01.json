@@ -1,0 +1,43 @@
+{
+  "keys": [
+    "ArrowRight",
+    "Enter",
+    "Shift+ArrowRight",
+    "Shift+ArrowDown",
+    "Enter"
+  ],
+  "before": {
+    "writes": [],
+    "types": [
+      "down:r",
+      "up:r"
+    ]
+  },
+  "after": {
+    "writes": [
+      "move",
+      "down",
+      "move",
+      "move",
+      "up"
+    ],
+    "types": [
+      "down:r",
+      "up:r",
+      "down:ArrowRight",
+      "up:ArrowRight",
+      "down:Enter",
+      "up:Enter",
+      "down:Shift",
+      "down:ArrowRight",
+      "up:ArrowRight",
+      "up:Shift",
+      "down:Shift",
+      "down:ArrowDown",
+      "up:ArrowDown",
+      "up:Shift",
+      "down:Enter",
+      "up:Enter"
+    ]
+  }
+}

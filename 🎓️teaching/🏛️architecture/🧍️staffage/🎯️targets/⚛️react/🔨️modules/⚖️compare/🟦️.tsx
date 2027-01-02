@@ -16,7 +16,7 @@ import type { Asset, ItemValue, StyleId, View, PlanarViewpoint } from "@teaching
 import { APP_CONFIG } from "../⚙️config/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SelectField, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
+import { Disclosure, Bar, Button, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SelectField, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, RowPreview, UnavailableNotice, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
 import { useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
@@ -139,10 +139,9 @@ function ComparePaneCard(props: PaneProps): ReactElement {
             />
           </Bar>
           {pane.view === "thermal" && asset !== undefined ? (
-            <details data-compare-air={index} data-shared-border-cell="">
-              <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("compare.air", { index: index + 1 })}</summary>
+            <Disclosure label={t("compare.air", { index: index + 1 })} data-compare-air={index}>
               <FlowControls asset={asset} air={air} onChange={setAir} t={t} language={language} thermal flowable={flowable} dial={{ view: pane.viewpoint, name: VIEWPOINT_NAMES[pane.viewpoint][language] }} open={{ environment: false, wind: true }} />
-            </details>
+            </Disclosure>
           ) : null}
         </>
       ) : null}
@@ -252,7 +251,7 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
       </>
     );
   return (
-    <PageFrame page="compare" wide title={t("compare.title")} lede={t("compare.lede")}>
+    <PageFrame page="compare" title={t("compare.title")} lede={t("compare.lede")}>
       {view.opened ? addressProblems(address.params, "compare").map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null}
       {loading.cancelled ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={loading.retry} icon="rotate-cw">{t("action.retry")}</Button>}>{t("state.cancelled.body")}</Notice> : null}

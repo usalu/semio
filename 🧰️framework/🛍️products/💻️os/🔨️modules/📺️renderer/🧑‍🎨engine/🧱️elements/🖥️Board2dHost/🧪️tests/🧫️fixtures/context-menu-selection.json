@@ -351,10 +351,8 @@
         "generality": 2
       }
     ],
-    "selection": [
-      "alpha:grip"
-    ],
-    "replacement": true,
+    "selection": [],
+    "replacement": false,
     "snapshot": {
       "nodes": [
         {
@@ -371,14 +369,8 @@
       ],
       "edges": []
     },
-    "groups": [
-      {
-        "domain": "ambiguous",
-        "ids": [
-          "alpha:grip"
-        ]
-      }
-    ]
+    "groups": [],
+    "expectedHits": []
   },
   {
     "name": "a cleared painted selection gives the menu no targets while guest state is stale",

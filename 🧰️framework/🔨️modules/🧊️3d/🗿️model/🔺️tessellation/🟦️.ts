@@ -127,6 +127,7 @@ const unique = (base: string, used: Set<string>): string => {
 };
 
 const VALIDATION_SHARE = 0.05;
+const BUDGET_SHARE = 0.1;
 const yieldToLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** 🏭️ Turns every solid into primitives (see module docs); the result carries no solids. Rejects with {@link CancelledError} when cancelled (checked between solids, inside validation and inside every solid's tessellation) and {@link ModelInvalidError} when the document has errors. */
@@ -142,12 +143,14 @@ export async function tessellate(source: ModelDocument, quality: Quality, operat
   const rigid = new Map<Slug, Map<Slug, Accumulator>>();
   const skinned = new Map<string, Map<Slug, Accumulator>>();
   const jointOrder: Slug[] = [];
-  const meshing = option.budget === undefined ? undefined : await meshingWithin(document.solids, quality, option.budget, { report: () => operation.report(VALIDATION_SHARE), cancelled: () => operation.cancelled() });
+  const budgetShare = option.budget === undefined ? 0 : BUDGET_SHARE;
+  const meshStart = VALIDATION_SHARE + budgetShare;
+  const meshing = option.budget === undefined ? undefined : await meshingWithin(document.solids, quality, option.budget, { report: (fraction) => operation.report(VALIDATION_SHARE + fraction * budgetShare), cancelled: () => operation.cancelled() });
   const meshOf = (solid: (typeof document.solids)[number], extra: ReturnType<typeof identity4>): Geometry => (meshing === undefined ? tessellateSolid(solid, quality, extra, operation) : meshing.mesh(solid, extra, operation));
   let clock = Date.now();
   for (let i = 0; i < document.solids.length; i++) {
     if (operation.cancelled()) throw new CancelledError();
-    operation.report(VALIDATION_SHARE + ((1 - VALIDATION_SHARE) * i) / document.solids.length);
+    operation.report(meshStart + ((1 - meshStart) * i) / document.solids.length);
     if (Date.now() - clock > 16) {
       await yieldToLoop();
       clock = Date.now();

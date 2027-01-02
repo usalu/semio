@@ -104,6 +104,7 @@ fn keyboard_interaction() -> semio_renderer_wgpu_frame_actions::AppInteractionSt
         pointer_down: false,
         pointer_button: 0,
         pointer_capture: semio_renderer_wgpu_shell_input::PointerCapture::default(),
+        pending_board_pointer: None,
         modifiers: semio_ui_wgpu_input::PointerModifiers::default(),
         space_pressed: false,
         wheel_zoom_deadline_ms: 0.0,

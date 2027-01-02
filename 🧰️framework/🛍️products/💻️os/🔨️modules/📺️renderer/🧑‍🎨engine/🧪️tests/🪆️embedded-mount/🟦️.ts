@@ -19,6 +19,7 @@ import { inject, afterEach, describe, expect, it, vi } from "vitest";
 import { PlaygroundBootPlanner, expandPluginRegistry, orderPluginRegistryEntries, createMemoryStoragePort, type PluginCatalog } from "@semio-tech/framework";
 import { admitWgpuPluginModules, prepareWgpuPluginModules, assertWgpuPluginPlan, createWgpuOnDemandActivator } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
 import descriptorLiveness from "../🧫️fixtures/🧩️plugin-modules/descriptor-liveness.json";
+import descriptorLivenessSchema from "../🧫️fixtures/🧩️plugin-modules/descriptor-liveness.schema.json";
 import { withDescriptorLivenessV1 } from "../../🧬️schema/🧩️plugin-modules/🫀️liveness.ts";
 import pluginModulesFixture from "../🧫️fixtures/🧩️plugin-modules/🔣️.json";
 import pluginModulesSchema from "../../🧬️schema/🧩️plugin-modules/🔣️.json";
@@ -531,6 +532,33 @@ describe("explicit embedded plugin registry admission", () => {
     expect(reads).toBe(0);
   });
 
+  const absoluteDeadline = descriptorLiveness.cases.find(row => row.reason === "deadline")!;
+  it("withdraws a stalled WGPU descriptor at the caller's remaining deadline", async () => {
+    vi.useFakeTimers();
+    const parent = new AbortController();
+    try {
+      const start = Date.now();
+      const entered = Promise.withResolvers<AbortSignal>();
+      const modules = admitWgpuPluginModules(pluginModulesFixture.valid.slice(0, 1), pluginModulesFixture.baseUrl);
+      const outcome = prepareWgpuPluginModules(emptyPluginCatalog, modules, authoredReceiptSource, {
+        signal: parent.signal,
+        now: Date.now,
+        deadlineMs: start + absoluteDeadline.deadlineMs,
+        readDescriptor: async (_id, _url, _receipt, signal) => {
+          entered.resolve(signal!);
+          return new Promise(() => {});
+        },
+      }).catch(error => error);
+      const signal = await entered.promise;
+      await vi.advanceTimersByTimeAsync(absoluteDeadline.expectedAt - 1);
+      expect(signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(signal.aborted).toBe(true);
+      expect(await outcome).toMatchObject({ message: expect.stringContaining(absoluteDeadline.reason) });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { parent.abort(); vi.useRealTimers(); }
+  });
+
   it("refuses an invalid replacement registry before retiring its existing owner", async () => {
     installBrowserRuntime();
     mountRoots();
@@ -798,7 +826,19 @@ describe("actual admitted General Dev receiving", () => {
 });
 
 describe("shared descriptor request liveness", () => {
-  it.each(descriptorLiveness.cases)("withdraws at $name", async ({ idleMs, ceilingMs, heartbeats, expectedAt, reason }) => {
+  it("matches the neutral schema and independently computed deadlines", () => {
+    expect(new AjvDraft07({ strict: false }).compile(descriptorLivenessSchema)(descriptorLiveness)).toBe(true);
+    for (const row of descriptorLiveness.cases) {
+      let idleAt = row.idleMs;
+      for (const beat of row.heartbeats) {
+        expect(beat).toBeLessThan(Math.min(idleAt, row.deadlineMs));
+        idleAt = beat + row.idleMs;
+      }
+      expect(row.expectedAt).toBe(Math.min(idleAt, row.deadlineMs));
+      expect(row.reason).toBe(idleAt < row.deadlineMs ? "idle timeout" : "deadline");
+    }
+  });
+  it.each(descriptorLiveness.cases)("withdraws at $name", async ({ idleMs, deadlineMs, heartbeats, expectedAt, reason }) => {
     vi.useFakeTimers();
     try {
       let beat = () => {}, stoppedAt = -1;
@@ -807,7 +847,7 @@ describe("shared descriptor request liveness", () => {
         beat = progress;
         signal.addEventListener("abort", () => { stoppedAt = Date.now() - start; });
         return new Promise(() => {});
-      }, undefined, { idleMs, ceilingMs }).catch(error => error);
+      }, undefined, { idleMs, deadlineMs }).catch(error => error);
       await vi.advanceTimersByTimeAsync(0);
       let elapsed = 0;
       for (const at of heartbeats) {
@@ -818,6 +858,25 @@ describe("shared descriptor request liveness", () => {
       await vi.advanceTimersByTimeAsync(expectedAt - elapsed);
       expect(await outcome).toMatchObject({ message: expect.stringContaining(reason) });
       expect(stoppedAt).toBe(expectedAt);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("retains the schema defaults while progress cannot extend the maximum", async () => {
+    vi.useFakeTimers();
+    try {
+      let beat = () => {};
+      const limits = pluginModulesSchema["x-semio-admission"];
+      const pending = withDescriptorLivenessV1((_signal, progress) => { beat = progress; return new Promise(() => {}); }).catch(error => error);
+      await vi.advanceTimersByTimeAsync(0);
+      let elapsed = 0;
+      while (elapsed + limits.descriptorReadIdleMilliseconds - 1 < limits.descriptorReadMaximumMilliseconds) {
+        await vi.advanceTimersByTimeAsync(limits.descriptorReadIdleMilliseconds - 1);
+        elapsed += limits.descriptorReadIdleMilliseconds - 1;
+        beat();
+      }
+      await vi.advanceTimersByTimeAsync(limits.descriptorReadMaximumMilliseconds - elapsed);
+      expect(await pending).toMatchObject({ message: expect.stringContaining("deadline") });
       expect(vi.getTimerCount()).toBe(0);
     } finally { vi.useRealTimers(); }
   });

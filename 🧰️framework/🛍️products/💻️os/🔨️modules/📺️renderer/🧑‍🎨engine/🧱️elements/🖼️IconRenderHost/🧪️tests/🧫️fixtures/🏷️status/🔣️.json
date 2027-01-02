@@ -104,5 +104,21 @@
       "height": 192,
       "shape": "ellipse"
     }
+  },
+  "superseded": {
+    "shots": [
+      {
+        "assetUrl": "mesh://source-a",
+        "zoom": 1
+      },
+      {
+        "assetUrl": "mesh://source-b",
+        "zoom": 2
+      }
+    ],
+    "results": [
+      "data:image/svg+xml,%3Csvg%20id=%22old%22/%3E",
+      "data:image/svg+xml,%3Csvg%20id=%22new%22/%3E"
+    ]
   }
 }

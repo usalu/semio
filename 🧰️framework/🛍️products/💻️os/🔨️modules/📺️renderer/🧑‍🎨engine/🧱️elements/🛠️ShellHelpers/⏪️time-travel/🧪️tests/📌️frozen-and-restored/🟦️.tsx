@@ -18,8 +18,8 @@ describe("📌️ no checkpoint reaches a frozen history (e2e R2-6)", () => {
   afterEach(() => cleanup());
 
   it("dispatches a checkpoint only outside a session: an automatic one waits, an explicit one is told why", () => {
-    for (const entry of cases) expect([checkpointGateV1(entry.session, "auto"), checkpointGateV1(entry.session, "check-in")], entry.name).toEqual(["wait", "frozen"]);
-    expect([checkpointGateV1(null, "auto"), checkpointGateV1(null, "release")]).toEqual(["dispatch", "dispatch"]);
+    for (const entry of cases) expect([checkpointGateV1(entry.session, "automatic"), checkpointGateV1(entry.session, "manual")], entry.name).toEqual(["wait", "frozen"]);
+    expect([checkpointGateV1(null, "automatic"), checkpointGateV1(null, "manual")]).toEqual(["dispatch", "dispatch"]);
   });
 
   it("checkpoints the document being left once, and never on a new session object of the same program", () => {
@@ -28,7 +28,7 @@ describe("📌️ no checkpoint reaches a frozen history (e2e R2-6)", () => {
     function Probe({ session, documentId, editor, timeTravel }: ProbeProps) {
       const [opened] = useState(() => session.viewState);
       useCheckpointOnCloseV1(checkpointOnCloseKeyV1(editor, session, documentId), () => {
-        if (checkpointGateV1(timeTravel, "auto") === "dispatch") sent.push(`${session.pluginId}#${session.instanceId}@${documentId}:${opened}`);
+        if (checkpointGateV1(timeTravel, "automatic") === "dispatch") sent.push(`${session.pluginId}#${session.instanceId}@${documentId}:${opened}`);
       });
       return null;
     }

@@ -1478,3 +1478,131 @@ The current native production attempt is session 26841, log release-native-pages
 Native Pages session 26841 captured cut 0ca8da3fe4b7d816ad9a5a5bd4d593271e3b8a74503d90f8a70978b267fccd42 at /Users/ueli/.l/3f08/c/0ca8da3fe4b7. Its media-port module and strict glTF snapshot decoder match the intended source byte for byte (20270101T134039898Z-61579-p5ewz8). Browser vendor support was published. The emitter has produced 483 Cargo artifact records with no hard error. semio_os_channel compiled freshly in this cut, so blocker g1-m10-1156 was resolved based on native compiler evidence.
 
 The targeted dependency fetch was converted from the generic 2,112 MB Cargo request to a 512 MB online locked metadata request for the same glTF workspace. The latter is session 95231, gltf-cargo-metadata-jan01-1343.log and its generated JSON result. It remains in the queue. No candidate has reached end-to-end Pages smoke or promotion yet.
+
+
+## Emitter completed and browser components compiling at 14:48 UTC
+
+The held descriptor emitter published a durable built receipt at 14:14 UTC for attempt 4098ccb9-929b-4dab-bf6d-9181e04e04b1 after recording 628 Cargo artifacts. The same release invocation entered its one-pass, two-component browser build under warm generation wEDH2vf. The latest compiler check counted 547 units processed and 192 reused from the fleet cache, with neither component staged. The browser package, candidate browser smoke, checkout promotion and installed smoke are still pending.
+
+
+## Browser component compile stopped and fresh retry started at 15:00 UTC
+
+Native Pages session 26841 exited 1 after the browser stage processed 691 units. It staged neither component. The Rust parser identified a malformed doubled lifetime on the shared media recipient inherent impl (blocker g1-m10-1158). The actor input decoder also reached the 120-second managed admission bound, which the broker reported as a capacity refusal. The failed run never produced a Pages candidate.
+
+The current shared source already has a single lifetime on the inherent impl. A read-only scan across 12,625 stdio, plugin and SPR Rust files found no other matching malformed lifetime pattern. The direct managed retry, session 75669, has its own output log release-native-pages-jan01-1500-lifetimes.log and its initial request IQrIHSkSSlTYJx_6JprH6Q received top priority. It will take a new source cut to bind the fixed source. Cache reuse and source correctness still need compiler evidence.
+
+
+## Fresh capture and startup import check at 15:07 UTC
+
+Session 75669 was admitted after 24 seconds and captured 4a9bdf8b5c48f5f9908fb57a2e427bde23b7f294a1626b6be18ba9973536d1fa. The current media recipient file and its frozen copy both have SHA-256 bfceb81c7e844810e8d41417db85e478d69268c50bd42e6e99d76092fea64cc0 and the corrected inherent impl (20270101T150610085Z-83047-i6owxz). Independent tree-sitter-rust parsed the full live file (20270101T150118389Z-92652-ivqxgb). Native type checking remains pending.
+
+The managed command detected a second shared-source problem before component compilation and automatically requeued. The live local-site startup-witness owner referenced by four imports is absent (g1-m10-1159). A relative-import audit traversed 4,916 files from the native site, materialization and release staging entry points (20270101T150711581Z-99704-uqwlff). It found these four imports and one missing split-cut wire compatibility owner. Delegated both repairs independently. The same-cut release does not invoke the split-cut check. No candidate or deployment receipt has been produced.
+
+
+## Startup owner restored and second captured attempt at 15:14 UTC
+
+The managed command automatically restarted, admitted and captured 32bee87c1b366d7b9c347ddea9a6d8c4e51008f063f7db81c334851bc45af32b at /Users/ueli/.l/3f08/c/32bee87c1b36. The Rust media cursor, glTF snapshot decoder and restored browser startup owner are byte-identical to their live source (20270101T151241576Z-1598-4gx4jd). The startup test exercises real component wrapper rewrites and the raw-core rename and compares compressed publication to decoded identity, with 3 tests and 6 assertions passing (20270101T151008762Z-50918-t5anto). Scoped type checking passed (20270101T151008766Z-50917-1zd147), as did the release, local-site and entry suites with 14 tests and 155 assertions (20270101T150919789Z-35923-f16vg1).
+
+The native invocation passed the missing startup import boundary and published canonical vendor shims and shard worker support, so blocker g1-m10-1159 was resolved. The final relative-import scan reported only the missing optional split-cut wire check (20270101T150854752Z-28378-k1wj5x). Pages releases reject split-cut selection before dispatch. The separate deployment receipt and actual browser checks are still pending.
+
+
+## Native site import closure at 15:47 UTC
+
+The shared tree now includes the split-cut wire compatibility owner and its neutral fixture. The wire guard passed 1 test and 8 assertions (20270101T154741065Z-99527-2mhoiy). A repeat native site audit traversed 4,919 files with zero missing relative imports (20270101T154730106Z-98149-2rvkdi). The earlier missing owners are therefore reconciled in the current live source. The active 32bee Pages invocation uses one source cut and does not call the separately frozen wire comparison.
+
+The native core and Pages helper regressions also passed 2 tests and 16 assertions (20270101T151805979Z-3181-ad1tzu). Production emitter compilation reached about 500 Cargo artifacts and remains in progress under session 75669.
+
+
+## Descriptor emitter completed for cut 32bee at 16:21 UTC
+
+Release session 75669 recorded 628 Rust compiler artifacts, including the freshly built shared kernel. The stable artifact build completed and its durable prerequisite published as release mode, stage complete, result built, attempt 4e21cb6b-7751-47cd-af98-c93b968fbdce. This is the descriptor emitter required by both browser components from cut 32bee87c1b366d7b9c347ddea9a6d8c4e51008f063f7db81c334851bc45af32b. The emitter, its artifact inventory and the source scan are separate from finished wasm components, the Pages output and the checkout smoke.
+
+
+## Mounted child receipt and fresh source retry at 16:24 UTC
+
+After publishing the descriptor emitter, session 75669 exited 1 before compiling either browser component. The Rust source closure refused mounted_child_receipt in plugin declaration app because cut 32bee carries the declaration and lacks its file. The live shared implementation is already mounted and matches its typed child-turn consumers. The live file has SHA-256 8f7ba78b0186aef5f31cb6c3dadbdaba7a1dc5c5fd803138097f02c24163091b (20270101T162337899Z-74810-syk9gz).
+
+The managed release was reissued as session 15500 with log release-native-pages-jan01-1624-child-receipt.log. Exact initial request MSf2VD1c9nY1haKxE2WqMA moved to top priority. Its source cut must include the child receipt plus the earlier media, startup and snapshot corrections. Scope-directed preview found another missing Rust module, staged_origin in the JSON receiving source. That owner is under repair before the next usable cut. Emitter reuse is left to the canonical verifier.
+
+Separate glTF test dependency metadata session 95231 was admitted after its long queue. It exited 101 because the live nested glTF Cargo.lock is stale relative to current manifests and locked metadata refuses to change it. That is a distinct prerequisite failure for the isolated Rust test. The browser production route uses the managed frozen hub lock. No native Pages receipt or checkout change has occurred.
+
+
+## Native source preflight expanded and incomplete attempt retired at 16:27 UTC
+
+The managed release cut 32bee failure is recorded as g1-m10-1162. A scoped Rust preflight of 660 historical browser crate roots flagged the additional missing staged_origin path before the next component build (g1-m10-1163). The release lead interrupted only its own session 15500 before any emitter or browser compilation started, avoiding recompilation from a known incomplete source state. The process exited 130 and the active grant process was gone.
+
+The current JSON receiving source also calls three unmounted paid-session methods. The staged source capability and the paid-session owner are being reconciled independently with their original decoding and retirement contracts. The advisory preflight accepts an exact captured root and distinguishes a missing production module from its one unsupported generated-source callback. The real release still applies the current exact Cargo graph.
+
+The isolated glTF lock is staged and additionally modified in the shared tree (20270101T162555446Z-17719-8bneoz), so the release work uses the frozen hub lock and leaves that staged state to its active owner. The installed Pages checkout remains pending.
+
+
+## Receiving fixes and managed release restart at 16:31 UTC
+
+The staged JSON source now owns a controlled retirement slot, the original paid source identity and a handoff byte quote. The close entry requires the genuine issuing Source and the necessary Send bound. Independent tree-sitter parsed the staged source and its parent (20270101T163010005Z-98405-fv5ekr). SQLite matched the neutral four-case issuer fixture (20270101T163004114Z-96731-2h6d4f). The live paid-session owner now supplies source validation, an exact slot handoff quote and a funded move into an empty slot. A shared concurrent implementation briefly produced duplicate methods. The owner was reconciled and showed one definition of each method (20270101T163126536Z-22018-qbdz5l), with paid-session source and tests passing a syntax parse and unique test names (20270101T163135226Z-25267-xjsrrs). Rust type and behavior tests still require compiler evidence.
+
+Live advisory source inspection covered 662 roots with no missing authored modules and listed two token generators separately (20270101T162944902Z-90655-iq6rme). The next native Pages session is 83909 with log release-native-pages-jan01-1630-receiving.log. Exact initial request Y4UGmXOA2T7Nm-A5lNT8QQ received top priority. Its captured root will receive the same source preflight and precise checks for the three paid-session methods. No candidate or deployment receipt exists yet.
+
+
+## Shard dependency repaired and captured source preflight passed at 16:38 UTC
+
+Session 83909 exited 1 before capture because the shared shard manifest declared a crate whose directory had never been mounted. The existing shard still owns all current custody code and tests, with zero production uses of the absent crate. The incomplete production, development and testkit edges were removed and its full mounted implementation and shared lock were preserved. Scope-limited Cargo metadata and independent TOML checks passed (20270101T163337372Z-62446-0fbfn2). Recursive manifest checks passed with 2,664 visited and zero missing after the live repair (20270101T163342022Z-63695-00k7n3).
+
+Canonical native Pages session 22529, log release-native-pages-jan01-1633-shard.log, captured cut 567a45f87acbd65c2aa618b00eba29a52c767840cd214e8e244b1d73e3787a33 at /Users/ueli/.l/3f08/c/567a45f87acb. Its child receipt, media cursor, startup witness, staged JSON source and paid session match the live fixes byte for byte. It has exactly one definition of each paid session method (20270101T163748537Z-40258-mhk2ro). The captured manifest audit passed 2,664 paths with zero missing (20270101T163755274Z-42311-1v9v21). The captured advisory WASI source audit passed 662/662 authored roots and reported two generator files without claiming compiler-generated source evidence (20270101T163755281Z-42312-xj57g5). The browser entry's separate Bun import probe processed 241 browser sources with zero missing imports (20270101T163418080Z-74982-xbgs0p).
+
+No actual browser component or Pages candidate has been staged at this checkpoint. The release continues under the managed compiler and will use only a candidate emitted by this exact successful build for browser smoke and receipt-pinned promotion.
+
+
+## Emitter compiler stopped on original scope retirement at 16:44 UTC
+
+Session 22529 for cut 567a exited 1 after reporting 186 descriptor compiler artifacts. The only rendered compiler failure was semio-framework-job-context-step. Cargo counted 16 errors, with the held log showing seven E0599 diagnostics from define_original_job_native_source! that invoke five missing StepContext methods. The affected operations read the bound retirement recipient and imported scope serial, refund the reserved receiving scope, and bind or clear the retained recipient. No browser components were staged. The precise build log is release-native-pages-jan01-1633-shard.log.
+
+The managed source and manifest audits for this cut passed before Cargo. They are advisory for mounts and deliberately make no type-check claims. The StepContext scope-retirement protocol is under source repair while the release watches for a coherent cut. The glTF snapshot decoder remains byte-identical to the strict provenance change in cut 567a (20270101T164306142Z-39284-agi9ys).
+
+
+## Recipient-bound retirement restored and native release restarted at 16:47 UTC
+
+Blocker g1-m10-1164 tracks the emitter compiler failure for missing StepContext scope-retirement operations. The live decoder owner now retains the bound recipient across refreshed StepContexts and exposes exact imported-scope serial, bind, clear and targeted refund operations. Unqualified refund refuses reserved scope stock, and owner close cannot discard a live reservation. Independent source parsing passed for the implementation and macro consumer (20270101T164703528Z-11979-mue6ee). The live owner is being checked for other transfers that could bypass the reservation, and an existing test-only close identity fixture is being restored separately. These checks do not replace the real compiler or Rust behavioral test.
+
+Managed session 61448 started with log release-native-pages-jan01-1647-retirement.log. Exact initial request 4XXlXoyqniWJR8YrzhtKxA received top priority (20270101T164730021Z-19268-s5v48a). The target remains the actual stdio-gltf Pages release and receipt-pinned local installation. The known source, manifest and browser test gates remain pending on the output of this invocation.
+
+
+## Retirement fix captured and source preflight passed at 16:51 UTC
+
+Session 61448 captured cut 4133dad9d26bab4c573a7f881c2bcb9d90a8b676320e29229fa2d00e68f80388. The decoder owner's SHA-256 is 510a4fe02e0096243ce30032d2e09c08fcb560865d720bc4b8c5f630ac326481 in live and the snapshot. All five formerly missing methods have exactly one definition (20270101T165106457Z-87750-jghdw2). Reserved scope stock cannot be transferred via the generic take or adoption paths. The repaired test fixture and method syntax were checked but Rust behavioral coverage remains pending. See STEP-CONTEXT-RECIPIENT-RECONCILIATION.md.
+
+Frozen manifest discovery passed 2664 paths (20270101T165112763Z-89708-1ionq7), and advisory WASI source discovery passed 662 authored entries (20270101T165112775Z-89707-48djo2). This verifies source availability in the exact cut with the current repairs. The descriptor and browser component compiler gates remain in progress.
+
+
+## Paid JSON output error type fixed in live source at 17:44 UTC
+
+Cut 4133 compiled the repaired semio-framework-job-context-step crate freshly (20270101T165556062Z-77832-n2ju0w), resolving g1-m10-1164. Session 61448 then stopped after 564 descriptor artifacts on three E0282/E0283 diagnostics from the same untyped local Result in paid_session_output_step. The conversion accepted several error sources, so the compiler could not infer which one. The live receipt source now types that closure as Result<RetainedCloneStep, ValueError>; the other relevant closures return a concrete ValueError on their refusal paths. The current source SHA-256 is d8c9d2a0f1d7b670abf9933a480f67805ff3f387a06530c8122803c5056046ff. This is a source-level correction, with full compilation pending.
+
+Session 89196, log release-native-pages-jan01-1744-json-result.log, is the next managed native attempt. Initial request i24WabuTBLBGvUsihnI42Q received top priority. Its frozen snapshot must carry the typed closure and prior repairs. No browser components or Pages candidates were staged by the failed run.
+
+
+## Frozen preflight caught an absent DSL Pack adapter at 17:50 UTC
+
+Session 89196 captured 943291a3c202bf40cbd885bcf8d1d3a7c64d772088a8268c1ed7dd4ed4cefd32. The paid JSON receiver in that cut matches the current typed closure and all earlier verified receiving modules (20270101T174954807Z-36782-1jrbjy). Captured Cargo manifests passed, but the advisory WASI source scan caught a new missing Rust owner before the emitter was compiled. DSL record model now imports encode/canonical_pack, whose declared Rust source path does not exist in this snapshot or live source. This model is part of the descriptor emitter's actual Cargo artifacts on earlier cuts. The owned release was interrupted before spending another compiler pass on the known incomplete cut and exited 130. No peer was stopped.
+
+The Store operation publication has real callers and native tests for the borrowed Pack adapter. The shared implementation needs to preserve borrowed values and exact numeric/text roles, including explicit refusal for octet-backed noncontiguous keys. Concurrent work is tracing the source contract before the next capture. No browser components or Pages candidates are staged.
+
+
+## Canonical Pack mapping captured and preflights passed at 18:00 UTC
+
+Managed session 44249 was admitted for release-native-pages-jan01-1755-canonical-pack.log after its exact initial request zohz1xbq9RkOAxUzubarGw received top priority. Its source cut is 590f259dac4c1c0e0e0255ff237dd93d595a2c381955e73125686ac914bb1382. The settled Pack adapter is byte-identical to live with SHA-256 1e4576db0499a787b35699efd6abcbd32a2d36fc64bc098ec79462214a2d680d. All earlier child receipt, media cursor, startup witness, staged JSON source, typed paid receiver and retirement owner bytes match live (20270101T180004820Z-71912-tmav64). Captured manifest discovery passed 2664 paths (20270101T180013638Z-72338-8b7l4y); advisory WASI source discovery passed 662 roots (20270101T180013640Z-72339-8co844). This resolves the three missing-source blockers g1-m10-1162, g1-m10-1163 and g1-m10-1167.
+
+The new adapter keeps intrinsic Pack roles backed by the borrowed nodes and refuses noncontiguous keys using UnsupportedOwner. Its neutral fixture and Rust syntax checks are recorded in CANONICAL-PACK-SOURCE-AUDIT.md. Source inspection found typed glTF snapshots use raw buffers and the normal export goes through the self-contained JSON/GLB exporter, while the separate prefixed URI overlay has no established production caller on the Store operation adapter. See GLTF-URI-PACK-REACHABILITY.md. Full compiler and normal lifecycle browser evidence remain pending.
+
+## Release fixture preflight at 18:37 UTC
+
+All fourteen release smoke fixture entry points exited zero under managed Bun (20270101T183710713Z-83213-ptqgmu). The sweep independently exercised morph weights, GPU instancing, embedded picture, animation rig, variants, textured strokes, scene authoring, Meshopt, source editing, embedded and sidecar BasisU, demo assets, archives and corrupt-input controls. These cases validate the fixtures and their independent oracles. They are distinct from running the browser journeys on packed WASM.
+
+Session 44249 reached 533 error-free descriptor artifact records on cut 590f259dac4c. The exact manifest-argument schema unit asked the host for 287 MB above its 768 MB grant at 18:32 UTC. Its request has top priority. The two hosts advertising free capacity were ineligible for native fleet work: readiness is disabled on g1-m01 and its record is stale on g1-m20. The existing managed local build remains active.
+
+## Paid JSON receiving compiled on the release cut at 19:00 UTC
+
+The exact active descriptor emitter compiled semio_framework_pack_json_output_receiving freshly as artifact 565 on cut 590f259dac4c (20270101T190024210Z-49349-7jh8q8). Its explicit Result type cleared the previous E0282 and E0283 failure, and Cargo continued with no compiler errors. System admission let the kernel compile alone after its growth timeout, verified by real fresh compiler output (20270101T185617599Z-38548-lrjhuj). No candidate had been published at this checkpoint.
+
+## Descriptor complete and browser component build started at 19:15 UTC
+
+The exact release emitter completed after 628 compiler artifact messages. The native receipt for attempt 7151db97-ef85-43f9-9172-dea6c9c23359 records stage complete and result built (20270101T191349121Z-18238-omo28c). The downstream browser component generation is w6vVtCS under the managed component lane and carries two planned component builds. Its feature-aware source admission had reached 240 of 843 packages as observed in 20270101T191500116Z-22136-n7lbaw. That stage and subsequent Wasm links, bundling and browser tests remain active.

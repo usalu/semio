@@ -49,7 +49,8 @@ pub fn admit_guest_channel_version(guest: u32, host: u32) -> Result<(), semio_fr
 
 #[path = "🪪️wire-entries/🦀️.rs"]
 mod wire_entries;
-pub use wire_entries::{AppDocumentIdentity, ChildHeadPackEntry, ChildPackEntry, MediaExportHandleWire, MediaExportStateWire, WindowConfigPackEntry};
+pub use wire_entries::{AppDocumentIdentity, MediaExportHandleWire, MediaExportStateWire};
+pub use semio_os_channel_archive::wire_records::{ChildHeadPackEntry, ChildPackEntry, WindowConfigPackEntry};
 
 
 
@@ -108,6 +109,7 @@ pub use codec::{decode_app_command, decode_app_frame, decode_document_archive_by
 pub mod testkit {
     pub mod wire_entries {
         pub use crate::wire_entries::*;
+        pub use semio_os_channel_archive::wire_records::*;
     }
     pub mod archive_load {
         pub use crate::{DocumentArchiveLoadState,DocumentArchiveLoadStatus,DocumentArchiveLoadOutcome,DocumentArchiveLoadRefusal};

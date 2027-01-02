@@ -1,4 +1,5 @@
 """🛌️ Which Macs whose sync is off hold an own text at the paths of the given lists (json rows with path and sha256): size, time and sum of each against what landed. Reads only. Usage, from the checkout root: python3 -I own-on-the-resting.py <json…>"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import glob,hashlib,json,os,shutil,subprocess,sys,tempfile,time
 D=os.path.dirname(os.path.abspath(__file__));R={r["path"]:r for f in sys.argv[1:] for r in json.load(open(f,encoding="utf8"))};dirs=sorted({os.path.dirname(p) for p in R})
 for m in("m02","m03","m05","m06","m08","m11","m12","m17","m20","m22"):

@@ -472,18 +472,31 @@ it("prepares on demand, cancels cleanly, and returns the same indexed hit as Thr
   const actual: three.Intersection[] = [];
   try {
     picker.onSurfaceMesh(mesh);
-    const surface = register.mock.calls[0]![0];
-    expect(surface.snapshot().state).toBe("idle");
-    picker.raycast.call(mesh, ray, actual);
+    const camera = new three.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+    camera.position.copy(ray.ray.origin);
+    camera.updateMatrixWorld(true);
+    gate.bindView(camera, () => ({ left: 0, top: 0, width: 100, height: 100 }));
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(gate.canCancel()).toBe(false);
+    const hover = new MouseEvent("pointermove", { clientX: 50, clientY: 50 });
+    expect(gate.allow("onPointerMove", hover)).toBe(true);
+    expect(gate.canCancel()).toBe(false);
+    gate.deliverSceneInput("onPointerMove", hover, () => {
+      picker.raycast.call(mesh, ray, actual);
+      expect(gate.acceptSceneHits()).toBe(false);
+    });
     expect(actual).toEqual([]);
     expect(gate.canCancel()).toBe(true);
     gate.cancel();
-    expect(surface.snapshot().state).toBe("cancelled");
-    expect(gate.progress()).toBeNull();
-    gate.allow("onPointerDown", new Event("pointerdown"));
-    picker.raycast.call(mesh, ray, actual);
-    await vi.waitFor(() => expect(surface.snapshot().state).toBe("ready"), { timeout: 5000 });
     expect(gate.canCancel()).toBe(false);
+    expect(gate.progress()).toBeNull();
+    const press = new MouseEvent("pointerdown", { clientX: 50, clientY: 50 });
+    gate.deliverSceneInput("onPointerDown", press, () => {
+      picker.raycast.call(mesh, ray, actual);
+      expect(gate.acceptSceneHits()).toBe(false);
+    });
+    expect(gate.canCancel()).toBe(true);
+    await vi.waitFor(() => expect(gate.canCancel()).toBe(false), { timeout: 5000 });
     picker.raycast.call(mesh, ray, actual);
     const [expected] = ray.intersectObject(mesh);
     expect(actual).toHaveLength(1);
@@ -514,22 +527,38 @@ it("the ordinary detailed node binds only while its shaded surface can answer pi
   try {
     node = await mountNode("opaque", false, false, undefined, { geometry, gate });
     expect(register).toHaveBeenCalledTimes(1);
-    const first = register.mock.calls[0]![0];
+    const camera = new three.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+    camera.position.set(...staticBinding.ray.origin);
+    camera.updateMatrixWorld(true);
+    gate.bindView(camera, () => ({ left: 0, top: 0, width: 100, height: 100 }));
     const mesh = solids(node.scene)[0]!;
     expect(mesh.geometry).toBe(geometry);
+    const ray = new three.Raycaster(new three.Vector3().fromArray(staticBinding.ray.origin), new three.Vector3().fromArray(staticBinding.ray.direction));
+    const pick = () => {
+      const hover = new MouseEvent("pointermove", { clientX: 50, clientY: 50 });
+      gate.deliverSceneInput("onPointerMove", hover, () => {
+        const hits: three.Intersection[] = [];
+        mesh.raycast(ray, hits);
+        expect(hits).toEqual([]);
+        expect(gate.acceptSceneHits()).toBe(false);
+      });
+    };
+    pick();
+    expect(gate.canCancel()).toBe(true);
     await act(async () => node!.chrome.setSnapshot(chromeOf(["element"], "element")));
     expect(register).toHaveBeenCalledTimes(1);
     await act(async () => void node!.root.render(node!.renderNode(true, false)));
-    expect(first.snapshot().fallback).toBe(true);
+    expect(gate.canCancel()).toBe(false);
     await act(async () => void node!.root.render(node!.renderNode(false, true)));
     expect(register).toHaveBeenCalledTimes(1);
     await act(async () => void node!.root.render(node!.renderNode(true)));
     expect(solids(node.scene)[0]).toBe(mesh);
     expect(register).toHaveBeenCalledTimes(2);
-    expect(register.mock.calls[1]![0].snapshot().state).toBe("idle");
+    pick();
+    expect(gate.canCancel()).toBe(true);
     await act(async () => node!.root.unmount());
     node = undefined;
-    expect(register.mock.calls[1]![0].snapshot().fallback).toBe(true);
+    expect(gate.canCancel()).toBe(false);
   } finally {
     if (node) await act(async () => node!.root.unmount());
     vi.unstubAllGlobals();

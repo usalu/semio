@@ -1,0 +1,12 @@
+[
+  {
+    "locale": "en",
+    "save": "Saving drawing as a file…",
+    "copy": "Opening drawing as a copy…"
+  },
+  {
+    "locale": "de",
+    "save": "Zeichnung wird als Datei gespeichert …",
+    "copy": "Zeichnung wird als Kopie geöffnet …"
+  }
+]

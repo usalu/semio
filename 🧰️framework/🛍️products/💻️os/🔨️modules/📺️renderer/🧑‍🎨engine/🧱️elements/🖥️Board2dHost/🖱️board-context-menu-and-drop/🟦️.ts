@@ -143,13 +143,13 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
     const request = ++deleteRequest.current;
     deletePending.current = true;
     const point = editorMenuAnchor(canvas);
-    void requestContextMenu({ menu: { id: "board2d" }, surface: { surfaceId: node.surfaceId, kind: "board2d", hits: [], selection: Array.from(grouped, ([domain, ids]) => ({ domain, ids })) }, point }).then(items => {
+    void requestContextMenu({ windowInstanceId: windowInstanceId ?? undefined, menu: { id: "board2d" }, surface: { surfaceId: node.surfaceId, kind: "board2d", hits: [], selection: Array.from(grouped, ([domain, ids]) => ({ domain, ids })) }, point }).then(items => {
       if (deleteRequest.current !== request || !owns(target) || !ownsDeleteTarget(target) || sessionRef.current !== session || !sceneRef.current?.interactive || granularityByIdRef.current !== accepted || selectionRef.current !== selection) return;
       const item = boardDeleteMenuAction(items);
-      if (item?.action) asPersonChoice(() => dispatch(item.action!, item.args));
+      if (item?.action) asPersonChoice(() => dispatch(item.action!, { ...item.args, ...(windowInstanceId == null ? {} : { windowId: windowInstanceId }) }));
     }).catch(() => {}).finally(() => { if (deleteRequest.current === request) deletePending.current = false; });
     return true;
-  }, [canvasRef, containerRef, dispatch, granularityByIdRef, node.surfaceId, ownsDeleteTarget, requestContextMenu, scene?.interactive, sceneRef, selectionRef, sessionRef]);
+  }, [canvasRef, containerRef, dispatch, granularityByIdRef, node.surfaceId, ownsDeleteTarget, requestContextMenu, scene?.interactive, sceneRef, selectionRef, sessionRef, windowInstanceId]);
   const onContextMenuKey = useCallback((event: KeyboardEvent<HTMLElement>) => {
     const host = containerRef.current;
     const target = event.target instanceof HTMLElement ? event.target : event.currentTarget;

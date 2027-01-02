@@ -1,0 +1,5 @@
+# Packed smoke locator audit
+
+Read-only source inspection; no packed browser or release process was run. No concrete stale string, capability assumption, or promotion false gate was established. The main and fixture browser contexts explicitly use en-US (pages-smoke.ts:1388,1553). Current glTF authored English labels include Save as .glb, Animate morph weights, Keyframes and Next variants; current rig labels include Animation clip, Time, Speed, Camera, Play (Space) and Free view. Dynamic fixture names and generated field labels need their own render-time evidence and were not claimed verified.
+
+The recent BasisU sidecar path checks the file input permits .ktx2, supplies a glTF document with its named .bin and .ktx2 resources, waits for the named image, decodes its thumbnail and verifies the exported GLB bytes (pages-smoke.ts:1409–1433; pages-basisu-fixture.ts). This source review establishes the intended checks, not that the release application or browser will pass them. No source or release changes were made.

@@ -110,6 +110,9 @@ pub struct AccessibilityProjectionNode {
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// 🌐️ Explicit BCP 47 tag when this node speaks a different language from its parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     pub live: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<String>,
@@ -293,6 +296,7 @@ pub fn accessibility_projection_node(record: &crate::UiNodeRecord, depth: usize)
             crate::Component::TreeItem(props) => props.description.as_ref().map(|description| description.as_str().to_string()),
             _ => None,
         }),
+        language: None,
         live: liveness_name(record.accessibility.live).to_string(),
         shortcut: record.accessibility.shortcut.as_ref().map(|shortcut| shortcut.as_str().to_string()),
         hidden: record.accessibility.hidden,

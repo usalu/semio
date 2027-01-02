@@ -298,6 +298,7 @@
    "exists": true
   }
  ],
+ "indexedIllegalPath": "bad:name.txt",
  "skipped": {
   "contains": [
    ".cache/b/t"

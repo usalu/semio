@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import corpus from "../🧫️fixtures/🧫️board-event-coalescing/🔣️.json" with { type: "json" };
-import { bufferBoard2dEvents, coalesceBoard2dEvents } from "../../📡️board-events/🟦️.ts";
+import { bufferBoard2dEvents, coalesceBoard2dEventRows, coalesceBoard2dEvents } from "../../📡️board-events/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🧫️Corpus
@@ -24,6 +24,11 @@ describe("board event coalescing corpus", () => {
   for (const entry of corpus.cases) {
     it(`coalesces: ${entry.name}`, () => {
       const { flushNow, eventsJson, camera } = coalesceBoard2dEvents(entry.rows);
+      const typed = coalesceBoard2dEventRows(entry.rows);
+      expect(typed.flushNow).toBe(flushNow);
+      expect(typed.camera).toEqual(camera);
+      expect(typed.rows).toEqual(JSON.parse(eventsJson));
+      expect(typed.rows.every(row => entry.rows.includes(row))).toBe(true);
       expect(JSON.parse(eventsJson)).toEqual(entry.expect.events);
       expect(camera).toEqual(entry.expect.camera);
       expect(flushNow).toBe(entry.expect.flushNow);

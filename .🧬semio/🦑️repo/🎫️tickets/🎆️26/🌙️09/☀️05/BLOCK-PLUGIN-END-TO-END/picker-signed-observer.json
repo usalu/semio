@@ -1,0 +1,24 @@
+{
+  "clientInstanceId": "2ed849c7-6e0c-44be-9acf-3b2dc555bbfa",
+  "spaceId": "space",
+  "documentId": "document",
+  "surfaceId": "surface",
+  "activationGeneration": "12",
+  "instanceId": 0,
+  "appId": "app",
+  "windowKindId": "world",
+  "windowId": "world-1",
+  "actionId": "open",
+  "operationId": "0000000000000001",
+  "generation": "0000000000000002",
+  "baseRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+  "published": {
+    "operation": "8",
+    "generation": "9",
+    "revision": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "replacement": {
+      "incarnation": "11",
+      "id": "mesh"
+    }
+  }
+}

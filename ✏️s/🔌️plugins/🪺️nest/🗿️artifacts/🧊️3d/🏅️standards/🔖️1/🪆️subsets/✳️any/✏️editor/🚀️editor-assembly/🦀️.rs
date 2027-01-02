@@ -1,7 +1,7 @@
 //! 🚀️ The editor manifest.
 
 use super::*;
-use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, CapabilityAudience, CommandDefinition, Editor, InteractionRef};
+use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, ActionRef, CapabilityAudience, CommandDefinition, Editor, InteractionRef};
 
 fn text_arg(key: &'static str, en: &'static str, de: &'static str) -> ActionArgDef {
     ActionArgDef::text(key, LocalizedLabel::native(en, de))
@@ -19,6 +19,19 @@ fn kind_of(id: &str) -> ActionKind {
     let view = ["select-", "toggle-", "tool-", "measure", "cancel-", "setCamera", "orbit-", "zoom-", "frame-", "section-", "load-step-", "set-load-step", "set-waiting-page", "export-", "nest-start"];
     if view.iter().any(|prefix| id.starts_with(prefix)) { ActionKind::View } else { ActionKind::Mutation }
 }
+
+const LAYOUT_ACTIONS: &[&str] = &[
+    "setCamera",
+    "translateSelection",
+    "rotateSelection",
+    "orbit-left",
+    "orbit-right",
+    "orbit-up",
+    "orbit-down",
+    "zoom-in",
+    "zoom-out",
+    "frame-all",
+];
 
 /// 📇️ The keyboard bindings: `(chord, action id)`.
 pub const KEYBINDINGS: &[(&str, &str)] = &[
@@ -109,13 +122,14 @@ pub fn create_nest3d_editor() -> semio_plugin::AppDefinition {
     for window in [windows::layout::WINDOW, windows::parts::WINDOW, windows::containers::WINDOW, windows::report::WINDOW] {
         builder = builder.window_kind_interactions(window, vec![InteractionRef::new(panels::artifact::DOMAIN)]);
     }
+    builder = builder.window_kind_action_refs(windows::layout::WINDOW, LAYOUT_ACTIONS.iter().copied().map(ActionRef::new).collect());
     for (key, action) in KEYBINDINGS {
         builder = builder.keybinding(*key, *action);
     }
     for (id, en, de, about_en, about_de) in NEST_3D_ACTIONS {
         let (id, label) = (*id, LocalizedLabel::native(en, de));
         builder = match id {
-            "setCamera" | "translateSelection" | "rotateSelection" => builder.action_with(ActionDefinition::bounded_catalog(id, label, kind_of(id))),
+            id if LAYOUT_ACTIONS.contains(&id) => builder.action_with(ActionDefinition::bounded_catalog(id, label, kind_of(id))),
             "setActiveExample" => builder.command(CommandDefinition::new(id, label, "document", "panel-left", kind_of(id))),
             _ => builder.command(CommandDefinition::bounded_catalog(id, label, "document", kind_of(id))),
         };

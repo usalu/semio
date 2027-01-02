@@ -31,7 +31,7 @@ pub(super) fn arrangement_of(command: &EnergyModelEditorCommand) -> Option<(u32,
 }
 
 /// 🗂️ Whether `command` arranges zones.
-pub(super) fn handles(command: &EnergyModelEditorCommand) -> bool { arrangement_of(command).is_some() }
+pub fn handles(command: &EnergyModelEditorCommand) -> bool { arrangement_of(command).is_some() }
 
 fn refused(reason: ArrangeRefusal) -> Fault {
     refusal(reason.code(), reason.message(Locale::En).to_string(), reason.message(Locale::De).to_string())
@@ -187,7 +187,7 @@ pub(super) fn arrange_steps(view: &EnergyModelView<'_>, zone: u32, arrangement: 
 }
 
 /// 🕹️ Runs one arrange command as a single publication, so one undo step.
-pub(super) fn arrange_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, selection: &[String], view: Option<&semio_plugin::ViewModel>) -> Result<Output, Fault> {
+pub fn arrange_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, selection: &[String], view: Option<&semio_plugin::ViewModel>) -> Result<Output, Fault> {
     let locale = view.map_or(Locale::En, |view| view.locale);
     let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
     let run = || -> Result<Output, Fault> {

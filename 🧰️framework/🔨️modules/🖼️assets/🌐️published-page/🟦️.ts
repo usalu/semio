@@ -155,24 +155,14 @@ export function readRuntimeBasePath(): string {
   return runtimeBasePath(undefined, import.meta.url, production);
 }
 
-type RuntimeAssetRoutes = readonly string[] | null;
-
-function readRuntimeAssetRoutes(): RuntimeAssetRoutes {
-  const stated = globalThis.document?.querySelector?.(`meta[name="${RUNTIME_ASSET_ROUTES_META}"]`)?.getAttribute("content");
-  if (stated == null) return null;
-  try {
-    const value: unknown = JSON.parse(stated);
-    return Array.isArray(value) ? value.filter((route): route is string => typeof route === "string" && route.startsWith("/") && !route.startsWith("//")) : [];
-  } catch { return []; }
-}
-
 function belowRuntimeBase(path: string, pathname: string, base: string): string {
   const prefix = base.slice(0, -1);
   return base === "/" || pathname === prefix || pathname.startsWith(base) ? path : `${prefix}${path}`;
 }
 
-/** 🌐️ Resolves root-relative assets to their upstream, CDN page or declared runtime base. */
-export function publishedPageUrl(path: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: DirectRoutes = readDirectRoutes(), assetRoutes: RuntimeAssetRoutes = readRuntimeAssetRoutes()): string {
+/** 🌐️ Resolve a root-relative asset path to its direct upstream, else to the CDN page that publishes it, else below the runtime base route. Absolute URLs,
+ * and direct tiles only the installed fetch can resolve, stay put. */
+export function publishedPageUrl(path: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: DirectRoutes = readDirectRoutes()): string {
   if (!path.startsWith("/") || path.startsWith("//")) return path;
   if (directRouteTile(path, routes, base)) return directRouteUrl(path, routes, base) ?? path;
   const encoded = path.split(/[?#]/, 1)[0]!;
@@ -181,37 +171,49 @@ export function publishedPageUrl(path: string, origins: Readonly<Record<string, 
   try { pathname = decodeURIComponent(encoded); } catch { return path; }
   const key = Object.keys(origins).sort((a, b) => b.length - a.length).find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const origin = key === undefined ? undefined : origins[key];
-  if (origin !== undefined) return `${origin.replace(/\/$/, "")}${path}`;
-  if (assetRoutes !== null && !assetRoutes.some(route => route.endsWith("/") ? pathname.startsWith(route) : pathname === route)) return path;
-  return belowRuntimeBase(path, pathname, base);
-}
-
-function isAbsoluteUrl(url: string): boolean {
-  return url.startsWith("//") || /^[a-z][a-z0-9+.-]*:/iu.test(url);
+  return origin === undefined ? belowRuntimeBase(path, pathname, base) : `${origin.replace(/\/$/, "")}${path}`;
 }
 
 function samePagePath(url: string, pageOrigin: string): string | undefined {
-  if (!isAbsoluteUrl(url)) return url;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
   let parsed: URL;
-  try { parsed = new URL(url, url.startsWith("//") ? pageOrigin : undefined); } catch { return undefined; }
+  try { parsed = new URL(url); } catch { return undefined; }
   return parsed.origin === pageOrigin ? `${parsed.pathname}${parsed.search}${parsed.hash}` : undefined;
 }
 
 /** 📍️ Points a same-origin asset request at the CDN page that publishes that route. */
-export function relocatePublishedRequestUrl(url: string, pageOrigin: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: DirectRoutes = readDirectRoutes(), assetRoutes: RuntimeAssetRoutes = readRuntimeAssetRoutes()): string {
+export function relocatePublishedRequestUrl(url: string, pageOrigin: string, origins: Readonly<Record<string, string>> = readPublishedPageOrigins(), base: string = readRuntimeBasePath(), routes: DirectRoutes = readDirectRoutes()): string {
   const path = samePagePath(url, pageOrigin);
   if (path === undefined) return url;
-  const next = publishedPageUrl(path, origins, base, routes, assetRoutes);
+  const next = publishedPageUrl(path, origins, base, routes);
   return next === path ? url : next;
 }
 
-/** 🧩️ Resolves same-origin module URLs before handing them to native imports. */
+function readRuntimeAssetRoutes(): readonly string[] | undefined {
+  const scope = globalThis as typeof globalThis & { document?: Document };
+  const stated = scope.document?.querySelector?.(`meta[name="${RUNTIME_ASSET_ROUTES_META}"]`)?.getAttribute("content");
+  let assetRoutes: readonly string[] | undefined;
+  if (stated != null) {
+    try {
+      const value: unknown = JSON.parse(stated);
+      assetRoutes = Array.isArray(value) ? value.filter((route): route is string => typeof route === "string" && route.startsWith("/") && !route.startsWith("//")) : [];
+    } catch { assetRoutes = []; }
+  }
+  return assetRoutes;
+}
+
+function runtimeAssetBase(path: string | undefined, base: string, assetRoutes: readonly string[] | undefined): string {
+  let pathname = assetRoutes && path ? path.split(/[?#]/u, 1)[0]! : "";
+  if (pathname.includes("%")) try { pathname = decodeURI(pathname); } catch {}
+  return assetRoutes === undefined || assetRoutes.some((route) => route.endsWith("/") ? pathname.startsWith(route) : pathname === route) ? base : "/";
+}
+
+/** 🧭 Resolves a native module or asset URL against the published runtime. */
 export function publishedModuleUrl(url: string): string {
-  const origin = globalThis.location?.origin;
-  const assetRoutes = readRuntimeAssetRoutes();
-  if (origin === undefined || assetRoutes === null) return publishedPageUrl(url);
-  const next = relocatePublishedRequestUrl(url, origin, undefined, undefined, undefined, assetRoutes);
-  return next !== url && isAbsoluteUrl(url) ? new URL(next, origin).href : next;
+  const pageOrigin = (globalThis as { location?: { origin?: string } }).location?.origin ?? "";
+  const path = samePagePath(url, pageOrigin);
+  if (path === undefined) return url;
+  return relocatePublishedRequestUrl(url, pageOrigin, readPublishedPageOrigins(), runtimeAssetBase(path, readRuntimeBasePath(), readRuntimeAssetRoutes()), readDirectRoutes());
 }
 
 const publishedFetchInstalled = Symbol.for("semio.publishedPageFetch");
@@ -237,12 +239,13 @@ export function installPublishedPageFetch(): void {
     const base = readRuntimeBasePath();
     const tile = path === undefined ? undefined : directRouteTile(path, routes, base);
     if (tile) return directTiles(tile, { method, signal: init?.signal ?? request?.signal, cache: init?.cache ?? request?.cache });
+    const assetBase = runtimeAssetBase(path, base, assetRoutes);
     if (request) {
-      const next = relocatePublishedRequestUrl(request.url, pageOrigin, origins, base, routes, assetRoutes);
+      const next = relocatePublishedRequestUrl(request.url, pageOrigin, origins, assetBase, routes);
       return next === request.url ? native(request, init) : native(new Request(new URL(next, request.url), request), init);
     }
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : "";
-    const next = raw ? relocatePublishedRequestUrl(raw, pageOrigin, origins, base, routes, assetRoutes) : "";
+    const next = raw ? relocatePublishedRequestUrl(raw, pageOrigin, origins, assetBase, routes) : "";
     return native((next || input) as RequestInfo | URL, init);
   }) as typeof fetch;
 }

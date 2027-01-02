@@ -55,7 +55,7 @@ pub mod empty_state;
 
 use crate::editor_config::display_units::{Dimension, UnitSystem};
 use crate::editor_interaction::{EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_SURFACE, ENERGY_MODEL_INTERACTION_DOMAIN};
-use crate::scene::{energy_model_scene, EnergySceneStyle,EnergySceneColors};
+use crate::scene::{EnergySceneStyle, EnergySceneColors};
 use semio_plugin::plugin_app_close_prelude::column;
 use semio_plugin::plugin_app_close_prelude::image;
 use semio_plugin::plugin_app_close_prelude::row;
@@ -141,6 +141,7 @@ pub const CAPTION_SCENE_NODE_ID: &str = "energy.model.3d.scene";
 /// the ramp strip. It takes the FIRST root-child slot the bare caption used to take.
 pub const LEGEND_NODE_ID: &str = "energy.model.3d.legend";
 pub const LEGEND_STRIP_NODE_ID: &str = "energy.model.3d.legend.strip";
+pub const LEGEND_RANK_HELP_NODE_ID: &str = "energy.model.3d.legend.rank-help";
 pub const LEGEND_MINIMUM_NODE_ID: &str = "energy.model.3d.legend.minimum";
 pub const LEGEND_MAXIMUM_NODE_ID: &str = "energy.model.3d.legend.maximum";
 /// 🔖️ `{prefix}{band index}` — one id per swatch, so eight siblings never collide on `#0`.
@@ -216,6 +217,10 @@ fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,loca
     let mut legend = column().try_id(LEGEND_NODE_ID).map_err(|_| caption_error("the legend node id was refused"))?.try_child(label).map_err(|_| caption_error("the caption child was refused"))?;
     if let Some((minimum, maximum)) = bounds {
         legend = legend.try_child(legend_strip(minimum, maximum,locale,energy)?).map_err(|_| caption_error("the legend strip child was refused"))?;
+        let explanation = match locale { Locale::En => "Colours rank the run’s surfaces; equal colour steps do not mean equal energy differences. The endpoints show the smallest and largest values.", Locale::De => "Die Farben ordnen die Flächen des Laufs nach Rang; gleiche Farbschritte bedeuten keine gleichen Energieunterschiede. Die Endpunkte zeigen den kleinsten und größten Wert." };
+        let explanation = SemanticLabel::try_from(explanation.to_string()).map_err(|_| caption_error("the legend explanation exceeds its UI label bound"))?;
+        let explanation = text(explanation).try_id(LEGEND_RANK_HELP_NODE_ID).map_err(|_| caption_error("the legend explanation id was refused"))?.try_build().map_err(|_| caption_error("the legend explanation was refused"))?;
+        legend = legend.try_child(explanation).map_err(|_| caption_error("the legend explanation child was refused"))?;
     }
     let legend = legend.try_build().map_err(|_| caption_error("the legend node was refused"))?;
     let scene_stack = column()
@@ -291,8 +296,7 @@ pub fn render_editing(
     let building = editing.map(|_| gestures::building::Building { concealed: hidden.to_vec(), ..gestures::building::Building::of(model) });
     let shown = building.as_ref().map_or_else(|| interaction.clone(), |building| grabbable(building, interaction));
     let style = EnergySceneStyle { selected_ids: &shown.selected_ids, hovered_ids: &shown.hovered_ids, overlay };
-    let mut scene = energy_model_scene(model, &style, Some((ENERGY_MODEL_INTERACTION_DOMAIN, ENERGY_GRANULARITY_SURFACE)));
-    visible.restrict(&mut scene, &style);
+    let mut scene = visible.scene(&style, Some((ENERGY_MODEL_INTERACTION_DOMAIN, ENERGY_GRANULARITY_SURFACE)));
     if let Some(window) = camera {
         view::apply(&mut scene, window);
     }

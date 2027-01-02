@@ -104,6 +104,12 @@ pub fn document_opening_banner_text(opening: &ShellDocumentOpening, now_ms: f64,
                 ["document.open.resolving.lease", "document.open.resolving.component", "document.open.resolving.descriptor", "document.open.resolving.verified"][usize::from(opening.resolve_step.load(std::sync::atomic::Ordering::Acquire).min(3))];
             format!("{} {} ({})", shell_chrome_string(key, is_de), opening.label, shell_chrome_string(detail, is_de))
         }
+        ShellDocumentOpenPhase::Instantiating if opening.native_pick_phase().is_some() => match opening.native_pick_phase() {
+            Some(("reading", Some(percent))) => if is_de { format!("Datei {} lesen · {}%", opening.label, percent) } else { format!("Reading file {} · {}%", opening.label, percent) },
+            Some(("importing", _)) => if is_de { format!("Datei {} wird importiert", opening.label) } else { format!("Importing file {}", opening.label) },
+            Some(("keeping", _)) => if is_de { format!("Import {} wird gespeichert", opening.label) } else { format!("Keeping import {}", opening.label) },
+            _ => if is_de { format!("Import {} abgeschlossen", opening.label) } else { format!("Import complete: {}", opening.label) },
+        },
         ShellDocumentOpenPhase::Instantiating if opening.observed_native_transfer_progress != 0 =>
             format!("{} {} · {}%", shell_chrome_string(key, is_de), opening.label, opening.observed_native_transfer_progress - 1),
         _ => format!("{} {}", shell_chrome_string(key, is_de), opening.label),

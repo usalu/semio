@@ -1,4 +1,5 @@
 """🔍️ Waits until the hub's lock on live changes, then looks for ten minutes at the size of g1-m17's own one (listing only) and says what it shows: own lines kept and ours added, ours already there, or live's file taken whole. Usage, from the checkout root: python3 -I after-the-hub-lock.py [minutes to wait, 60]"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import json,os,subprocess,sys,time
 P="🌎️hub/Cargo.lock";OWN=3016084;was=os.stat(P).st_size;end=time.time()+60*float((sys.argv[1:] or ["60"])[0])
 while os.stat(P).st_size==was:

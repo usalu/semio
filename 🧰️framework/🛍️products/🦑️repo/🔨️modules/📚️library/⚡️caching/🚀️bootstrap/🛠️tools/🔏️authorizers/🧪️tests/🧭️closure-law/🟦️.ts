@@ -37,7 +37,7 @@ test("the tooling authorizer closures capture without a test runner or installed
 
 /** 🧊️ The cold walk (no memo, no installed packages) of every entry a worker captures at its workspace stage holds no test runner and no installed package path, so a worker never refuses the capture with "Concrete captured workspace path required: .../node_modules/vitest/...". */
 test("the workspace-stage cold walks of the graph and authorizer entries reach no test runner or node_modules path",async()=>{
- const owners=[library+"🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",library+"🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs",library+"🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",library+"🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts"];
+ const owners=[library+"🏗️build/🕸️graph/🟦️.ts",library+"🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",library+"🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs",library+"🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",library+"🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts"];
  for(const owner of owners){
   const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
   const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
@@ -45,6 +45,14 @@ test("the workspace-stage cold walks of the graph and authorizer entries reach n
   expect(paths.filter(path=>path.endsWith("/\u{1F52C}\uFE0Ftest-file/\u{1F9EA}\uFE0Fvitest/\u{1F7E6}\uFE0F.ts")||path.split("/").includes("node_modules")),owner).toEqual([]);
  }
 },400000);
+
+test("the test-file command captures its Node config child without promoting Vitest packages to workspace sources",async()=>{
+ const owner=library+"🏗️build/🔬️test-file/⌨️command/🟦️.ts",child=library+"🏗️build/🔬️test-file/🧪️vitest/📜️load/🟦️.ts";
+ const sources=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(45000));
+ const paths=[...nxAuthorizerCapturedBytesV1(sources).keys()];
+ expect(paths).toContain(child);
+ expect(paths.filter(path=>path.split("/").includes("node_modules"))).toEqual([]);
+},50000);
 
 test("the playground asset composition closure excludes React build tooling",async()=>{
  const owner="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🖼️assets/🧩️composition/🟦️.ts";

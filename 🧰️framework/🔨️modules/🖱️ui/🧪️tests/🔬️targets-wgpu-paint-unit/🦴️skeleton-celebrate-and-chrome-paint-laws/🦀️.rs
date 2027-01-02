@@ -293,7 +293,7 @@ fn a_native_card_stack_lays_out_abutting_frames_and_paints_each_shared_line_once
 #[test]
 fn retained_card_stack_measurement_refusal_preserves_previous_output() {
     use semio_ui_declaration::ui::{UiCardStackNode, UiOverviewCardNode};
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../\u{1f52c}\uFE0Ftargets-wgpu-text-renderer/\u{1f523}\uFE0Fretained-admission.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🔬️targets-wgpu-text-renderer/🔣️retained-admission.json")).unwrap();
     let first = fixture["first"].as_str().unwrap();
     let refused = fixture["refused"].as_str().unwrap();
     for (title, footer) in [(refused, None), (first, Some(refused))] {

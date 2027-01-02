@@ -101,7 +101,7 @@ fn names(queue: &RunQueue<crate::editor_results::report::Comparable>, catalog: &
 }
 
 fn kept(view: &ResultsViewState, index: usize) -> Option<ResultsViewState> {
-    match journal::read(&view.parametric_journal).runs().get(index) {
+    match journal::read(&view.parametric_journal).ok()?.runs().get(index) {
         Some(RunStatus::Done(figures)) => with_kept(view, *figures),
         _ => None,
     }
@@ -250,7 +250,9 @@ fn tables(view: &ResultsViewState, queue: &RunQueue<crate::editor_results::repor
 /// 🪟️ The window while the parametric section is chosen; it needs no published results.
 pub fn render(view: &ResultsViewState, catalog: &Model, revision: Option<[u8; 32]>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let sections: Vec<(String, String)> = Section::ALL.iter().map(|section| (section.id().to_string(), section.label(locale).to_string())).collect();
-    let queue = journal::read(&view.parametric_journal);
+    let Ok(queue) = journal::read(&view.parametric_journal) else {
+        return column(vec![line("parametric-journal-full", say(locale, "The parameter-run history exceeds the results window's limit.", "Der Parameterlaufverlauf überschreitet die Grenze des Ergebnisfensters."))?]);
+    };
     let names = names(&queue, catalog, locale);
     let mut controls = vec![select("section", say(locale, "Section", "Abschnitt"), Section::Parametric.id(), &sections)?];
     controls.extend(axis_controls(view, catalog, locale)?);

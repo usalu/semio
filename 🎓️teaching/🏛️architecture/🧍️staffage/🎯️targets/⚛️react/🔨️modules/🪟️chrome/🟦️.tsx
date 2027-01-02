@@ -9,23 +9,38 @@
  */
 import { Children, cloneElement, Fragment, isValidElement, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import type * as React from "react";
-import { CardGrid, CardGridCell, Icon, OverviewCard, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, cn, useMediaQuery, type IconName, type SharedBorderRowProps } from "@semio-tech/ui-react/chrome";
+import { CardGrid, CardGridCell, Icon, OverviewCard, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, cn, type IconName, type SharedBorderRowProps } from "@semio-tech/ui-react/chrome";
 
+import { useBreakpoint } from "../🥞️levels/📏️breakpoint/🟦️.ts";
 import { ScrollPane } from "./📜️scroll-pane/🟦️.tsx";
 export { ScrollPane, CardGrid, CardGridCell, Icon, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, cn, type IconName };
 
 /** 🪢️ A row of cells that stands up as a column where the window is narrower than `below`: wrapping cells cannot share one divider, so a narrow window stacks them instead. */
 export function Bar(props: Omit<SharedBorderRowProps, "orientation"> & { readonly below?: "mobile" | "tablet" | "never" }): ReactElement {
   const { below = "mobile", ...rest } = props;
-  const mobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
-  const tablet = useMediaQuery(UI_TABLET_MEDIA_QUERY);
-  const stacked = below === "tablet" ? mobile || tablet : below === "mobile" && mobile;
+  const device = useBreakpoint();
+  const stacked = below === "tablet" ? device !== "desktop" : below === "mobile" && device === "mobile";
   return <SharedBorderRow orientation={stacked ? "vertical" : "horizontal"} {...rest} />;
 }
 
 /** 🧱️ A column of cells: the plain vertical shared-border row; framed unless an enclosing owner paints its edges. */
 export function Column(props: Omit<SharedBorderRowProps, "orientation">): ReactElement {
   return <SharedBorderRow orientation="vertical" {...props} />;
+}
+
+/** 🔽️ A native disclosure with a flush summary inside its shared-border cell. */
+export function Disclosure({ label, grouped = true, summaryHidden, summaryClassName, children, ...details }: React.ComponentProps<"details"> & {
+  readonly label: ReactNode;
+  readonly grouped?: boolean;
+  readonly summaryHidden?: boolean;
+  readonly summaryClassName?: string;
+}): ReactElement {
+  return (
+    <details {...details} data-shared-border-cell={grouped ? "" : undefined}>
+      <summary hidden={summaryHidden} data-shared-border-frame="" data-shared-border-edges="" className={cn("min-h-8 cursor-pointer px-double py-single text-sm font-medium", summaryClassName)}>{label}</summary>
+      {children}
+    </details>
+  );
 }
 
 /** 🪟️ A cell of text: padded content that shares the dividers of the row it stands in. */
@@ -61,7 +76,7 @@ export function asCells(children: ReactNode): ReactNode {
 }
 
 /** 🔘️ A button: `primary` uses the primary color, `quiet` drops its frame, a pressed toggle uses the active background, and a `grouped` one is a cell of a row whose divider the shared border owns. */
-export function Button(props: ButtonHTMLAttributes<HTMLButtonElement> & { readonly variant?: "default" | "primary" | "quiet"; readonly icon?: IconName; readonly grouped?: boolean }): ReactElement {
+export function Button(props: React.ComponentPropsWithRef<"button"> & { readonly variant?: "default" | "primary" | "quiet"; readonly icon?: IconName; readonly grouped?: boolean }): ReactElement {
   const { variant = "default", icon, grouped, className, children, type = "button", ...rest } = props;
   const on = pressed(rest["aria-pressed"]);
   return (
@@ -112,7 +127,7 @@ export function Segmented<T extends string | number>(props: { readonly label: st
     if (options[next]!.unavailable === undefined) onChange(options[next]!.value);
   };
   const group = (
-    <SharedBorderRow wrap role="radiogroup" {...(hideLabel ? { "aria-label": label, ...data } : { "aria-labelledby": id })} className={cn("max-w-full", hideLabel ? className : inline ? "flex-1" : "w-full")}>
+    <SharedBorderRow wrap role="radiogroup" {...(hideLabel ? { "aria-label": label, ...data } : { "aria-labelledby": id })} className={cn("max-w-full", hideLabel ? className : "flex-1", !hideLabel && !inline && "w-full")}>
       {options.map((option, index) => (
         <button
           key={option.value}
@@ -239,7 +254,7 @@ export function SliderField(props: { readonly label: string; readonly value: num
 export function CheckField(props: { readonly label: ReactNode; readonly checked: boolean; readonly onChange: (checked: boolean) => void; readonly disabled?: boolean; readonly className?: string }): ReactElement {
   return (
     <label data-shared-border-cell="" className={cn("flex min-h-6 min-w-0 flex-1 items-center gap-single px-double py-single text-xs text-foreground", props.disabled && "opacity-50", props.className)}>
-      <input type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(event) => props.onChange(event.target.checked)} className="size-4 accent-[var(--accent)]" />
+      <input type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(event) => props.onChange(event.target.checked)} className="size-4 shrink-0 border-0 accent-[var(--accent)]" />
       {props.label}
     </label>
   );
@@ -407,20 +422,20 @@ export function CardButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { re
 }
 
 /** 📄️ A scrolling page: one column of cells that fills the width — the header (the one `h1`, its lede and its actions as a row of buttons) and then whatever the page puts in it, each child a cell or a row of cells. The column paints only the dividers between its cells; the navbar and the footer own the page's top and bottom lines. */
-export function PageFrame(props: { readonly title: ReactNode; readonly lede?: ReactNode; readonly actions?: ReactNode; readonly wide?: boolean; readonly tools?: ReactNode; readonly resultsLabel?: string; readonly eyebrow?: ReactNode; readonly children: ReactNode; readonly page: string }): ReactElement {
+export function PageFrame(props: { readonly title: ReactNode; readonly lede?: ReactNode; readonly actions?: ReactNode; readonly tools?: ReactNode; readonly resultsLabel?: string; readonly eyebrow?: ReactNode; readonly children: ReactNode; readonly page: string }): ReactElement {
   const heading = useId();
   const header = (
     <>
-      <header data-shared-border-cell="" className="flex flex-wrap items-end justify-between gap-double p-double sm:p-4">
-        <div className="flex min-w-0 flex-col gap-single">
+      <Bar as="header" framed={false} wrap data-shared-border-cell="">
+        <div data-shared-border-cell="" className="flex min-w-[min(100%,12rem)] flex-1 flex-col gap-single p-double sm:p-4">
           {props.eyebrow === undefined ? null : <p className="m-0 font-mono text-[0.65rem] uppercase tracking-widest text-muted-foreground">{props.eyebrow}</p>}
           <h1 id={heading} tabIndex={-1} className="m-0 font-serif text-3xl leading-tight text-foreground outline-none sm:text-4xl">
             {props.title}
           </h1>
           {props.lede === undefined ? null : <p className="m-0 max-w-[70ch] text-sm leading-normal text-muted-foreground">{props.lede}</p>}
         </div>
-        {props.actions === undefined ? null : <Bar below="never" wrap className="max-w-full">{asCells(props.actions)}</Bar>}
-      </header>
+        {asCells(props.actions)}
+      </Bar>
       {props.tools}
     </>
   );

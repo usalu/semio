@@ -8,6 +8,9 @@ pub use shared::units;
 pub use shared::preparation;
 pub use shared::graph;
 pub use reader::Ifc4GeometryGraph;
+#[path="retained-render.rs"]
+mod retained_render;
+pub use retained_render::{GeometryRenderPrimitive, GeometryRenderRead, Ifc4RetainedGeometryRender, Ifc4TriangleNormalStream, Ifc4VertexNormalAccumulator, IfcTriangleNormalContribution, Ifc4MeshWireChunk, Ifc4MeshWireInfo, Ifc4MeshWireStream};
 pub use shared::{GeometryMesh,GeometryItemStyle,GeometryIssue,GeometryStatus,GeometryControl,GeometryScene,GeometryPresentation,GeometryLimits,GeometryProgress,CURVE_RELATIVE_TOLERANCE,CURVE_SEGMENTS};
 #[cfg(test)]use shared::{cross,subtract,dot};
 pub fn project(snapshot:&IfcSnapshot)->GeometryScene{shared::project(&reader::Ifc4GeometryGraph(snapshot))}

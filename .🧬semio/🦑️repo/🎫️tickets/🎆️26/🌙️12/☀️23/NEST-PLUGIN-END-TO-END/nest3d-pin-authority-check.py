@@ -17,7 +17,8 @@ retained = controller.split("impl ArtifactCommandWork<EditorApp<Nest3dEditor>>",
 assert retained.index("input.snapshot_read.validate_current(input.snapshot, cx)?") < retained.index("dispatch_commands::preview_for_action")
 route = dispatch[dispatch.index("pub(crate) fn adopts_solver_pin"):dispatch.index("/// ✏️ Runs one command.")]
 route += dispatch[dispatch.index("fn orbit_is_positioned("):dispatch.index("/// 🎞️ The camera pose defaults")]
-placement = view[view.index("    pub fn displayed_rows("):view.index("/// 🧮️ The figures")]
+start_preview = view.index("    pub fn placement_preview(")
+placement = view[start_preview:view.index("\n    }", start_preview)+6] + "\n}"
 start = r"""
 #![allow(dead_code)]
 struct Nest3dSnapshot;
@@ -37,7 +38,8 @@ impl Nest3dRunView {
 PLACEMENTS
 mod tools { pub mod nest {
     pub(crate) use super::super::Nest3dRunView;
-    pub(crate) fn active_kind(run: Option<&super::super::Run>) -> Option<()> { run.filter(|r| r.active).map(|_| ()) }
+    #[derive(Clone, Copy, PartialEq, Eq)] pub enum RunKind { Search, Fill }
+    pub(crate) fn active_kind(run: Option<&super::super::Run>) -> Option<RunKind> { run.filter(|r| r.active).map(|_| RunKind::Search) }
 } }
 enum Nest3dEditorCommand {
     FillRemaining, PlaceWaiting {}, MovePlacements {}, TranslateSelection {}, RotateSelection {}, Nudge {},

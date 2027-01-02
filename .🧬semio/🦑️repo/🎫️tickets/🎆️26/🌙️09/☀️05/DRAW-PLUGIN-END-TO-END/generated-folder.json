@@ -1,0 +1,12 @@
+{
+  "documentId": "document",
+  "schema": "example",
+  "name": "Name",
+  "storage": "folder",
+  "target": "/@browser/os/local-documents/example",
+  "admittedAtMs": 42,
+  "surface": {
+    "pluginId": "plugin",
+    "appId": "app"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "open-recess",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      "cutter": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          4
+        ]
+      ],
+      "stockArea": 53,
+      "cutterArea": 9,
+      "volume": 25,
+      "stockEdgeLength": 92,
+      "cutterEdgeLength": 16,
+      "stockFeatureLength": 36,
+      "cutterFeatureLength": 16
+    }
+  ]
+}

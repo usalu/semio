@@ -9,6 +9,10 @@ import { byteFileUrl } from "../../../../../../../../../🔨️modules/📡️re
 import { browserBlobStore } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { IndexedDbDouble } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { byteFileSources } from "../🟦️.ts";
+import { openWorldGlbSource } from "../../🧩️glb-surface/🟦️.tsx";
+import { createWorldMeshLoading } from "../../⏳️mesh-loading/🟦️.ts";
+import { createWorldMeshOpeningV1 } from "../../⏳️mesh-loading/🛫️opening/🟦️.ts";
+import opening from "./opening.json";
 
 const fixture = JSON.parse(readFileSync(new URL("../../../../../../🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🧱️byte-files/🔣️.json", import.meta.url), "utf8"));
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -346,4 +350,66 @@ test("an oversize standalone load can start reading before its cache lease retir
   const sources = byteFileSources(() => ({ store: { get: async () => undefined }, missing: async hash => remote.get(hash) }), { maxBytes: 0, maxEntries: 0 });
   const object = await sources.load(byteFileUrl({ root, byteSize: bytes.length })!);
   assert.deepEqual(Buffer.from(await (await fetch(object)).arrayBuffer()), bytes);
+});
+
+test("a placed retained mesh starts reading before the canvas and shares the same bytes at handover", async () => {
+  const { bytes, blobs, root } = tree(opening.byteSize, opening.seed);
+  const url = byteFileUrl({ root, byteSize: bytes.length })!;
+  const factory = new IndexedDbDouble().factory;
+  const store = browserBlobStore({ factory });
+  await store.pin("opening", blobs);
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: factory });
+  const loading = createWorldMeshLoading();
+  const preCanvas = createWorldMeshOpeningV1(loading, openWorldGlbSource);
+  const sources: ReturnType<typeof openWorldGlbSource>[] = [];
+  try {
+    preCanvas.want([url]);
+    assert.equal(loading.getSnapshot().pending, opening.pendingBeforeCanvas);
+    const mounted = openWorldGlbSource(url);
+    assert.ok(mounted);
+    sources.push(mounted);
+    preCanvas.handover();
+    assert.equal(loading.getSnapshot().pending, 0);
+    const objectUrl = await mounted.ready;
+    assert.equal(typeof objectUrl, "string");
+    assert.deepEqual(Buffer.from(await (await fetch(String(objectUrl))).arrayBuffer()), bytes);
+  } finally {
+    preCanvas.release();
+    for (const source of sources) source?.release();
+    if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+    else Reflect.deleteProperty(globalThis, "indexedDB");
+  }
+});
+
+test("releasing one opening settles its waiter and keeps the shared transfer for the mounted renderer", async () => {
+  const { bytes, root } = tree(opening.byteSize, opening.seed);
+  const url = byteFileUrl({ root, byteSize: bytes.length })!;
+  const read = Promise.withResolvers<Uint8Array>();
+  const started = Promise.withResolvers<AbortSignal>();
+  let requests = 0;
+  const sources = byteFileSources(() => ({
+    store: { get: async () => undefined },
+    missing: async (_hash, _read, signal) => {
+      requests++;
+      assert.ok(signal);
+      started.resolve(signal);
+      return read.promise;
+    },
+  }));
+  const first = sources.open(url);
+  const second = sources.open(url);
+  try {
+    const signal = await started.promise;
+    const cancelled = assert.rejects(first.ready, { name: "AbortError" });
+    first.release();
+    first.release();
+    await cancelled;
+    assert.equal(signal.aborted, false);
+    assert.equal(requests, opening.sharedReads);
+    read.resolve(bytes);
+    const objectUrl = await second.ready;
+    assert.equal(sources.suspend(url), objectUrl);
+    assert.deepEqual(Buffer.from(await (await fetch(objectUrl)).arrayBuffer()), bytes);
+  } finally { first.release(); second.release(); }
 });

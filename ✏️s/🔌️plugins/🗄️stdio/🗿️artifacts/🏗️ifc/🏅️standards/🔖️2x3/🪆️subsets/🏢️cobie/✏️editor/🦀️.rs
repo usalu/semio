@@ -185,7 +185,7 @@ impl ArtifactEditor for Ifc2x3CobieEditor {
     const DOCUMENT_SCHEMA: &'static str = IFC2X3_COBIE_DOCUMENT_SCHEMA;
 
     fn natural_file_codec() -> Option<semio_plugin::NaturalFileCodec> {
-        Some(semio_plugin::NaturalFileCodec { format_kind: "s.stdio.ifc@2x3/cobie", extension: ".ifc", media_type: "application/x-ifc", binary: false })
+        Some(semio_plugin::NaturalFileCodec { format_kind: NATURAL_FORMAT_KIND, extension: ".ifc", media_type: "application/x-ifc", binary: false })
     }
 
     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
@@ -222,7 +222,13 @@ impl ArtifactEditor for Ifc2x3CobieEditor {
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         registry.register(Ifc2x3CobieEditorExampleFactory::new(registry.controller_id()))?;
-        editing::register_snapshot_edit_tool_factory::<Self>(registry)
+        editing::register_snapshot_edit_tool_factory::<Self>(registry)?;
+        let controller=registry.controller_id().to_string();
+        registry.register(semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::Ifc2x3NaturalMediaFactory::<Self>::new(&controller))
+    }
+
+    fn build_media_export_job(request:&mut Option<semio_plugin::ArtifactMediaExportJobRequest<semio_plugin::EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_plugin::MediaConstruction,cx:&mut semio_plugin::__job::StepContext<'_>)->Result<bool,semio_plugin::__job::OriginalTurnFailure>{
+        semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::Ifc2x3NaturalMediaJob::<Self>::admit_original(request,body,construction,cx)
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -317,7 +323,10 @@ pub fn create_ifc2x3_cobie_editor() -> semio_plugin::AppDefinition {
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
         ;
-    let mut definition=editing::snapshot_edit_commands_with(builder).build_definition();inspector::install_interaction(&mut definition);definition
+    let mut definition=editing::snapshot_edit_commands_with(builder).build_definition();
+    definition.io.ports.push(semio_plugin::MediaPortSpec { id: semio_plugin::NATURAL_FILE_PORT.into(), label: semio_ui_locale::LocalizedLabel::native("IFC document","IFC-Dokument"), direction: semio_plugin::MediaPortDirection::Out, media_type: definition.io.artifact_media_type, kind_id: Some(NATURAL_FORMAT_KIND.into()), required: false, multiplicity: semio_plugin::PortMultiplicity::Many });
+    definition.commands.push(semio_plugin::plugin_app_close_prelude::media_file_export_command_definition(semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Export IFC file","IFC-Datei exportieren"), semio_plugin::NATURAL_FILE_PORT, "document.ifc", "application/x-ifc", NATURAL_FORMAT_KIND).with_in_palette(false));
+    inspector::install_interaction(&mut definition);definition
 }
 //#endregion 🔖️Manifest
 
@@ -329,6 +338,19 @@ mod tests;
 
 #[cfg(test)]
 mod artifact_tree_contract {
+    /// 🧪️ Retained natural Save has exactly one matching text-file port.
+    #[test]
+    fn retained_natural_save_declaration_matches_text_codec() {
+        use semio_plugin::ArtifactEditor;
+        let definition=super::create_ifc2x3_cobie_editor();let codec=super::Ifc2x3CobieEditor::natural_file_codec().unwrap();
+        let rows=semio_framework_pack_json::parse(include_str!("../../🧱️base/🚪️io/native-save-declarations.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let row=rows.as_array().unwrap().iter().find(|r|r["name"].as_str()==Some("cobie")).unwrap();
+        assert_eq!((codec.format_kind,codec.extension,codec.media_type,codec.binary),(row["formatKind"].as_str().unwrap(),".ifc","application/x-ifc",false));
+        assert_eq!(<super::Ifc2x3CobieEditor as semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::Ifc2x3NaturalEdition>::JOB_SCHEMA,row["jobSchema"].as_str().unwrap());
+        assert_eq!(definition.io.ports.iter().filter(|p|p.id==semio_plugin::NATURAL_FILE_PORT).count(),1);
+        assert_eq!(definition.io.ports.iter().filter(|p|p.id==semio_plugin::NATURAL_FILE_PORT&&p.direction==semio_plugin::MediaPortDirection::Out).count(),1);
+        assert_eq!(definition.commands.iter().filter(|c|c.id==semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID).count(),1);
+    }
+
     /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
     #[test]
     fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
@@ -338,4 +360,10 @@ mod artifact_tree_contract {
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
     }
+}
+
+const NATURAL_FORMAT_KIND:&str="s.stdio.ifc@2x3/cobie";
+impl semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::Ifc2x3NaturalEdition for Ifc2x3CobieEditor {
+    const FORMAT_KIND:&'static str=NATURAL_FORMAT_KIND;
+    const JOB_SCHEMA:&'static str="s.stdio.ifc2x3.cobie.natural-export.v1";
 }

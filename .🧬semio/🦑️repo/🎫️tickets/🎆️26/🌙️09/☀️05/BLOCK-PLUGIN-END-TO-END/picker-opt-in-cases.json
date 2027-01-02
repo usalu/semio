@@ -1,0 +1,26 @@
+[
+  {
+    "first": true,
+    "replay": true,
+    "accepted": true,
+    "witness": true
+  },
+  {
+    "first": false,
+    "replay": false,
+    "accepted": true,
+    "witness": false
+  },
+  {
+    "first": true,
+    "replay": false,
+    "accepted": false,
+    "witness": false
+  },
+  {
+    "first": false,
+    "replay": true,
+    "accepted": false,
+    "witness": false
+  }
+]

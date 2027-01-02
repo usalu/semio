@@ -15,10 +15,27 @@ use serde::{Deserialize, Serialize};
 pub enum InfiltrationMethod {
     ScheduledAch,
     PerExteriorArea,
+    PerExteriorWallArea,
     EffectiveLeakageArea,
     WindAndStack,
 }
 // #endregion 🔖️InfiltrationMethod
+
+/// 📐️ Gross outdoor surface areas for one thermal zone.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct InfiltrationAreas {
+    pub exterior_m2: f64,
+    pub exterior_wall_m2: f64,
+}
+
+impl InfiltrationAreas {
+    pub fn for_method(self, method: InfiltrationMethod) -> f64 {
+        match method {
+            InfiltrationMethod::PerExteriorWallArea => self.exterior_wall_m2,
+            _ => self.exterior_m2,
+        }
+    }
+}
 
 // #region 🔖️InfiltrationSpec
 /// 💨️ Infiltration model parameters (EnergyPlus-style wind/stack coefficients).
@@ -73,18 +90,20 @@ pub struct HybridVentilationControl {
 
 // #region 🔖️InfiltrationFlow
 /// 💨️ Infiltration volumetric flow [m³/s].
-pub fn infiltration_flow_m3_s(spec: &InfiltrationSpec, zone_volume_m3: f64, exterior_area_m2: f64, outdoor_temp_c: f64, zone_temp_c: f64, wind_speed_m_s: f64, p_atm: f64) -> f64 {
+pub fn infiltration_flow_m3_s(spec: &InfiltrationSpec, zone_volume_m3: f64, areas: InfiltrationAreas, outdoor_temp_c: f64, zone_temp_c: f64, wind_speed_m_s: f64, p_atm: f64) -> f64 {
     let sf = spec.schedule_factor.clamp(0.0, 1.0);
     match spec.method {
         InfiltrationMethod::ScheduledAch => sf * spec.ach * zone_volume_m3 / 3600.0,
-        InfiltrationMethod::PerExteriorArea => sf * spec.flow_per_exterior_area_m3_s_m2 * exterior_area_m2,
+        InfiltrationMethod::PerExteriorArea | InfiltrationMethod::PerExteriorWallArea => {
+            sf * spec.flow_per_exterior_area_m3_s_m2 * areas.for_method(spec.method)
+        }
         InfiltrationMethod::EffectiveLeakageArea => {
             let rho = moist_air_density(outdoor_temp_c, 0.008, p_atm);
             let delta_p = wind_stack_pressure_pa(spec.stack_height_m, outdoor_temp_c, zone_temp_c, wind_speed_m_s, spec.constant_coefficient, spec.temperature_coefficient, spec.velocity_coefficient, spec.velocity_squared_coefficient);
             sf * spec.discharge_coefficient * spec.effective_leakage_area_m2 * (2.0 * delta_p.max(0.0) / rho).sqrt()
         }
         InfiltrationMethod::WindAndStack => {
-            let base = sf * spec.flow_per_exterior_area_m3_s_m2 * exterior_area_m2;
+            let base = sf * spec.flow_per_exterior_area_m3_s_m2 * areas.exterior_m2;
             let delta_t = (outdoor_temp_c - zone_temp_c).abs();
             let wind_factor = 1.0 + spec.velocity_coefficient * wind_speed_m_s + spec.velocity_squared_coefficient * wind_speed_m_s * wind_speed_m_s;
             let temp_factor = 1.0 + spec.temperature_coefficient * delta_t;
@@ -155,8 +174,8 @@ pub struct AirExchangeResult {
 }
 
 /// 💨️ Compute combined infiltration and ventilation for a zone timestep.
-pub fn compute_air_exchange(infiltration: &InfiltrationSpec, ventilation: &VentilationSpec, zone_volume_m3: f64, exterior_area_m2: f64, t_zone_c: f64, w_zone: f64, t_out_c: f64, w_out: f64, wind_speed_m_s: f64, p_atm: f64) -> AirExchangeResult {
-    let inf_flow = infiltration_flow_m3_s(infiltration, zone_volume_m3, exterior_area_m2, t_out_c, t_zone_c, wind_speed_m_s, p_atm);
+pub fn compute_air_exchange(infiltration: &InfiltrationSpec, ventilation: &VentilationSpec, zone_volume_m3: f64, areas: InfiltrationAreas, t_zone_c: f64, w_zone: f64, t_out_c: f64, w_out: f64, wind_speed_m_s: f64, p_atm: f64) -> AirExchangeResult {
+    let inf_flow = infiltration_flow_m3_s(infiltration, zone_volume_m3, areas, t_out_c, t_zone_c, wind_speed_m_s, p_atm);
     let vent_flow = ventilation.design_flow_m3_s * ventilation.schedule_factor.clamp(0.0, 1.0);
     let (inf_sens, inf_lat) = ventilation_load_w(inf_flow, t_zone_c, w_zone, t_out_c, w_out, p_atm, 0.0);
     let (vent_sens, vent_lat) = ventilation_load_w(vent_flow, t_zone_c, w_zone, t_out_c, w_out, p_atm, ventilation.heat_recovery_effectiveness);

@@ -27,7 +27,7 @@ fn source() -> Snapshot {
             mesh.meshes = serde_free_triangle(&points);
             embed_mesh(&mesh)
         });
-        Puzzle3dObject {
+        Puzzle3dObject { representation_id: None,
             id: piece["id"].as_str().unwrap().into(),
             label: None,
             object_kind: Some(piece["kind"].as_str().unwrap().into()),
@@ -204,7 +204,7 @@ fn block_catalog_metadata_and_first_playable_representation_survive_hub_conversi
     assert_eq!(restored.attributes, source.attributes);
     assert_eq!(restored.authors, source.authors);
     assert_eq!(restored.representations, source.representations);
-    puzzle.objects.push(Puzzle3dObject {
+    puzzle.objects.push(Puzzle3dObject { representation_id: None,
         id: "object".into(), object_kind: Some(identity.into()), label: None, anchor: Puzzle3dObjectAnchor::Fixed,
         origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false,
     });

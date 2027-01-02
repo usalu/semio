@@ -27,6 +27,8 @@ import {
 } from "../../🖼️last-picture/🟦️.ts";
 import { lastPictureFateV1, lastPictureKeyPassesV1, lastPicturePercentV1, lastPictureShownV1, LastPictureViewV1 } from "../../🖼️last-picture/🟦️.tsx";
 import { world3dShownV1 } from "../../🖼️last-picture/🪞️shown/🟦️.ts";
+import { recordWorldDraw, watchWorldGlbDrawV1 } from "../../🧱️instance-layers/🧾️draw-receipts/🟦️.ts";
+import draw from "../🧾️glb-draw/demand-draw.json" with { type: "json" };
 import { createDocumentOpeningV1 } from "../../../🏛️ShellHost/🛟️browser-recovery/🟦️.ts";
 import { browserFolderV1, type BrowserDocumentRecordsV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 
@@ -223,6 +225,47 @@ describe("last picture on screen", () => {
     await act(() => new Promise((done) => setTimeout(done, 100)));
     expect(picture()).toBeNull();
     hide();
+  });
+
+  it("keeps a single-model opening picture until its exact GLB publishes in the current viewport", async () => {
+    const { opening, picture } = await show("en");
+    const viewport = document.createElement("section");
+    const foreign = document.createElement("section");
+    const current = document.createElement("canvas");
+    const other = document.createElement("canvas");
+    for (const [surface, canvas] of [[viewport, current], [foreign, other]] as const) {
+      surface.dataset.meshesJson = "[]";
+      surface.dataset.worldGeometryRevision = draw.verifiedRevision;
+      surface.append(canvas);
+      document.body.append(surface);
+    }
+    let ready = false;
+    const hide = world3dShownV1.show(() => ({
+      windowId: cases.window.id,
+      documentId: "d1",
+      drawn: ready,
+      scene: { instancesJson: cases.window.lanes.instancesJson },
+    }) as never);
+    const stop = watchWorldGlbDrawV1(current, { surface: viewport, revision: draw.verifiedRevision, instance: draw.instance, mesh: draw.mesh, source: draw.source, committedRevision: draw.committedRevision }, () => {
+      ready = true;
+      world3dShownV1.touch();
+    });
+    try {
+      act(() => opening.loading("d1"));
+      act(() => opening.opened("d1"));
+      await act(async () => {
+        recordWorldDraw(current, viewport, draw.verifiedRevision, true, "inline", "inline", "inline", 3);
+        recordWorldDraw(other, foreign, draw.verifiedRevision, true, draw.instance, draw.instance, draw.mesh, 3, draw.source, draw.committedRevision);
+        recordWorldDraw(current, viewport, draw.verifiedRevision, true, draw.instance, draw.instance, draw.mesh, 3, "other.glb", draw.committedRevision);
+      });
+      expect(picture()).not.toBeNull();
+
+      await act(async () => {
+        recordWorldDraw(current, viewport, draw.verifiedRevision, true, draw.instance, draw.instance, draw.mesh, 3, draw.source, draw.committedRevision, true);
+      });
+      await act(() => new Promise(done => setTimeout(done, 100)));
+      expect(picture()).toBeNull();
+    } finally { stop(); hide(); viewport.remove(); foreign.remove(); }
   });
 
   it("shows nothing for other bytes, and goes when the opening fails or the document turns out to differ", async () => {

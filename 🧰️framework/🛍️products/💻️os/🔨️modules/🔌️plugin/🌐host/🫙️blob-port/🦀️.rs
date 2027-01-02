@@ -62,6 +62,11 @@ pub struct CurrentByteRangeRequest {
     pub length: u32,
 }
 
+impl CurrentByteRangeRequest {
+    /// 📦️ The maximum read covers one byte-tree chunk.
+    pub const MAXIMUM_BYTES: u32 = semio_os_kernel::BYTE_CHUNK_BYTES as u32;
+}
+
 /// 🧾️ What one transfer asks of the host. The owned input leaves its slot only when the request is admitted.
 pub enum BlobOrder<'a> {
     Write { media_type: MediaType, bytes: &'a mut Option<Vec<u8>> },

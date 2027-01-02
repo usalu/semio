@@ -461,6 +461,20 @@ fn exchanged(figures: &LedgerFigures, flow: Flow) -> bool {
     figures.flow(flow).monthly_kwh.iter().any(|kwh| *kwh != 0.0)
 }
 
+/// 📅️ The stable identity and localized caption of a stored reporting cadence.
+fn series_cadence(period: Period, locale: Locale) -> (&'static str, &'static str) {
+    match period {
+        Period::Hour => ("hour", say(locale, "Hourly", "Stündlich")),
+        Period::Day => ("day", say(locale, "Daily", "Täglich")),
+        Period::Month => ("month", say(locale, "Monthly", "Monatlich")),
+        Period::Run => ("run", say(locale, "Whole run", "Gesamter Lauf")),
+    }
+}
+
+fn series_label(quantity: Quantity, cadence: &str, locale: Locale) -> String {
+    format!("{} · {cadence}", quantity_label(quantity, locale))
+}
+
 /// 📈️ The traces of the building (`zone` `None`) or of one zone, with a stable id each.
 pub fn traces(figures: &LedgerFigures, zone: Option<usize>, locale: Locale) -> Vec<(String, Trace, String)> {
     let mut out = Vec::new();
@@ -476,7 +490,8 @@ pub fn traces(figures: &LedgerFigures, zone: Option<usize>, locale: Locale) -> V
         }
     }
     for (index, series) in figures.series.iter().enumerate().filter(|(_, series)| series.spec.zone.map(usize::from) == zone) {
-        out.push((format!("series{}", series.spec.quantity.code()), Trace::Series(index), quantity_label(series.spec.quantity, locale).to_string()));
+        let (period_id, cadence) = series_cadence(series.spec.period, locale);
+        out.push((format!("series{}:{period_id}", series.spec.quantity.code()), Trace::Series(index), series_label(series.spec.quantity, cadence, locale)));
     }
     out
 }
@@ -499,29 +514,47 @@ fn is_power(quantity: Quantity) -> bool {
 
 /// 📈️ One trace as `(first run hour, hours covered, value)` samples in the unit its label names.
 pub fn samples<S: LedgerSource>(figures: &LedgerFigures, source: &S, trace: Trace) -> Vec<(u32, u32, f64)> {
-    let hourly = |values: Vec<f64>, scale: f64| -> Vec<(u32, u32, f64)> { values.into_iter().enumerate().map(|(hour, value)| (hour as u32, 1, value * scale)).collect() };
+    samples_in(figures, source, trace, 0..figures.hours_filled)
+}
+
+/// 🔎️ Read only original samples whose coverage intersects the requested window.
+pub fn samples_in<S: LedgerSource>(figures: &LedgerFigures, source: &S, trace: Trace, hours: std::ops::Range<u32>) -> Vec<(u32, u32, f64)> {
+    let (start, end) = (hours.start, hours.end.min(figures.hours_filled));
+    if start >= end { return Vec::new(); }
+    let hours = start..end;
+    let hourly = |values: Vec<f64>| -> Vec<(u32, u32, f64)> {
+        values.into_iter().enumerate().map(|(index, value)| (start + index as u32, 1, value * 0.001)).collect()
+    };
     match trace {
-        Trace::Carrier(carrier) => hourly(figures.carrier_hours(source, carrier), 0.001),
-        Trace::Flow(flow) => hourly(figures.flow_hours(source, flow), 0.001),
-        Trace::Load(load) => hourly(figures.load_hours(source, load), 0.001),
+        Trace::Carrier(carrier) => hourly(figures.carrier_hours_in(source, carrier, hours)),
+        Trace::Flow(flow) => hourly(figures.flow_hours_in(source, flow, hours)),
+        Trace::Load(load) => hourly(figures.load_hours_in(source, load, hours)),
         Trace::Series(index) => {
             let Some(series) = figures.series.get(index) else { return Vec::new() };
             let scale = if is_power(series.spec.quantity) { 0.001 } else { 1.0 };
-            let values = figures.series_values(source, index);
-            let months = figures.months();
-            values
-                .into_iter()
-                .enumerate()
-                .map(|(sample, value)| {
-                    let (start, count) = match series.spec.period {
-                        Period::Hour => (sample as u32, 1),
-                        Period::Day => (sample as u32 * 24, 24),
-                        Period::Month => months.get(sample).map_or((0, 0), |month| (month.1, month.2)),
-                        Period::Run => (0, figures.hours_filled),
-                    };
-                    (start, count, value * scale)
-                })
-                .collect()
+            let period = series.spec.period;
+            let months = if period == Period::Month { figures.months() } else { Vec::new() };
+            let range = match period {
+                Period::Hour => start as usize..end as usize,
+                Period::Day => (start / 24) as usize..end.div_ceil(24) as usize,
+                Period::Month => months.partition_point(|&(_, first, count)| first + count <= start)
+                    ..months.partition_point(|&(_, first, _)| first < end),
+                Period::Run => 0..1,
+            };
+            let first_sample = range.start;
+            figures.series_values_in(source, index, range).into_iter().enumerate().map(|(sample, value)| {
+                let sample = first_sample + sample;
+                let (first, count) = match period {
+                    Period::Hour => (sample as u32, 1),
+                    Period::Day => {
+                        let start = sample as u32 * 24;
+                        (start, figures.hours_filled.saturating_sub(start).min(24))
+                    }
+                    Period::Month => months.get(sample).map_or((0, 0), |month| (month.1, month.2)),
+                    Period::Run => (0, figures.hours_filled),
+                };
+                (first, count, value * scale)
+            }).collect()
         }
     }
 }
@@ -579,20 +612,27 @@ impl Span {
     }
 }
 
-/// 📉️ The samples of a window as a line chart, with the date ticks of its length.
-pub fn series_chart(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label: &str, span: Span, start: u32, end: u32, locale: Locale) -> ChartView {
-    let shown: Vec<(u32, f64)> = samples.iter().filter(|(first, count, _)| *first < end && first + count > start).map(|(first, _, value)| (*first, *value)).collect();
+/// 📉️ The samples of a window as a line chart and the visible hour of each point.
+pub fn series_chart(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label: &str, span: Span, start: u32, end: u32, locale: Locale) -> (ChartView, Vec<u32>) {
+    let (hours, values): (Vec<u32>, Vec<f64>) = samples.iter().filter_map(|(first, count, value)| {
+        let visible = (*first).max(start);
+        (visible < end.min(first.saturating_add(*count))).then_some((visible, *value))
+    }).unzip();
     let step = match span {
         Span::Run => 0,
         Span::Month => 168,
         Span::Week => 24,
         Span::Day => 6,
     };
-    let x_ticks = shown
+    let x_ticks = hours
         .iter()
         .enumerate()
-        .filter(|(_, (hour, _))| if step == 0 { date_of(figures.start, *hour).2 == 1 && hour % 24 == 0 } else { hour.saturating_sub(start) % step == 0 })
-        .map(|(index, (hour, _))| {
+        .filter(|(index, hour)| *index == 0 || if step == 0 {
+            date_of(figures.start, **hour).2 == 1 && **hour % 24 == 0
+        } else {
+            (**hour - start) % step == 0
+        })
+        .map(|(index, hour)| {
             let (_, month, day) = date_of(figures.start, *hour);
             let text = match span {
                 Span::Run => month_name(month, locale).to_string(),
@@ -602,27 +642,52 @@ pub fn series_chart(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label:
             (index, text)
         })
         .collect();
-    ChartView { kind: ChartKind::Lines, x_title: say(locale, "Time", "Zeit").into(), y_title: label.to_string(), x_ticks, series: vec![ChartSeries { label: label.to_string(), values: shown.into_iter().map(|(_, value)| value).collect() }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
+    let chart = ChartView { kind: ChartKind::Lines, x_title: say(locale, "Time", "Zeit").into(), y_title: label.to_string(), x_ticks, series: vec![ChartSeries { label: label.to_string(), values }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De };
+    (chart, hours)
+}
+
+struct SeriesBucket {
+    name: String,
+    start: u32,
+    end: u32,
+    hours: u64,
+    weighted: f64,
+    minimum: f64,
+    maximum: f64,
 }
 
 /// 📋️ The table behind the line chart: mean, minimum and maximum per month, day or hour of the window.
 pub fn series_table(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label: &str, span: Span, start: u32, end: u32, locale: Locale) -> Table {
     let mut out = table(label, [say(locale, "Period", "Zeitraum"), say(locale, "Mean", "Mittel"), say(locale, "Minimum", "Minimum"), say(locale, "Maximum", "Maximum")].map(str::to_string).to_vec());
-    let buckets: Vec<(String, u32, u32)> = match span {
-        Span::Run => figures.months().into_iter().map(|(month, first, count)| (month_name(month, locale).to_string(), first, first + count)).collect(),
-        Span::Month | Span::Week => (start..end).step_by(24).map(|first| { let (_, month, day) = date_of(figures.start, first); (format!("{day} {}", month_name(month, locale)), first, (first + 24).min(end)) }).collect(),
-        Span::Day => (start..end).map(|hour| (format!("{:02}:00", hour % 24 + 1), hour, hour + 1)).collect(),
+    let bucket = |name, start, end| SeriesBucket { name, start, end, hours: 0, weighted: -0.0, minimum: f64::INFINITY, maximum: f64::NEG_INFINITY };
+    let mut buckets: Vec<_> = match span {
+        Span::Run => figures.months().into_iter()
+            .map(|(month, first, count)| bucket(month_name(month, locale).to_string(), first, first.saturating_add(count))).collect(),
+        Span::Month | Span::Week => (start..end).step_by(24).map(|first| {
+            let (_, month, day) = date_of(figures.start, first);
+            bucket(format!("{day} {}", month_name(month, locale)), first, first.saturating_add(24).min(end))
+        }).collect(),
+        Span::Day => (start..end).map(|hour| bucket(format!("{:02}:00", hour % 24 + 1), hour, hour + 1)).collect(),
     };
-    for (name, from, to) in buckets {
-        let values: Vec<f64> = samples.iter().filter(|(first, count, _)| *first < to && first + count > from).map(|(_, _, value)| *value).collect();
-        if values.is_empty() {
-            continue;
+    let Some((first_period, last_period)) = buckets.first().zip(buckets.last()) else { return out };
+    let (covered_start, covered_end) = (first_period.start, last_period.end);
+    for &(first, count, value) in samples {
+        let last = first.saturating_add(count);
+        if last == first || last <= covered_start || first >= covered_end { continue; }
+        let first_bucket = buckets.partition_point(|bucket| bucket.end <= first);
+        for bucket in buckets[first_bucket..].iter_mut().take_while(|bucket| bucket.start < last) {
+            let overlap = last.min(bucket.end).saturating_sub(first.max(bucket.start));
+            if overlap == 0 { continue; }
+            bucket.hours += u64::from(overlap);
+            bucket.weighted += value * f64::from(overlap);
+            bucket.minimum = bucket.minimum.min(value);
+            bucket.maximum = bucket.maximum.max(value);
         }
-        let mean = values.iter().sum::<f64>() / values.len() as f64;
-        let minimum = values.iter().copied().fold(f64::INFINITY, f64::min);
-        let maximum = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        out.rows.push(vec![name, number(mean, 2, locale), number(minimum, 2, locale), number(maximum, 2, locale)]);
     }
+    out.rows.extend(buckets.into_iter().filter(|bucket| bucket.hours > 0).map(|bucket| {
+        let mean = bucket.weighted / bucket.hours as f64;
+        vec![bucket.name, number(mean, 2, locale), number(bucket.minimum, 2, locale), number(bucket.maximum, 2, locale)]
+    }));
     out
 }
 
@@ -700,7 +765,7 @@ pub fn comparable<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpti
             figures.ideal_load_energy_kwh(),
             figures.weighted(&assumptions.factors, FactorKind::PrimaryEnergy).unwrap_or(f64::NAN),
             figures.weighted(&assumptions.factors, FactorKind::Emission).map_or(f64::NAN, |grams| grams * weighted_scale(FactorKind::Emission)),
-            figures.energy_use_intensity().unwrap_or(0.0),
+            figures.energy_use_intensity().unwrap_or(f64::NAN),
             figures.load(Load::Heating).peak.watts / 1000.0,
             figures.load(Load::Cooling).peak.watts / 1000.0,
             figures.flow(Flow::Import).peak.watts / 1000.0,
@@ -787,8 +852,9 @@ pub fn summary_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpt
     out
 }
 
-/// 🧾️ Every published hourly column, one row per run hour: loads and carriers in W, series in their units.
+/// 🧾️ One row per run hour, with each published series labeled by its source reporting cadence.
 pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, measure: Measure) -> String {
+    use std::fmt::Write as _;
     let locale = measure.locale;
     let mut header = vec![say(locale, "Hour", "Stunde").to_string(), say(locale, "Date", "Datum").to_string(), say(locale, "Hour ending", "Stunde bis").to_string()];
     let mut columns: Vec<Vec<(u32, u32, f64)>> = Vec::new();
@@ -808,9 +874,12 @@ pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, measure:
         columns.push(watts(figures.flow_hours(source, flow)));
     }
     for (index, series) in figures.series.iter().enumerate() {
-        let zone = series.spec.zone.and_then(|zone| figures.zones.get(usize::from(zone))).map_or(say(locale, "Site", "Standort"), |zone| zone.spec.name.as_str());
+        let zone = series.spec.zone.and_then(|zone| figures.zones.get(usize::from(zone)))
+            .map_or_else(|| say(locale, "Site", "Standort").to_string(), |zone| format!("{} (#{})", zone.spec.name, zone.spec.id));
         let dimension = series_dimension(series.spec.quantity);
-        header.push(format!("{zone}: {}", measure.relabel(quantity_label(series.spec.quantity, locale), dimension)));
+        let (_, cadence) = series_cadence(series.spec.period, locale);
+        let label = series_label(series.spec.quantity, cadence, locale);
+        header.push(format!("{zone}: {}", measure.relabel(&label, dimension)));
         columns.push(samples(figures, source, Trace::Series(index)).into_iter().map(|(first, count, value)| (first, count, measure.value(dimension, value))).collect());
     }
     let mut out = String::new();
@@ -818,14 +887,17 @@ pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, measure:
     let mut cursors = vec![0usize; columns.len()];
     for hour in 0..figures.hours_filled {
         let (year, month, day) = date_of(figures.start, hour);
-        let mut row = vec![hour.to_string(), format!("{year:04}-{month:02}-{day:02}"), (hour % 24 + 1).to_string()];
+        let _ = write!(out, "{hour},{year:04}-{month:02}-{day:02},{}", hour % 24 + 1);
         for (column, cursor) in columns.iter().zip(&mut cursors) {
             while column.get(*cursor).is_some_and(|(first, count, _)| first + count <= hour) {
                 *cursor += 1;
             }
-            row.push(column.get(*cursor).filter(|(first, _, _)| *first <= hour).map_or_else(String::new, |(_, _, value)| format!("{}", (value * 1000.0).round() / 1000.0)));
+            out.push(',');
+            if let Some((_, _, value)) = column.get(*cursor).filter(|(first, _, _)| *first <= hour) {
+                let _ = write!(out, "{}", (value * 1000.0).round() / 1000.0);
+            }
         }
-        push_csv_record(&mut out, &row);
+        out.push_str("\r\n");
     }
     out
 }

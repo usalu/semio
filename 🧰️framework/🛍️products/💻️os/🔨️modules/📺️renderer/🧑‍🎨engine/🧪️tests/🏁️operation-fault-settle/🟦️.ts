@@ -1,6 +1,6 @@
 /** 🏁️ Laws of the program route's settlement: two inputs sent back to back both reach a typed ledger outcome; a stale one is rerun against the latest root a bounded number of times. */
 const bunTestModule = "bun:test";
-const { describe, expect, test } = await (process.versions.bun ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
+const { describe, expect, test } = await (process.versions.bun && !process.env.VITEST ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
 import { syncShellLabelLocale } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import Ajv from "ajv";
 import noticeFixture from "./🔣️.json" with { type: "json" };

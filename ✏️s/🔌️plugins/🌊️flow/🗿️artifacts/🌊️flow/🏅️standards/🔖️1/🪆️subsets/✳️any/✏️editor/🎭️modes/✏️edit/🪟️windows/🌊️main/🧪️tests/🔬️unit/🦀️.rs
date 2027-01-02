@@ -110,7 +110,7 @@ async fn preview_outline_paging_stays_in_its_addressed_window_and_preserves_grap
     use crate::editor::flow::modes::edit::windows::main::transient::FlowShapePreviewWindowTransientOwner;
     use semio_plugin::{artifact_app_laws, ActionMeta, PluginApp, ViewModel, ViewWindowInstance, WindowTransientOwner};
 
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../\u{1f441}\uFE0Fpreview/\u{1f333}\uFE0Foutline/\u{1f4c4}\uFE0Fpaging.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../👁️preview/🌳️outline/📄️paging.json")).unwrap();
     let mut app = flow_app_closing().await;
     select_graph(&mut app, &["add"], &[]).await;
     let graph = crate::editor::flow::editor_vocabulary::FLOW_INTERACTION_GRAPH;

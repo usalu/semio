@@ -64,6 +64,11 @@ impl ShellInputState {
     /// minted each id. Called by every body that paints a retained document — a dock window and a
     /// panel alike — right after its paint, so the entries land above the window region the chrome
     /// registered before it.
+    /// 📖️ Publishes a visible semantic surface without registering interactive hit targets.
+    pub fn register_read_only_retained_body(&mut self, window_id: &str) {
+        semio_renderer_wgpu_ui_engine_dump::chrome_ledger::note_accessibility_document(window_id, semio_renderer_wgpu_ui_engine_dump::chrome_ledger::AccessibilitySurfaceAccess::ReadOnly);
+    }
+
     pub fn register_retained_body_hits(&mut self, window_id: &str, body: Rect, input: &mut InputState<ActionDescriptor>) {
         if let Some((_, rect)) = self.retained_body_rects_staging.iter_mut().find(|(id, _)| id == window_id) {
             *rect = body;

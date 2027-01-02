@@ -65,3 +65,7 @@ pub const HUB_DISCOVERY_INSTALL_TARGET: &str = "hub discovery";
 mod native_hub_ownership;
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_hub_ownership::{NativeHubPluginSource, NativeHubPluginOwnership};
+
+#[doc(hidden)]
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🧩️plugins-chat/🧮️group-planning.rs"]
+pub mod group_planning;

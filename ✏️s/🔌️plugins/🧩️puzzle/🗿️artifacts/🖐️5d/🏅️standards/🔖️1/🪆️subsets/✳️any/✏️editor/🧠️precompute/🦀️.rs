@@ -178,6 +178,20 @@ fn puzzle3d_catalog_names(value: semio_framework_value::DslValue, depth: usize) 
     }
 }
 
+fn projected_representation_id(part: &Puzzle5dPart, kind_catalogs: Option<&semio_framework_pack_json::Value>) -> Option<String> {
+    if part.part_3d.mesh_url.as_deref().is_some_and(|url| !url.trim().is_empty()) { return None; }
+    let id = part.part_3d.representation_id.as_deref()?;
+    let kind = part.part_kind.as_deref()?;
+    let mut kinds = part_catalog_rows(kind_catalogs).iter().filter(|row| row.get("id").and_then(|value| value.as_str()) == Some(kind));
+    let entry = kinds.next()?;
+    if kinds.next().is_some() { return None; }
+    let rows = entry.get("representations")?.as_array()?;
+    let mut matches = rows.iter().filter(|row| row.get("id").and_then(|value| value.as_str()) == Some(id));
+    let row = matches.next()?;
+    if matches.next().is_some() || !row.get("url").and_then(|value| value.as_str()).is_some_and(|url| !url.trim().is_empty()) { return None; }
+    Some(id.to_owned())
+}
+
 pub fn puzzle3d_object(part: &Puzzle5dPart, kind_catalogs: Option<&semio_framework_pack_json::Value>) -> Puzzle3dObject {
     Puzzle3dObject {
         id: part.id.clone(),
@@ -188,6 +202,7 @@ pub fn puzzle3d_object(part: &Puzzle5dPart, kind_catalogs: Option<&semio_framewo
         orientation: part.part_3d.orientation,
         scale: part.part_3d.scale.as_ref().and_then(puzzle3d_scale),
         mesh_url: resolve_part_mesh_url(part, kind_catalogs),
+        representation_id: projected_representation_id(part, kind_catalogs),
         vortices: part
             .grips
             .iter()
@@ -465,6 +480,7 @@ impl Puzzle5dPlannerBoard {
             orientation: Some(preview.orientation),
             scale: preview.scale.clone().and_then(|scale| semio_framework_value::FromValue::from_value(scale).ok()),
             mesh_url: Some(preview.mesh_url.clone()),
+            representation_id: None,
             vortices: kind.vortices.iter().map(|template| Puzzle3dVortex { id: template.id.clone(), vortex_kind: template.vortex_kind.clone(), label: None, position: template.point, direction: Some(template.direction), radius: template.radius, hidden: false, locked: false }).collect(),
             hidden: false,
             locked: false,

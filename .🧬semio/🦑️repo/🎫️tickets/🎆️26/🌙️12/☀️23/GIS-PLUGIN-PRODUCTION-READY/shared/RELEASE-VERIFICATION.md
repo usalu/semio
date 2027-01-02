@@ -885,3 +885,67 @@ The direct fleet test request accepted the canonical checkout-relative operand a
 The fleet CLI now normalizes a leading `./` on checkout-relative test-file operands before the strict wire validation. The focused vector test passed 21 assertions after reproducing the original failure. The hub's separate admission hold still applies. The existing Pages checkout was rechecked byte for byte after cleanup (`20270101T114800618Z-57192-xorvo4`). [Fleet test-file path audit](../📓️fleet-test-file-path.md).
 
 The [release completion and capacity audit](GIS-RELEASE-BLOCKED-AUDIT.md) records the current missing candidate, gate and install evidence and the remaining host admission requirement.
+
+### Recovery after the native reservation failed
+
+The old native run ended before compilation because the requested memory could not be admitted. The prior continuation and its Terrain waiter also ended. The embedded renderer suite later completed with all 40 tests passing (`20270101T112909004Z-83464-olrttq`). Both interim host builds reported stale catalog inputs, so their outputs are not release inputs.
+
+The exact frozen source is now held through the repository's existing snapshot custody interface (`20270101T144732462Z-93030-sdpgke`). Its earlier warm compiler lane is absent. The two retained component-run records do not show a successful fresh GIS compiler phase, and the available optimized component belongs to the previous guest. [Native recovery evidence](../site/NATIVE-RECOVERY-20270101-1445.md).
+
+The new managed native admission watcher is `20270101T144849272Z-94450-dtcvbw`. It waits for the required host capacity, starts one exact managed native producer and records the child run ID. The release chain attached to that watcher is `20270101T144910704Z-94811-fsr6u3`. It proves the fresh guest and Surface pair, builds and assembles both host outputs, runs the large Map and exact browser gates, installs the verified site, checks every installed file against the gate inventory, and then runs the Terrain package tests. Five mocked/fixture chain tests passed (`20270101T144814233Z-93779-fuahme`). The latest checkout inventory still matches the previous 1,243 files (`20270101T145105657Z-97015-v2pvvd`).
+
+The host builder now rebuilds the complete pair with a fresh catalog only when the original source receipt becomes stale. It retains strict publisher and source verification. Eight focused tests passed (`20270101T145018500Z-96221-x8hyrm`). A fresh entry link identified one separate missing render module shared by both variants, which is being repaired while the native watcher waits (`20270101T145018496Z-96220-y0h1kx`). [Catalog recovery](../site/catalog-recovery.md).
+
+The shared GLB draw module arrived on the live tree. Both GIS variants now link 2,389 modules, and focused drawing tests passed 4 cases and 27 assertions (`20270101T145159241Z-97906-o6ppf2`, `20270101T145434581Z-972-m6vicl`). The pinned Surface digest still matches and the GIS guest still has the earlier digest (`20270101T145401056Z-308-44n162`). Five official local cleanup previews found no eligible overlays, leaked images, worktree files, build outputs or orphaned processes (`20270101T145220460Z-98305-v5vcdf`). [GLB draw link audit](../glb-draw-link-audit.md).
+
+### Snapshot keepalive and release sequencing
+
+The replacement snapshot holder preserves the same digest and uses a normal timer. The previous Bun abort timer held nearly one CPU core while the snapshot was idle. A three-second scoped replacement showed 73 ms of combined user and system CPU, including custody setup (`20270101T150628633Z-14781-nssjed`). The replacement took custody before the old watcher was stopped. The old watcher ended with no native child and released its claim; the prior release coordinator then ended on that prerequisite receipt (`20270101T150753472Z-16344-j1dfxe`). The exact new holder is `20270101T150713173Z-15623-3f1ywu`. Watcher `20270101T150740482Z-16114-oswgap` and coordinator `20270101T150800613Z-16507-4vn40e` are active. [Native watcher custody and renewal](../site/NATIVE-WATCH-RENEWAL.md).
+
+The new coordinator runs the standalone Terrain package tests before publishing and independently checks the installed inventory after publishing. Six focused tests pass, including the Terrain failure case stopping before any install attempt (`20270101T150744306Z-16179-s0kp4n`).
+
+The replacement holder's measured idle CPU stayed below 50 ms over eight seconds and the old holder ended with exit 130 (`20270101T150843777Z-17379-gkyhca`). The canonical GIS publication still points to the earlier core. All eight remote execution workers reported draining and lacked headroom.
+
+Final browser verification and installation now require a large Map receipt for the exact staged site. The receipt is invalidated on a new Map attempt, records the complete inventory only after the actual browser and cleanup succeed, and permits only the deterministic projection that retains the preceding release's immutable assets. A production gate rerun invalidates its prior browser receipt immediately. Independent reruns passed all 32 focused receipt, chain, assembly and smoke tests (`20270101T150957431Z-18973-ccri8x`, `20270101T150957431Z-18976-jsh89h`, `20270101T150957436Z-18974-knej8d`, `20270101T150957437Z-18975-aodbek`). [Large Map release receipt](../site/LARGE-MAP-RELEASE-RECEIPT.md).
+
+The standalone Terrain gate targets the live workspace. Both declared targets and direct dependency paths exist. Comparing all 200 Rust, manifest and lock files in the frozen and live Terrain trees found changes only in the standalone workspace lock and relocated test crate. Production Terrain Rust source and manifests in that tree match byte for byte. The lockfile version differences and other shared code prevent drawing a compiled equivalence conclusion from that comparison. [Terrain gate preflight](../terrain-release-preflight.md).
+
+The exact Map browser scenario now requires the documented Bern seed of 305 features, imports 4,000 new points and verifies all 4,305 after reopen and Select All. Its receipt captures the observed counts and timings for boot, save, reopen, export and selection. Final gates bind the complete receipt. Receipt, chain and assembly tests passed again (`20270101T152812346Z-42121-ahwnsv`, `20270101T152812347Z-42124-exi6o5`, `20270101T152812342Z-42122-eqakou`). The earlier texture-prefix failure is already corrected in the active code, with all nine current OBJ resolver tests passing. [Texture prefix recheck](../site/TEXTURE-PREFIX-RECHECK.md).
+
+### Additional local storage checks
+
+The managed unit-cache, content-store and ticket-output preview reported zero eligible bytes (`20270101T153605727Z-50502-elpiz7`). The broader partition preview listed 8.23 GB of rebuildable caches, including the products partition that contains required browser publications. The collector selects all policy partitions and offers no path exclusion. Mounted partitions can also be set aside without immediately recovering any space. [Partition reclaim review](../site/PARTITION-RECLAIM-REVIEW.md).
+
+Scoped Vite copy-on-write deduplication completed 25 verified replacements of identical files. It reported 170 MB of duplicate logical bytes and no measured physical volume gain (`20270101T153838061Z-54664-iw4rib`). The Pages tree was rehashed independently and still matches all 1,243 earlier files (`20270101T153905946Z-55834-37jkem`).
+
+### Managed admission interruption and recovery
+
+The 15:07 holder and watcher receipts became abandoned at approximately 15:37. The watcher's terminal state records cancellation with no child. The claim was absent, the exact scheduler key was inactive, and the frozen checkout receipt still matched the pinned digest (`20270101T154159105Z-58644-h53qjz`). Root acquired the same snapshot with holder `20270101T154209206Z-58815-n604k3`, started watcher `20270101T154218244Z-58949-9cfmnd`, ended the old coordinator after its prerequisite was gone, and attached coordinator `20270101T154251394Z-59536-bdze7w`.
+
+The release prerequisite waiter now treats `abandoned` as a terminal failed receipt instead of waiting for the full release deadline. The regression reproduced the old behavior and all seven chain tests passed after correction (`20270101T154237615Z-59301-rlojjh`, `20270101T154243777Z-59390-e7s1bb`).
+
+The Chromium release suite now includes the previously browser-verified GPX import. It checks that a waypoint and route survive save and reopen and export with the expected coordinates. A GPX failure fails the Chromium gate. Two orchestration tests and the Node syntax check passed (`20270101T163202108Z-17367-7zr1hf`, `20270101T163202109Z-17365-8juwrp`). Browser verification on the fresh candidate is pending. [GPX exchange coverage](../site/DXF-BROWSER-ACCEPTANCE.md).
+
+At 16:52 UTC the host fleet view labeled three machines free. The official readiness check refused all three. One had its readiness roles disabled by an operator and the other two had stale readiness records with no active readiness loop. The separate remote execution scheduler had eight registered workers and zero accepting or executing jobs (`20270101T165238558Z-41201-hmmh88`).
+
+### 17:13 UTC admission renewal
+
+The full 90-minute watcher reserved no compiler slot. It ended with an expired admission record, no native child and no claim. The matching scheduler key was absent and the attached release coordinator had ended (`20270101T171305730Z-61481-wxgfem`). The replacement holder `20270101T171313214Z-61596-1j936s` verified the same frozen digest. Watcher `20270101T171318577Z-61683-y1ps75` and its coordinator `20270101T171327854Z-61798-3k7wfc` are live. The canonical GIS publication still points to the earlier core.
+
+### Managed product partition removal
+
+The worker's owner log records fleet cleanup request `22dbd8994d53` from the coordinating server, then detachment and removal of the local products partition at 17:14 UTC. The current native watcher had no child. The replacement products path, GIS and Stdio managed receipts, and canonical Surface module are absent. The Pages baseline and previous assembled candidates remain present. The retained pair and New-document assemblies contain the exact pinned Surface Wasm, while neither contains the complete Stdio publication ledger or outer receipt. Those retained bytes cannot serve as new managed publication evidence. [Product partition evidence](../site/PRODUCT-PARTITION-20270101-1714.md).
+
+The host then reported 16.7 GB free, hard disk pressure and negative memory headroom (`20270101T172228267Z-23391-8jahps`). The holder, admission watcher and release coordinator remain active.
+
+The owned release `browser-assets` command waited 40 seconds at its standard 768 MB gate and exited successfully. The new products partition contains seven Canvas runtime and guest asset trees with publication receipts (`20270101T172729097Z-60564-jpdscb`). A separate recovery path now sequences standalone Stdio, Surface and Graph from the intended frozen source, with the Canvas producer available for a clean run before both host builds. Eight focused coordinator tests pass (`20270101T172706756Z-57951-ugcug7`). The managed engine source path still requires implementation and runtime verification.
+
+The pre-recovery coordinator ended while waiting on the native prerequisite. Coordinator `20270101T172838576Z-69979-oo1z7e` now waits for the same native watcher and will run the exact snapshot recovery sequence before assembling. The snapshot holder and native watcher retained their run identities throughout this handoff. No native compiler child was active at the handoff.
+
+The managed browser-tools route now passes an exact held source to its selected Wasm owners. The focused run matched the repository schema validator against AJV, verified the owner and component path mapping, and refused a changed held digest (`20270101T172849907Z-72495-dbbfit`, independently rerun as `20270101T173222206Z-28938-6tiuk0`). The existing Wasm policy suite passed 37 assertions (`20270101T172825068Z-67149-yliy3y`). Native compile and publication are still unverified. A separate Stdio owner attempt with the same held source is queued for its first 768 MB reservation. [Managed product recovery](../site/product-store-recovery.md).
+
+At 17:44 UTC the standalone Stdio command had passed initial admission and reached real Rust work in managed lane `qe1fee1`. It was awaiting a 394 MB Cargo reservation increase. The GIS watcher still had no child and no release candidate or installation receipts existed (`20270101T174425657Z-90636-02r4yt`).
+
+At 18:09 UTC the live Stdio Cargo child was compiling `semio-plugin-describe` in the release profile, using its descriptor-tool manifest and the exact held checkout (`20270101T180947154Z-77898-s3y3sf`, `20270101T180956201Z-79025-2dgroe`). The Stdio Wasm component had not started. The descriptor tool is also a prerequisite for the GIS browser publication.
+
+After the product partition removal and partial recovery, a new full inventory recheck matched the previous 1,243 Pages files (`20270101T182356827Z-82305-gxm0yd`). The separate HTTP smoke passed three routes, 22 assets, six gzip cores and GIS/Stdio channel 29 on that previous checkout (`20270101T182356837Z-82304-ezvjod`). These results concern the preserved build.

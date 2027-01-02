@@ -14,3 +14,4 @@ export function applyBoardKey(canvas: HTMLCanvasElement | null, event: KeyboardE
   event.preventDefault();
   return event.shiftKey ? "previous" : "next";
 }
+

@@ -1,0 +1,9 @@
+# Save as file after forced takeover
+
+The displaced editor previously read and encoded the portable archive before asking the browser for a save destination. Preparation may outlast the click's transient activation, preventing the native picker from opening. The displaced Save as file route now calls the existing prepared-file adapter while handling the click. It suggests a localized recovered-drawing filename with an ISO date and retains the original title inside the portable archive. If the person selects a destination, the original displaced document must still be shown before archive preparation starts. Cancelling leaves the live draft and the new owner's stored revision in place.
+
+The mounted regression first failed because the native picker was not called during the click (`20270101T045045961Z-99982-xn2gk1`). The full mounted twin-document suite passed 26 tests (`20270101T045153955Z-13184-39508h`), covering the synchronous picker call, portable bytes and image, cancellation, and the original document's saved record. Restored a missing fixture for the existing document-opening cancellation tests. The “shown identity” case expects the incoming window configuration to have been restored, and both cases assert that the original window configuration was never restored during the cancelled switch.
+
+The real Chromium 156 activation probe used a trusted click and a controlled picker adapter. It confirmed native-picker entry while activation was still present and verified that the prepared bytes were written even after activation expired (`20270101T045119933Z-5563-21uk3f`). This did not open an OS file dialog. The source verification suite passed three tests (`20270101T045153903Z-13185-qo7qza`).
+
+The production pipeline and native camera tests were live at `20270101T045207017Z-15758-tmfz1r`. The builds were still in resource admission, the production candidate was absent, and the Pages checkout contained the preview.

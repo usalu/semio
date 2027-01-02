@@ -8,7 +8,7 @@ pub fn inverse<Op: From<ChangeObjectMesh>>(payload: &super::mutation::ChangeObje
     let Some(item) = base.objects.iter().find(|entry| entry.id == payload.id) else {
         return Vec::new();
     };
-    vec![crate::change_object_mesh::mutation::change_object_mesh(item.id.clone(), item.mesh_url.clone())]
+    vec![crate::change_object_mesh::mutation::change_object_mesh(item.id.clone(), item.mesh_url.clone(), item.representation_id.clone())]
 
     })())
 }

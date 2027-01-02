@@ -8,6 +8,9 @@ use semio_s_artifact_puzzle_3d_editor_session::Puzzle3dEditor;
 enum Puzzle3dPatchInspectorStage {
     Selection,
     Objects,
+    RepresentationKinds,
+    RepresentationRows,
+    RepresentationPublish,
     Vortices,
     Attractions,
     AttractionReconnect,
@@ -27,6 +30,9 @@ pub(super) struct Puzzle3dPatchInspectorWorkOwners {
 pub struct Puzzle3dPatchInspectorWork {
     pub(super) stage: Puzzle3dPatchInspectorStage,
     selection_cursor: usize,
+    representation_object: Option<usize>,
+    representation_kind: Option<usize>,
+    representation_row: Option<usize>,
     pub(super) item_cursor: usize,
     pub(super) child_cursor: usize,
     pending_attraction: Option<semio_s_artifact_puzzle_3d_model::Puzzle3dAttraction>,
@@ -39,6 +45,9 @@ impl Default for Puzzle3dPatchInspectorWork {
         Self { close_owners: Default::default(),
             stage: Puzzle3dPatchInspectorStage::Selection,
             selection_cursor: 0,
+            representation_object: None,
+            representation_kind: None,
+            representation_row: None,
             item_cursor: 0,
             child_cursor: 0,
             pending_attraction: None,
@@ -156,7 +165,7 @@ impl Puzzle3dPatchInspectorWork {
             "locked" => value.and_then(Value::as_bool).map(|value| semio_s_artifact_puzzle_3d_mutations_object::change_object_locked::mutation::change_object_locked(object.id.clone(), value)),
             "label" => Some(semio_s_artifact_puzzle_3d_mutations_object::edit_object_label::mutation::edit_object_label(object.id.clone(), value.and_then(Value::as_str).map(str::to_string))),
             "objectKind" => Some(semio_s_artifact_puzzle_3d_mutations_object::change_object_kind::mutation::change_object_kind(object.id.clone(), value.and_then(Value::as_str).map(str::to_string))),
-            "meshUrl" => Some(semio_s_artifact_puzzle_3d_mutations_object::change_object_mesh::mutation::change_object_mesh(object.id.clone(), value.and_then(Value::as_str).map(str::to_string))),
+            "meshUrl" => Some(semio_s_artifact_puzzle_3d_mutations_object::change_object_mesh::mutation::change_object_mesh(object.id.clone(), value.and_then(Value::as_str).map(str::to_string), None)),
             "origin" => value.and_then(value_as_vec3).map(|origin| semio_s_artifact_puzzle_3d_mutations_pose::move_object::mutation::move_object(object.id.clone(), origin)),
             _ => {
                 if let Some(axis) = puzzle3d_axis_index(field, "origin") {
@@ -299,6 +308,14 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         let source = Self::source_len(command, interaction);
         let document = snapshot.typed();
         let scan = match Self::entity(command) {
+            "object" if Self::field(command) == "representation" => {
+                let mut count = document.objects.len().checked_add(5)?;
+                if let Some(catalogs) = document.meta.kind_catalogs.as_ref() {
+                    count = count.checked_add(catalogs.objects.len())?;
+                    count = count.checked_add(catalogs.objects.iter().map(|kind| kind.representations.len()).max().unwrap_or(0))?;
+                }
+                count
+            }
             "object" => document.objects.len().checked_add(1)?,
             "vortex" => {
                 let mut vortices = 0usize;
@@ -334,6 +351,9 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                     self.selection_cursor += 1;
                     return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-patch-inspector-selection", "Reading inspector target", "Inspektionsziel wird gelesen"));
                 }
+                if Self::field(command) == "representation" && (Self::entity(command) != "object" || command.args().and_then(|args| args.get("ids")).and_then(Value::as_array).map_or(true, |ids| ids.len() != 1) || self.selection_cursor != 1) {
+                    return Ok(self.complete());
+                }
                 let Some(stage) = Self::first_stage(Self::entity(command)) else { return Ok(self.complete()); };
                 self.stage = stage;
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-patch-inspector-scan", "Finding inspector target", "Inspektionsziel wird gesucht"))
@@ -342,11 +362,54 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 let Some(object) = snapshot.typed().objects.get(self.item_cursor) else { return Ok(self.complete()) };
                 self.item_cursor += 1;
                 if self.targets(command, interaction, &object.id) {
+                    if Self::field(command) == "representation" {
+                        self.representation_object = Some(self.item_cursor - 1);
+                        self.item_cursor = 0;
+                        self.stage = Puzzle3dPatchInspectorStage::RepresentationKinds;
+                        return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-representation-kind", "Finding representation", "Darstellung wird gesucht"));
+                    }
                     if let Some(mutation) = Self::object_mutation(command, object) {
                         self.push(mutation)?;
                     }
                 }
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-patch-inspector-object", "Patching object", "Objekt wird geändert"))
+            }
+            Puzzle3dPatchInspectorStage::RepresentationKinds => {
+                let Some(catalogs) = snapshot.typed().meta.kind_catalogs.as_ref() else { return Ok(self.complete()) };
+                let Some(object) = self.representation_object.and_then(|index| snapshot.typed().objects.get(index)) else { return Ok(self.complete()) };
+                let Some(kind) = catalogs.objects.get(self.item_cursor) else {
+                    if self.representation_kind.is_none() { return Ok(self.complete()) }
+                    self.item_cursor = 0;
+                    self.stage = Puzzle3dPatchInspectorStage::RepresentationRows;
+                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-representation-rows", "Finding representation", "Darstellung wird gesucht"));
+                };
+                if object.object_kind.as_deref() == Some(kind.id.as_str()) {
+                    if self.representation_kind.replace(self.item_cursor).is_some() { return Ok(self.complete()) }
+                }
+                self.item_cursor += 1;
+                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-representation-kind", "Finding object kind", "Objektart wird gesucht"))
+            }
+            Puzzle3dPatchInspectorStage::RepresentationRows => {
+                let Some(kind) = snapshot.typed().meta.kind_catalogs.as_ref().and_then(|catalogs| self.representation_kind.and_then(|index| catalogs.objects.get(index))) else { return Ok(self.complete()) };
+                let Some(row) = kind.representations.get(self.item_cursor) else {
+                    if self.representation_row.is_none() { return Ok(self.complete()) }
+                    self.stage = Puzzle3dPatchInspectorStage::RepresentationPublish;
+                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-representation-ready", "Preparing representation", "Darstellung wird vorbereitet"));
+                };
+                let wanted = command.args().and_then(|args| args.get("value")).and_then(Value::as_str).filter(|id| !id.is_empty());
+                if wanted == Some(row.id.as_str()) {
+                    if self.representation_row.replace(self.item_cursor).is_some() { return Ok(self.complete()) }
+                }
+                self.item_cursor += 1;
+                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-representation-row", "Finding representation", "Darstellung wird gesucht"))
+            }
+            Puzzle3dPatchInspectorStage::RepresentationPublish => {
+                let Some(object) = self.representation_object.and_then(|index| snapshot.typed().objects.get(index)) else { return Ok(self.complete()) };
+                let Some(row) = snapshot.typed().meta.kind_catalogs.as_ref().and_then(|catalogs| self.representation_kind.and_then(|index| catalogs.objects.get(index))).and_then(|kind| self.representation_row.and_then(|index| kind.representations.get(index))) else { return Ok(self.complete()) };
+                if !row.url.is_empty() && (object.mesh_url.as_deref() != Some(row.url.as_str()) || object.representation_id.as_deref() != Some(row.id.as_str())) {
+                    self.push(semio_s_artifact_puzzle_3d_mutations_object::change_object_mesh::mutation::change_object_mesh(object.id.clone(), Some(row.url.clone()), Some(row.id.clone())))?;
+                }
+                Ok(self.complete())
             }
             Puzzle3dPatchInspectorStage::Vortices => {
                 let Some(object) = snapshot.typed().objects.get(self.item_cursor) else { return Ok(self.complete()) };

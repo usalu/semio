@@ -2,6 +2,13 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+fn strip_staged_transport_window(arguments: &mut std::collections::BTreeMap<String, DslValue>, window: &str) -> bool {
+    if window.is_empty() || !matches!(arguments.get("windowId"), Some(DslValue::String(value)) if value == window) { return false; }
+    arguments.remove("windowId");
+    true
+}
+
 fn document_operation_cancel(args: Option<&semio_framework::DslValue>) -> Option<(u64, u64)> {
     let semio_framework::DslValue::Object(fields) = args? else { return None };
     let window = fields.iter().filter(|(name, _)| name == "windowId").count();
@@ -182,14 +189,19 @@ impl<'ctx> ActionsCtx<'ctx> {
                 if natural_save && primary && self.history.history_time_travel().is_some() {
                     return Err("timeTravel.frozen".into());
                 }
-                if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
+                let natural_window = if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
                     let id = window.as_str().ok_or("media-export.window-owner")?;
                     if !self.dock.mounted_window(self.docs, self.plugins, id).is_some_and(|(owner, _)| same_session(owner, session)) {
                         return Err("media-export.window-owner".into());
                     }
+                    if natural_save {
+                        let mount = self.windows.window_control_mounts.get(id).ok_or("media-export.window-owner")?;
+                        let witness = self.docs.capture_native_window(&session.plugin_id, session.instance_id, &session.app.id, &session.view_state, id).ok_or("media-export.window-owner")?;
+                        Some((id.to_owned(), mount.to_owned(), witness))
+                    } else { None }
                 } else if selected {
                     return Err("media-export.window-owner".into());
-                }
+                } else { None };
                 let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
                     .cloned().ok_or("media-export.program-unavailable")?;
                 if action.action == semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID {
@@ -203,7 +215,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                         Some(action.args.as_ref().and_then(|args| declaration.playback_selection(session.instance_id, args))
                             .ok_or("media-export.selection-mismatch")?)
                     } else { None };
-                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save, selection) {
+                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save, selection, natural_window) {
                         return Err("media-export.transfer-busy".into());
                     }
                     return Ok(());
@@ -437,13 +449,31 @@ impl<'ctx> ActionsCtx<'ctx> {
                 live_view_state
             };
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).ok_or("action program missing")?;
-            let invocation = self.prefs.session_action_invocation(&session, &action, &live_view_state)?;
+            let invocation = match self.prefs.session_action_invocation(&session, &action, &live_view_state) {
+                #[cfg(not(target_arch = "wasm32"))]
+                Err(error) if error == "staging.fixed-revision-unavailable" => {
+                    let mut staged = self.prefs.session_surface_invocation(&session, &action, &live_view_state)?;
+                    let window = &staged.address.window_instance_id;
+                    let kind = session.app.window_kinds.iter().find(|kind| kind.id == staged.address.window_kind_id).ok_or("staging.window-kind")?;
+                    let exact_window = live_view_state.window_instances.iter().filter(|entry| entry.id == *window && entry.window_kind_id == kind.id).count() == 1;
+                    let mounted = self.dock.mounted_window(self.docs, self.plugins, window).is_some_and(|(owner, _)| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id && owner.app.id == session.app.id);
+                    let mount = self.windows.window_control_mounts.get(window).filter(|mount| !mount.is_empty());
+                    let actions = semio_framework::window_kind_actions(&session.app, kind);
+                    let mut matching = actions.into_iter().filter(|entry| entry.id == action.action);
+                    let declared = matching.next().and_then(|entry| entry.staging.as_ref()).is_some_and(|stage| stage.requires_fixed_revision() && !stage.body_key.is_empty()) && matching.next().is_none();
+                    if !exact_window || !mounted || mount.is_none() || !declared || !strip_staged_transport_window(&mut staged.arguments, window) {
+                        return Err("staging.window-owner".into());
+                    }
+                    if !self.docs.owns_native_window(&session.plugin_id, session.instance_id, &session.app.id, &live_view_state, window) { return Err("staging.window-owner".into()); }
+                    return Err(error);
+                }
+                result => result?,
+            };
             let live_view_state = if invocation.arguments.contains_key("windowId") {
                 LiveViewState(live_view_state.for_window_instance(&invocation.address.window_instance_id).ok_or("action.window-owner")?)
             } else {
                 live_view_state
             };
-            let action_json = semio_framework_pack_json::to_json_string(&invocation);
             if receipt.is_some() {
                 let owner = (session.plugin_id.clone(), session.instance_id);
                 if self.opening.pick_schedule.busy(&owner) { return Err("pick.awaiting-terminal".into()); }
@@ -453,7 +483,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 id: id.clone(), mount: self.windows.window_control_mounts.get(id).map(str::to_owned),
             });
             let dialog_origin = DocumentState::dialog_origin(&session, issued_window);
-            let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
+            let answer = program.handle_action_invocation(session.instance_id, &invocation, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
             let receipt = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
             let started = if let Some(receipt) = receipt {
@@ -514,3 +544,33 @@ impl<'ctx> ActionsCtx<'ctx> {
     }
 }
 //#endregion ShellActions
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod staged_window_tests {
+    use super::*;
+    #[test]
+    fn neutral_vectors_remove_only_the_exact_transport_window() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("staged-window.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let mut arguments: std::collections::BTreeMap<String, DslValue> = row["args"].as_object().unwrap().iter().map(|(key, value)| {
+                let value = match value {
+                    serde_json::Value::String(text) => DslValue::String(text.clone()),
+                    serde_json::Value::Bool(value) => DslValue::Bool(*value),
+                    serde_json::Value::Null => DslValue::Null,
+                    _ => panic!("invalid fixture value"),
+                };
+                (key.clone(), value)
+            }).collect();
+            let original = arguments.clone();
+            let admitted = strip_staged_transport_window(&mut arguments, row["window"].as_str().unwrap());
+            assert_eq!(admitted, row["admitted"].as_bool().unwrap(), "{}", row["id"]);
+            if admitted {
+                let mut expected = original;
+                expected.remove("windowId");
+                assert_eq!(arguments, expected, "{}", row["id"]);
+            } else {
+                assert_eq!(arguments, original, "{}", row["id"]);
+            }
+        }
+    }
+}

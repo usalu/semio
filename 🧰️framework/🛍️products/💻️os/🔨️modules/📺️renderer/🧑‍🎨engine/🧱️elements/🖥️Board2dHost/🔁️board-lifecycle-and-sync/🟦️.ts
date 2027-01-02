@@ -14,7 +14,7 @@ import type { BoardCore2 } from "../💡️board-suggestions-and-events/🟦️.
 /** 🔁️ Creates the board session and keeps it in step with the scene lanes. */
 export function useBoardLifecycleAndSync(core: BoardCore2) {
   const windowInstanceId = useContext(WindowInstanceIdContext);
-  const { setAnnotationFrame, setSnapshotProjection, syncBoardStyle, applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, setSnapshotPending, board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, canvasRef, containerRef, readUtility, syncUtility, factory, node, onPeerGestureEndedRef, peerRef, peerScope, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, syncGuestHover, rawSessionRef, readContainerSize, scene, schedulerRef, sessionEpoch, sessionRef, rememberGuestSelection, setSessionEpoch, setSessionError, vitalsPendingRef } = core;
+  const { setAnnotationFrame, setSnapshotProjection, syncBoardStyle, applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, setSnapshotPending, board2dHostShellScope, boardStatusRef, boardSelectionPendingRef, bootSyncedRef, cameraInteractionActiveRef, canvasRef, containerRef, readUtility, syncUtility, factory, node, onPeerGestureEndedRef, peerRef, peerScope, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, syncGuestHover, rawSessionRef, readContainerSize, scene, schedulerRef, sessionEpoch, sessionRef, rememberGuestSelection, setSessionEpoch, setSessionError, vitalsPendingRef } = core;
 
   const activeUtility = readUtility();
   const presenceRuntimeKey = usePresenceRuntimeKeyV1();
@@ -29,6 +29,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
 
   //#region SessionLifecycle
   useLayoutEffect(() => {
+    boardSelectionPendingRef.current = { count: 0 };
     setAnnotationFrame("");
     setPresentedViewport(undefined);
     setSnapshotProjection();
@@ -121,7 +122,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
         schedulerRef.current = scheduler;
         rawSessionRef.current = session;
         sessionRef.current = handle;
-        peer = { session: handle, onPeerGestureEnded: (flushed) => onPeerGestureEndedRef.current(flushed) };
+        peer = { session: handle, onPeerGestureEnded: (settlement) => onPeerGestureEndedRef.current(settlement) };
         peerRef.current = peer;
         registerBoard2dPeer(peerScope, node.controllerId, node.surfaceId, peer);
         resizeObserver =
@@ -180,6 +181,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
     if (!scene) return;
     const session = sessionRef.current;
     if (!session || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true) return;
+    if (boardSelectionPendingRef.current.count > 0) { rememberGuestSelection(scene.selectionJson); return; }
     if (boardPeerOwnsGesture(peerScope, node.controllerId, node.surfaceId)) {
       pendingSelectionJsonRef.current = scene.selectionJson;
       return;

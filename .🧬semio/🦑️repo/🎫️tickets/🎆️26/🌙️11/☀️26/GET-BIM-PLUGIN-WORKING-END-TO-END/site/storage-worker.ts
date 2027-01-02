@@ -2,7 +2,7 @@
  * answers of the development server (`🧱️backbone-vite-plugin`, `🫧️blob-vite-plugin`), so that everything stays in the visitor's browser. */
 import { blake3Hex } from "semio:blake3";
 import texts from "./texts.json";
-import { parseRange, rangeResponse, responseLength } from "./range.mjs";
+import { declaredResponseLength, maximumPagesAssetBytes, parseRange, rangeResponse, responseLength } from "./range.mjs";
 type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
 const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; skipWaiting(): Promise<void>; clients: { claim(): Promise<void> }; location: Location; navigator?: { languages?: readonly string[] } };
 const documents = "documents", pictures = "pictures", noStore = { "cache-control": "no-store" };
@@ -186,7 +186,11 @@ declare const SEMIO_RELEASE: { readonly trees: readonly string[]; readonly large
 const released: { readonly trees: readonly string[]; readonly large: Readonly<Record<string, string>>; readonly aliases?: Readonly<Record<string, string>> } = typeof SEMIO_RELEASE === "undefined" ? { trees: [], large: {} } : SEMIO_RELEASE;
 const releaseCache = "semio-site-release", byContent = "/semio-release/";
 const releaseKey = (path: string) => (/^[a-f0-9]{64}$/u.test(released.large[path] ?? "") ? `${byContent}${released.large[path]}` : released.trees.some(tree => path.startsWith(tree)) ? path : null);
-const pathOf = (url: string) => decodeURIComponent(new URL(url).pathname);
+/** 🚦 Decodes a published URL path and rejects malformed percent escapes. */
+function releasePath(pathname: string): string | null {
+  try { return decodeURIComponent(pathname); }
+  catch { return null; }
+}
 const storing = new Map<string, Promise<void>>();
 
 /** ⏳ Keeps optional release-cache work from holding a fetch or worker activation. */
@@ -201,14 +205,42 @@ async function cacheWork<T>(operation: () => Promise<T>, delay = 4000): Promise<
 }
 
 /** 🔬️ A large file is kept only if its bytes are the ones of the deployment; a full or refused cache only costs the next visit its speed. */
-async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
-  const bytes = await reply.arrayBuffer();
-  const length = reply.headers.get("content-length");
-  if (!reply.headers.has("content-encoding") && length !== null && /^\d+$/u.test(length) && Number(length) !== bytes.byteLength) return;
+async function readReleaseBody(reply: Response, limit: number): Promise<ArrayBuffer> {
+  if (!reply.body) return new ArrayBuffer(0);
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let expired = false, expire!: () => void;
+  const timeout = new Promise<never>((_, reject) => { expire = () => { expired = true; reject(new StorageUnavailable("Release body did not progress")); }; });
+  const reset = () => { if (!expired && !abort.signal.aborted) { clearTimeout(timer); timer = setTimeout(expire, 4000); } };
+  let received = 0;
+  const progress = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, output) {
+      received += chunk.byteLength;
+      if (received > limit) { output.error(new StorageUnavailable("Release body exceeded its length bound")); return; }
+      if (chunk.byteLength) reset();
+      output.enqueue(chunk);
+    },
+  });
+  reset();
+  let complete = false;
+  try {
+    const bytes = await Promise.race([new Response(reply.body.pipeThrough(progress, { signal: abort.signal })).arrayBuffer(), timeout]);
+    complete = true;
+    return bytes;
+  } finally {
+    clearTimeout(timer);
+    if (!complete) abort.abort();
+  }
+}
+
+async function keep(cache: Cache, key: string, reply: Response, expectedLength: number | null, owns: () => boolean): Promise<void> {
+  const bytes = await readReleaseBody(reply, expectedLength ?? maximumPagesAssetBytes);
+  if (expectedLength !== null && expectedLength !== bytes.byteLength) return;
   if (key.startsWith(byContent)) {
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
     if (key !== `${byContent}${hash}`) return;
   }
+  if (!owns()) return;
   const stored = new Response(bytes, { headers: { "content-type": reply.headers.get("content-type") ?? "application/octet-stream", "content-length": String(bytes.byteLength) } });
   await cacheWork(() => cache.put(key, stored));
 }
@@ -245,8 +277,7 @@ async function releaseRequest(event: any, key: string): Promise<Response> {
     }
   }
   if (hit && range && !head && parseRange(range, 0)) {
-    const cached = hit, recorded = cached.headers.get("content-length");
-    const hadLength = recorded !== null && /^\d+$/u.test(recorded) && Number.isSafeInteger(Number(recorded));
+    const cached = hit, hadLength = declaredResponseLength(cached) !== null;
     let length;
     try {
       length = await cacheWork(() => responseLength(cached));
@@ -273,8 +304,9 @@ async function releaseRequest(event: any, key: string): Promise<Response> {
     const reply = await fetch(request);
     const vary = reply.headers.get("vary"), encodingsOnly = vary !== null && vary.split(",").every(value => value.trim().toLowerCase() === "accept-encoding");
     const safeVary = vary === null || encodingsOnly && /^\/semio-release\/[a-f0-9]{64}$/u.test(key);
-    if (reply.status === 200 && !reply.headers.has("content-range") && safeVary && !/(?:no-store|private|no-cache)/iu.test(reply.headers.get("cache-control") ?? "")) {
-      void keep(cache, key, reply.clone()).catch(() => {}).finally(finish);
+    const expectedLength = reply.headers.has("content-encoding") ? null : declaredResponseLength(reply);
+    if ((expectedLength === null || expectedLength <= maximumPagesAssetBytes) && reply.status === 200 && !reply.headers.has("content-range") && safeVary && !/(?:no-store|private|no-cache)/iu.test(reply.headers.get("cache-control") ?? "")) {
+      void keep(cache, key, reply.clone(), expectedLength, () => storing.get(key) === done).catch(() => {}).finally(finish);
     } else finish();
     return reply;
   } catch (error) { finish(); throw error; }
@@ -282,32 +314,39 @@ async function releaseRequest(event: any, key: string): Promise<Response> {
 /** 🧹️ Drops what neither this deployment nor the one before it names. */
 async function evict(): Promise<void> {
   const cache = await cacheWork(() => caches.open(releaseCache)), contents = new Set([...Object.values(released.large), ...Object.values(released.aliases ?? {})].map(hash => `${byContent}${hash}`));
-  await Promise.all((await cacheWork(() => cache.keys())).filter(request => { const path = pathOf(request.url); return !contents.has(path) && !released.trees.some(tree => path.startsWith(tree)); }).map(request => cacheWork(() => cache.delete(request))));
+  const obsolete = (await cacheWork(() => cache.keys())).filter(request => {
+    const path = releasePath(new URL(request.url).pathname);
+    return path === null || (!contents.has(path) && !released.trees.some(tree => path.startsWith(tree)));
+  });
+  await Promise.all(obsolete.map(request => cacheWork(() => cache.delete(request))));
 }
 
 worker.addEventListener("install", event => event.waitUntil(worker.skipWaiting()));
 worker.addEventListener("activate", event => event.waitUntil(Promise.all([worker.clients.claim(), evict().catch(() => {})])));
 /** 📦 Affirms startup assets only by their published cache keys and decoded byte lengths. */
-async function hasStartupAssets(files: unknown): Promise<boolean> {
-  if (!Array.isArray(files) || files.length === 0 || files.length > 256) return false;
+async function cachedStartupAssets(files: unknown): Promise<readonly string[]> {
+  if (!Array.isArray(files) || files.length === 0 || files.length > 256) return [];
   const keys = new Map<string, number>();
+  const paths = new Map<string, string>();
   for (const file of files) {
     if (!file || typeof file.path !== "string" || file.path.length > 3072 || !file.path.startsWith("/") || file.path.startsWith("//") ||
-      !Number.isSafeInteger(file.size) || file.size < 0) return false;
+      !Number.isSafeInteger(file.size) || file.size < 0) return [];
     const url = new URL(file.path, worker.location.origin);
-    if (url.origin !== worker.location.origin || url.search || url.hash) return false;
-    const key = releaseKey(pathOf(url.href));
-    if (key === null || (keys.has(key) && keys.get(key) !== file.size)) return false;
+    if (url.origin !== worker.location.origin || url.search || url.hash) return [];
+    const path = releasePath(url.pathname);
+    const key = path === null ? null : releaseKey(path);
+    if (key === null || (keys.has(key) && keys.get(key) !== file.size)) return [];
     keys.set(key, file.size);
+    paths.set(file.path, key);
   }
   return cacheWork(async () => {
     const cache = await caches.open(releaseCache);
-    const matches = async ([key, size]: readonly [string, number]) => {
+    const entries = await Promise.all([...keys].map(async ([key, size]) => {
       const entry = await cache.match(key);
-      return entry?.status === 200 && entry.headers.get("content-length") === String(size);
-    };
-    const [first, ...others] = [...keys];
-    return !!first && await matches(first) && (await Promise.all(others.map(matches))).every(Boolean);
+      return [key, entry?.status === 200 && entry.headers.get("content-length") === String(size)] as const;
+    }));
+    const stored = new Map(entries);
+    return [...paths].filter(([, key]) => stored.get(key)).map(([path]) => path);
   });
 }
 
@@ -316,7 +355,7 @@ worker.addEventListener("message", event => {
   if (!reply) return;
   if (event.data === "semio.release") reply.postMessage(released.trees);
   else if (event.data?.kind === "semio.release-cache") {
-    event.waitUntil(hasStartupAssets(event.data.files).catch(() => false).then(ready => reply.postMessage(ready)));
+    event.waitUntil(cachedStartupAssets(event.data.files).catch(() => []).then(ready => reply.postMessage(ready)));
   }
 });
 worker.addEventListener("fetch", event => {
@@ -325,5 +364,9 @@ worker.addEventListener("fetch", event => {
   if (url.pathname === savedPath || url.pathname === rawPath) event.respondWith(savedRequest(event.request, url).catch(failed));
   else if (url.pathname.startsWith("/semio-backbone")) event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
   else if (url.pathname.startsWith("/semio-blob")) event.respondWith(pictureRequest(event.request, url).catch(failed));
-  else if (event.request.method === "GET" || event.request.method === "HEAD") { const key = releaseKey(pathOf(event.request.url)); if (key !== null) event.respondWith(releaseRequest(event, key)); }
+  else if (event.request.method === "GET" || event.request.method === "HEAD") {
+    const path = releasePath(url.pathname);
+    const key = path === null ? null : releaseKey(path);
+    if (key !== null) event.respondWith(releaseRequest(event, key));
+  }
 });

@@ -186,10 +186,10 @@ test("cancellation while assembling a PDF prevents delivery", async () => {
     render: async () => ({ dataUrl: "data:image/svg+xml,%3Csvg%2F%3E", svgMarkup: `<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="0 0 10 10">` + Array(100).fill('<path d="M0 0 L10 10"/>').join('') + `</svg>` }),
     download: () => { downloads++; }, copy: async () => {},
     yieldToHost: async () => {
-      if (++yields === 3) {
-        const row = iconExportJobsSnapshot().find(job => job.owner === "pdf-packaging-test");
-        expect(row?.completed).toBe(1);
-        expect(cancelIconExport(iconExportTaskId(row!.job))).toBe(true);
+      const row = iconExportJobsSnapshot().find(job => job.owner === "pdf-packaging-test");
+      if (row?.stage === "packaging" && ++yields === 2) {
+        expect(row.completed).toBe(1);
+        expect(cancelIconExport(iconExportTaskId(row.job))).toBe(true);
       }
     },
   });
@@ -227,8 +227,108 @@ test("failed attempts advance work without counting as successful images", async
       download: () => {}, copy: async () => {}, yieldToHost: async () => {},
     });
     expect(outcome).toBe("failed");
-    expect(rows).toContainEqual({ work: 1.5, completed: 0, stage: "rendering" });
+    expect(rows).toContainEqual({ work: 1.25, completed: 0, stage: "rendering" });
     expect(rows).toContainEqual({ work: 2, completed: 1, stage: "packaging" });
     expect(rows.map(row => row.work)).toEqual([...rows.map(row => row.work)].sort((a, b) => a - b));
   } finally { stop(); }
+});
+
+
+test("DXF group opacity warning follows successful delivery in both languages", async () => {
+  const svg = `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><g opacity="0.5"><rect x="1" y="1" width="5" height="5"/><rect x="3" y="3" width="5" height="5"/></g></svg>`;
+  for (const [locale, label] of [["en", "DXF transparency may differ"], ["de", "Die DXF-Transparenz kann"]] as const) {
+    for (const filename of ["front.dxf", "front.svg"]) {
+      const notices: { text: string; warning?: boolean }[] = [];
+      const outcome = await deliverIconExport([{ filename, request: {} }], {
+        owner: "opacity-test", locale: () => locale,
+        render: async () => ({ dataUrl: "data:image/svg+xml,%3Csvg%2F%3E", svgMarkup: svg }),
+        download: () => {}, copy: async () => {}, yieldToHost: async () => {},
+        announce: (text, state, warning) => { if (state === "done") notices.push({ text, warning }); },
+      });
+      expect(outcome).toBe("done");
+      expect(notices).toHaveLength(1);
+      expect(notices[0]!.text.includes(label)).toBe(filename.endsWith(".dxf"));
+      expect(notices[0]!.warning).toBe(filename.endsWith(".dxf") ? true : undefined);
+    }
+  }
+});
+
+
+test("cancellation while converting a large DXF path prevents delivery", async () => {
+  const { cancelIconExport, iconExportJobsSnapshot, iconExportTaskId } = await import("../../📤️export/🟦️.ts");
+  let downloads = 0, conversionYield = false;
+  const path = "M0,0" + Array(40000).fill("L5,5").join("");
+  const outcome = await deliverIconExport([{ filename: "front.dxf", request: {} }], {
+    owner: "dxf-conversion-test", locale: () => "en",
+    render: async (_request, _signal, progress) => { progress(1, 1); return { dataUrl: "data:image/svg+xml,%3Csvg%2F%3E", svgMarkup: `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="${path}" fill="none" stroke="black"/></svg>` }; },
+    download: () => { downloads++; }, copy: async () => {},
+    yieldToHost: async () => {
+      const row = iconExportJobsSnapshot().find(job => job.owner === "dxf-conversion-test");
+      if (row?.stage === "rendering" && row.work >= 0.5) {
+        conversionYield = true;
+        expect(row.work).toBeLessThan(1);
+        expect(cancelIconExport(iconExportTaskId(row.job))).toBe(true);
+      }
+    },
+  });
+  expect(outcome).toBe("cancelled");
+  expect(conversionYield).toBe(true);
+  expect(downloads).toBe(0);
+});
+
+
+test("cancellation during large DXF hatch clipping prevents delivery", async () => {
+  const { cancelIconExport, iconExportJobsSnapshot, iconExportTaskId } = await import("../../📤️export/🟦️.ts");
+  const path = "M1,1" + Array(10000).fill("L8,1L8,8L1,8L1,1").join("") + "Z";
+  let yields = 0, downloads = 0;
+  const outcome = await deliverIconExport([{ filename: "section.dxf", request: {} }], {
+    owner: "dxf-hatch-test", locale: () => "en",
+    render: async (_request, _signal, progress) => { progress(1, 1); return { dataUrl: "data:image/svg+xml,%3Csvg%2F%3E", svgMarkup: `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="${path}"/></svg>` }; },
+    download: () => { downloads++; }, copy: async () => {},
+    yieldToHost: async () => {
+      const row = iconExportJobsSnapshot().find(job => job.owner === "dxf-hatch-test");
+      if (row?.stage === "rendering" && ++yields === 100) expect(cancelIconExport(iconExportTaskId(row.job))).toBe(true);
+    },
+  });
+  expect(outcome).toBe("cancelled");
+  expect(yields).toBe(100);
+  expect(downloads).toBe(0);
+});
+
+
+test("late cancellation of a large DXF export prevents delivery", async () => {
+  const { cancelIconExport, iconExportJobsSnapshot, iconExportTaskId } = await import("../../📤️export/🟦️.ts");
+  const path = "M1,1" + Array(10000).fill("L8,8L1,1").join("");
+  let yields = 0, downloads = 0;
+  const outcome = await deliverIconExport([{ filename: "contour.dxf", request: {} }], {
+    owner: "dxf-serialization-test", locale: () => "en",
+    render: async (_request, _signal, progress) => { progress(1, 1); return { dataUrl: "data:image/svg+xml,%3Csvg%2F%3E", svgMarkup: `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="${path}" fill="none" stroke="black"/></svg>` }; },
+    download: () => { downloads++; }, copy: async () => {},
+    yieldToHost: async () => {
+      const row = iconExportJobsSnapshot().find(job => job.owner === "dxf-serialization-test");
+      if (row?.stage === "rendering" && ++yields === 220) expect(cancelIconExport(iconExportTaskId(row.job))).toBe(true);
+    },
+  });
+  expect(outcome).toBe("cancelled");
+  expect(yields).toBe(220);
+  expect(downloads).toBe(0);
+});
+
+
+test("late progress from a finished render cannot advance the next item", async () => {
+  const { runIconExportBatch, iconExportJobsSnapshot } = await import("../../📤️export/🟦️.ts");
+  let stale: ((completed: number, total: number) => void) | undefined, rendered = 0;
+  const batch = await runIconExportBatch([{filename: "first", request: 1}, {filename: "second", request: 2}], {
+    owner: "stale-progress-test", locale: () => "en", yieldToHost: async () => {}, deliver: () => {},
+    render: async (_request, _signal, progress) => {
+      if (rendered++ === 0) { stale = progress; progress(1, 2); }
+      else {
+        expect(iconExportJobsSnapshot().find(row => row.owner === "stale-progress-test")!.work).toBe(1);
+        stale!(1, 1);
+        expect(iconExportJobsSnapshot().find(row => row.owner === "stale-progress-test")!.work).toBe(1);
+      }
+      return true;
+    },
+  });
+  expect(batch.outcome).toBe("done");
 });

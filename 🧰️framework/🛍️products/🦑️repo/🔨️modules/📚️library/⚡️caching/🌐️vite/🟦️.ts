@@ -20,6 +20,7 @@ import { createServer as createHttpServer } from "node:http";
 import { createRequire } from "node:module";
 import type { Socket } from "node:net";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { stageRepositoryArtifacts,withRepositoryArtifactDestinationV1 } from "../📦️artifacts/🟦️.ts";
 import {requirePublishedArtifactGenerationV1,type PublishedArtifactGenerationV1,type PublishedArtifactProofV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import { collectArtifactFiles } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🗂️files/🟦️.ts";
@@ -92,10 +93,10 @@ export async function buildViteArtifact(options: ViteArtifactBuild): Promise<str
     const state = { root: layout.state, owner: options.owner, compiler: `vite:${(JSON.parse(readFileSync(require.resolve("vite/package.json"),"utf8")) as {version:string}).version}:${runtimeKeyV1()}`, configuration: JSON.stringify([options.config, readFileSync(options.config, "utf8")]), mode };
     await withCompilerState({capacity:null, ...state, environment:compilerEnvironmentBase, control, storage:store.storage,storageControl:store.control, files: ["deps/_metadata.json"] }, async (directory, compilerEnvironment,control) => {
       const writer=await acquireResourceLease({directory:readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory,resource:viteWriterResourceV1(options.owner),mode:"exclusive",signal:control.signal,control});try{
-      requireNativeStoragePathV1(store.root,directory);await store.recheck();const cli = join(dirname(require.resolve("vite/package.json")), "bin/vite.js");
+      requireNativeStoragePathV1(store.root,directory);await store.recheck();const child=fileURLToPath(new URL("./🏗️build/👶️child.ts",import.meta.url));
       console.log(`Bundling ${options.owner}`);
       try {
-        await runOwnedCommand(process.execPath, [cli, "build", "--mode", mode, "--minify", mode === "release" ? "esbuild" : "false", ...(mode === "prototype" ? ["--sourcemap"] : []), "--config", options.config, "--configLoader", readViteConfigLoaderV1(options.configLoader), "--outDir", temporary, "--emptyOutDir", ...(options.args ?? [])], options.root, `vite:${options.owner}`, 0, {deadline:control, env: { ...buildModeEnvironment(mode, compilerEnvironment), SEMIO_VITE_CACHE_DIRECTORY: directory, ...viteRuntimeEnvironmentV1(runtimeChannels) }, signal: control.signal });
+        await runOwnedCommand(process.execPath, ["--smol",child,require.resolve("vite/package.json"),require.resolve("vite"),options.root,options.config,readViteConfigLoaderV1(options.configLoader),temporary,mode], options.root, `vite:${options.owner}`, 0, {deadline:control, env: { ...buildModeEnvironment(mode, compilerEnvironment), SEMIO_VITE_CACHE_DIRECTORY: directory, ...viteRuntimeEnvironmentV1(runtimeChannels) }, signal: control.signal });
       } catch (error) { control.signal.throwIfAborted(); throw new Error(`Vite build failed for ${options.owner}`, { cause: error }); }
       const files = await collectArtifactFiles(temporary, control.signal);let bytes=0;for(const path of files.values()){requireNativeStoragePathV1(store.root,path);bytes+=(await lstat(path)).size;}if(files.size>storageSchema.definitions.Protocol.const.maximumOutputFiles||bytes>storageSchema.definitions.Protocol.const.maximumOutputBytes)throw Error("Vite deliverable exceeds finite output boundary");await store.recheck();
       await publishViteAfterValidationV1(async()=>{if(options.artifactInputScope)await recheckArtifacts();await recheck();if(options.beforePublish)await options.beforePublish(control);},()=>withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:control,directory:layout.output},destination=>stageRepositoryArtifacts(destination,options.owner,files,options.onPublished?{onPublished:async(_generation,proof)=>options.onPublished!(requirePublishedArtifactGenerationV1(proof,options.invocation),proof)}:{})));

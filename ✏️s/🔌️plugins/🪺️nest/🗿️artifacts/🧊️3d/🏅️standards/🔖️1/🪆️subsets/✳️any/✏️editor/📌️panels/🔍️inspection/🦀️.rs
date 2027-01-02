@@ -39,6 +39,9 @@ pub fn inspected(document: &Nest3dSnapshot, selection: &[String]) -> Inspected {
     if !copies.is_empty() {
         return Inspected::Copies(copies);
     }
+    if let Some((id, _)) = selection.iter().filter_map(|value| crate::scene::parse_target_copy(value)).find(|(id, copy)| document.container(id).is_some_and(|container| *copy < container.quantity)) {
+        return Inspected::Container(id.to_string());
+    }
     if let Some(part) = document.parts.iter().find(|part| selection.contains(&format!("part:{}", part.id))) {
         return Inspected::Part(part.id.clone());
     }
@@ -97,7 +100,7 @@ fn field(id: &str, caption: &str, kind: ui::InputKind, value: &str, action: &str
     let id = format!("{ROOT}.{id}");
     let input = ui::input(kind).value(text_value(value)?);
     let expected = commit_stock_quantity(kind, action, entries) || commit_target_dimension(kind, action, entries) || commit_search_budget(kind, action, entries);
-    let commit = kind != ui::InputKind::Number || expected;
+    let commit = kind != ui::InputKind::Number || expected || action == "set-target-copy";
     let (mut control, trigger): (BuiltNode, ui::Trigger) = if commit {
         let mode = if expected { ui::UI_EXPECTED_VALUE_COMMIT } else { "blur" };
         (input.commit(text_value(mode)?).into(), ui::Trigger::Commit)
@@ -389,6 +392,16 @@ pub fn render_with_page(document: &Nest3dSnapshot, placements: &[crate::schema::
             if page < count { entries.push(navigation("waitingNext", say("Next waiting page", "Nächste Warteseite"), page + 1)?); }
         } else {
             entries.push(fact("waitingHidden", say("Waiting copies", "Wartende Stücke"), say("Set loading step to 0 to show waiting copies", "Ladeschritt 0 zeigt wartende Stücke an").into())?);
+        }
+    }
+    if let Inspected::Container(id) = inspected(document, selection) {
+        if let Some(container) = document.container(&id).filter(|container| container.quantity > 0) {
+            let copy = crate::scene::parse_target_copy(&config.target_reveal).filter(|(target, copy)| *target == id.as_str() && *copy < container.quantity).map_or(1, |(_, copy)| u64::from(copy) + 1);
+            let caption = format!("{} (1–{})", say("Show target copy", "Zielkopie anzeigen"), container.quantity);
+            entries.push(field("targetCopy", &caption, ui::InputKind::Number, &copy.to_string(), "set-target-copy", &[("id", &id)])?);
+            let action = ActionFactory::new(CONTROLLER_ID).action("set-target-copy", Some(args(&[("id", &id), ("value", "1")])?))?;
+            entries.push(tree_item_with_action(format!("{ROOT}.showTargetCopy"), label(say("Show copy 1", "Kopie 1 anzeigen"))?, None, action)?);
+            entries.push(fact("targetTypeScope", say("Target settings", "Zieleinstellungen"), say("Changes apply to every copy of this target type", "Änderungen gelten für alle Kopien dieses Zieltyps").into())?);
         }
     }
     entries.extend(rows_with_placements(document, placements, selection, view.locale, load_step)?);

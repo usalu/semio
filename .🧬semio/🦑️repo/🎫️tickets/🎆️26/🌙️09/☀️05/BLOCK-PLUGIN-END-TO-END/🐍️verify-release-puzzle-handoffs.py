@@ -99,13 +99,12 @@ def promote_after_handoff(block_run, handoff_run, destination, environment, expe
     if set(claims) != {"puzzle2d", "puzzle3d", "puzzle5d"}:
         raise ValueError("The handoff does not attest all Puzzle consumers")
     consumers = {variant: Path(claim["path"]) for variant, claim in claims.items()}
-    digests = release_verifier["verify_puzzle_receipts"](consumers, puzzle_release)
+    digests = release_verifier["verify_puzzle_receipts"](consumers, puzzle_release, source_workspace=workspace)
     if any(digests[variant] != claim["digest"] for variant, claim in claims.items()):
         raise ValueError("A Puzzle browser artifact changed after the mounted handoff")
     block_receipt = release_verifier["BLOCK_MODULE"] / "🧾️receipt.json"
-    previous = release_verifier["read_guest_receipt"]((destination / block_receipt).read_bytes())
     command = [sys.executable, "-B", str(ticket / "🐍️verify-next-block-release.py"),
-               "--component-receipt", str(candidate / block_receipt), "--previous-guest-sha", previous["wasmSha256"],
+               "--component-receipt", str(candidate / block_receipt),
                "--staged", str(candidate), "--promote-to", str(destination),
                "--expected-destination-receipt", sha256(baseline).hexdigest(),
                "--puzzle-browser-digests", json.dumps(digests),
@@ -162,7 +161,7 @@ def main():
         block = staged_block_candidate(args.block_run)
     else:
         block = ticket / "🗑️generated" / ("s-" + sha256(args.block_run.encode()).hexdigest()[:10])
-    release_verifier["verify_exchange_descriptor"](block)
+    release_verifier["verify_exchange_descriptor"](block, require_raw_picker=args.build_puzzle_after_block)
     generations = None
     variants = ("puzzle2d", "puzzle3d", "puzzle5d")
     if args.build_puzzle_after_block:
@@ -192,7 +191,8 @@ def main():
     need_consumers = not (args.puzzle_run_includes_consumers or args.build_puzzle_after_block)
     consumers = ({variant: Path(generation["path"]) for variant, generation in generations.items()} if generations else
                  {variant: consumer(variant, expected, environment, build=need_consumers) for variant, _, _ in pairs})
-    digests = release_verifier["verify_puzzle_receipts"](consumers, expected, generations)
+    source_workspace = workspace if args.build_puzzle_after_block else None
+    digests = release_verifier["verify_puzzle_receipts"](consumers, expected, generations, source_workspace=source_workspace)
     installed = block / ".semio-site.json"
     digest = sha256(installed.read_bytes()).hexdigest()
     for variant, scenario, option in pairs:
@@ -218,7 +218,7 @@ def main():
         (path / puzzle_module).read_bytes() != expected for path in consumers.values()
     ):
         raise RuntimeError("The Block or Puzzle receipt changed during the retained mesh round trip")
-    if release_verifier["verify_puzzle_receipts"](consumers, expected, generations) != digests:
+    if release_verifier["verify_puzzle_receipts"](consumers, expected, generations, source_workspace=source_workspace) != digests:
         raise RuntimeError("A Puzzle browser artifact changed during mounted verification")
     if protocol is not None:
         release_verifier["verify_signed_protocol"](workspace, protocol)

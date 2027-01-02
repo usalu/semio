@@ -931,6 +931,10 @@ fn decode_outputs(root: &Object, model: &mut Model, diagnostics: &mut Vec<Notice
         }
     }
     for (object, fields) in objects(root, "Output:Variable") {
+        if fields.get("schedule_name").is_some_and(|value| !matches!(value, Value::Null) && value.as_str().is_none_or(|text| !text.trim().is_empty())) {
+            diagnostics.push(notice("epjson.output.schedule-unsupported", "Output:Variable", object, "skipped: scheduled output reporting is not supported", "übersprungen: zeitplangesteuerte Ausgabe wird nicht unterstützt"));
+            continue;
+        }
         let Some(name) = text(fields, "variable_name") else { continue };
         let raw_frequency = fields.get("reporting_frequency").map_or(Some(""), Value::as_str);
         let Some(frequency) = raw_frequency.and_then(parse_output_cadence) else {

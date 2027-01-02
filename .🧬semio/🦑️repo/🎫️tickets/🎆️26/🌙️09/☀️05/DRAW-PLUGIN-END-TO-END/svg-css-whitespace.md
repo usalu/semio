@@ -1,0 +1,7 @@
+# SVG text CSS whitespace
+
+Draw previously collapsed repeated spaces in ordinary SVG text and unpositioned mixed spans even where CSS `white-space: pre` made them visible. CSS `normal` also needs to override `xml:space="preserve"`. The shared `📝️css-space.json` fixture covers inline and stylesheet rules, inherited span modes, and CSS/XML overrides; `📝️path-space.json` adds text-path cases. Both Rust and TypeScript importers now resolve supported modes on each text node while keeping mixed spans in one editable run. CSS `initial`, `inherit`, and `unset` are resolved at the text boundary.
+
+The independent Chromium canvas oracle compared each of the six source SVGs against explicit preserved text, with zero differing pixels (repo run `20270101T105822788Z-39657-vcsrau`). The new TS test failed before the change (`20270101T105810585Z-38243-8xnkx6`) and passed after it (`20270101T105914390Z-45472-wo9kbw`). Full SVG importer suite passed all 127 tests after adding text-path CSS rows (`20270101T110311181Z-71507-i8mdfe`); its focused test also passed with Sharp rendering the source and explicit equivalent (`20270101T110233574Z-67765-h7g92t`). Rust tests use the same fixtures but have not been compiled or run because native build admission is constrained.
+
+The existing Draw text model does not preserve CSS-preformatted tab stops or embedded newlines; the importer reports text-formatting loss for these cases. `pre-wrap` and `pre-line` remain unsupported and are reported. This change does not add general mixed-font or mixed-paint spans.

@@ -23,6 +23,65 @@ fn props() -> serde_json::Value {
     fixture["base"].clone()
 }
 
+#[test]
+fn failed_preview_retry_is_keyboard_and_accessibility_actionable() {
+    let mut host = NativeMediaHost::new(true);
+    let slots = [presented("retry", props(), (0.0, 0.0, 400.0, 200.0), (0.0, 0.0, 400.0, 200.0), false)];
+    host.present(&slots, 0, &mut Sink(0));
+    let old = host.presenter().cancel_flag("retry").expect("first transfer");
+    host.presenter().transfer_ended("retry", Some("failed".into()));
+    host.present_overlays(&slots, 0, &mut Sink(0));
+    let nodes = host.accessibility_nodes();
+    assert!(nodes[0].1.iter().any(|node| node.key == "retry" && node.role == "button" && node.actionable));
+    assert!(host.enter("retry", false));
+    assert!(matches!(host.key("Enter", false, false, false, false), MediaInput::Consumed));
+    let next = host.presenter().cancel_flag("retry").expect("retry transfer");
+    assert!(old.load(std::sync::atomic::Ordering::Acquire));
+    assert!(!std::sync::Arc::ptr_eq(&old, &next));
+    assert!(host.accessibility_nodes()[0].1.iter().any(|node| node.key == "cancel-load" && node.focused));
+    assert!(matches!(host.key(" ", false, false, false, false), MediaInput::Consumed));
+    assert!(next.load(std::sync::atomic::Ordering::Acquire));
+    assert!(host.accessibility_nodes()[0].1.iter().any(|node| node.key == "retry" && node.focused));
+}
+
+#[test]
+fn preview_completion_updates_the_same_polite_status_in_both_locales() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧱️elements/🎬️MediaTransportHost/🎯️targets/🧊️native/🧫️fixtures/🖼️presenter.json")).unwrap();
+    for (locale, ready) in [("en", "Preview ready"), ("de", "Vorschau bereit")] {
+        let mut values = fixture["base"].clone();
+        values["locale"] = locale.into();
+        values["labels"] = fixture["labels"][locale].clone();
+        let slots = [presented("a", values, (0.0, 0.0, 400.0, 200.0), (0.0, 0.0, 400.0, 200.0), false)];
+        let mut host = NativeMediaHost::with_audio(Box::new(|format: AudioFormat| Box::new(RecordingAudioOutput::new(format, 1000))), true);
+        host.present(&slots, 0, &mut Sink(0));
+        let loading = host.accessibility_nodes();
+        assert!(loading[0].1.iter().any(|node| node.key == "status" && node.role == "status" && node.live == "polite" && node.language.as_deref() == Some(locale)));
+        let audio = DecodedAudio { sample_rate: 1000, channels: 1, samples: vec![0.0; 20] };
+        host.finish_decode("a", load_native_media(&encode_wav_pcm16(&audio), &mut |_, _| {}, &|| false));
+        host.present(&slots, 0, &mut Sink(0));
+        let completed = host.accessibility_nodes();
+        assert_eq!(completed[0].1[0].language.as_deref(), Some(locale));
+        assert!(completed[0].1.iter().any(|node| node.key == "status" && node.role == "status" && node.live == "polite" && node.label.as_deref() == Some(ready) && node.language.is_none()));
+        host.present(&slots, 0, &mut Sink(0));
+        assert_eq!(host.accessibility_nodes(), completed);
+    }
+}
+
+#[test]
+fn stale_or_disabled_accessibility_targets_cannot_take_media_focus() {
+    let (mut host, slots) = ready_host();
+    assert!(matches!(host.accessibility("a", "retry", MediaAccessibility::Focus), MediaInput::Ignored));
+    assert!(host.focused_token().is_none());
+    let mut host = NativeMediaHost::new(true);
+    host.present(&slots, 0, &mut Sink(0));
+    host.presenter().transfer_ended("a", Some("failure".into()));
+    assert!(host.presenter().refuse_retry("a"));
+    host.present(&slots, 0, &mut Sink(0));
+    assert!(host.accessibility_nodes()[0].1.iter().any(|node| node.key == "retry" && node.disabled));
+    assert!(matches!(host.accessibility("a", "retry", MediaAccessibility::Focus), MediaInput::Ignored));
+    assert!(host.focused_token().is_none());
+}
+
 /// ⚖️ LAW: a presented slot becomes a descriptor whose rectangle, occlusion and props follow the frame's slot; a slot clipped away is occluded.
 #[test]
 fn presented_slots_become_descriptors() {
@@ -172,4 +231,23 @@ fn tab_walks_the_control_rows_and_leaves_at_the_ends() {
     host.release();
     assert_eq!((host.focused_token(), focused_key(&host)), (None, None));
     assert!(!host.enter("missing", false));
+}
+
+#[test]
+fn keep_artifact_is_opt_in_and_routes_pointer_keyboard_and_accessibility() {
+    let (mut host, mut slots) = ready_host();
+    assert!(!host.presenter().controls("a").iter().any(|control| control.kind == ControlKind::KeepArtifact));
+    let mut selected = props();
+    selected["keepArtifact"] = serde_json::json!("Keep WAV artifact");
+    slots[0].props = DslValue::from(selected);
+    host.present(&slots, 0, &mut Sink(0));
+    let button = host.presenter().controls("a").into_iter().find(|control| control.kind == ControlKind::KeepArtifact).unwrap();
+    assert_eq!(button.label, "Keep WAV artifact");
+    let (x, y) = (button.rect.x + 1.0, button.rect.y + 1.0);
+    assert_eq!(host.pointer(MediaPointer::Down, x, y), MediaInput::Consumed);
+    assert_eq!(host.pointer(MediaPointer::Up, x, y), MediaInput::KeepArtifact { token: "a".into() });
+    assert_eq!(host.key("Enter", false, false, false, false), MediaInput::KeepArtifact { token: "a".into() });
+    let node = host.accessibility_nodes().remove(0).1.into_iter().find(|node| node.key == "keep-artifact").unwrap();
+    assert_eq!((node.role.as_str(), node.actionable, node.tabbable), ("button", true, true));
+    assert_eq!(host.accessibility("a", "keep-artifact", MediaAccessibility::Activate), MediaInput::KeepArtifact { token: "a".into() });
 }

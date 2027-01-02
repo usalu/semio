@@ -37,12 +37,18 @@ export class Slices {
 
   /** 🚰️ Runs a yielding scan to its result. */
   async drain<T>(scan: Generator<unknown, T>): Promise<T> {
-    let step = scan.next();
-    while (!step.done) {
-      if (this.spent()) await this.pause();
-      step = scan.next();
+    try {
+      this.signal?.throwIfAborted();
+      while (true) {
+        const step = scan.next();
+        this.signal?.throwIfAborted();
+        if (step.done) return step.value;
+        if (this.spent()) await this.pause();
+      }
+    } catch (error) {
+      try { Reflect.apply(scan.return, scan, []); } catch {}
+      throw error;
     }
-    return step.value;
   }
 }
 
@@ -54,6 +60,7 @@ function yieldToHost(): Promise<void> {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {
       channel.port1.close();
+      channel.port2.close();
       resolve();
     };
     channel.port2.postMessage(null);

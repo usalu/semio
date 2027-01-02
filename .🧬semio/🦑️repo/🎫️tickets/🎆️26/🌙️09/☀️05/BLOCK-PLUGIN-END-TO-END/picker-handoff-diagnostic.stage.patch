@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -38,6 +38,7 @@
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+ import { parseSignedOriginalMediaLoan, type SignedOriginalMediaPublished } from "@semio-tech/framework/browser-bundle/action-handoff";
++import { markPickerHandoffV1 } from "./📎️picker-handoff-diagnostics.ts";
+ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+@@ -501,6 +502,7 @@
+       if (status === "complete" && publication.receipt?.replacement) {
+         const { operation, generation, revision, replacement } = publication.receipt;
+         handedOver = meshPreview.holdUntilDrawn({ operation, generation, revision, representation: replacement.id, incarnation: replacement.incarnation });
++        if (handedOver && originWindow !== null) markPickerHandoffV1({ pluginId: baseSession.pluginId, appId: baseSession.app.id, instanceId: baseSession.instanceId, windowId: originWindow, operation, generation, revision, incarnation: replacement.incarnation, representation: replacement.id });
+       }
+     } catch (error) {
+       if (!current()) return;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📎️picker-handoff-diagnostics.ts
+@@ -0,0 +1,9 @@
++/** 🧾️ Records an opt-in bounded diagnostic after a verified picker preview transfers to its landing lease. */
++export function markPickerHandoffV1(detail: Readonly<{pluginId:string;appId:string;instanceId:number;windowId:string;operation:string;generation:string;revision:string;incarnation:string;representation:string}>): void {
++  try {
++    if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_PICKER_HANDOFF") !== "1") return;
++    const name = "semio.picker.publication.verified";
++    if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name);
++    performance.mark(name, { detail });
++  } catch {}
++}

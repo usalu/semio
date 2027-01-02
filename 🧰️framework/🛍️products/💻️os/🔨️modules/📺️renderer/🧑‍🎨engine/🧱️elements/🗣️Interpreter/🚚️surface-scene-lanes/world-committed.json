@@ -1,0 +1,52 @@
+{
+  "spine": {
+    "cameraJson": "{\"position\":[4,4,4],\"target\":[0,0,0]}",
+    "meshesJson": "",
+    "instancesJson": "",
+    "selectionJson": "",
+    "domainId": "puzzle3d",
+    "lanes": [
+      {
+        "lane": "meshes",
+        "bytes": 27,
+        "hash": "ad3bbe71837e640e"
+      },
+      {
+        "lane": "instances",
+        "bytes": 83,
+        "hash": "da3c0da2dcd4bc4d"
+      },
+      {
+        "lane": "lod",
+        "bytes": 21,
+        "hash": "6f17a197d81f9c25"
+      },
+      {
+        "lane": "presentation",
+        "bytes": 122,
+        "hash": "ab491ad014ea0d00"
+      },
+      {
+        "lane": "selectionOutline",
+        "bytes": 281,
+        "hash": "8823bc6e4126ba19"
+      }
+    ]
+  },
+  "laneTexts": {
+    "framework.scene.world3d.meshes": "[{\"id\":\"box\",\"kind\":\"box\"}]",
+    "framework.scene.world3d.instances": "[{\"id\":\"a\",\"meshId\":\"box\",\"position\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1]}]",
+    "framework.scene.world3d.selection": "{\"method\":\"rectangle\",\"mode\":\"replace\",\"ids\":[],\"hoveredId\":null}",
+    "framework.scene.world3d.lod": "{\"maxInstances\":8000}",
+    "framework.scene.world3d.presentation": "{\"showGrid\":false,\"showGizmo\":false,\"interactive\":false,\"viewportMask\":\"ellipse\",\"clear\":\"transparent\",\"sourceAspect\":2.0}",
+    "framework.scene.world3d.selectionOutline": "{\"label\":\"Objects\",\"hint\":\"Navigate\",\"domainId\":\"flow\",\"granularity\":\"node\",\"total\":1,\"offset\":0,\"rows\":[{\"id\":\"node-1\",\"label\":\"Box\",\"selected\":true}],\"before\":null,\"after\":null,\"summary\":\"1 selected\",\"page\":{\"domainId\":\"flow\",\"granularity\":\"node\",\"keep\":[],\"anchor\":\"\",\"step\":0}}"
+  },
+  "revision": "abababababababababababababababababababababababababababababababab",
+  "limit": 16384,
+  "large": {
+    "unit": "a😀é",
+    "repeat": 350000,
+    "instances": "[{\"id\":\"😀\"}]",
+    "maxCodeUnitsPerTurn": 4095
+  }
+}

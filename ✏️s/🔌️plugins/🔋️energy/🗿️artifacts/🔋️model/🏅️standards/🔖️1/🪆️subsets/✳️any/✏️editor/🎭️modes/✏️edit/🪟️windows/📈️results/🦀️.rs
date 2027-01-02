@@ -22,6 +22,9 @@ extern crate semio_s_artifact_energy_model_examples as examples;
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
+#[path = "🔎️variation-preview/🦀️.rs"]
+mod variation_preview;
+
 #[path = "🚨️findings/🦀️.rs"]
 pub mod findings;
 
@@ -73,10 +76,11 @@ pub enum Section {
     Prices,
     Factors,
     Environment,
+    Variation,
 }
 
 impl Section {
-    pub const ALL: [Self; 15] = [Self::Summary, Self::Monthly, Self::Electricity, Self::ElectricityMonthly, Self::Hourly, Self::Duration, Self::Balance, Self::Peaks, Self::Sizing, Self::Comfort, Self::Comparison, Self::Notes, Self::Prices, Self::Factors, Self::Environment];
+    pub const ALL: [Self; 16] = [Self::Summary, Self::Monthly, Self::Electricity, Self::ElectricityMonthly, Self::Hourly, Self::Duration, Self::Balance, Self::Peaks, Self::Sizing, Self::Comfort, Self::Comparison, Self::Notes, Self::Prices, Self::Factors, Self::Environment, Self::Variation];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -95,6 +99,7 @@ impl Section {
             Self::Prices => "prices",
             Self::Factors => "factors",
             Self::Environment => "environment",
+            Self::Variation => "variation",
         }
     }
 
@@ -115,6 +120,7 @@ impl Section {
             Self::Prices => say(locale, "Energy prices", "Energiepreise"),
             Self::Factors => say(locale, "Primary energy and emission factors", "Primärenergie- und Emissionsfaktoren"),
             Self::Environment => say(locale, "Primary energy and emissions", "Primärenergie und Emissionen"),
+            Self::Variation => say(locale, "Variation plan", "Variationsplan"),
         }
     }
 
@@ -176,24 +182,27 @@ pub fn assumptions(view: &ResultsViewState) -> Assumptions {
         district_heating_per_kwh: view.district_heating_per_kwh,
         district_cooling_per_kwh: view.district_cooling_per_kwh,
         other_fuel_per_kwh: view.other_fuel_per_kwh,
+        price_presence: view.price_presence,
     }
 }
 
-/// 🗃️ The kept runs as `(name, figures)`, read from `name:v1,…,v13` entries separated by `;`. A malformed
+/// 🗃️ The kept runs as `(name, figures)`, read from `name:v1,…,v13:basis` entries separated by `;`. A malformed
 /// entry keeps nothing.
 pub fn kept_runs(view: &ResultsViewState) -> Vec<(String, Comparable)> {
     view.kept
         .split(';')
         .filter_map(|entry| {
-            let (name, values) = entry.split_once(':')?;
+            let (name, entry) = entry.split_once(':')?;
+            let (values, basis) = entry.split_once(':')?;
             let values = values.split(',').map(str::parse::<f64>).collect::<Result<Vec<_>, _>>().ok()?;
-            Some((name.to_string(), Comparable { values: values.try_into().ok()? }))
+            let basis = if basis == "-" { None } else { Some(report::cost_basis::CostBasis::from_text(basis)?) };
+            Some((name.to_string(), Comparable { values: values.try_into().ok()?, basis }))
         })
         .collect()
 }
 
 fn kept_text(runs: &[(String, Comparable)]) -> String {
-    runs.iter().map(|(name, run)| format!("{name}:{}", run.values.map(|value| value.to_string()).join(","))).collect::<Vec<_>>().join(";")
+    runs.iter().map(|(name, run)| format!("{name}:{}:{}", run.values.map(|value| value.to_string()).join(","), run.basis.map_or_else(|| "-".to_string(), |basis| basis.to_text()))).collect::<Vec<_>>().join(";")
 }
 
 /// 🏷️ The ids of the carriers in [`FACTOR_CARRIERS`] order, as the factor fields name them.
@@ -207,9 +216,13 @@ fn factor_field(field: &str) -> Option<(FactorKind, Carrier)> {
 
 /// ✏️ One choice applied to a view; `None` for an unknown field or an inadmissible value.
 pub fn with_choice(view: &ResultsViewState, field: &str, value: &str) -> Option<ResultsViewState> {
+    if field.starts_with("parametric.") { return variation_preview::with_choice(view, field, value); }
     let mut next = view.clone();
     let number = || value.trim().replace(',', ".").parse::<f64>().ok().filter(|number| number.is_finite() && *number >= 0.0);
-    let price = || if value.trim().is_empty() { Some(0.0) } else { number() };
+    let price = |slot: &mut f64, presence: &mut u32, index: u32| -> Option<()> {
+        if value.trim().is_empty() { *slot = 0.0; *presence &= !(1 << index); } else { *slot = number()?; *presence |= 1 << index; }
+        Some(())
+    };
     let index = || value.trim().parse::<u32>().ok();
     match field {
         "section" => {
@@ -233,14 +246,14 @@ pub fn with_choice(view: &ResultsViewState, field: &str, value: &str) -> Option<
         }
         "page" => next.page = index()?,
         "currency" => next.currency = value.trim().to_string(),
-        "electricityPerKwh" => next.electricity_per_kwh = price()?,
-        "electricityPerKwMonth" => next.electricity_per_kw_month = price()?,
-        "electricityPerMonth" => next.electricity_per_month = price()?,
-        "electricityExportPerKwh" => next.electricity_export_per_kwh = price()?,
-        "naturalGasPerKwh" => next.natural_gas_per_kwh = price()?,
-        "districtHeatingPerKwh" => next.district_heating_per_kwh = price()?,
-        "districtCoolingPerKwh" => next.district_cooling_per_kwh = price()?,
-        "otherFuelPerKwh" => next.other_fuel_per_kwh = price()?,
+        "electricityPerKwh" => price(&mut next.electricity_per_kwh, &mut next.price_presence, 0)?,
+        "electricityPerKwMonth" => price(&mut next.electricity_per_kw_month, &mut next.price_presence, 1)?,
+        "electricityPerMonth" => price(&mut next.electricity_per_month, &mut next.price_presence, 2)?,
+        "electricityExportPerKwh" => price(&mut next.electricity_export_per_kwh, &mut next.price_presence, 3)?,
+        "naturalGasPerKwh" => price(&mut next.natural_gas_per_kwh, &mut next.price_presence, 4)?,
+        "districtHeatingPerKwh" => price(&mut next.district_heating_per_kwh, &mut next.price_presence, 5)?,
+        "districtCoolingPerKwh" => price(&mut next.district_cooling_per_kwh, &mut next.price_presence, 6)?,
+        "otherFuelPerKwh" => price(&mut next.other_fuel_per_kwh, &mut next.price_presence, 7)?,
         "factorPreset" => {
             next.factors = match value {
                 "" => next.factors.clone(),
@@ -400,26 +413,49 @@ struct Body {
     controls: Vec<BuiltNode>,
     chart: Option<BuiltNode>,
     table: Option<Table>,
+    notice: Option<&'static str>,
 }
 
 fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, view: &ResultsViewState, measure: Measure) -> UiAssemblyResult<Body> {
     let locale = measure.locale;
-    let mut body = Body { controls: Vec::new(), chart: None, table: None };
+    let mut body = Body { controls: Vec::new(), chart: None, table: None, notice: None };
     let zone_options = |building: bool| -> Vec<(String, String)> {
         let mut options = Vec::new();
         if building {
             options.push(("0".to_string(), say(locale, "Building", "Gebäude").to_string()));
         }
-        options.extend(figures.zones.iter().enumerate().take(ui::UI_FIXED_LIST_ITEMS - 1).map(|(index, zone)| ((index + 1).to_string(), zone.spec.name.clone())));
+        options.extend(figures.zones.iter().enumerate().map(|(index, zone)| ((index + 1).to_string(), zone.spec.name.clone())));
         options
     };
     let zone_control = |body: &mut Body, building: bool, value: u32| -> UiAssemblyResult<()> {
-        if figures.zones.len() < ui::UI_FIXED_LIST_ITEMS - 1 {
-            body.controls.push(select("zone", say(locale, "Zone", "Zone"), &value.to_string(), &zone_options(building))?);
+        let unavailable = value as usize > figures.zones.len();
+        if figures.zones.len() + building as usize + unavailable as usize <= ui::UI_FIXED_LIST_ITEMS {
+            let text = value.to_string();
+            let mut options = zone_options(building);
+            if unavailable { options.insert(0, (text.clone(), format!("{} {value}", say(locale, "Unavailable zone", "Zone nicht verfügbar")))); }
+            body.controls.push(select("zone", say(locale, "Zone", "Zone"), &text, &options)?);
         } else {
-            body.controls.push(input("zone", say(locale, "Zone number (0 = building)", "Zonennummer (0 = Gebäude)"), &value.to_string(), InputKind::Number)?);
+            let label = if building { say(locale, "Zone number (0 = building)", "Zonennummer (0 = Gebäude)") } else { say(locale, "Zone number", "Zonennummer") };
+            body.controls.push(input("zone", label, &value.to_string(), InputKind::Number)?);
         }
         Ok(())
+    };
+    let zone = if matches!(section, Section::Hourly | Section::Duration | Section::Balance) {
+        let building = !matches!(section, Section::Balance);
+        if !building && figures.zones.is_empty() {
+            body.notice = Some(say(locale, "This run has no zone results.", "Dieser Lauf enthält keine Zonenergebnisse."));
+            return Ok(body);
+        }
+        let value = if building { view.zone } else { view.zone.max(1) };
+        zone_control(&mut body, building, value)?;
+        let zone = (value as usize).checked_sub(1);
+        if zone.is_some_and(|index| index >= figures.zones.len()) {
+            body.notice = Some(say(locale, "This zone number is outside the results. Choose a zone from this run.", "Diese Zonennummer liegt außerhalb der Ergebnisse. Wählen Sie eine Zone dieses Laufs."));
+            return Ok(body);
+        }
+        zone
+    } else {
+        None
     };
     match section {
         Section::Summary => body.table = Some(report::summary_table(figures, source, &assumptions(view), measure)),
@@ -430,16 +466,19 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
             body.table = Some(table);
         }
         Section::Hourly | Section::Duration => {
-            zone_control(&mut body, true, view.zone)?;
-            let zone = (view.zone as usize).checked_sub(1).filter(|zone| *zone < figures.zones.len());
             let traces = report::traces(figures, zone, locale);
             let Some((id, trace, label)) = traces.iter().find(|(id, _, _)| *id == view.trace).or_else(|| traces.first()).cloned() else { return Ok(body) };
             let options: Vec<(String, String)> = traces.iter().map(|(id, trace, label)| (id.clone(), measure.relabel(label, report::trace_dimension(figures, *trace)))).collect();
             body.controls.push(select("trace", say(locale, "Quantity", "Größe"), &id, &options)?);
             let dimension = report::trace_dimension(figures, trace);
             let label = measure.relabel(&label, dimension);
-            let samples: Vec<(u32, u32, f64)> = report::samples(figures, source, trace).into_iter().map(|(first, count, value)| (first, count, measure.value(dimension, value))).collect();
+            let measured_samples = |hours| {
+                let mut samples = report::samples_in(figures, source, trace, hours);
+                for (_, _, value) in &mut samples { *value = measure.value(dimension, *value); }
+                samples
+            };
             if section == Section::Duration {
+                let samples = measured_samples(0..figures.hours_filled);
                 let values = report::duration_values(&samples);
                 let table = report::duration_table(&values, &label, locale);
                 body.chart = Some(chart("duration-chart", &report::duration_chart(&values, &label, locale), &label, &table, &|index| format!("{} h", report::duration_rank(index)), locale)?);
@@ -454,17 +493,14 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
                     body.controls.push(button("previous", say(locale, "Previous period", "Vorheriger Zeitraum"), SET_VIEW_ACTION_ID, Some(args(&[("field", "offset"), ("value", &offset.saturating_sub(1).to_string())])?))?);
                     body.controls.push(button("next", say(locale, "Next period", "Nächster Zeitraum"), SET_VIEW_ACTION_ID, Some(args(&[("field", "offset"), ("value", &(offset + 1).to_string())])?))?);
                 }
+                let samples = measured_samples(start..end);
                 let table = report::series_table(figures, &samples, &label, span, start, end, locale);
-                let hours: Vec<u32> = samples.iter().filter(|(first, count, _)| *first < end && first + count > start).map(|(first, _, _)| *first).collect();
-                body.chart = Some(chart("hourly-chart", &report::series_chart(figures, &samples, &label, span, start, end, locale), &label, &table, &|index| hours.get(index).map_or_else(String::new, |hour| report::time_label(figures, *hour, locale)), locale)?);
+                let (drawn, hours) = report::series_chart(figures, &samples, &label, span, start, end, locale);
+                body.chart = Some(chart("hourly-chart", &drawn, &label, &table, &|index| hours.get(index).map_or_else(String::new, |hour| report::time_label(figures, *hour, locale)), locale)?);
                 body.table = Some(table);
             }
         }
-        Section::Balance => {
-            let index = (view.zone as usize).saturating_sub(1).min(figures.zones.len().saturating_sub(1));
-            zone_control(&mut body, false, index as u32 + 1)?;
-            body.table = figures.zones.get(index).map(|zone| report::balance_table(figures, zone, measure));
-        }
+        Section::Balance => body.table = zone.and_then(|index| figures.zones.get(index)).map(|zone| report::balance_table(figures, zone, measure)),
         Section::Electricity => body.table = Some(report::electricity_table(figures, locale)),
         Section::ElectricityMonthly => body.table = Some(report::electricity_monthly_table(figures, locale)),
         Section::Peaks => body.table = Some(report::peak_table(figures, measure)),
@@ -477,15 +513,18 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
         }
         Section::Notes => {}
         Section::Environment => body.table = Some(report::environment_table(figures, &assumptions(view), measure)),
-        Section::Prices | Section::Factors => {}
+        Section::Prices | Section::Factors | Section::Variation => {}
     }
     Ok(body)
 }
 
+fn price_text(value: f64, present: bool, locale: Locale) -> String {
+    if present { report::entry(value, locale) } else { String::new() }
+}
+
 fn price_controls(view: &ResultsViewState, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
-    let amount = |value: f64| if value > 0.0 { report::entry(value, locale) } else { String::new() };
     let mut controls = vec![input("currency", say(locale, "Currency", "Währung"), &view.currency, InputKind::Text)?];
-    for (field, en, de, value) in [
+    for (index, (field, en, de, value)) in [
         ("electricityPerKwh", "Grid import per kWh", "Netzbezug je kWh", view.electricity_per_kwh),
         ("electricityPerKwMonth", "Demand per kW and month", "Leistung je kW und Monat", view.electricity_per_kw_month),
         ("electricityPerMonth", "Electricity charge per month", "Stromgrundpreis je Monat", view.electricity_per_month),
@@ -494,8 +533,8 @@ fn price_controls(view: &ResultsViewState, locale: Locale) -> UiAssemblyResult<V
         ("districtHeatingPerKwh", "District heating per kWh", "Fernwärme je kWh", view.district_heating_per_kwh),
         ("districtCoolingPerKwh", "District cooling per kWh", "Fernkälte je kWh", view.district_cooling_per_kwh),
         ("otherFuelPerKwh", "Other fuel per kWh", "Sonstiger Brennstoff je kWh", view.other_fuel_per_kwh),
-    ] {
-        controls.push(input(field, say(locale, en, de), &amount(value), InputKind::Text)?);
+    ].into_iter().enumerate() {
+        controls.push(input(field, say(locale, en, de), &price_text(value, view.price_presence & (1 << index) != 0, locale), InputKind::Text)?);
     }
     Ok(controls)
 }
@@ -568,6 +607,7 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: 
     let section = Section::from_id(&view.section);
     let sections: Vec<(String, String)> = Section::ALL.iter().map(|section| (section.id().to_string(), section.label(locale).to_string())).collect();
     let mut controls = vec![select("section", say(locale, "Section", "Abschnitt"), section.id(), &sections)?];
+    if section == Section::Variation { return variation_preview::render(view, snapshot, locale, controls); }
     if section == Section::Prices {
         controls.extend(price_controls(view, locale)?);
         return column(vec![tree(controls, locale)?, line("prices-note", say(locale, "Cost appears only for prices entered here. Electricity is priced on grid import, and export earns only at a price entered here. Ideal loads are loads, not purchased energy, and are never priced.", "Kosten erscheinen nur für hier eingegebene Preise. Strom wird auf den Netzbezug bepreist, die Einspeisung bringt nur zu einem hier eingegebenen Preis Erlös. Ideale Lasten sind Lasten, keine bezogene Energie, und werden nie bepreist."))?]);
@@ -599,6 +639,7 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: 
         pages = Some(page);
     }
     let mut children = vec![line("banner", &banner(&run, &figures, settings, revision, locale))?, tree(controls, locale)?];
+    if let Some(notice) = shown.notice { children.push(line("zone-notice", notice)?); }
     children.extend(shown.chart);
     if let Some(table) = &shown.table {
         children.push(table_node("table", table, pages.unwrap_or(0))?);

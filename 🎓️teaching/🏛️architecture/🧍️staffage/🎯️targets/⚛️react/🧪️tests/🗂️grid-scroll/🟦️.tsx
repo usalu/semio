@@ -11,6 +11,7 @@ import { STORAGE_KEY, memoryStorage } from "../../🔨️modules/💾️persiste
 import { APP_CONFIG, previewLayout } from "../../🔨️modules/⚙️config/🟦️.ts";
 import type { AssetCheck, CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
+import { matchesTestViewport } from "../🧰️support/viewport.ts";
 import { tracks } from "../../🔨️modules/🥞️levels/🟦️.tsx";
 import { ROOT_PAGES } from "../../🔨️modules/🏠️overview/🧭️index/🟦️.ts";
 import { warmWorkspace } from "../../🔨️modules/🏠️overview/🦥️pages/🟦️.tsx";
@@ -33,14 +34,7 @@ function installViewport(width: number, height: number, coarse = false): void {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
   window.matchMedia = (query: string): MediaQueryList => {
-    const matches = query.split(",").some((branch) => {
-      if (branch.includes("prefers-") || (branch.includes("pointer: coarse") && !coarse)) return false;
-      for (const [, bound, dimension, pixels] of branch.matchAll(/(min|max)-(width|height):\s*(\d+)px/gu)) {
-        const size = dimension === "width" ? width : height;
-        if (bound === "min" ? size < Number(pixels) : size > Number(pixels)) return false;
-      }
-      return true;
-    });
+    const matches = matchesTestViewport(query, width, height, coarse);
     return { matches, media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false };
   };
   globalThis.ResizeObserver = class {

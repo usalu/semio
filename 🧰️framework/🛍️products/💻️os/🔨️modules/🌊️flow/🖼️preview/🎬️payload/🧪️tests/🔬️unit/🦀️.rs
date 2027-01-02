@@ -44,7 +44,7 @@ fn drawing_arc_wires_follow_svg_geometry() {
 
 #[test]
 fn streamed_drawing_bounds_match_wire_and_transformed_text_anchor() {
-    let fixture = semio_framework_pack_json::parse(include_str!("../\u{1f9eb}\uFE0Ffixtures/bounds-stream.json"), JsonMemberPolicy::Reject).unwrap();
+    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/bounds-stream.json"), JsonMemberPolicy::Reject).unwrap();
     for row in fixture.get("rows").unwrap().as_array().unwrap() {
         let layers = row.get("layers").unwrap().as_array().unwrap();
         let mut mesh = drawing_wire_mesh(layers);
@@ -63,7 +63,7 @@ fn streamed_drawing_bounds_match_wire_and_transformed_text_anchor() {
 
 #[test]
 fn bezier_fixed_samples_match_neutral_fixture_and_original_order() {
-    let fixture = semio_framework_pack_json::parse(include_str!("../\u{1f9eb}\uFE0Ffixtures/bezier-samples.json"), JsonMemberPolicy::Reject).unwrap();
+    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/bezier-samples.json"), JsonMemberPolicy::Reject).unwrap();
     for row in fixture.get("rows").unwrap().as_array().unwrap() {
         let points: Vec<[f64;2]> = row.get("points").unwrap().as_array().unwrap().iter().map(|value| point_of(Some(value)).unwrap()).collect();
         let t = row.get("t").unwrap().as_f64().unwrap();

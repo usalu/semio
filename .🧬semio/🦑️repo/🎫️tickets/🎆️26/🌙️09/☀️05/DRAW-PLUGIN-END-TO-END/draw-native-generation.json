@@ -1,0 +1,78 @@
+{
+  "files": {
+    "🛂️.descriptor.semio": "descriptor",
+    "🔣️.json": "json descriptor",
+    "🧾️receipt.json": "receipt",
+    "🧾️sources.json": "roster",
+    "🧾️transpile.json": "transpile",
+    "draw.js": "binding",
+    "draw.core.wasm": "core"
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "change": "valid",
+      "valid": true
+    },
+    {
+      "name": "directory",
+      "change": "directory",
+      "valid": false
+    },
+    {
+      "name": "owner",
+      "change": "owner",
+      "valid": false
+    },
+    {
+      "name": "command",
+      "change": "command",
+      "valid": false
+    },
+    {
+      "name": "failed",
+      "change": "failed",
+      "valid": false
+    },
+    {
+      "name": "missing",
+      "change": "missing",
+      "valid": false
+    },
+    {
+      "name": "duplicate",
+      "change": "duplicate",
+      "valid": false
+    },
+    {
+      "name": "descriptor",
+      "change": "descriptor",
+      "valid": false
+    },
+    {
+      "name": "core",
+      "change": "core",
+      "valid": false
+    },
+    {
+      "name": "roster",
+      "change": "roster",
+      "valid": false
+    },
+    {
+      "name": "receipt",
+      "change": "receipt",
+      "valid": false
+    },
+    {
+      "name": "extra",
+      "change": "extra",
+      "valid": false
+    },
+    {
+      "name": "omitted",
+      "change": "omitted",
+      "valid": false
+    }
+  ]
+}

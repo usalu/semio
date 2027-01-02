@@ -4,4 +4,5 @@
 export interface ChangeObjectMesh {
   id: string;
   newMeshUrl: string | null;
+  newRepresentationId?: string | null;
 }

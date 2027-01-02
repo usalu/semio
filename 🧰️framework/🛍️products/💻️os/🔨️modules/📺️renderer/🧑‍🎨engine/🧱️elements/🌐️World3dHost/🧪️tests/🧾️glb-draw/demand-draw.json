@@ -1,0 +1,9 @@
+{
+  "instance": "placed-model",
+  "mesh": "catalog-representation",
+  "source": "https://example.test/retained-model.glb",
+  "initialRevision": "60",
+  "verifiedRevision": "61",
+  "committedRevision": "abababababababababababababababababababababababababababababababab",
+  "queuedFramesPerRevision": 1
+}

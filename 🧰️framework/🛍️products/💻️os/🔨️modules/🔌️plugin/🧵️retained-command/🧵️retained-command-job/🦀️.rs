@@ -503,6 +503,14 @@ pub fn reducer_fault_detail(fault: &Fault) -> Vec<u8> {
 /// ⏳️ Consecutive turns a command may wait for a grant that carries its next step before it ends with the figures instead of waiting on.
 const STARVED_TURNS: u32 = 256;
 
+fn exact_work_turn_fits(
+    (demand, units): (semio_framework_job::OriginalConstructionDemand, u64),
+    grant: RetainedCloneGrant,
+    available_fuel: u64,
+) -> bool {
+    demand.fits(grant) && units <= available_fuel
+}
+
 /// 📮️ The fault one refused reducer step publishes: the mounted operation captures at most
 /// [`ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES`] of fault wire and never ends on a longer one.
 pub fn published_reducer_fault(fault: &Fault) -> Fault {
@@ -652,13 +660,39 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 let before = cx.retained_progress();
                 let fuel = cx.fuel_remaining();
                 let input: ArtifactCommandInputs<'_,A> = ArtifactCommandInputs { command, snapshot:snapshot.as_ref(), snapshot_owner: Some(snapshot), snapshot_read:ArtifactCommandSnapshotRead{original:Some(&self.snapshot_read),operation,source:self.source_binding}, config:config.as_ref(), history, interaction, hover, context: self.context.as_deref(), operation };
-                let demand = work.admitted_work_demands(&input, cx)?;
-                if !cx.retained_work_can_enter(demand) {
-                    if !semio_framework_job::retained_work::RetainedWorkBudget::new(cx.original_total_retained_grant()).can_enter(demand) { self.fault(crate::admission::static_fault!("interactive-job.command-work-funding","retained command normal-work demand exceeds its original funding")); return Ok(None); }
+                let turn_demand = work.admitted_work_turn_demand(&input, cx)?;
+                let demand = match turn_demand {
+                    Some((quote, _)) => quote.physical(),
+                    None => work.admitted_work_demands(&input, cx)?,
+                };
+                if let Some(quote) = turn_demand {
+                    let (ceiling, ceiling_fuel) = cx.original_turn_ceiling();
+                    if !exact_work_turn_fits(quote, ceiling, ceiling_fuel) {
+                        self.fault(crate::admission::static_fault!("interactive-job.command-work-funding", "retained command normal-work demand exceeds its largest possible turn"));
+                        return Ok(None);
+                    }
+                }
+                let fits_turn = match turn_demand {
+                    Some(quote) => exact_work_turn_fits(quote, cx.retained_grant(), fuel),
+                    None => cx.retained_work_can_enter(demand),
+                };
+                if !fits_turn {
+                    let fits_source = match turn_demand {
+                        Some(quote) => exact_work_turn_fits(quote, cx.original_source_total_grant(), cx.original_total_fuel_remaining()),
+                        None => semio_framework_job::retained_work::RetainedWorkBudget::new(cx.original_total_retained_grant()).can_enter(demand),
+                    };
+                    if !fits_source {
+                        self.fault(crate::admission::static_fault!("interactive-job.command-work-funding","retained command normal-work demand exceeds its original funding"));
+                        return Ok(None);
+                    }
                     self.starved_turns += 1;
-                    let starved = (self.starved_turns >= STARVED_TURNS).then(|| Fault::new(semio_framework::FaultOrigin::Framework, "interactive-job.command-starved", format!("{} got no turn that carries its next step: needs {demand:?}, granted {:?}", work.tool_id(), cx.retained_grant())));
-                    if let Some(fault) = starved { self.reducer_fault(fault); return Ok(None); }
-                    cx.consume_fuel(cx.fuel_remaining());
+                    if self.starved_turns >= STARVED_TURNS {
+                        let needed = turn_demand.map_or_else(|| format!("{demand:?}"), |(quote, units)| format!("{quote:?} and {units} fuel"));
+                        let fault = Fault::new(semio_framework::FaultOrigin::Framework, "interactive-job.command-starved", format!("{} got no turn that carries its next step: needs {needed}, granted {:?} and {fuel} fuel", work.tool_id(), cx.retained_grant()));
+                        self.reducer_fault(fault);
+                        return Ok(None);
+                    }
+                    if turn_demand.is_none() { cx.consume_fuel(fuel); }
                     return Ok(None);
                 }
                 self.starved_turns = 0;
@@ -834,3 +868,38 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A> {
     }
 }
 //#endregion 🧵️Job
+
+#[cfg(test)]
+mod exact_work_turn_tests {
+    use super::*;
+
+    #[test]
+    fn exact_work_turn_distinguishes_deferral_from_source_exhaustion() {
+        let cases = include_str!("🧪️tests/turn-funding.tsv");
+        let grant = |v: &[usize]| RetainedCloneGrant {
+            maximum_items: v[0], maximum_copy_bytes: v[1], maximum_capacity_bytes: v[2],
+            maximum_release_bytes: v[3], maximum_depth: v[4],
+        };
+        let mut lines = cases.lines().skip(1);
+        let mut required = lines.next().unwrap().split('\t').skip(1);
+        let values = (&mut required).take(6).map(|field| field.parse::<usize>().unwrap()).collect::<Vec<_>>();
+        let quote = (semio_framework_job::OriginalConstructionDemand {
+            items: values[0], copy_bytes: values[1], capacity_bytes: values[2], release_bytes: values[3], depth: values[4],
+        }, values[5] as u64);
+        for line in lines {
+            let mut fields = line.split('\t');
+            let name = fields.next().unwrap();
+            let values = (&mut fields).take(18).map(|field| field.parse::<usize>().unwrap()).collect::<Vec<_>>();
+            let outcome = if !exact_work_turn_fits(quote, grant(&values[12..]), values[17] as u64) {
+                "refuse"
+            } else if exact_work_turn_fits(quote, grant(&values[..6]), values[5] as u64) {
+                "ready"
+            } else if exact_work_turn_fits(quote, grant(&values[6..]), values[11] as u64) {
+                "defer"
+            } else {
+                "refuse"
+            };
+            assert_eq!(outcome, fields.next().unwrap(), "{name}");
+        }
+    }
+}

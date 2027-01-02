@@ -9,7 +9,7 @@ enum View<'a> {
     Action(&'a dyn StagedFormBindingSource), PageBinding(&'a dyn StagedFormPageBindingSource), Token(&'a StagedFormToken),
     Page(&'a dyn StagedFormPageBindingSource), ChoicePage(StagedChoicePageView<'a>), Edits(&'a dyn StagedFormBindingSource),
     Edit(Edit<'a>), Fixed(Fixed<'a>), Path(&'a dyn StagedBindingPathSource), Options(&'a dyn StagedBindingOptionsSource),
-    Option(StagedBindingOptionView<'a>), Data(&'a DslValue), External(&'a dyn StagedPayloadSource), Text(&'a str),
+    Option(StagedBindingOptionView<'a>), TextPrefill(StagedTextParts<'a>), Data(&'a DslValue), External(&'a dyn StagedPayloadSource), Text(&'a str),
 }
 fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, "staging.binding") }
 fn resource() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLimit, "staging.resource-limit") }
@@ -17,7 +17,7 @@ fn data(value: StagedBindingValueView<'_>) -> View<'_> { match value { StagedBin
 impl<'a> View<'a> {
     fn kind(self) -> Result<Kind<'a>, ValueError> {
         Ok(match self {
-            Self::Action(binding) => { validate_staged_binding_source(binding)?; Kind::Map(3) },
+            Self::Action(binding) => { validate_staged_binding_source(binding)?; Kind::Map(if binding.text_prefill()?.is_some() { 4 } else { 3 }) },
             Self::PageBinding(binding) => { validate_staged_page_binding_source(binding)?; Kind::Map(2) },
             Self::Token(_) => Kind::Map(4), Self::Page(page) => Kind::Map(if page.choice().is_some() { 3 } else { 2 }),
             Self::ChoicePage(_) => Kind::Map(2), Self::Edits(binding) => Kind::List(binding.edits()),
@@ -25,13 +25,13 @@ impl<'a> View<'a> {
             Self::Edit(_) => Kind::Map(2), Self::Fixed(Fixed::Remove { .. }) => Kind::Map(2), Self::Fixed(_) => Kind::Map(3),
             Self::Path(path) => { if path.len() == 0 || path.len() > 64 { return Err(invalid()); } Kind::List(path.len()) },
             Self::Options(options) => { if options.len() == 0 || options.len() > 32 { return Err(invalid()); } Kind::List(options.len()) },
-            Self::Option(_) => Kind::Map(2), Self::Data(value) => super::payload::dsl_kind(value)?,
+            Self::Option(_) => Kind::Map(2), Self::TextPrefill(parts) => Kind::List(parts.as_slice().len()), Self::Data(value) => super::payload::dsl_kind(value)?,
             Self::External(source) => source.node(&[])?.value, Self::Text(value) => Kind::Text(value),
         })
     }
     fn child(self, index: usize) -> Result<(Option<&'a str>, Self), ValueError> {
         Ok(match self {
-            Self::Action(binding) => match index { 0 => (Some("token"), Self::Token(binding.token())), 1 => (Some("layout"), Self::Text(if binding.layout() == StagedFormLayout::Preserve { "preserve" } else { "replace" })), 2 => (Some("edits"), Self::Edits(binding)), _ => return Err(invalid()) },
+            Self::Action(binding) => match index { 0 => (Some("token"), Self::Token(binding.token())), 1 => (Some("layout"), Self::Text(if binding.layout() == StagedFormLayout::Preserve { "preserve" } else { "replace" })), 2 => (Some("edits"), Self::Edits(binding)), 3 => (Some("textPrefill"), Self::TextPrefill(binding.text_prefill()?.ok_or_else(invalid)?)), _ => return Err(invalid()) },
             Self::PageBinding(binding) => match index { 0 => (Some("token"), Self::Token(binding.token())), 1 => (Some("page"), Self::Page(binding)), _ => return Err(invalid()) },
             Self::Token(token) => match index { 0 => (Some("action"), Self::Text(&token.action)), 1 => (Some("generation"), Self::Text(&token.generation)), 2 => (Some("revision"), Self::Text(&token.revision)), 3 => (Some("window"), Self::Text(&token.window)), _ => return Err(invalid()) },
             Self::Page(page) => match index { 0 => (Some("fieldOffset"), Self::Text(page.field_offset())), 1 => (Some("diagnosticOffset"), Self::Text(page.diagnostic_offset())), 2 => (Some("choice"), Self::ChoicePage(page.choice().ok_or_else(invalid)?)), _ => return Err(invalid()) },
@@ -57,6 +57,7 @@ impl<'a> View<'a> {
                 (None, Self::Option(option))
             },
             Self::Option(option) => match index { 0 => (Some("key"), Self::Text(option.key)), 1 => (Some("value"), data(option.value)), _ => return Err(invalid()) },
+            Self::TextPrefill(parts) => (None, Self::Text(parts.get(index).ok_or_else(invalid)?)),
             Self::Data(DslValue::Object(fields)) => { let (key, value) = fields.get(index).ok_or_else(invalid)?; (Some(key), Self::Data(value)) },
             Self::Data(DslValue::Array(values)) => (None, Self::Data(values.get(index).ok_or_else(invalid)?)),
             _ => return Err(invalid()),
@@ -73,5 +74,33 @@ impl StagedPayloadSource for StagedBindingPayload<'_> {
             let child = value.child(*index)?; key = child.0; value = child.1;
         }
         Ok(Node { key, value: value.kind()? })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefill_uses_source_owned_text_parts() {
+        let value = "🧱".repeat(255);
+        let parts = StagedTextParts::from_text(&value).unwrap();
+        let token = StagedFormToken { action:"rename".into(), generation:"1".into(), revision:"source:1".into(), window:"inspector".into() };
+        let mut binding = StagedFormBinding {
+            token,
+            layout:StagedFormLayout::Preserve,
+            edits:vec![StagedFormBindingEdit::Text { path:vec!["name".into()] }],
+            text_prefill:Some(parts.as_slice().iter().map(|part|(*part).into()).collect()),
+        };
+        let source = StagedBindingPayload::Action(&binding);
+        assert!(matches!(source.node(&[]).unwrap().value, Kind::Map(4)));
+        let prefill = source.node(&[3]).unwrap();
+        assert_eq!(prefill.key, Some("textPrefill"));
+        assert!(matches!(prefill.value, Kind::List(2)));
+        for (index, expected) in parts.as_slice().iter().enumerate() {
+            assert!(matches!(source.node(&[3,index]).unwrap().value, Kind::Text(actual) if actual == *expected));
+        }
+        binding.layout=StagedFormLayout::Replace;
+        assert!(StagedBindingPayload::Action(&binding).node(&[]).is_err());
     }
 }

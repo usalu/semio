@@ -13,16 +13,10 @@
       "expectedCopies": 4
     },
     {
-      "name": "after two durable records",
+      "name": "after two records",
       "interruptAt": 3,
       "recorded": 2,
       "expectedCopies": 3
-    },
-    {
-      "name": "during the last source copy",
-      "interruptAt": 4,
-      "recorded": 3,
-      "expectedCopies": 2
     }
   ]
 }

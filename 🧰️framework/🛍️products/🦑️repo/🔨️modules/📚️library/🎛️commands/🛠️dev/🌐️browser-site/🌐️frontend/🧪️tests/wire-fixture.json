@@ -1,0 +1,13 @@
+{
+  "wireFiles":[
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json",
+    "🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🦀️.rs"
+  ],
+  "cases":[
+    {"path":"renderer.ts","previous":"old renderer","current":"new renderer","compatible":true},
+    {"path":"🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts","previous":"protocol 29","current":"protocol 30","compatible":false},
+    {"path":"🧰️framework/🔨️modules/🧾️app-channel/📦️extra.ts","previous":null,"current":"additional wire module","compatible":false}
+  ]
+}

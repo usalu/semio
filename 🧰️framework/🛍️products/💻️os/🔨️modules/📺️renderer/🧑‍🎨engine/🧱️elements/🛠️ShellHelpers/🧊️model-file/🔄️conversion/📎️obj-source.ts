@@ -22,7 +22,7 @@ export function validObjSourceViewsV1(value: unknown, views: readonly View[], bi
       value.version !== 1 || !Array.isArray(value.files) || value.files.length < 2 || value.files.length > MAX_FILES ||
       !natural(binaryBytes)) return false;
   const paths = new Set<string>();
-  const ranges = [];
+  const ranges: { offset: number; end: number }[] = [];
   const encoder = new TextEncoder();
   let obj = 0, mtl = 0, total = 0;
   for (const file of value.files) {

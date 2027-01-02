@@ -213,25 +213,60 @@ pub fn validate_rules(rules: &Nest2dRules) -> Result<(), Nest2dRefusal> {
     Ok(())
 }
 
+fn linear_segment(a: Nest2dPoint, b: Nest2dPoint) -> f64 {
+    (b[0] - a[0]).hypot(b[1] - a[1])
+}
+
+fn linear_run_ends(curve: &[Nest2dPoint]) -> Result<Vec<f64>, Nest2dRefusal> {
+    let invalid_curve = || invalid("invalid target polyline", "ungültige Zielpolylinie", "rules.linear");
+    if !(2..=10_000).contains(&curve.len()) { return Err(invalid_curve()); }
+    let mut ends = Vec::with_capacity(curve.len() - 1);
+    let mut length = 0.0;
+    for run in curve.windows(2) {
+        let next = length + linear_segment(run[0], run[1]);
+        if !next.is_finite() || next <= length { return Err(invalid_curve()); }
+        ends.push(next);
+        length = next;
+    }
+    Ok(ends)
+}
+
+fn record_linear_pin(pins: &mut Vec<(f64, f64)>, ends: &[f64], element: &Nest2dLinearElement, size: f64, distance: f64) -> Result<(), Nest2dRefusal> {
+    let half = size / 2.0;
+    let index = ends.partition_point(|&end| end <= distance);
+    let offset = if index == 0 { 0.0 } else { ends[index - 1] };
+    if !distance.is_finite() || distance - offset < half || ends.get(index).is_none_or(|end| end - distance < half) {
+        return Err(invalid("invalid pinned linear position", "ungültige fixierte lineare Position", &element.part_id));
+    }
+    pins.push((distance - half, distance + half));
+    Ok(())
+}
+
+fn validate_linear_pin_gaps(mut pins: Vec<(f64, f64)>, gap: f64) -> Result<(), Nest2dRefusal> {
+    pins.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if pins.windows(2).any(|pair| pair[0].1 + gap > pair[1].0) {
+        return Err(invalid("overlapping pinned linear positions", "überlappende fixierte lineare Positionen", "rules.linear"));
+    }
+    Ok(())
+}
+
+/// 🖇️ Checks projected pins against the geometry and gap of an already validated Curve plan.
+pub fn validate_linear_pin_projection(linear: &Nest2dLinearSnapshot, mut distance: impl FnMut(&Nest2dLinearElement) -> Option<f64>) -> Result<(), Nest2dRefusal> {
+    let ends = linear_run_ends(&linear.curve)?;
+    let mut pins = Vec::new();
+    for element in &linear.elements {
+        if let Some(distance) = distance(element) {
+            record_linear_pin(&mut pins, &ends, element, linear_segment(element.start, element.end), distance)?;
+        }
+    }
+    validate_linear_pin_gaps(pins, linear.gap)
+}
+
 /// 🧮️ Validates the stock-independent linear target and source copies.
 pub fn validate_linear(linear: &Nest2dLinearSnapshot) -> Result<(), Nest2dRefusal> {
     let owner = "rules.linear";
     non_negative(linear.gap, owner)?;
-    let segment = |a: Nest2dPoint, b: Nest2dPoint| (b[0] - a[0]).hypot(b[1] - a[1]);
-    let invalid_curve = || invalid("invalid target polyline", "ungültige Zielpolylinie", owner);
-    if !(2..=10_000).contains(&linear.curve.len()) {
-        return Err(invalid_curve());
-    }
-    let mut ends = Vec::with_capacity(linear.curve.len() - 1);
-    let mut length = 0.0;
-    for run in linear.curve.windows(2) {
-        let next = length + segment(run[0], run[1]);
-        if !next.is_finite() || next <= length {
-            return Err(invalid_curve());
-        }
-        ends.push(next);
-        length = next;
-    }
+    let ends = linear_run_ends(&linear.curve)?;
     if linear.elements.len() > 20_000 {
         return Err(invalid("too many linear segments", "zu viele lineare Segmente", owner));
     }
@@ -239,24 +274,14 @@ pub fn validate_linear(linear: &Nest2dLinearSnapshot) -> Result<(), Nest2dRefusa
     let mut pins = Vec::new();
     for element in &linear.elements {
         identity(&element.part_id)?;
-        let size = segment(element.start, element.end);
+        let size = linear_segment(element.start, element.end);
         positive(size, &element.part_id)?;
-        if let Some(distance) = element.pinned_distance {
-            let half = size / 2.0;
-            let index = ends.partition_point(|&end| end <= distance);
-            let offset = if index == 0 { 0.0 } else { ends[index - 1] };
-            if !distance.is_finite() || distance - offset < half || ends.get(index).is_none_or(|end| end - distance < half) {
-                return Err(invalid("invalid pinned linear position", "ungültige fixierte lineare Position", &element.part_id));
-            }
-            pins.push((distance - half, distance + half));
-        }
+        if let Some(distance) = element.pinned_distance { record_linear_pin(&mut pins, &ends, element, size, distance)?; }
         if !keys.insert((&element.part_id, element.copy)) {
             return Err(invalid("duplicate linear copy", "doppeltes lineares Stück", &element.part_id));
         }
     }
-    pins.sort_by(|a, b| a.0.total_cmp(&b.0));
-    if pins.windows(2).any(|pair| pair[0].1 + linear.gap > pair[1].0) { return Err(invalid("overlapping pinned linear positions", "überlappende fixierte lineare Positionen", owner)); }
-    Ok(())
+    validate_linear_pin_gaps(pins, linear.gap)
 }
 
 /// ✅️ One placement against the parts and stock it names.

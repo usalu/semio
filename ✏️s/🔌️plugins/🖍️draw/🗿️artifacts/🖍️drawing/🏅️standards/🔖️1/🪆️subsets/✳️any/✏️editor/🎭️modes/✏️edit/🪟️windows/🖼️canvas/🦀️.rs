@@ -500,6 +500,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
         records.push(DslValue::object([("id".to_string(),DslValue::String("meta:moved".to_string())),("role".to_string(),DslValue::String("move".to_string())),("ids".to_string(),DslValue::Array(ids.iter().cloned().map(DslValue::String).collect())),("matrix".to_string(),semio_framework_value::ToValue::to_value(&matrix.to_vec()))]));
     }
     if let Some(base)=&base_nodes { records.extend(replacement_records(base,&scene_nodes)); }
+    if let Some((crop,asset))=cropped { records.extend(crop_overlay_records(crop,asset,config.viewport.zoom.max(1e-6),labels.image_crop_hint.as_str())); }
     if let (Some(edit),Some(draft))=(&preview.text_edit,&draft) { if !drafted { records.push(draft_text_record(edit.transform,&draft.segments,edit.color)); } }
     if let (true,Some(plan),Some(base))=(preview.duplicate,plan,&base_nodes) {
         let copies=semio_s_artifact_draw_drawing_scene::view::nodes(plan,preview.transformation.as_ref()).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?;
@@ -829,3 +830,7 @@ mod tests{
 #[cfg(test)]
 #[path = "🧪️tests/✍️draft/🦀️.rs"]
 mod draft_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/crop-overlay.rs"]
+mod crop_overlay_tests;

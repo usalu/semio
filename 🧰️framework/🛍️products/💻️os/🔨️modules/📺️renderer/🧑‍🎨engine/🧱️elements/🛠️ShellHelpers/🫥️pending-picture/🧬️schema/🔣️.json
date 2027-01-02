@@ -6,7 +6,8 @@
     "Policy": {
       "const": {
         "maximumPreviewSide": 1024,
-        "maximumSourcePixels": 16777216
+        "maximumSourcePixels": 16777216,
+        "maximumWebpOrientationReads": 64
       }
     }
   }

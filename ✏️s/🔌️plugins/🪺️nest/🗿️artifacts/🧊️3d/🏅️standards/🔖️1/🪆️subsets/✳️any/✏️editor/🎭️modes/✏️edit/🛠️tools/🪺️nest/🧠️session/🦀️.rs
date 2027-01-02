@@ -8,7 +8,7 @@ use crate::problem::{same_pose, Nest3dProblem, Nest3dProblemError, Nest3dProblem
 use super::{REASON_PART_MESH_UNAVAILABLE, REASON_TARGET_MESH_UNAVAILABLE};
 use semio_s_artifact_nest_3d_mut_any::schema::mutations::Nest3dMutation;
 use semio_s_artifact_nest_3d_mut_any::schema::snapshot::*;
-use semio_s_plugin_nest_spatial::{Advance, Amendment, InstanceId, NestMetrics, NestPhase, SpatialModelPreparation, SpatialNester, SpatialNesterPreparation, SpatialPose, SpatialPreparedModel, SpatialReport, SpatialRules};
+use semio_s_plugin_nest_spatial::{Advance, Amendment, InstanceId, NestMetrics, NestPhase, ProblemMapping, SpatialInstallPreparation, SpatialModelPreparation, SpatialNester, SpatialNesterPreparation, SpatialPose, SpatialReport, SpatialRules};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -122,6 +122,7 @@ pub struct Nest3dNestSession {
     preparation: Option<SpatialNesterPreparation>,
     conversion: Option<Nest3dProblemPreparation>,
     replacement: Option<(Nest3dProblem, SpatialModelPreparation)>,
+    installation: Option<(Nest3dProblem, Arc<ProblemMapping>, SpatialInstallPreparation)>,
     preparation_rows: Option<Rows>,
     #[cfg(test)]
     builds: usize,
@@ -161,7 +162,7 @@ impl Nest3dNestSession {
         }
         let started = base.placements.iter().map(Placement3d::placement_key).collect();
         let children = children.map(|children| CapturedLinkedMeshes::capture(&base, children));
-        let mut session = Self { base, children, problem: None, nester: None, preparation: None, conversion: None, replacement: None, preparation_rows: None, #[cfg(test)] builds: 0, yield_setup, refusal: None, mesh_refusal: None, held: BTreeMap::new(), cancelled_reservation_grabs: BTreeSet::new(), started, excluded: BTreeSet::new(), pending_base: None, pending_held: None, pending_staged: BTreeSet::new(), done: false };
+        let mut session = Self { base, children, problem: None, nester: None, preparation: None, conversion: None, replacement: None, installation: None, preparation_rows: None, #[cfg(test)] builds: 0, yield_setup, refusal: None, mesh_refusal: None, held: BTreeMap::new(), cancelled_reservation_grabs: BTreeSet::new(), started, excluded: BTreeSet::new(), pending_base: None, pending_held: None, pending_staged: BTreeSet::new(), done: false };
         session.build(&rows);
         session.reconcile_reservations(&[]);
         session
@@ -205,10 +206,13 @@ impl Nest3dNestSession {
 
     /// 📊️ Published setup progress while the search lanes are being prepared.
     pub(super) fn preparation_progress(&self) -> Option<(u64, u64)> {
-        self.preparation.as_ref().map(SpatialNesterPreparation::progress).or_else(|| self.conversion.as_ref().map(Nest3dProblemPreparation::progress)).or_else(|| self.replacement.as_ref().map(|(_, work)| { let (done, total) = work.progress(); (done as u64, total as u64) }))
+        self.preparation.as_ref().map(SpatialNesterPreparation::progress).or_else(|| self.conversion.as_ref().map(Nest3dProblemPreparation::progress)).or_else(|| self.replacement.as_ref().map(|(_, work)| { let (done, total) = work.progress(); (done as u64, total as u64) })).or_else(|| self.installation.as_ref().map(|(_, _, work)| work.progress()))
     }
 
-    pub(super) fn preparing_replacement(&self) -> bool { self.conversion.is_some() || self.replacement.is_some() }
+    #[cfg(test)]
+    pub(super) fn preparing_installation(&self) -> bool { self.installation.is_some() }
+
+    pub(super) fn preparing_replacement(&self) -> bool { self.conversion.is_some() || self.replacement.is_some() || self.installation.is_some() }
 
     /// 📸️ The committed document the run reflects, including a pending one.
     pub fn base(&self) -> &Arc<Nest3dSnapshot> {
@@ -219,6 +223,7 @@ impl Nest3dNestSession {
     pub fn rebind(&mut self, base: Arc<Nest3dSnapshot>) {
         self.conversion = None;
         self.replacement = None;
+        self.installation = None;
         self.pending_base = Some(base);
     }
 
@@ -255,7 +260,7 @@ impl Nest3dNestSession {
         let mut changed = self.has_input();
         let mut reconsider_stranded = self.pending_held.is_some();
         self.done &= !changed;
-        if self.conversion.is_none() && self.replacement.is_none() && self.yield_setup && self.preparation.is_none() {
+        if self.conversion.is_none() && self.replacement.is_none() && self.installation.is_none() && self.yield_setup && self.preparation.is_none() {
             if let (Some(next), Some(_)) = (&self.pending_base, &self.nester) {
                 let mut rules = self.base.rules.clone();
                 rules.work_limit = next.rules.work_limit;
@@ -279,15 +284,38 @@ impl Nest3dNestSession {
                 Err(_) => { self.conversion = None; break; }
             }
         }
-        let mut prepared = None;
         while let Some((_, work)) = &mut self.replacement {
             if work.advance(1) {
                 let (problem, work) = self.replacement.take().expect("replacement exists");
-                prepared = work.finish().map(|model| (problem, model));
+                if let (Some(model), Some(old), Some(nester)) = (work.finish(), &self.problem, &self.nester) {
+                    let mapping = Arc::new(old.mapping(&problem));
+                    let exclusions = self.pending_base.as_ref().map(|next| self.held.iter()
+                        .filter(|(key, grab)| next.is_waiting_reserved(key) != grab.reserved_origin)
+                        .filter_map(|(key, _)| old.instance(key)).collect()).unwrap_or_default();
+                    if let Ok(installation) = SpatialInstallPreparation::with_exclusions(nester, model, Arc::clone(&mapping), exclusions) {
+                        self.installation = Some((problem, mapping, installation));
+                    } else { return true; }
+                }
                 break;
             }
             if should_yield() { return true; }
         }
+        while let Some((_, mapping, work)) = &mut self.installation {
+            let Some(nester) = &self.nester else { self.installation = None; return true; };
+            if !work.owns_mapping(mapping) { self.installation = None; return true; }
+            if !work.is_current(nester) {
+                if !work.restart(nester) { self.installation = None; return true; }
+            }
+            if work.advance(nester, 1) { break; }
+            if should_yield() { return true; }
+        }
+        if let Some((problem, mapping, work)) = &self.installation {
+            let valid = self.problem.as_ref().zip(self.nester.as_ref()).is_some_and(|(old, nester)| {
+                work.owns_mapping(mapping) && work.matches_mapping(&old.mapping(problem)) && work.is_current(nester)
+            });
+            if !valid { self.installation = None; return true; }
+        }
+        let prepared = self.installation.take().map(|(problem, _, work)| (problem, work));
         if let Some(base) = self.pending_base.take() {
             let rebuild_warm = self.preparation.is_some() && self.base.placements != base.placements;
             reconsider_stranded |= self.apply_base(base, rebuild_warm, prepared);
@@ -377,7 +405,7 @@ impl Nest3dNestSession {
         self.base.admits(row) || (row.container_id.is_empty() && self.exists(&row.placement_key()) && self.committed(&row.placement_key()).is_none())
     }
 
-    fn prune_held(&mut self) {
+    fn prune_held(&mut self, amend: bool) {
         let mut cancelled = Vec::new();
         self.held = std::mem::take(&mut self.held).into_iter().filter(|(key, grab)| {
             if self.base.is_waiting_reserved(key) != grab.reserved_origin {
@@ -387,7 +415,7 @@ impl Nest3dNestSession {
             self.accepts_held(&grab.row) && (!grab.staged_origin || self.committed(key).is_none())
         }).collect();
         self.cancelled_reservation_grabs.extend(cancelled.iter().cloned());
-        self.amend_exclusions(&cancelled, &[]);
+        if amend { self.amend_exclusions(&cancelled, &[]); }
     }
 
     fn retune_search_budget(&mut self, next: &Rules3d) -> bool {
@@ -406,7 +434,7 @@ impl Nest3dNestSession {
         true
     }
 
-    fn apply_base(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool, prepared: Option<(Nest3dProblem, SpatialPreparedModel)>) -> bool {
+    fn apply_base(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool, prepared: Option<(Nest3dProblem, SpatialInstallPreparation)>) -> bool {
         let previous = Arc::clone(&self.base);
         let placements_changed = previous.placements != next.placements;
         let inventory_matches = same_inventory(&previous, &next);
@@ -417,7 +445,7 @@ impl Nest3dNestSession {
         let mut warm = (defer_preparation && allow_rebuild).then(|| self.best_so_far());
         if retuned || (inventory_matches && rules_match) {
             self.base = Arc::clone(&next);
-            self.prune_held();
+            self.prune_held(true);
         } else {
             self.replace_problem(Arc::clone(&next), defer_preparation, prepared);
         }
@@ -477,7 +505,7 @@ impl Nest3dNestSession {
     }
 
     /// 🔁️ Swaps the changed problem into the running engine; a new seed or a refused engine compiles a new one.
-    fn replace_problem(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool, prepared: Option<(Nest3dProblem, SpatialPreparedModel)>) {
+    fn replace_problem(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool, prepared: Option<(Nest3dProblem, SpatialInstallPreparation)>) {
         let (replacement, model) = if let Some((problem, model)) = prepared { (Some(problem), Some(model)) } else { (if self.preparation.is_none() && self.problem.is_some() && self.nester.is_some() && self.base.rules.seed == next.rules.seed {
             compile_problem(&next, self.children.as_ref()).ok()
         } else {
@@ -486,7 +514,7 @@ impl Nest3dNestSession {
         let rows = if defer_preparation || replacement.is_some() { Rows::new() } else { self.best_so_far() };
         self.base = next;
         self.excluded = std::mem::take(&mut self.excluded).into_iter().filter(|key| self.exists(key)).collect();
-        self.prune_held();
+        self.prune_held(model.is_none());
         if self.preparation.is_some() {
             if !defer_preparation { self.rebuild(rows); }
             return;
@@ -495,7 +523,7 @@ impl Nest3dNestSession {
             (Some(old), Some(nester), Some(problem)) => {
                 let mapping = old.mapping(&problem);
                 let result = if let Some(model) = model {
-                    if nester.install_model_replacement(model, &mapping).is_none() { Ok(()) } else { nester.replace_problem(problem.problem().clone(), &mapping) }
+                    if model.matches_mapping(&mapping) && model.install(nester) { Ok(()) } else { nester.replace_problem(problem.problem().clone(), &mapping) }
                 } else { nester.replace_problem(problem.problem().clone(), &mapping) };
                 if let Err(refusal) = result {
                     self.nester = None;
@@ -706,3 +734,7 @@ impl Nest3dNestSession {
         self.refusal
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

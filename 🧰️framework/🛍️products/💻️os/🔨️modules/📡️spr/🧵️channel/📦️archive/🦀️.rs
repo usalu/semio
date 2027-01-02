@@ -22,3 +22,6 @@ pub mod portable;
 
 #[path = "📜️replay-coverage-wire/🦀️.rs"]
 pub mod replay_coverage_wire;
+
+#[path = "📂️wire-records/🦀️.rs"]
+pub mod wire_records;

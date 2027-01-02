@@ -17,7 +17,9 @@ def above(p):
         f=d+"/Cargo.toml"
         if os.path.isfile(f) and re.search(r"^\[workspace\]",open(f,encoding="utf8").read(),re.M):return d
         d=os.path.dirname(d)
-bad={w:e for w in ALWAYS for e in [ask(w)[0]] if e};print(time.strftime("%T"),"watching; not loading now:",bad or "nothing",flush=True);end=time.time()+3600*float(sys.argv[1] if len(sys.argv)>1 else 10)
+known=sys.argv[2:];wrong=[w for w in known if not os.path.isfile(w+"/Cargo.toml")]
+if wrong:sys.exit("no such workspace: "+", ".join(wrong))
+ALWAYS+=[w for w in known if w not in ALWAYS];bad={w:e for w in ALWAYS for e in [ask(w)[0]] if e};print(time.strftime("%T"),"watching; not loading now:",bad or "nothing",flush=True);end=time.time()+3600*float(sys.argv[1] if len(sys.argv)>1 else 10)
 while time.time()<end:
     time.sleep(60);new=arrived()
     if not new:continue

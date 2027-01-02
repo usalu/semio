@@ -1,0 +1,22 @@
+[
+  {
+    "action": "canvasPointerUp",
+    "custom": false,
+    "followUp": false
+  },
+  {
+    "action": "canvasPointerUp",
+    "custom": true,
+    "followUp": true
+  },
+  {
+    "action": "undo",
+    "custom": true,
+    "followUp": true
+  },
+  {
+    "action": "paste",
+    "custom": false,
+    "followUp": false
+  }
+]

@@ -1,0 +1,138 @@
+{
+  "cases": [
+    {
+      "name": "linear gradient fits path",
+      "layerId": "path",
+      "edit": {
+        "kind": "type",
+        "value": "linearGradient"
+      },
+      "paint": {
+        "kind": "linearGradient",
+        "x1": 0,
+        "y1": 5,
+        "x2": 10,
+        "y2": 5,
+        "stops": [
+          {
+            "offset": 0,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "offset": 1,
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "image pattern",
+      "layerId": "path",
+      "edit": {
+        "kind": "pattern",
+        "asset": "pixel",
+        "width": 12,
+        "height": 8
+      },
+      "paint": {
+        "kind": "pattern",
+        "asset": "pixel",
+        "width": 12,
+        "height": 8,
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "reject missing layer",
+      "layerId": "missing",
+      "edit": {
+        "kind": "type",
+        "value": "linearGradient"
+      },
+      "error": "drawing.path.select-a-layer-to-edit"
+    },
+    {
+      "name": "reject locked layer",
+      "layerId": "path",
+      "locked": true,
+      "edit": {
+        "kind": "type",
+        "value": "linearGradient"
+      },
+      "error": "drawing.layer.unlock-the-layer-before-editing"
+    },
+    {
+      "name": "reject missing stroke",
+      "layerId": "path",
+      "removeStroke": true,
+      "edit": {
+        "kind": "type",
+        "value": "linearGradient"
+      },
+      "error": "drawing.stroke.enable-first"
+    },
+    {
+      "name": "reject unpainted stroke",
+      "layerId": "path",
+      "edit": {
+        "kind": "type",
+        "value": "none"
+      },
+      "error": "drawing.fill.stroke-needs-paint"
+    },
+    {
+      "name": "reject missing pattern asset",
+      "layerId": "path",
+      "edit": {
+        "kind": "pattern",
+        "asset": "not-present",
+        "width": 12,
+        "height": 8
+      },
+      "error": "drawing.document.patterns-must-reference-an-existing-asset"
+    },
+    {
+      "name": "reject locked ancestor",
+      "layerId": "path",
+      "parentLocked": true,
+      "edit": {
+        "kind": "type",
+        "value": "linearGradient"
+      },
+      "error": "drawing.layer.unlock-the-layer-before-editing"
+    }
+  ],
+  "bounds": [
+    0,
+    0,
+    10,
+    10
+  ],
+  "fillMissingPattern": {
+    "layerId": "path",
+    "edit": {
+      "kind": "pattern",
+      "asset": "not-present",
+      "width": 12,
+      "height": 8
+    },
+    "error": "drawing.document.patterns-must-reference-an-existing-asset"
+  }
+}

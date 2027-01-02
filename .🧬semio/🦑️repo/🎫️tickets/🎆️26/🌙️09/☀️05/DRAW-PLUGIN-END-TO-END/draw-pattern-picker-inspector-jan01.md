@@ -1,0 +1,9 @@
+# Image pattern fills in the Draw inspector
+
+The pattern picker module was orphaned. The active inspector projected gradient, solid and existing pattern controls, but it never mounted the image choices. The inspector now adds a windowed Pattern section for a single unlocked selection whenever the document contains image assets. A choice invokes the existing undoable Edit Fill command with its image key and dimensions. In English and German the picker identifies the current choice and labels the apply action. It shades previews from already decoded flat or paged pixels with the shared bounded model encoder.
+
+A cold asset without decoded pixels still appears as a named choice, with no misleading transparent thumbnail. The preview code has no on-demand cold decode or scheduler. This change uses images already in the document and does not add pattern stroke editing or a separate asset-only import action.
+
+The release source policy passed three tests (`20270101T050837018Z-90594-ne404c`) and now rejects stale inspector wiring, picker and terminology source. The targeted repository limits check found no exceeded limit in the changed files. The model crate was near its test source limit at 237,544 of 262,144 bytes. A wider folder scan reported existing trace markers in a separate TypeScript test file. Tree-sitter accepted the new picker and inspector test source (`20270101T051024399Z-75588-cw540j`).
+
+The actual native inspector projection test `20270101T050746361Z-55809-uud081` and cached-paged PNG test `20270101T050857557Z-5992-4j5zch` are live in managed admission. The model test uses an existing fixture and an independent PNG reader. Neither native test has produced a compile or execution verdict. The production builds and Pages acceptance remain outstanding, as observed in `20270101T051034744Z-83676-o1c11i`.

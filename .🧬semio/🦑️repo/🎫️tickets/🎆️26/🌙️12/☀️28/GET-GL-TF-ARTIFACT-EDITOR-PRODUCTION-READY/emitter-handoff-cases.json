@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Compilation and staging have no publication authority",
+    "lines": [
+      "[cargo-provenance] staged 1 deliverable",
+      "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"old-attempt\",\"mode\":\"release\",\"stage\":\"started\"}"
+    ],
+    "published": false
+  },
+  {
+    "name": "Unrelated release attempt cannot authorize cancellation",
+    "lines": [
+      "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"different-attempt\",\"mode\":\"release\",\"stage\":\"complete\"}"
+    ],
+    "published": false
+  },
+  {
+    "name": "Prototype completion does not prove a release checkpoint",
+    "lines": [
+      "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"old-attempt\",\"mode\":\"prototype\",\"stage\":\"complete\"}"
+    ],
+    "published": false
+  },
+  {
+    "name": "A partial appended line is still pending",
+    "lines": [
+      "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"old-attempt\",\"mode\":\"release\",\"stage\":\"complete\""
+    ],
+    "published": false
+  },
+  {
+    "name": "Exact release publication is recognized",
+    "lines": [
+      "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"old-attempt\",\"mode\":\"release\",\"stage\":\"complete\"}"
+    ],
+    "published": true
+  }
+]

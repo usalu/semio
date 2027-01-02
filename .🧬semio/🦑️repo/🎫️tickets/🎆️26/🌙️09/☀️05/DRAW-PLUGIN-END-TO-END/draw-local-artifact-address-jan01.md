@@ -1,0 +1,9 @@
+# Draw local artifact addressing and frontend closure
+
+The shared local document catalog had a missing generated-folder module. The wgpu frontend also imported absent helpers for text admission and canonical local folders. Kept archives and generated publication now use the same document key and storage address. The pathname check happens before hashing, reserves the longest staging suffix within 256 characters, validates UTF-8 bytes and refuses malformed Unicode. The existing import encodes the whole document archive, and wgpu exits before opening a pending publication when there is no valid address or its owner has canceled.
+
+Fourteen fixture-backed tests passed, with addresses checked independently through Node and cases for POSIX and Windows-style roots, exact path limits, UTF-8 admission and archive byte preservation (20270101T153811310Z-53765-bpzomw). The missing export was reproduced first (20270101T153647727Z-23515-atypqi). The generated-folder module's focused publication fixture passed separately (20270101T153820807Z-57555-n2ckjs). Draw's actual browser entry resolved all 2,374 authored modules (20270101T153823682Z-58412-lffou2). No existing generated-folder writer was found, so neither result establishes its end-to-end publication.
+
+Fifty-four staged control tests also passed. They prove that the authored source prefill is visible, the first edit replaces it without an implicit draft argument, and malformed source accessors are refused (20270101T153056255Z-1823-57abig).
+
+The native command passed a host deliverable through managed artifact capture and continued with Cargo provenance and planning. The host deliverable is not the final Draw browser component receipt (20270101T153520898Z-92286-n02g7u). The exact native producer, ordered frontend staging, general signed acceptance, crop verification and gated promotion were live at 20270101T153823680Z-58413-lgghsy. Pages still holds the previous preview.

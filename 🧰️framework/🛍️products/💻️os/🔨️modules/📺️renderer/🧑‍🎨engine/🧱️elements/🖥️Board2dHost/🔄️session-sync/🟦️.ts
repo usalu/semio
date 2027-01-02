@@ -111,10 +111,10 @@ export function pushBoardLiveMirrorMutations(scope: BoardPeerScope, controllerId
   }
 }
 
-export function notifyBoardPeersGestureEnded(scope: BoardPeerScope, controllerId: string, surfaceId: string, flushed: boolean): void {
+export function notifyBoardPeersGestureEnded(scope: BoardPeerScope, controllerId: string, surfaceId: string, settlement: Promise<void> | null): void {
   for (const peer of board2dPeers(scope, controllerId, surfaceId)) {
     try {
-      peer.onPeerGestureEnded(flushed);
+      peer.onPeerGestureEnded(settlement);
     } catch {}
   }
 }

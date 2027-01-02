@@ -25,10 +25,11 @@ impl Port<'_, '_, '_> {
     }
 }
 
-#[derive(Default, RetireOwned)]
-struct Meter { bytes: usize, record: usize, quote: u8, pending_quote: bool }
+#[derive(Clone, Copy, Default, RetireOwned)]
+pub(super) struct Meter { bytes: usize, record: usize, quote: u8, pending_quote: bool }
 impl Meter {
-    fn inspect(&mut self, bytes: &[u8]) -> Result<(), ValueError> {
+    pub(super) fn bytes(&self) -> usize { self.bytes }
+    pub(super) fn inspect(&mut self, bytes: &[u8]) -> Result<(), ValueError> {
         self.bytes = self.bytes.checked_add(bytes.len()).filter(|bytes| *bytes <= MAX_SOURCE_BYTES).ok_or_else(|| limit("STEP output exceeds original source byte limit"))?;
         for &byte in bytes {
             self.record = self.record.checked_add(1).filter(|bytes| *bytes <= MAX_RECORD_BYTES).ok_or_else(|| limit("STEP output exceeds original record byte limit"))?;
@@ -50,11 +51,25 @@ fn text_list(values: &[IfcValue], port: &mut Port<'_, '_, '_>) -> Result<(), Val
     for value in values { if !port.effect(size_of::<&IfcValue>(), || matches!(value, IfcValue::String(_)))? { return Err(invalid("STEP header list requires only strings")); } }
     Ok(())
 }
+pub(super) fn header_lists(source: &IfcSnapshot) -> Result<[&[IfcValue]; 3], ValueError> {
+    if source.schema != snapshot::STDIO_IFC_DOCUMENT_SCHEMA { return Err(invalid("STEP source graph must identify stdio.ifc")); }
+    let description = match source.header.file_description.as_slice() {
+        [IfcValue::Aggregate(values), IfcValue::String(_)] => values,
+        _ => return Err(invalid("STEP FILE_DESCRIPTION requires its two declared attributes")),
+    };
+    let (authors, organizations) = match source.header.file_name.as_slice() {
+        [IfcValue::String(_), IfcValue::String(_), IfcValue::Aggregate(authors), IfcValue::Aggregate(organizations), IfcValue::String(_), IfcValue::String(_), IfcValue::String(_)] => (authors, organizations),
+        _ => return Err(invalid("STEP FILE_NAME requires its seven declared attributes")),
+    };
+    if !matches!(source.header.file_schema.as_slice(), [IfcValue::Aggregate(values)] if matches!(values.as_slice(), [IfcValue::String(value)] if value == IFC4X3_STEP_SCHEMA)) {
+        return Err(invalid("STEP FILE_SCHEMA must contain exactly IFC4X3_ADD2"));
+    }
+    Ok([description, authors, organizations])
+}
+
 fn header(source: &IfcSnapshot, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
-    if !port.effect(3 * size_of::<&[IfcValue]>(), || source.schema == snapshot::STDIO_IFC_DOCUMENT_SCHEMA)? { return Err(invalid("STEP source graph must identify stdio.ifc")); }
-    match source.header.file_description.as_slice() { [IfcValue::Aggregate(values), IfcValue::String(_)] => text_list(values, port)?, _ => return Err(invalid("STEP FILE_DESCRIPTION requires its two declared attributes")) }
-    match source.header.file_name.as_slice() { [IfcValue::String(_), IfcValue::String(_), IfcValue::Aggregate(authors), IfcValue::Aggregate(organizations), IfcValue::String(_), IfcValue::String(_), IfcValue::String(_)] => { text_list(authors, port)?; text_list(organizations, port)?; }, _ => return Err(invalid("STEP FILE_NAME requires its seven declared attributes")) }
-    if !port.effect(size_of::<&[IfcValue]>(), || matches!(source.header.file_schema.as_slice(), [IfcValue::Aggregate(values)] if matches!(values.as_slice(), [IfcValue::String(value)] if value == IFC4X3_STEP_SCHEMA)))? { return Err(invalid("STEP FILE_SCHEMA must contain exactly IFC4X3_ADD2")); }
+    let lists = port.effect(3 * size_of::<&[IfcValue]>(), || header_lists(source))??;
+    for values in lists { text_list(values, port)?; }
     Ok(())
 }
 

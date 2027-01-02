@@ -48,6 +48,7 @@ pub struct BoardCommitState {
     pub queued_pointer_commit: Option<BoardPointerPlan>,
     pub cancelled_pointer_plan_retirement: Option<BoardPointerPlanRetirement>,
     pub pointer_publication: Option<BoardPointerPublication>,
+    pub retired_selection_ids: BTreeSet<String>,
 }
 
 /// 🧩️ BoardHost closing component: close and opaque scene retirement state.
@@ -146,6 +147,8 @@ pub struct BoardPointerCommitOperation {
     pub overlay_points: Vec<Point>,
     pub brush_candidates: BrushCandidatePage,
     pub retiring_ids: BTreeSet<String>,
+    pub retained_selection_anchor: Option<BTreeSet<String>>,
+    pub restoring_retained_selection: bool,
     pub retiring_points: Vec<Point>,
     pub retiring_screen_points: Vec<Point>,
     pub retiring_overlay_points: Vec<Point>,

@@ -257,9 +257,6 @@ state_patch!(StateFaultDefinitionPatch,state_fault_definition_fields for StateFa
  severity:f64,
  start_schedule_id:ScheduleId,
 });
-state_patch!(StateOutputVariableSpecPatch,state_output_variable_spec_fields for StateOutputVariableSpec {
- reporting_frequency:SealedShared<OutputReportFrequency>,
-});
 state_patch!(StateSizingObjectPatch,state_sizing_object_fields for StateSizingObject {
  zone_id:EntityId,
  sizing_type:SealedShared<SizingType>,

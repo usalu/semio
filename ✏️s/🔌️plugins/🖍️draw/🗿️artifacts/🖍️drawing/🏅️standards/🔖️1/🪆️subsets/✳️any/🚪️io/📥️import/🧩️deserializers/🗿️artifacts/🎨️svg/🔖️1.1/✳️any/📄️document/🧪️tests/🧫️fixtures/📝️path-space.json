@@ -1,0 +1,51 @@
+[
+  {
+    "name": "default",
+    "root": "",
+    "span": "",
+    "text": "  A   B  ",
+    "expected": "A B"
+  },
+  {
+    "name": "span-preserve",
+    "root": "",
+    "span": "xml:space=\"preserve\"",
+    "text": "  A   B  ",
+    "expected": "  A   B  "
+  },
+  {
+    "name": "ancestor-preserve",
+    "root": "xml:space=\"preserve\"",
+    "span": "",
+    "text": "  A   B  ",
+    "expected": "  A   B  "
+  },
+  {
+    "name": "default-override",
+    "root": "xml:space=\"preserve\"",
+    "span": "xml:space=\"default\"",
+    "text": "  A   B  ",
+    "expected": "A B"
+  },
+  {
+    "name": "mixed-default",
+    "root": "",
+    "span": "",
+    "text": " A\t B\n C ",
+    "expected": "A B C"
+  },
+  {
+    "name": "css-pre",
+    "root": "",
+    "span": "style=\"white-space:pre\"",
+    "text": "  A   B  ",
+    "expected": "  A   B  "
+  },
+  {
+    "name": "css-normal-overrides-xml",
+    "root": "xml:space=\"preserve\"",
+    "span": "style=\"white-space:normal\"",
+    "text": "  A   B  ",
+    "expected": "A B"
+  }
+]

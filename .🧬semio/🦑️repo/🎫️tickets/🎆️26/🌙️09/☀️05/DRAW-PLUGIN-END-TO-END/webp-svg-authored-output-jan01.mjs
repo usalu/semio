@@ -1,0 +1,9 @@
+import sharp from "sharp";
+import { writeFile, mkdir } from "node:fs/promises";
+import { makeRasterOrientationReferenceV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/📥️raster-orientation.mjs";
+import { SvgWriteJob } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts";
+import { bank, close, conserved } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🧪️tests/owned.test.ts";
+const { input,upright }=await makeRasterOrientationReferenceV1("webp"),{data,info}=await sharp(upright).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+const image={width:info.width,height:info.height,pixels:new Uint8Array(data)},picture={width:info.width,height:info.height,mediaType:"image/webp",orientation:6,bytes:new Uint8Array(input)};
+const plan={assets:[{id:"image",image,picture}],nodes:[{id:"i",sourcePath:[0],lockedAncestors:0,groups:[],transform:[1,0,0,1,0,0],visible:true,opacity:1,blendMode:"normal",content:{kind:"image",asset:"image",width:info.width,height:info.height}}]};
+const w=bank(),job=new SvgWriteJob(plan,{viewBox:[0,0,info.width,info.height],maxOutputBytes:1048576,maxWork:1e9});for(let i=0;i<1e6;i++){if(w.run(job,work=>job.advance(4096,work),4096).result.done)break;if(i===999999)throw Error("writer incomplete")}const pages=job.result(),svg=Buffer.concat(Array.from({length:pages.length},(_,i)=>Buffer.from(pages.at(i))));const moved=job.intoRetirement();close(moved.job,w);if(moved.output)close(moved.output,w);conserved(w);await mkdir(new URL("./🗑️generated/",import.meta.url),{recursive:true});await writeFile(new URL("./🗑️generated/webp-authored.svg",import.meta.url),svg);await writeFile(new URL("./🗑️generated/webp-reference.png",import.meta.url),upright);

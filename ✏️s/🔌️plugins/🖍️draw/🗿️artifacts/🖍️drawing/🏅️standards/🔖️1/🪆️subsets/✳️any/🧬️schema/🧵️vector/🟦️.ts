@@ -44,7 +44,7 @@ class Shape implements VectorShapeSourceV1{
 class Picture implements VectorPictureSourceV1{
  private readonly value:DrawingImageAsset;
  constructor(value:DrawingImageAsset){this.value=value;}
- width(){return this.value.width}height(){return this.value.height}mediaType(){return this.value.mediaType}original(){return pictureOriginal(this.value)}
+ width(){return this.value.width}height(){return this.value.height}mediaType(){return pictureMediaType(this.value.mediaType)}original(){return pictureOriginal(this.value)}
 }
 class Node implements VectorNodeSourceV1{
  private readonly value:DrawingLayerNode;
@@ -69,3 +69,6 @@ export const DRAWING_VECTOR_SOURCE:EmbeddedChildVectorSourceV1={
  readDemand:()=>({copyBytes:192,capacityBytes:0,releaseBytes:0,depth:1}),
  read(source:ChildAdmissionSource,g:ChildAdmissionGrant):VectorGraphAdvance{const d=this.readDemand();if(!childAdmissionAdmits(g,d))return{progress:emptyChildAdmissionProgress(),done:false,graph:undefined};const progress={copiedItems:1,copiedBytes:d.copyBytes,retainedCapacityBytes:0,releasedBytes:0},v=source.value as DrawingArtifact;if(!v||typeof v!=='object'||!DrawingAssetsOwner.is(v.assets)||!Array.isArray(v.layers)||typeof v.schema!=='string'||typeof v.id!=='string')throw Object.assign(Error('Drawing vector source requires its original typed asset owner'),{retainedProgress:progress});return{progress,done:true,graph:new Graph(v)}}
 };
+
+/** 🏷️ Returns a recognized picture MIME or the generic binary type. */
+export function pictureMediaType(value:string):DrawingImageAsset["mediaType"]|"application/octet-stream"{return value==="image/png"||value==="image/jpeg"||value==="image/webp"?value:"application/octet-stream"}

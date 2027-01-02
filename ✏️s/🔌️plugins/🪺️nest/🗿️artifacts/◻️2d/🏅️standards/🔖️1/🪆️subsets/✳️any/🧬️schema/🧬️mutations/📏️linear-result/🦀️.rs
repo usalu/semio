@@ -3,6 +3,14 @@ use crate::diff::{Nest2dDiff, Nest2dLinearStageEdit};
 use crate::schema::snapshot::*;
 use protocol::{MutationKind, SemanticDescriptor};
 
+#[path = "📤️publication-batch/🦀️.rs"]
+mod publication_batch;
+pub use publication_batch::LinearResultBatch;
+pub use semio_s_artifact_nest_2d_linear_publication::{PreviousLinearCursor, PreviousLinearNext, PreviousLinearPage, PreviousLinearWireKind, PreviousLinearWireQuote, PreviousLinearWireSource};
+#[path = "📤️publication-batch/🎒️pack-source.rs"]
+mod pack_source;
+pub use pack_source::{FrozenLinearAppend, LinearAppendPageFrontier, LinearAppendPageReceipt, LinearAppendPackBinding, LinearAppendPackMeasurement, LinearAppendPackQuote, LinearAppendPackSource};
+
 #[path = "../🏁️begin-linear-result/🦀️.rs"]
 mod begin_linear_result;
 pub use begin_linear_result::BeginLinearResult;

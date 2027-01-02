@@ -22,7 +22,7 @@ use action_and_presence::is_default;
 mod context_menu_organizer;
 pub use context_menu_organizer::{
     build_shell_context_menu_specs, context_menu_group_label, organize_context_menu,
-    ribbon_parent_label, ContextMenuItemSpec, ShellMenuAction, UiMenuRef,
+    ribbon_parent_label, ContextMenuItemIntent, ContextMenuItemSpec, ShellMenuAction, UiMenuRef,
     CONTEXT_MENU_GROUP_ID_PREFIX, CONTEXT_MENU_OVERFLOW_CATEGORY, RIBBON_PARENT_CATEGORIES,
 };
 

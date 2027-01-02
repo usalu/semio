@@ -99,20 +99,17 @@ fn selection_for_projection(document: &Nest3dSnapshot, config: &Nest3dConfig, se
     semio_framework_pack_json::to_string(&lane)
 }
 
-/// 🖼️ The scene of the document, or of the running preview, under this pane's camera.
-pub fn render(document: &Nest3dSnapshot, config: &Nest3dConfig, marks: &Marks<'_>, selection: &[String], locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    render_with_hover(document, config, marks, selection, locale, PointerHover::default())
+fn layout_scene_revision(revision: Option<[u8; 32]>, preview: bool, waiting_drag: bool) -> Option<[u8; 32]> {
+    revision.filter(|_| !(preview || waiting_drag))
 }
 
-pub(crate) fn render_with_hover(document: &Nest3dSnapshot, config: &Nest3dConfig, marks: &Marks<'_>, selection: &[String], locale: Locale, hover: PointerHover<'_>) -> UiAssemblyResult<BuiltNode> {
-    render_with_child_capture(document, config, marks, selection, locale, hover, None)
-}
-
-pub(crate) fn render_with_child_capture(document: &Nest3dSnapshot, config: &Nest3dConfig, marks: &Marks<'_>, selection: &[String], locale: Locale, hover: PointerHover<'_>, children: Option<&crate::scene::ViewerChildMeshes>) -> UiAssemblyResult<BuiltNode> {
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_with_child_capture(document: &Nest3dSnapshot, config: &Nest3dConfig, marks: &Marks<'_>, selection: &[String], locale: Locale, hover: PointerHover<'_>, children: Option<&crate::scene::ViewerChildMeshes>, revision: Option<[u8; 32]>) -> UiAssemblyResult<BuiltNode> {
     let mut scene = world_with_projection(document, marks, children, |bounds, bins, bodies| (
         orbit_for_extent(config, || bounds),
         selection_for_projection(document, config, selection, hover, bins, bodies),
     ));
+    scene.set_committed_revision(layout_scene_revision(revision, marks.has_preview, !marks.waiting_drag.is_empty() || marks.target_reveal.is_some()));
     scene.domain_id = Some(DOMAIN.into());
     scene.domain_granularity_id = Some("instance".into());
     scene.interaction_json = Some(semio_framework_pack_json::to_string(&json!({ "activeUtility": "transform" })));

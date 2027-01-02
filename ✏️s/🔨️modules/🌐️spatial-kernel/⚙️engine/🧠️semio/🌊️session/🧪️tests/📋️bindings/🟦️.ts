@@ -1,3 +1,4 @@
+import previewProgress from "./preview-progress.json";
 import multiBore from "../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/multi-bore-preview.json";
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -313,7 +314,8 @@ test("exact multi-bore preview retains both rims and drains on invalid ownership
   const base = Object.fromEntries(corpus.methods.map(name => [name, () => {}]));
   for (const corrupt of [false, true]) {
     const events: string[] = [];
-    let closing = false;
+    let closing = false, completed = 0;
+    const reports: number[] = [];
     const floats = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
       edgePositions: new Array<number>(multiBore.edgeIds.length * 6).fill(0),
@@ -323,7 +325,11 @@ test("exact multi-bore preview retains both rims and drains on invalid ownership
     const owner = new SemioGeometrySession(async () => requireBrowserGeometrySessionV1({
       ...base,
       begin_exact_preview() { events.push("open"); },
-      step_exact_preview() { return JSON.stringify({ phase: closing ? "closed" : "ready" }); },
+      step_exact_preview() {
+        if (closing) return JSON.stringify({ phase: "closed" });
+        if (completed === previewProgress.total) return JSON.stringify({ phase: "ready" });
+        return JSON.stringify({ phase: "working", completed: ++completed, total: previewProgress.total });
+      },
       close_exact_preview() { closing = true; events.push("close"); },
       exact_preview_floats(key: keyof typeof floats, offset: number, count: number) { return Float32Array.from(floats[key].slice(offset, offset + count)); },
       exact_preview_indices(key: keyof typeof ints, offset: number, count: number) { return Uint32Array.from(ints[key].slice(offset, offset + count)); },
@@ -340,7 +346,11 @@ test("exact multi-bore preview retains both rims and drains on invalid ownership
     }));
     if (corrupt) await expect(owner.previewExact("owned-stock", 0.01)).rejects.toThrow("geometry.exact-preview-edges");
     else {
-      const result = await owner.previewExact("owned-stock", 0.01);
+      const result = await owner.previewExact("owned-stock", 0.01, { onProgress: progress => reports.push(progress.turns) });
+      expect(reports[0]).toBe(previewProgress.first);
+      expect(reports.at(-1)).toBe(previewProgress.total);
+      expect(reports.length).toBeLessThan(previewProgress.total);
+      expect(reports.every((turn, index) => index === 0 || turn > reports[index - 1]!)).toBe(true);
       expect(result.certificate).toEqual({ ...multiBore.certificate, family: "multi-bore" });
       expect([...result.edgeSources!]).toEqual(multiBore.edgeSources);
       expect([...result.edgeFeatures!]).toEqual(multiBore.edgeFeatures);

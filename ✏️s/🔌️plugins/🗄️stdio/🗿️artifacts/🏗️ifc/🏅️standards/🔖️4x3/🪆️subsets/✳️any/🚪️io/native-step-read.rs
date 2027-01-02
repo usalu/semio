@@ -6,8 +6,41 @@ use std::{cell::Cell, mem::size_of};
 #[path = "native-step-lex.rs"]
 mod lex;
 pub use lex::{OwnedStepUtf8, OwnedUtf8Borrow};
+#[path = "native-step-record.rs"]
+mod record;
+pub use record::{NativeStepRecordCursor, NativeStepRecordLimits, NativeStepRecordRange, NativeStepRecordStep};
+#[path = "native-step-reference.rs"]
+mod reference;
+pub use reference::{NativeStepReference, NativeStepReferenceCursor, NativeStepReferenceStep};
 #[path = "native-step-parse.rs"]
 mod parse;
+#[path = "native-step-identities.rs"]
+mod identities;
+pub(super) use identities::{IdentityFrontier, PagedIdentityRows};
+#[path = "native-step-exchange-start.rs"]
+mod exchange_start;
+#[path = "native-step-file-description.rs"]
+mod file_description;
+pub use file_description::{NativeStepDescriptionFailure, NativeStepFileDescription};
+#[path = "native-step-header-preparation.rs"]
+mod header_preparation;
+pub use header_preparation::NativeStepHeaderPreparation;
+pub use exchange_start::NativeStepExchangeStart;
+#[path = "native-step-decoded-text.rs"]
+mod decoded_text;
+pub use decoded_text::NativeStepDecodedText;
+#[path = "native-step-census.rs"]
+mod census;
+#[path = "native-step-preflight.rs"]
+mod preflight;
+pub use preflight::{NativeStepPreflight, NativeStepPreflightCounts};
+#[path = "native-step-list-extents.rs"]
+mod list_extents;
+#[path = "native-step-list-table.rs"]
+mod list_table;
+pub(super) use list_table::reservation_error;
+pub use list_extents::{NativeStepListExtent, NativeStepListExtents};
+pub use list_table::NativeStepListTable;
 pub(super) fn invalid(message: &'static str) -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, message)
 }
@@ -32,6 +65,18 @@ pub(super) struct Port<'a, 'b, 'c> {
     offset: &'c Cell<usize>,
 }
 impl Port<'_, '_, '_> {
+    pub(super) fn effect_quote<T>(&mut self, demand: semio_framework_value::RetirementDemand, work: u64, operation: impl FnOnce() -> Result<T, ValueError>) -> Result<T, ValueError> {
+        self.effect_bounded_copy(demand, work, || operation().map(|value| (value, demand.copy_bytes)))
+    }
+    pub(super) fn effect_bounded_copy<T>(&mut self, demand: semio_framework_value::RetirementDemand, work: u64, operation: impl FnOnce() -> Result<(T, usize), ValueError>) -> Result<T, ValueError> {
+        self.native.checkpoint()?;
+        self.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() })?;
+        let work = usize::try_from(work).map_err(|_| limit("STEP lookup work exceeds addressable size"))?;
+        self.native.advance(work)?;
+        let (value, copied_bytes) = operation()?;
+        self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() })?;
+        Ok(value)
+    }
     pub(super) fn effect<T: Copy>(&mut self, bytes: usize, operation: impl FnOnce() -> T) -> Result<T, ValueError> {
         self.native.checkpoint()?;
         self.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: bytes, maximum_depth: 2, ..Default::default() })?;
@@ -84,7 +129,7 @@ impl SourceExtent {
 }
 /// 📥️ Reads actual TXT line storage under the caller's original decoder and five-axis physical wallet.
 pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
-    read_source(source, owner, |port| {
+    read_source(source, owner, Preparation::Unprepared, None, |port| {
         if !port.effect(size_of::<&str>(), || source.schema == "stdio.txt")? { return Err(invalid("STEP import requires actual stdio.txt source storage")); }
         let mut extent = SourceExtent::default();
         while !extent.complete(source) { extent.advance(source, 256, MAX_SOURCE_BYTES, &mut || port.effect(size_of::<usize>(), || ()))?; }
@@ -94,15 +139,46 @@ pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>)
 
 /// 🧾️ Reads only the exact live, validated original UTF-8 owner without copying it into TXT lines.
 pub fn read_owned(source: &OwnedStepUtf8, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    read_original(source, owner, Preparation::Unprepared, None)
+}
+
+/// 📥️ Reuses a completed census of the same original STEP source before sizing lists and receiving the IFC graph.
+pub fn read_preflight_owned(source: &OwnedStepUtf8, preflight: &NativeStepPreflight, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    let counts = preflight.counts_for(source).ok_or_else(|| NativeStepReadError { cause: invalid("completed STEP preflight for the original source required"), offset: 0 })?;
+    read_original(source, owner, Preparation::Census(counts), None)
+}
+
+/// 📖️ Receives the native IFC graph with an already indexed original source.
+pub fn read_prepared_owned(source: &OwnedStepUtf8, start: &NativeStepExchangeStart, table: &NativeStepListTable, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, effect: &semio_framework_value::RetainedAllocationEffect<'_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    let counts = table.ready_counts_for(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
+    let after_header = start.ready_frontier(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
+    read_original(source, owner, Preparation::Lists { table, counts, after_header }, None)
+}
+
+/// 📖️ Receives the native IFC graph with its exact original first header record already owned.
+pub fn read_after_description_owned(source: &OwnedStepUtf8, description: &mut NativeStepFileDescription, table: &NativeStepListTable, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, effect: &semio_framework_value::RetainedAllocationEffect<'_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    let counts = table.ready_counts_for(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
+    let after_header = description.ready_frontier(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
+    read_original(source, owner, Preparation::Lists { table, counts, after_header }, Some(description))
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Preparation<'a> {
+    Unprepared,
+    Census(NativeStepPreflightCounts),
+    Lists { table: &'a NativeStepListTable, counts: NativeStepPreflightCounts, after_header: usize },
+}
+
+fn read_original(source: &OwnedStepUtf8, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, preparation: Preparation<'_>, description: Option<&mut NativeStepFileDescription>) -> Result<IfcSnapshot, NativeStepReadError> {
     let input = source.original().ok_or_else(|| NativeStepReadError { cause: invalid("validated original STEP source required"), offset: 0 })?;
-    read_source(&input, owner, |port| {
+    read_source(&input, owner, preparation, description, |port| {
         let length = port.effect(size_of::<usize>(), || source.byte_len())?;
         if length > MAX_SOURCE_BYTES { return Err(limit("STEP source exceeds byte admission")); }
         Ok(())
     })
 }
 
-fn read_source(source: &dyn lex::StepSource, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, mut admit: impl FnMut(&mut Port<'_, '_, '_>) -> Result<(), ValueError>) -> Result<IfcSnapshot, NativeStepReadError> {
+fn read_source(source: &dyn lex::StepSource, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, preparation: Preparation<'_>, mut description: Option<&mut NativeStepFileDescription>, mut admit: impl FnMut(&mut Port<'_, '_, '_>) -> Result<(), ValueError>) -> Result<IfcSnapshot, NativeStepReadError> {
     let offset = Cell::new(0);
     let mut output = None;
     let turn = owner.receive::<parse::Receiving, IfcSnapshot, semio_os_kernel::NativeSnapshotFailure>(&mut output, &mut |slot, published, _marker, _unwind, native, body| semio_os_kernel::native_snapshot_turn(|work| {
@@ -116,7 +192,7 @@ fn read_source(source: &dyn lex::StepSource, owner: &mut NativeSnapshotDecodeOwn
             let state = slot.as_mut().unwrap();
             port.text(256, &mut state.error_text)?;
             admit(&mut port)?;
-            if let Err(mut error) = parse::receive(source, state, &mut port) {
+            if let Err(mut error) = parse::receive(source, state, &mut port, preparation, description.is_some()) {
                 if error.kind == ValueRefusalKind::InvalidValue && matches!(error.message, std::borrow::Cow::Borrowed(_)) {
                     use std::fmt::Write;
                     let at = offset.get();
@@ -135,7 +211,12 @@ fn read_source(source: &dyn lex::StepSource, owner: &mut NativeSnapshotDecodeOwn
                 }
                 return Err(error);
             }
-            port.effect(size_of::<IfcSnapshot>(), || ())?;
+            if let Some(description) = description.as_deref_mut() {
+                let snapshot = state.snapshot.as_mut().expect("validated STEP graph");
+                description.receive_into(&mut snapshot.header.file_description, &mut state.header_offsets[0], &mut port)?;
+            } else {
+                port.effect(size_of::<IfcSnapshot>(), || ())?;
+            }
             Ok(state.snapshot.take().unwrap())
         })?;
         *published = Some(value);

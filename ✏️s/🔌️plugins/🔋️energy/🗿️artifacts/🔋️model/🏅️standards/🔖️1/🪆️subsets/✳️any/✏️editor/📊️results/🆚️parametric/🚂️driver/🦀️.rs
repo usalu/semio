@@ -83,9 +83,14 @@ impl Driver {
         seen.tag.is_some_and(|tag| tag.queue == self.queue.id())
     }
 
+    fn current_sighting(&self, seen: &Sighting<Comparable>) -> bool {
+        seen.tag == self.queue.ticket().map(|(tag, _)| tag)
+            && self.queue.running().is_none_or(|run| run == seen.run)
+    }
+
     /// 🧹️ A run of this queue that no entry waits for is aborted while it computes and dismissed once terminal.
     fn sweep(&self, seen: Option<&Sighting<Comparable>>, turn: &mut Turn) {
-        let Some(seen) = seen.filter(|seen| self.own(seen) && seen.tag != self.queue.ticket().map(|(tag, _)| tag)) else { return };
+        let Some(seen) = seen.filter(|seen| self.own(seen) && !self.current_sighting(seen)) else { return };
         if seen.state.is_terminal() {
             turn.dismiss = Some(seen.run);
         } else if matches!(seen.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused) {

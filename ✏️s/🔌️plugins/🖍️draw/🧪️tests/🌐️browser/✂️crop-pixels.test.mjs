@@ -31,3 +31,14 @@ test("rendered oracle measures a scaled raster and rejects the wrong source regi
   const wrong = await sharp(source).extract({ ...fixture.crop, left: 0 }).resize(128, 128, { kernel: "nearest" }).png().toBuffer();
   await expect(assertRenderedCropV1(wrong, fixture)).rejects.toThrow();
 });
+
+test("crop pixel acceptance rejects stretched output and erased tile interiors", async () => {
+  const source = await cropFixturePngV1(fixture);
+  const cropped = await sharp(source).extract(fixture.crop).png().toBuffer();
+  const stretched = await sharp(cropped).resize(144, 128, { fit: "fill", kernel: "nearest" }).png().toBuffer();
+  await expect(assertRenderedCropV1(stretched, fixture)).rejects.toThrow("aspect ratio");
+  const erased = await sharp(cropped).composite([{
+    input: { create: { width: 7, height: 7, channels: 4, background: "#ffffff" } }, left: 7, top: 7,
+  }]).png().toBuffer();
+  await expect(assertRenderedCropV1(erased, fixture)).rejects.toThrow("crop interior");
+});

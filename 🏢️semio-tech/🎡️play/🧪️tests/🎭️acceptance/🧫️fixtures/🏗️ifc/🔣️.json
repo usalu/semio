@@ -14,6 +14,7 @@
   "otherEditions": [
     {
       "schema": "IFC4",
+      "variant": "stdio-ifc-4",
       "dialect": "s.stdio.ifc@4/*#editor",
       "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/column-straight-rectangle-tessellation.ifc",
       "originalName": "column_rectangle_straight_tessellated_reference-view.ifc",
@@ -28,6 +29,7 @@
     },
     {
       "schema": "IFC2X3",
+      "variant": "stdio-ifc-2x3",
       "dialect": "s.stdio.ifc@2x3/*#editor",
       "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
       "originalName": "geometry.ifc",

@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { mountArchive } from "@teaching/staffage-react/app";
 import { memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
+import { matchesTestViewport } from "../🧰️support/viewport.ts";
 
 let unmount: (() => void) | undefined;
 afterEach(() => {
@@ -15,7 +16,7 @@ afterEach(() => {
 });
 
 async function open(phone: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: phone && query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: matchesTestViewport(query, phone ? 390 : 1280, 800, phone), media: query, addEventListener() {}, removeEventListener() {} }));
   const root = document.createElement("div");
   document.body.append(root);
   const user = userEvent.setup();

@@ -188,7 +188,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
 if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceTool::AwaitingPublication=>Ok(PluginLifecycleStep::AwaitingInput{reason:"typed command awaits its original dispatch or publication turn"}),MaintenanceTool::Awaiting=>Ok(PluginLifecycleStep::AwaitingInput{reason:"every typed operation awaits its exact presented host result ACK"}),MaintenanceTool::Idle=>Ok(idle()),MaintenanceTool::Worker(index,operation_id)=>{self.maintenance.maintenance_tool_cursor=(index+1)%ARTIFACT_LIVE_OUTPUT_SLOTS;let owner=self.tools.tool_operations.get_mut(operation_id).ok_or_else(||maintenance_fault("interactive-job.maintenance-tool-authority","typed operation authority changed during its original turn"))?;cx.with_retained_loan(grant,|same|owner.drive_worker_step(same)).map_err(Into::into)}}}
         if stage==1{
             let Some((index,operation_id))=self.media.media_closures.next_id_from(self.maintenance.maintenance_media_cursor)else{return Ok(idle())};self.maintenance.maintenance_media_cursor=(index+1)%ARTIFACT_LIVE_OUTPUT_SLOTS;
-            if self.media.media_closures.get(operation_id).is_some_and(|active|active.download_pending){return Ok(PluginLifecycleStep::AwaitingInput{reason:"terminal media source remains retained until its original output receiving"})}
+            if self.media.media_closures.get(operation_id).is_some_and(|active|active.download_completion.awaits_original_poll()){return Ok(PluginLifecycleStep::AwaitingInput{reason:"terminal media source remains retained until its original output receiving"})}
             let authority=||maintenance_fault("interactive-job.maintenance-media-authority","live media cleanup authority changed during its original turn");
             let step=self.media.media_closures.get_mut(operation_id).ok_or_else(authority)?.close_step(cx,grant,&self.tools.tool_cancellations)?;
             let PluginLifecycleStep::Complete(progress)=step else{return Ok(step)};
@@ -957,7 +957,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             },
             1 => {
                 let Some((_, operation_id)) = self.media.media_closures.next_id_from(self.maintenance.maintenance_media_cursor) else { return Ok(None) };
-                if self.media.media_closures.get(operation_id).is_some_and(|active|active.download_pending){return Ok(Some(RetirementDemand::default()))}
+                if self.media.media_closures.get(operation_id).is_some_and(|active|active.download_completion.awaits_original_poll()){return Ok(Some(RetirementDemand::default()))}
                 self.media.media_closures.get(operation_id).map(|active| active.retirement_demands(body,&self.tools.tool_cancellations)).transpose()?
             }
             2=>{let Some((_,operation_id))=self.media.segmented_closures.next_id_from(self.maintenance.maintenance_segment_cursor)else{return Ok(None)};Some({let original=self.media.segmented_closures.get(operation_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original segmented close owner is missing"))?;if original.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<semio_plugin_document_media::media_export::MediaDownloadRetirement>(),depth:1,..Default::default()}}else{original.retirement_demands(body)?}})},

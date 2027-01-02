@@ -331,7 +331,7 @@ pub fn advance_paint2d_pixel_selection_into(scene:&UiComponentSceneNode,window_i
         for point in &entry.intent.points[entry.cursor..end]{if entry.cursor>0{entry.path.push(',');}entry.path.push_str(&format!("[{:e},{:e}]",point[0],point[1]));entry.cursor+=1;}
         entry.progress=(entry.cursor as u64,entry.intent.points.len() as u64);
         if end<entry.intent.points.len(){return Ok((entry.progress.0,entry.progress.1,false));}
-        if input.retained_action_pending(){return Ok((entry.progress.0,entry.progress.1,false));}
+        if input.retained_action_slot_busy(){return Ok((entry.progress.0,entry.progress.1,false));}
         entry.path.push(']');
         use semio_framework_value::{DslValue,Number};
         let intent=&entry.intent;

@@ -1,0 +1,1302 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🦀️.rs
+@@ -0,0 +1,128 @@
++//! 🏷️ Source-bound, bounded ASCII construction with paid retirement.
++use crate::{InteractiveJobCloseStep, OriginalConstructionAdmission, OriginalConstructionDemand, OriginalConstructionStatus, OriginalSourceBinding, OriginalTurnFailure, StepContext, admit_original_construction_resumable_step, close_original_effect_step};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
++#[derive(Clone, Copy)]
++pub enum FixedTextInput<'a> { Decimal(u64), Revision(&'a [u8; 32]), Ascii(&'a str) }
++/// 🏷️ One paid fixed source, its settled String and controlled retirement.
++pub struct OriginalFixedText { binding: OriginalSourceBinding, bytes: [u8; 64], length: usize, value: Option<String>, admission: OriginalConstructionAdmission, retirement: RetainedCloneClose, closing: bool, taken: bool }
++impl OriginalFixedText {
++    /// 🎟️ Admits a bounded source only under its exact original Source.
++    pub fn admit(input: FixedTextInput<'_>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() { return Ok(false); }
++        if let FixedTextInput::Ascii(text) = input {
++            if text.is_empty() || text.len() > 64 || !text.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "fixed metadata must be 1–64 printable ASCII bytes").into()); }
++        }
++        let work = match input { FixedTextInput::Decimal(_) => 21, FixedTextInput::Revision(_) => 65, FixedTextInput::Ascii(text) => text.len() as u64 + 1 };
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        let mut bytes = [0; 64];
++        let length = match input {
++            FixedTextInput::Decimal(mut n) => { let mut start = 64; loop { start -= 1; bytes[start] = b'0' + (n % 10) as u8; n /= 10; if n == 0 { break; } } bytes.copy_within(start..64, 0); 64 - start },
++            FixedTextInput::Revision(revision) => { for (index, byte) in revision.iter().enumerate() { bytes[index * 2] = b"0123456789abcdef"[(byte >> 4) as usize]; bytes[index * 2 + 1] = b"0123456789abcdef"[(byte & 15) as usize]; } 64 },
++            FixedTextInput::Ascii(text) => { bytes[..text.len()].copy_from_slice(text.as_bytes()); text.len() },
++        };
++        cx.consume_retained(progress)?; cx.consume_fuel(work);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), bytes, length, value: None, admission: Default::default(), retirement: Default::default(), closing: false, taken: false }); Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata changed its original Source").into()); } Ok(())
++    }
++    /// 👁️ Borrows settled text without transferring its owner.
++    /// 📤️ Whether the settled String has moved to its destination.
++    pub fn taken(&self) -> bool { self.taken }
++    #[cfg(test)]
++    pub fn value(&self) -> Option<&str> { self.value.as_deref() }
++    /// 📏️ Quotes the string backing and copied bytes.
++    pub fn construction_demand(&self) -> Result<OriginalConstructionDemand, ValueError> {
++        let prefix = std::str::from_utf8(&self.bytes[..self.length]).expect("fixed metadata is ASCII");
++        let suffix = "";
++        let extent = prefix.len().checked_add(suffix.len()).and_then(|length| length.checked_add(std::mem::size_of::<String>())).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata extent overflow"))?;
++        Ok(OriginalConstructionDemand { items: 1, copy_bytes: extent, capacity_bytes: extent - std::mem::size_of::<String>(), release_bytes: 0, depth: 1 })
++    }
++    /// 🎟️ Advances original construction and exposes readiness only after settlement.
++    pub fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing || self.taken { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "fixed metadata is closing").into()); }
++        self.drive(cx)
++    }
++    fn drive(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let demand = self.construction_demand()?;
++        let capacity = demand.capacity_bytes;
++        let copy_bytes = demand.copy_bytes;
++        let work = u64::try_from(capacity).map_err(|_| ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata work overflow"))?.saturating_add(1);
++        let prefix = std::str::from_utf8(&self.bytes[..self.length]).expect("fixed metadata is ASCII");
++        let suffix = "";
++        let status = admit_original_construction_resumable_step(cx, &mut self.value, &mut self.admission, demand, work, |_, actual| {
++            let mut value = String::new();
++            let result = value.try_reserve_exact(capacity).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "fixed metadata backing refused")).map(|()| {
++                *actual = Some(value.capacity());
++                value.push_str(prefix);
++                value.push_str(suffix);
++                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes: value.capacity(), ..Default::default() };
++                (value, progress)
++            });
++            RetainedWorkOutcome { result, work: u128::from(work) }
++        })?;
++        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(self.admission.failure_refusal("fixed metadata").into()) }
++    }
++    /// 📤️ Moves the settled allocation once the destination header is funded.
++    pub fn take_step(&mut self, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "fixed metadata destination is occupied").into()); }
++        if !self.advance(cx)? { return Ok(false); }
++        let bytes = std::mem::size_of::<Option<String>>() + std::mem::size_of::<bool>();
++        let grant = cx.retained_grant();
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return Ok(false); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
++        cx.consume_fuel(1);
++        *output = self.value.take();
++        self.taken = true;
++        Ok(true)
++    }
++    /// ♻️ Requests paid retirement of the candidate and original receipt.
++    pub fn begin_close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Ok(true); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.closing = true; Ok(true)
++    }
++    /// 📏️ Quotes the next owned retirement frontier.
++    pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if !self.admission.terminal_is_empty() { return Ok(self.admission.close_demand()); }
++        self.retirement.next_owner_demands::<String>(self.value.is_some(), &None, body)
++    }
++    /// 🧹️ Retires one frontier without dropping a retained backing.
++    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if self.admission.pending_recovery().is_some() {
++            let before = cx.retained_progress();
++            self.drive(cx)?;
++            let after = cx.retained_progress();
++            return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes } });
++        }
++        if !self.admission.terminal_is_empty() { let step = self.admission.retire_step(cx)?; return Ok(if self.terminal_is_empty() { step } else { InteractiveJobCloseStep::Pending { progress: step.progress() } }); }
++        let body = cx.retained_grant().maximum_copy_bytes;
++        let demand = self.close_demand(body)?;
++        let step = close_original_effect_step(cx, demand, |effect| {
++            if self.retirement.is_empty() {
++                let turn = self.retirement.begin_granted(&mut self.value, effect);
++                RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++            } else { self.retirement.step_granted(body, effect) }
++        })?;
++        Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { match step { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step } })
++    }
++    /// ✅️ The metadata owner no longer retains its candidate or receipt.
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.value.is_none() && self.admission.terminal_is_empty() && self.retirement.is_empty() }
++}
++
++impl Drop for OriginalFixedText {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.value.is_none() && self.admission.terminal_is_empty() && self.retirement.is_empty(), "fixed metadata requires original funded closure"); }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests.rs"]
++mod tests;
+--- a/🧰️framework/🔨️modules/🧵️job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🦀️.rs
+@@ -30,6 +30,9 @@
+ #[path="📥️field/🔢️float/🦀️.rs"]
+ mod original_float_field;
+ pub use original_float_field::OriginalFloatFieldWork;
++#[path="🏷️fixed-text/🦀️.rs"]
++mod original_fixed_text;
++pub use original_fixed_text::{FixedTextInput, OriginalFixedText};
+ #[path="🏭️construction/🦀️.rs"]
+ mod original_construction;
+ pub use original_construction::{OriginalConstructionDemand,OriginalConstructionAdmission,OriginalConstructionStatus,OriginalConstructionFailure,OriginalConstructionOrigin,OriginalConstructionReason,original_construction_reserve,original_construction_step_floor,original_construction_settled_quote,original_receiving_scope_quote,ORIGINAL_RECEIVING_ACKNOWLEDGEMENT_ACTIONS,original_construction_settled_turn_quote,original_decoder_teardown_quote,ORIGINAL_DECODER_TEARDOWN_STEPS,original_construction_settle_overhead,admit_original_construction,admit_original_construction_resumable_step,admit_original_construction_settled};
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🧪️tests.rs
+@@ -0,0 +1,32 @@
++//! 🧪️ Original funded fixed text: short grants, exact Source and controlled retirement.
++use super::*;
++use crate::{Generation, OperationId, OriginalJobFixtureCaller};
++use semio_framework_value::RetainedCloneGrant;
++fn grant() -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 } }
++#[test]
++fn fixture_values_are_paid_bound_and_retired() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("picker-fixed-text.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(101), Generation(1), grant(), crate::default_now_us, u64::MAX, 1 << 24);
++        caller.retain_dispatch().unwrap();
++        let mut foreign = OriginalJobFixtureCaller::admit(OperationId(102), Generation(1), grant(), crate::default_now_us, u64::MAX, 1 << 24);
++        foreign.retain_dispatch().unwrap();
++        let input = row["input"].as_str().unwrap();
++        let bytes = if row["kind"] == "revision" { (0..32).map(|i| u8::from_str_radix(&input[2*i..2*i+2],16).unwrap()).collect::<Vec<_>>() } else { Vec::new() };
++        let source = match row["kind"].as_str().unwrap() { "decimal" => FixedTextInput::Decimal(input.parse().unwrap()), "revision" => FixedTextInput::Revision(bytes.as_slice().try_into().unwrap()), _ => FixedTextInput::Ascii(input) };
++        let mut text = None;
++        let mut short = grant(); short.maximum_copy_bytes = 0;
++        assert!(!caller.turn(short, |cx| OriginalFixedText::admit(source, &mut text, cx)).unwrap());
++        assert!(text.is_none());
++        assert!(caller.turn(grant(), |cx| OriginalFixedText::admit(source, &mut text, cx)).unwrap());
++        let text = text.as_mut().unwrap();
++        assert!(!caller.turn(short, |cx| text.advance(cx)).unwrap());
++        for _ in 0..10000 { if caller.turn(grant(), |cx| text.advance(cx)).unwrap() { break; } }
++        assert_eq!(text.value(), Some(row["expected"].as_str().unwrap()));
++        assert!(foreign.turn(grant(), |cx| text.advance(cx)).is_err());
++        assert!(caller.turn(grant(), |cx| text.begin_close(cx)).unwrap());
++        for _ in 0..10000 { if matches!(caller.turn(grant(), |cx| text.close_step(cx)).unwrap(), crate::InteractiveJobCloseStep::Complete { .. }) { break; } }
++        assert!(text.terminal_is_empty());
++        drop(text); caller.retire(grant()); foreign.retire(grant());
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/picker-fixed-text.json
+@@ -0,0 +1,27 @@
++[
++  {
++    "kind": "decimal",
++    "input": "0",
++    "expected": "0"
++  },
++  {
++    "kind": "decimal",
++    "input": "18446744073709551615",
++    "expected": "18446744073709551615"
++  },
++  {
++    "kind": "revision",
++    "input": "0101010101010101010101010101010101010101010101010101010101010101",
++    "expected": "0101010101010101010101010101010101010101010101010101010101010101"
++  },
++  {
++    "kind": "id",
++    "input": "representation-1",
++    "expected": "representation-1"
++  },
++  {
++    "kind": "id",
++    "input": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
++    "expected": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
++  }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-published-text.rs
+@@ -0,0 +1,68 @@
++//! 🧾️ Paid, Source-bound construction of one exact published picker field.
++use crate::original_media::PickerPublishedCommit;
++use semio_framework_job::{FixedTextInput, InteractiveJobCloseStep, OriginalFixedText, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
++
++#[derive(Clone, Copy)]
++pub enum PickerPublishedField { Operation, Generation, Revision, Incarnation, Representation }
++
++/// 🧾️ The caller retains this work and its output until both are delivered or retired.
++pub struct PickerPublishedText { binding: OriginalSourceBinding, commit: PickerPublishedCommit, field: PickerPublishedField, text: Option<OriginalFixedText>, delivered: bool, cancelling: bool }
++impl PickerPublishedText {
++    /// 🎟️ Captures the already-paid fixed commit under its exact original Source.
++    pub fn admit(commit: PickerPublishedCommit, field: PickerPublishedField, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() { return Ok(false); }
++        if matches!(field, PickerPublishedField::Incarnation | PickerPublishedField::Representation) && commit.replacement.is_none() {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picker replacement is unavailable").into());
++        }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), commit, field, text: None, delivered: false, cancelling: false }); Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "picker text changed its original Source").into()); } Ok(())
++    }
++    /// 📤️ Advances the paid field and moves it once to the caller's empty output.
++    pub fn step(&mut self, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.cancelling { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker text is cancelling").into()); }
++        if self.delivered { return Ok(true); }
++        if self.text.is_none() {
++            if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker text destination is occupied").into()); }
++            let source = match self.field {
++                PickerPublishedField::Operation => FixedTextInput::Decimal(self.commit.operation),
++                PickerPublishedField::Generation => FixedTextInput::Decimal(self.commit.generation),
++                PickerPublishedField::Revision => FixedTextInput::Revision(&self.commit.revision),
++                PickerPublishedField::Incarnation => FixedTextInput::Decimal(self.commit.replacement.as_ref().expect("admitted replacement").incarnation()),
++                PickerPublishedField::Representation => FixedTextInput::Ascii(self.commit.replacement.as_ref().expect("admitted replacement").id()),
++            };
++            if !OriginalFixedText::admit(source, &mut self.text, cx)? { return Ok(false); }
++        }
++        let text = self.text.as_mut().expect("admitted text");
++        if !text.taken() { if !text.take_step(output, cx)? { return Ok(false); } }
++        else if output.is_none() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker text destination changed").into()); }
++        if !text.begin_close(cx)? { return Ok(false); }
++        if !matches!(text.close_step(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalFixedText>>() + size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        self.text.take(); self.delivered = true; Ok(true)
++    }
++    /// ♻️ Closes a partial builder; a previously transferred output stays with its destination.
++    pub fn cancel_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.cancelling {
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1); self.cancelling = true;
++        }
++        let Some(text) = self.text.as_mut() else { return Ok(true) };
++        if !text.begin_close(cx)? || !matches!(text.close_step(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalFixedText>>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.text.take(); Ok(true)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+@@ -30,6 +30,10 @@
+ pub type RawMediaPicker = RawPicker<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaInput = OriginalGuestMediaInput<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaIntent = OriginalMediaPickerIntent<RawMediaTarget>;
++#[path = "picker-published-text.rs"]
++pub(crate) mod picker_published_text;
++#[path = "picker-poll-hold.rs"]
++pub(crate) mod picker_poll_hold;
+ #[path = "🧭️runtime.rs"]
+ pub mod runtime;
+ #[path = "📨️issue.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit
+@@ -145,6 +145,8 @@
+   enum original-media-phase { begin, page, complete, cancel, custody-page, custody-ack }
+   enum original-media-result { retry, pending, accepted, stale, refused }
+   record original-media-commit { operation: u64, revision: u64 }
++  record original-media-replacement { incarnation: u64, id: string }
++  record original-media-published { operation: u64, generation: u64, revision: list<u8>, replacement: option<original-media-replacement> }
+   record original-media-preview { extent: u32, offset: u32, bytes: list<u8> }
+   record original-media-ack {
+     loan: original-media-loan,
+@@ -155,6 +157,7 @@
+     phase: original-media-phase,
+     page-index: option<u32>,
+     commit: option<original-media-commit>,
++    published: option<original-media-published>,
+     custody: option<picker-custody-identity>,
+     preview: option<original-media-preview>,
+     %result: original-media-result,
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
+@@ -25,7 +25,7 @@
+ #[value(crate = "::semio_framework_value", rename_all = "camelCase", rename_all_fields = "camelCase")]
+ pub enum OriginalMediaWireControl {
+     Begin { name: String, media_type: String },
+-    Complete { preview: bool },
++    Complete { preview: bool, published: bool },
+     Cancel,
+     CustodyPage,
+     CustodyAck(PickerCustodyIdentity),
+@@ -62,6 +62,16 @@
+     pub revision: u64,
+ }
+ 
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
++#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
++pub struct OriginalMediaWireReplacement { pub incarnation: String, pub id: String }
++
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
++#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
++pub struct OriginalMediaWirePublished { pub operation: String, pub generation: String, pub revision: String, pub replacement: Option<OriginalMediaWireReplacement> }
++
+ /// 🖼️ One bounded ephemeral page of the original media preview.
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+@@ -80,6 +90,7 @@
+     pub phase: OriginalMediaWirePhase,
+     pub page_index: Option<u32>,
+     pub commit: Option<OriginalMediaWireCommit>,
++    pub published: Option<OriginalMediaWirePublished>,
+     pub custody: Option<PickerCustodyIdentity>,
+     pub preview: Option<OriginalMediaWirePreview>,
+     pub result: OriginalMediaWireResult,
+--- a/🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
+@@ -402,6 +402,16 @@
+ semio_framework_value::native_json_codec!{
+ #[borrowed_json(protocol="crate::projection::KernelJson")]
+ #[value(rename_all = "camelCase")]
++pub struct OriginalMediaWireReplacement { pub incarnation: String, pub id: String }
++}
++semio_framework_value::native_json_codec!{
++#[borrowed_json(protocol="crate::projection::KernelJson")]
++#[value(rename_all = "camelCase")]
++pub struct OriginalMediaWirePublished { pub operation: String, pub generation: String, pub revision: String, pub replacement: Option<OriginalMediaWireReplacement> }
++}
++semio_framework_value::native_json_codec!{
++#[borrowed_json(protocol="crate::projection::KernelJson")]
++#[value(rename_all = "camelCase")]
+ pub struct OriginalMediaWirePreview { pub extent: u32, pub offset: u32, pub bytes: Vec<u8> }
+ }
+ semio_framework_value::native_json_codec!{
+@@ -416,6 +426,7 @@
+     pub phase: OriginalMediaWirePhase,
+     pub page_index: Option<u32>,
+     pub commit: Option<OriginalMediaWireCommit>,
++    pub published: Option<OriginalMediaWirePublished>,
+     pub custody: Option<PickerCustodyIdentity>,
+     pub preview: Option<OriginalMediaWirePreview>,
+     pub result: OriginalMediaWireResult,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -143,6 +143,15 @@
+     }
+ }
+ 
++fn valid_picker_published(value: &wit_reactor::OriginalMediaPublished, phase: &wit_reactor::OriginalMediaPhase, result: &wit_reactor::OriginalMediaResult) -> bool {
++    matches!(phase, wit_reactor::OriginalMediaPhase::Complete)
++        && matches!(result, wit_reactor::OriginalMediaResult::Accepted)
++        && value.revision.len() == 32
++        && value.replacement.as_ref().is_none_or(|replacement| {
++            !replacement.id.is_empty() && replacement.id.len() <= 64 && replacement.id.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
++        })
++}
++
+ pub fn wit_command_ingress_to_kernel(status: wit_reactor::CommandIngressStatus) -> semio_framework::kernel::CommandIngressStatus {
+     if usize::from(status.natural_source_ack.is_some())+usize::from(status.original_media_ack.is_some())+usize::from(status.mounted_download_ack.is_some())+usize::from(status.window_selection_ack.is_some())>1 {
+         return semio_framework::kernel::CommandIngressStatus::Fault { cursor: wit_command_cursor_to_kernel(status.cursor), fault: b"plugin.multiple-command-receipts".to_vec() };
+@@ -153,12 +162,13 @@
+         return semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(semio_framework::kernel::NaturalSourceWireAck { notice: ack.notice, loan: ack.loan.map(|loan| semio_framework::kernel::NaturalSourceWireLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { wit_reactor::NaturalSourcePhase::Prepare => semio_framework::kernel::NaturalSourceWirePhase::Prepare, wit_reactor::NaturalSourcePhase::Begin => semio_framework::kernel::NaturalSourceWirePhase::Begin, wit_reactor::NaturalSourcePhase::Page => semio_framework::kernel::NaturalSourceWirePhase::Page, wit_reactor::NaturalSourcePhase::Complete => semio_framework::kernel::NaturalSourceWirePhase::Complete, wit_reactor::NaturalSourcePhase::Cancel => semio_framework::kernel::NaturalSourceWirePhase::Cancel }, page_index: ack.page_index, result: match ack.result { wit_reactor::NaturalSourceResult::Retry => semio_framework::kernel::NaturalSourceWireResult::Retry, wit_reactor::NaturalSourceResult::Pending => semio_framework::kernel::NaturalSourceWireResult::Pending, wit_reactor::NaturalSourceResult::Accepted => semio_framework::kernel::NaturalSourceWireResult::Accepted, wit_reactor::NaturalSourceResult::Stale => semio_framework::kernel::NaturalSourceWireResult::Stale, wit_reactor::NaturalSourceResult::Refused => semio_framework::kernel::NaturalSourceWireResult::Refused } });
+     }
+     if let Some(ack) = status.original_media_ack {
++        if ack.published.is_some() { return semio_framework::kernel::CommandIngressStatus::Fault { cursor: wit_command_cursor_to_kernel(status.cursor), fault: b"plugin.original-media-unadmitted-published".to_vec() }; }
+         return semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(semio_framework::kernel::OriginalMediaWireAck {
+             loan: semio_framework::kernel::OriginalMediaWireLoan {
+         operation_id: ack.loan.operation_id, generation: ack.loan.generation,
+         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id, base_revision: ack.loan.base_revision,
+     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
+-            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel, wit_reactor::OriginalMediaPhase::CustodyPage => semio_framework::kernel::OriginalMediaWirePhase::CustodyPage, wit_reactor::OriginalMediaPhase::CustodyAck => semio_framework::kernel::OriginalMediaWirePhase::CustodyAck }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| semio_framework::kernel::OriginalMediaWireCommit { operation: commit.operation, revision: commit.revision }), custody:ack.custody.map(|origin|semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|semio_framework::kernel::OriginalMediaWirePreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
++            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel, wit_reactor::OriginalMediaPhase::CustodyPage => semio_framework::kernel::OriginalMediaWirePhase::CustodyPage, wit_reactor::OriginalMediaPhase::CustodyAck => semio_framework::kernel::OriginalMediaWirePhase::CustodyAck }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| semio_framework::kernel::OriginalMediaWireCommit { operation: commit.operation, revision: commit.revision }), published:None, custody:ack.custody.map(|origin|semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|semio_framework::kernel::OriginalMediaWirePreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
+         });
+     }
+     let cursor = wit_command_cursor_to_kernel(status.cursor);
+@@ -451,7 +461,7 @@
+     }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent,
+             control: match &event.control {
+                 semio_framework::kernel::OriginalMediaWireControl::Begin { name, media_type } => wit_events::OriginalMediaControl::Begin(wit_events::OriginalMediaBegin { name: name.clone(), media_type: media_type.clone() }),
+-                semio_framework::kernel::OriginalMediaWireControl::Complete { preview } => wit_events::OriginalMediaControl::Complete(wit_events::OriginalMediaComplete { preview: *preview }),
++                semio_framework::kernel::OriginalMediaWireControl::Complete { preview, published } => wit_events::OriginalMediaControl::Complete(wit_events::OriginalMediaComplete { preview: *preview, published: *published }),
+                 semio_framework::kernel::OriginalMediaWireControl::Cancel => wit_events::OriginalMediaControl::Cancel,
+                 semio_framework::kernel::OriginalMediaWireControl::CustodyPage => wit_events::OriginalMediaControl::CustodyPage,
+                 semio_framework::kernel::OriginalMediaWireControl::CustodyAck(origin) => wit_events::OriginalMediaControl::CustodyAck(wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
+@@ -548,6 +558,37 @@
+ #[cfg(test)]
+ mod original_media_receipt_tests {
+     use super::*;
++    #[test]
++    fn picker_published_rejects_bad_width_identity_and_terminal_state() {
++        let mut published = wit_reactor::OriginalMediaPublished { operation: u64::MAX, generation: 1, revision: vec![0xab; 32], replacement: Some(wit_reactor::OriginalMediaReplacement { incarnation: u64::MAX, id: "representation-1".into() }) };
++        let complete = wit_reactor::OriginalMediaPhase::Complete;
++        let accepted = wit_reactor::OriginalMediaResult::Accepted;
++        assert!(valid_picker_published(&published, &complete, &accepted));
++        assert!(!valid_picker_published(&published, &complete, &wit_reactor::OriginalMediaResult::Refused));
++        assert!(!valid_picker_published(&published, &wit_reactor::OriginalMediaPhase::Begin, &accepted));
++        published.revision.pop();
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.revision.push(0xab);
++        published.replacement.as_mut().unwrap().id = "é".into();
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.replacement.as_mut().unwrap().id = "x".repeat(65);
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.replacement = None;
++        assert!(valid_picker_published(&published, &complete, &accepted));
++    }
++
++
++    #[test]
++    fn published_receipt_requires_funded_host_admission() {
++        let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
++        let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack: None, window_selection_ack: None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
++            loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
++            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None,
++            published: Some(wit_reactor::OriginalMediaPublished { operation: 9, generation: 10, revision: vec![1; 32], replacement: None }),
++            custody: None, preview: None, result: wit_reactor::OriginalMediaResult::Accepted,
++        }) };
++        assert!(matches!(wit_command_ingress_to_kernel(status), semio_framework::kernel::CommandIngressStatus::Fault { .. }));
++    }
+ 
+     #[test]
+     fn commit_receipt_survives_wit_conversion() {
+@@ -555,7 +596,7 @@
+         let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack:None, window_selection_ack:None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
+             loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
+             owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None,
+-            commit: Some(wit_reactor::OriginalMediaCommit { operation: 42, revision: 43 }), custody:None, preview:None, result: wit_reactor::OriginalMediaResult::Accepted,
++            commit: Some(wit_reactor::OriginalMediaCommit { operation: 42, revision: 43 }), published:None, custody:None, preview:None, result: wit_reactor::OriginalMediaResult::Accepted,
+         }) };
+         let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = wit_command_ingress_to_kernel(status) else { panic!("expected original media receipt") };
+         let commit = ack.commit.expect("commit receipt");
+@@ -567,7 +608,7 @@
+         let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
+         let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack: None, window_selection_ack: None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
+             loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
+-            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None, custody: None,
++            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None, published: None, custody: None,
+             preview: Some(wit_reactor::OriginalMediaPreview { extent: 3, offset: 0, bytes: vec![4,5,6] }), result: wit_reactor::OriginalMediaResult::Pending,
+         }) };
+         let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = wit_command_ingress_to_kernel(status) else { panic!("expected preview receipt") };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
+@@ -219,7 +219,7 @@
+     activation-generation: u64,
+     action-sequence: u64,
+   }
+-  record original-media-complete { preview: bool }
++  record original-media-complete { preview: bool, published: bool }
+   variant original-media-control {
+     begin(original-media-begin),
+     complete(original-media-complete),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -71,7 +71,7 @@
+ #[derive(Clone, Copy)]
+ pub enum Control<'a> {
+     Begin { name: &'a str, media_type: &'a str },
+-    Complete { preview: bool },
++    Complete { preview: bool, published: bool },
+     Cancel,
+ }
+ 
+@@ -116,6 +116,7 @@
+     format_commit: Option<PickerPublishedCommit>,
+     format_pending: bool,
+     preview: bool,
++    published_requested: bool,
+     preview_slot: ManuallyDrop<Option<PreviewSlot>>,
+     preview_retirement: RetainedCloneClose,
+ }
+@@ -130,7 +131,7 @@
+ 
+     pub fn empty() -> Self {
+         Self { intent: None, source: None, ingress: None, output: None, active: None,
+-            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_commit: None, format_pending: false, preview: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
++            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_commit: None, format_pending: false, preview: false, published_requested: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
+     }
+ 
+     pub fn issue(
+@@ -202,7 +203,7 @@
+             copied_items: 1 + usize::from(decline),
+             copied_bytes: size_of::<Option<Route>>() + size_of::<Option<Phase>>() + size_of::<Option<Transport>>()
+                 + size_of::<Option<OriginalSourceBinding>>() + size_of::<usize>() + size_of::<u32>() + size_of::<u8>()
+-                + 3 * size_of::<bool>() + size_of::<Option<FormatResult>>() + usize::from(decline) * size_of::<std::sync::atomic::AtomicU64>(),
++                + 4 * size_of::<bool>() + size_of::<Option<FormatResult>>() + usize::from(decline) * size_of::<std::sync::atomic::AtomicU64>(),
+             ..Default::default()
+         };
+         let ready = if retirement { !cx.retirement_should_yield() } else { !cx.should_yield() && !cx.is_cancelled() };
+@@ -221,7 +222,7 @@
+     }
+ 
+     fn record(&mut self, transport: Transport, phase: Phase, result: ResultCode) -> Ack<'_> {
+-        let commit = (phase == Phase::Complete && result == ResultCode::Accepted && self.format_result == Some(FormatResult::Published))
++        let commit = (phase == Phase::Complete && result == ResultCode::Accepted && self.format_result == Some(FormatResult::Published) && self.published_requested)
+             .then_some(self.format_commit).flatten();
+         self.last = Some(Route { transport, phase, result, commit });
+         self.observe(transport, phase, result)
+@@ -251,7 +252,10 @@
+             return Ok(reject(ResultCode::Refused));
+         }
+         let replay = self.replay(transport, phase);
+-        if matches!(control, Control::Complete { preview: false }) && replay == Some(ResultCode::Pending)
++        if let Control::Complete { published, .. } = control {
++            if replay.is_some() && self.published_requested != published { return Ok(reject(ResultCode::Refused)); }
++        }
++        if matches!(control, Control::Complete { preview: false, .. }) && replay == Some(ResultCode::Pending)
+             && self.preview && self.waiting == Some(Phase::Complete) && !self.invalidated && self.format_result.is_none()
+             && self.issued_loan() == Some(current) && self.active == Some(transport)
+         {
+@@ -300,13 +304,14 @@
+                 self.active = Some(transport);
+                 Ok(self.record(transport, phase, ResultCode::Accepted))
+             }
+-            Control::Complete { preview } => {
++            Control::Complete { preview, published } => {
+                 let Some(ingress) = self.ingress.as_mut() else { return Ok(reject(ResultCode::Refused)); };
+                 if self.waiting.is_some() || self.next_page != transport.extent.div_ceil(ORIGINAL_MEDIA_PAGE_BYTES as u32) {
+                     return Ok(reject(ResultCode::Refused));
+                 }
+                 if !ingress.complete(current, &mut self.output, cx)? { return Ok(reject(ResultCode::Retry)); }
+                 self.preview = preview;
++                self.published_requested = published;
+                 self.waiting = Some(phase);
+                 Ok(self.record(transport, phase, ResultCode::Pending))
+             }
+@@ -388,6 +393,24 @@
+         Ok(Some(self.record(transport, phase, result)))
+     }
+ 
++    /// 📮️ Polls only after the exact paid hold exists; no output owner is allocated after the transition.
++    pub(crate) fn poll_held(&mut self, current: OriginalMediaLoan<'_>, format_closed: bool, hold: &mut super::picker_poll_hold::PickerPollHold, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let issued = self.issued_loan().ok_or_else(|| ValueError::literal(ValueRefusalKind::Canceled, "picker poll has no issued loan"))?;
++        hold.validate_for(issued, cx)?;
++        if hold.receipt().is_some() { return Ok(true); }
++        if let Some(ack) = self.poll(current, format_closed, cx)? {
++            hold.capture(ack, cx)?;
++            return Ok(true);
++        }
++        Ok(false)
++    }
++
++    /// 🧾️ Drives the real held poll into its Source-paid resident ACK.
++    pub(crate) fn poll_held_prepare_ack(&mut self, current: OriginalMediaLoan<'_>, format_closed: bool, hold: &mut super::picker_poll_hold::PickerPollHold, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if !self.poll_held(current, format_closed, hold, cx)? { return Ok(false); }
++        hold.prepare_ack(cx)
++    }
++
+     /// 🪪️ Matches the exact control crossing before a preview page can leave.
+     pub fn preview_matches(&self, offered: OriginalMediaLoan<'_>, transport: Transport) -> bool {
+         self.issued_loan() == Some(offered) && self.active == Some(transport) && self.preview_ready()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+@@ -92,7 +92,7 @@
+         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+         let (command, phase) = match &event.control {
+             OriginalMediaWireControl::Begin { name, media_type } => (Control::Begin { name, media_type }, Phase::Begin),
+-            OriginalMediaWireControl::Complete { preview } => (Control::Complete { preview: *preview }, Phase::Complete),
++            OriginalMediaWireControl::Complete { preview, published } => (Control::Complete { preview: *preview, published: *published }, Phase::Complete),
+             OriginalMediaWireControl::Cancel => (Control::Cancel, Phase::Cancel),
+             OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)=>unreachable!("custody controls use their exact native owner"),
+         };
+@@ -119,7 +119,7 @@
+             (OriginalMediaWireControl::CustodyAck(_),_)=>(OriginalMediaWirePhase::CustodyAck,OriginalMediaWireResult::Stale,None),
+             _=>unreachable!("custody control only"),
+         };
+-        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,custody,preview:None,result}))
++        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,published:None,custody,preview:None,result}))
+     }
+ 
+     pub fn page(
+@@ -147,7 +147,7 @@
+ 
+     /// 🖼️ Emits a ready page only for the exact opted-in completion crossing.
+     pub fn preview_control(&mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
+-        if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) || event.kind != ORIGINAL_MEDIA_COMMAND_KIND { return Ok(None); }
++        if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true, .. }) || event.kind != ORIGINAL_MEDIA_COMMAND_KIND { return Ok(None); }
+         let decoded = decode_loan(&event.loan)?;
+         let offered = decoded.as_loan();
+         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+@@ -157,7 +157,7 @@
+         if let Some((owner, preview)) = self.picker.take_preview(offered, cx)? {
+             return Ok(Some(OriginalMediaWireAck { loan: self.pending_receipt.take().expect("funded raw preview receipt"),
+                 owner: owner.owner, seq: owner.seq, kind: owner.kind, extent: owner.extent,
+-                phase: OriginalMediaWirePhase::Complete, page_index: None, commit: None, custody: None,
++                phase: OriginalMediaWirePhase::Complete, page_index: None, commit: None, published: None, custody: None,
+                 preview: Some(preview), result: OriginalMediaWireResult::Pending }));
+         }
+         Ok(None)
+@@ -196,7 +196,7 @@
+     LiveRoot { operation_id: issued.operation_id, generation: issued.generation, instance_id: issued.instance_id, document }
+ }
+ 
+-fn receipt_home(
++pub(crate) fn receipt_home(
+     value: OriginalMediaLoan<'_>, cx: &mut StepContext<'_>,
+ ) -> Result<Option<OriginalMediaWireLoan>, OriginalTurnFailure> {
+     let bytes = 96 + value.document_id.len();
+@@ -251,7 +251,7 @@
+         ResultCode::Refused => OriginalMediaWireResult::Refused,
+     };
+     let Transport { owner, seq, kind, extent } = ack.transport;
+-    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, custody:None, preview:None }
++    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, published:None, custody:None, preview:None }
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -28,7 +28,8 @@
+         for _ in 0..10000 {
+             if caller.turn(grant(), |cx| Ok(picker.poll(loan, false, cx)?.map(|ack| ack.result))).unwrap() == Some(ResultCode::Accepted) { break; }
+         }
+-        assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false }, cx)?.result)).unwrap(), ResultCode::Pending);
++        assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false, published: true }, cx)?.result)).unwrap(), ResultCode::Pending);
++    assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false, published: false }, cx)?.result)).unwrap(), ResultCode::Refused);
+         let mut receipt = caller.turn(grant(), |cx| picker.reserve_format_receipt(cx)).unwrap();
+         let replacement = case["replacement"].as_bool().unwrap().then(|| PickerPublishedReplacement::new(law["incarnation"].as_u64().unwrap(), law["representationId"].as_str().unwrap()).unwrap());
+         let commit = PickerPublishedCommit { operation: op + 1, generation: law["generation"].as_u64().unwrap(), revision, replacement };
+@@ -45,28 +46,81 @@
+             let replacement = PickerPublishedCommit { operation: commit.operation + 1, ..commit };
+             assert!(!caller.turn(grant(), |cx| picker.publish_committed_receipt(&mut receipt, replacement, cx)).unwrap());
+         }
+-        let mut terminal = None;
++        let mut home = caller.turn(grant(), |cx| super::super::runtime::receipt_home(loan, cx)).unwrap();
++        let mut hold = None;
++        let mut short = grant(); short.maximum_copy_bytes = 0;
++        assert!(!caller.turn(short, |cx| super::super::picker_poll_hold::PickerPollHold::admit(&mut home, &mut hold, cx)).unwrap());
++        assert!(home.is_some() && hold.is_none());
++        assert!(caller.turn(grant(), |cx| super::super::picker_poll_hold::PickerPollHold::admit(&mut home, &mut hold, cx)).unwrap());
++        let hold = hold.as_mut().unwrap();
++        assert!(foreign.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).is_err());
+         for _ in 0..10000 {
+-            terminal = caller.turn(grant(), |cx| Ok(picker.poll(loan, true, cx)?.map(|ack| (ack.result, ack.commit.copied())))).unwrap();
+-            if terminal.is_some() { break; }
++            if caller.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).unwrap() { break; }
+         }
++        let terminal = hold.receipt().map(|ack| (ack.result, ack.commit));
++        assert!(caller.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).unwrap());
++        assert_eq!(hold.receipt().map(|ack| (ack.result, ack.commit)), terminal);
+         let expected = if published { ResultCode::Accepted } else { ResultCode::Refused };
+         assert_eq!(terminal, Some((expected, published.then_some(commit))));
++        if published {
++            for _ in 0..10000 { if caller.turn(grant(), |cx| hold.build_fields(cx)).unwrap() { break; } }
++            assert_eq!(hold.field(0), Some(commit.operation.to_string().as_str()));
++            assert_eq!(hold.field(1), Some(commit.generation.to_string().as_str()));
++            assert_eq!(hold.field(2), Some(revision.iter().map(|byte| format!("{byte:02x}")).collect::<String>().as_str()));
++            assert_eq!(hold.field(3), commit.replacement.as_ref().map(|replacement| replacement.incarnation().to_string()).as_deref());
++            assert_eq!(hold.field(4), commit.replacement.as_ref().map(|replacement| replacement.id()));
++            let revision_owner = hold.field(2).unwrap().as_ptr();
++            let id_owner = hold.field(4).map(str::as_ptr);
++            if commit.replacement.is_some() {
++                assert!(!caller.turn(short, |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap());
++                assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
++                for _ in 0..10000 { if caller.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap() { break; } }
++                let ack = hold.prepared_ack().unwrap();
++                let witness = ack.published.as_ref().unwrap();
++                assert_eq!(witness.revision.as_ptr(), revision_owner);
++                assert_eq!(witness.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
++                assert_eq!(witness.operation, commit.operation.to_string());
++                assert_eq!(witness.generation, commit.generation.to_string());
++                assert_eq!(ack.result, semio_framework::kernel::OriginalMediaWireResult::Accepted);
++                assert!(foreign.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).is_err());
++            } else {
++                assert!(!caller.turn(short, |cx| hold.prepare_wit(cx)).unwrap());
++                assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
++                for _ in 0..10000 { if caller.turn(grant(), |cx| hold.prepare_wit(cx)).unwrap() { break; } }
++                let prepared = hold.prepared().unwrap();
++                assert_eq!(prepared.revision.as_ptr(), revision_owner);
++                assert_eq!(prepared.revision.as_slice(), &revision);
++                assert_eq!((prepared.operation, prepared.generation), (commit.operation, commit.generation));
++                assert_eq!(prepared.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
++            }
++        } else {
++            for _ in 0..10000 { if caller.turn(grant(), |cx| picker.poll_held_prepare_ack(loan, true, hold, cx)).unwrap() { break; } }
++            let ack = hold.prepared_ack().unwrap();
++            assert!(ack.published.is_none());
++            assert_eq!(ack.result, semio_framework::kernel::OriginalMediaWireResult::Refused);
++        }
+         if let Some(replacement) = terminal.and_then(|(_, commit)| commit).and_then(|commit| commit.replacement) {
+             assert_eq!(replacement.id(), law["representationId"].as_str().unwrap());
+             assert_eq!(replacement.incarnation(), law["incarnation"].as_u64().unwrap());
+         }
++        assert!(!caller.turn(short, |cx| hold.begin_close(cx)).unwrap());
++        assert_eq!(hold.receipt().map(|ack| (ack.result, ack.commit)), terminal);
++        assert!(caller.turn(grant(), |cx| hold.begin_close(cx)).unwrap());
++        for _ in 0..10000 {
++            if matches!(caller.turn(grant(), |cx| hold.close_step(cx)).unwrap(), semio_framework_job::InteractiveJobCloseStep::Complete { .. }) { break; }
++        }
++        assert!(hold.terminal_is_empty());
+         let moved = [3; 32];
+         let stale = OriginalMediaLoan { base_revision: &moved, ..loan };
+         for _ in 0..2 {
+-            let replay = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, stale, transport, Control::Complete { preview: false }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
++            let replay = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, stale, transport, Control::Complete { preview: false, published: true }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
+             assert_eq!(replay, (expected, published.then_some(commit)));
+         }
+         let wrong_transport = Transport { seq: 2, ..transport };
+-        let wrong = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, loan, wrong_transport, Control::Complete { preview: false }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
++        let wrong = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, loan, wrong_transport, Control::Complete { preview: false, published: true }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
+         assert!(matches!(wrong.0, ResultCode::Stale | ResultCode::Refused));
+         assert!(wrong.1.is_none());
+-        assert!(foreign.turn(grant(), |cx| picker.control(loan, loan, transport, Control::Complete { preview: false }, cx).map(|_| ())).is_err());
++        assert!(foreign.turn(grant(), |cx| picker.control(loan, loan, transport, Control::Complete { preview: false, published: true }, cx).map(|_| ())).is_err());
+         for _ in 0..10000 { if caller.turn(grant(), |cx| picker.close(cx)).unwrap() { break; } }
+         assert!(picker.terminal_is_empty());
+         drop(picker); caller.retire(grant()); foreign.retire(grant());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
+@@ -120,7 +120,7 @@
+ /// 🖼️ Pays and consumes only the exact completion control that receives a preview page.
+ pub fn drive_raw_media_preview_request<PA: PluginApp>(runtime: &PluginRuntime<PA>, events: &mut Option<Event>, cx: &mut StepContext<'_>) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+     let Some(Event::OriginalMediaControl(event)) = events.as_ref() else { return Ok(None); };
+-    if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) { return Ok(None); }
++    if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true, .. }) { return Ok(None); }
+     let grant = cx.retained_grant();
+     let close = raw_control_close(event);
+     if grant.maximum_depth == 0 || cx.fuel_remaining() == 0 || !close.fits(grant) { return Ok(None); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+@@ -254,7 +254,7 @@
+         operation_id: ack.loan.operation_id, generation: ack.loan.generation,
+         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id, base_revision: ack.loan.base_revision,
+     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
+-                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel, semio_framework::kernel::OriginalMediaWirePhase::CustodyPage => wit::OriginalMediaPhase::CustodyPage, semio_framework::kernel::OriginalMediaWirePhase::CustodyAck => wit::OriginalMediaPhase::CustodyAck }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }), custody:ack.custody.map(|origin|wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|wit::OriginalMediaPreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
++                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel, semio_framework::kernel::OriginalMediaWirePhase::CustodyPage => wit::OriginalMediaPhase::CustodyPage, semio_framework::kernel::OriginalMediaWirePhase::CustodyAck => wit::OriginalMediaPhase::CustodyAck }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }), published:None, custody:ack.custody.map(|origin|wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}), preview:ack.preview.map(|page|wit::OriginalMediaPreview{extent:page.extent,offset:page.offset,bytes:page.bytes}),
+             }),
+         };
+     }
+@@ -427,7 +427,7 @@
+     }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent,
+             control: match event.control {
+                 wit_events::OriginalMediaControl::Begin(begin) => semio_framework::kernel::OriginalMediaWireControl::Begin { name: begin.name, media_type: begin.media_type },
+-                wit_events::OriginalMediaControl::Complete(complete) => semio_framework::kernel::OriginalMediaWireControl::Complete { preview: complete.preview },
++                wit_events::OriginalMediaControl::Complete(complete) => semio_framework::kernel::OriginalMediaWireControl::Complete { preview: complete.preview, published: complete.published },
+                 wit_events::OriginalMediaControl::Cancel => semio_framework::kernel::OriginalMediaWireControl::Cancel,
+                 wit_events::OriginalMediaControl::CustodyPage => semio_framework::kernel::OriginalMediaWireControl::CustodyPage,
+                 wit_events::OriginalMediaControl::CustodyAck(origin) => semio_framework::kernel::OriginalMediaWireControl::CustodyAck(semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
+@@ -517,6 +517,7 @@
+     _budget: semio_plugin_abi::wasip2::exports::semio::framework::reactor::Budget,
+ ) -> Result<semio_plugin_abi::wasip2::exports::semio::framework::reactor::TurnResult, semio_framework::Fault> {
+     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
++    if matches!(&result.command_ingress, semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) if ack.published.is_some()) { return Err(staging_fault("unadmitted picker published receipt")); }
+     Ok(wit::TurnResult {
+         retained_receipt:kernel_retained_receipt_to_wit(result.retained_receipt),
+         ui_patches: result.ui_patches.iter().map(kernel_ui_patch_to_wit).collect(),
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+@@ -0,0 +1,221 @@
++//! 🧾️ Source-bound storage for one paid picker poll receipt.
++use super::{Ack, DecodedLoan, OriginalMediaLoan, Phase, PickerPublishedCommit, ResultCode, Transport};
++use super::picker_published_text::{PickerPublishedField, PickerPublishedText};
++use semio_framework::kernel::{OriginalMediaWireLoan, OriginalMediaWireAck, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePhase, OriginalMediaWireResult};
++use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
++use std::mem::ManuallyDrop;
++
++/// 🧾️ The fixed portion of a polled receipt, paid before the transition.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct PickerPollReceipt { pub transport: Transport, pub phase: Phase, pub result: ResultCode, pub commit: Option<PickerPublishedCommit> }
++
++/// 🧾️ Owned WIT-shaped value; the revision reuses the already paid hex String allocation.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct PickerPreparedPublished { pub operation: u64, pub generation: u64, pub revision: Vec<u8>, pub replacement: Option<PickerPreparedReplacement> }
++/// 🪪️ A replacement ID moved from the exact committed Source.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct PickerPreparedReplacement { pub incarnation: u64, pub id: String }
++
++/// 🧰️ Holds the exact paid wire loan and one fixed receipt until delivery or paid retirement.
++pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, work: Option<PickerPublishedText>, fields: ManuallyDrop<[Option<String>; 5]>, next_field: usize, ack: ManuallyDrop<Option<OriginalMediaWireAck>>, ack_retirement: RetainedCloneClose, prepared: ManuallyDrop<Option<PickerPreparedPublished>>, prepared_retirement: RetainedCloneClose, field_retirement: RetainedCloneClose, retirement: RetainedCloneClose, closing: bool }
++impl PickerPollHold {
++    /// 🎟️ Moves the already funded loan into an empty paid slot before polling.
++    pub fn admit(loan: &mut Option<OriginalMediaWireLoan>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() || loan.is_none() { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>() + size_of::<Option<OriginalMediaWireLoan>>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, work: None, fields: ManuallyDrop::new([None, None, None, None, None]), next_field: 0, ack: ManuallyDrop::new(None), ack_retirement: RetainedCloneClose::default(), prepared: ManuallyDrop::new(None), prepared_retirement: RetainedCloneClose::default(), field_retirement: RetainedCloneClose::default(), retirement: RetainedCloneClose::default(), closing: false });
++        Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "picker poll changed its original Source").into()); } Ok(())
++    }
++    /// 🔒️ Checks the paid slot before the picker can consume a transition.
++    pub fn validate_for(&self, loan: OriginalMediaLoan<'_>, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate(cx)?;
++        let owner = self.loan.as_ref().or_else(|| self.ack.as_ref().map(|ack| &ack.loan));
++        let saved = owner.and_then(|value| DecodedLoan::read(&value.operation_id, &value.generation, value.instance_id, &value.document_id, &value.base_revision));
++        if self.closing || saved.as_ref().map(DecodedLoan::as_loan) != Some(loan) {
++            return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll changed its exact loan").into());
++        }
++        Ok(())
++    }
++    /// 👁️ Borrows the fixed stored result; this is not authority outside this owner.
++    pub fn receipt(&self) -> Option<&PickerPollReceipt> { self.receipt.as_ref() }
++    /// 📌️ Captures once in the slot prepaid at admission.
++    pub fn capture(&mut self, ack: Ack<'_>, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate_for(ack.loan, cx)?;
++        if self.receipt.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker poll receipt already occupied").into()); }
++        if ack.commit.is_some() && (ack.phase != Phase::Complete || ack.result != ResultCode::Accepted) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picker commit requires accepted completion").into());
++        }
++        self.receipt = Some(PickerPollReceipt { transport: ack.transport, phase: ack.phase, result: ack.result, commit: ack.commit.copied() });
++        Ok(())
++    }
++    /// 🧱️ Builds each destination String under this exact retained receipt.
++    pub fn build_fields(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll is closing").into()); }
++        let Some(commit) = self.receipt.as_ref().and_then(|receipt| receipt.commit) else { return Ok(false); };
++        let count = if commit.replacement.is_some() { 5 } else { 3 };
++        if self.next_field == count { return Ok(true); }
++        if self.work.is_none() {
++            let field = match self.next_field {
++                0 => PickerPublishedField::Operation, 1 => PickerPublishedField::Generation, 2 => PickerPublishedField::Revision,
++                3 => PickerPublishedField::Incarnation, _ => PickerPublishedField::Representation,
++            };
++            if !PickerPublishedText::admit(commit, field, &mut self.work, cx)? { return Ok(false); }
++        }
++        let work = self.work.as_mut().expect("paid field work");
++        if !work.step(&mut self.fields[self.next_field], cx)? { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPublishedText>>() + size_of::<usize>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.work.take(); self.next_field += 1;
++        Ok(self.next_field == count)
++    }
++    /// 🧾️ Moves paid fields and the exact held loan into one resident wire ACK.
++    pub fn prepare_ack(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll is closing").into()); }
++        if self.ack.is_some() { return Ok(true); }
++        if self.prepared.is_some() { return Err(ValueError::invariant("picker output already prepared for WIT").into()); }
++        let Some(receipt) = self.receipt else { return Ok(false); };
++        if receipt.commit.is_some() && !self.build_fields(cx)? { return Ok(false); }
++        if self.loan.is_none() { return Err(ValueError::invariant("picker ACK loan is absent").into()); }
++        let count = receipt.commit.map_or(0, |commit| if commit.replacement.is_some() { 5 } else { 3 });
++        if self.work.is_some() || (0..count).any(|index| self.fields[index].is_none()) { return Err(ValueError::invariant("picker ACK fields are incomplete").into()); }
++        let (phase, page_index) = match receipt.phase { Phase::Begin => (OriginalMediaWirePhase::Begin, None), Phase::Page(index) => (OriginalMediaWirePhase::Page, Some(index)), Phase::Complete => (OriginalMediaWirePhase::Complete, None), Phase::Cancel => (OriginalMediaWirePhase::Cancel, None) };
++        let result = match receipt.result { ResultCode::Retry => OriginalMediaWireResult::Retry, ResultCode::Pending => OriginalMediaWireResult::Pending, ResultCode::Accepted => OriginalMediaWireResult::Accepted, ResultCode::Stale => OriginalMediaWireResult::Stale, ResultCode::Refused => OriginalMediaWireResult::Refused };
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalMediaWireAck>>() + size_of::<Option<OriginalMediaWireLoan>>() + 5 * size_of::<Option<String>>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        let published = receipt.commit.map(|commit| OriginalMediaWirePublished {
++            operation: self.fields[0].take().expect("checked operation"),
++            generation: self.fields[1].take().expect("checked generation"),
++            revision: self.fields[2].take().expect("checked revision"),
++            replacement: commit.replacement.map(|_| OriginalMediaWireReplacement { incarnation: self.fields[3].take().expect("checked incarnation"), id: self.fields[4].take().expect("checked ID") }),
++        });
++        *self.ack = Some(OriginalMediaWireAck { loan: self.loan.take().expect("checked loan"), owner: receipt.transport.owner, seq: receipt.transport.seq, kind: receipt.transport.kind, extent: receipt.transport.extent, phase, page_index, commit: None, published, custody: None, preview: None, result });
++        Ok(true)
++    }
++    #[cfg(test)]
++    pub fn prepared_ack(&self) -> Option<&OriginalMediaWireAck> { self.ack.as_ref() }
++    /// 📦️ Prepares an owned WIT-shaped destination using the same paid revision and ID allocations.
++    pub fn prepare_wit(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll is closing").into()); }
++        if self.prepared.is_some() { return Ok(true); }
++        let Some(commit) = self.receipt.as_ref().and_then(|receipt| receipt.commit) else { return Ok(false); };
++        if !self.build_fields(cx)? { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPreparedPublished>>() + 2 * size_of::<Option<String>>(), ..Default::default() };
++        let work = 129;
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_fuel(work);
++        let Some(revision) = self.fields[2].as_ref() else { return Err(ValueError::invariant("picker revision owner is missing").into()); };
++        if revision.len() != 64 || !revision.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || (commit.replacement.is_some() && self.fields[4].is_none()) {
++            return Err(ValueError::invariant("picker prepared field is invalid").into());
++        }
++        cx.consume_retained(progress)?;
++        let mut revision = self.fields[2].take().expect("checked revision").into_bytes();
++        let digit = |byte: u8| if byte <= b'9' { byte - b'0' } else { byte - b'a' + 10 };
++        for index in 0..32 { revision[index] = digit(revision[index * 2]) * 16 + digit(revision[index * 2 + 1]); }
++        revision.truncate(32);
++        let replacement = commit.replacement.map(|item| PickerPreparedReplacement { incarnation: item.incarnation(), id: self.fields[4].take().expect("checked ID") });
++        *self.prepared = Some(PickerPreparedPublished { operation: commit.operation, generation: commit.generation, revision, replacement });
++        Ok(true)
++    }
++    #[cfg(test)]
++    pub fn prepared(&self) -> Option<&PickerPreparedPublished> { self.prepared.as_ref() }
++    #[cfg(test)]
++    pub fn field(&self, index: usize) -> Option<&str> { self.fields.get(index).and_then(|field| field.as_deref()) }
++    /// ♻️ Requests paid closure without dropping the owned loan.
++    pub fn begin_close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Ok(true); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.closing = true; Ok(true)
++    }
++    /// 📏️ Quotes the next controlled loan retirement.
++    pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        self.retirement.next_owner_demands::<OriginalMediaWireLoan>(self.loan.is_some(), &None, body)
++    }
++    /// 🧹️ Retires the exact loan and fixed receipt in bounded turns.
++    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if self.ack.is_some() || !self.ack_retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let demand = self.ack_retirement.next_owner_demands::<OriginalMediaWireAck>(self.ack.is_some(), &None, body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.ack_retirement.is_empty() {
++                    let turn = self.ack_retirement.begin_granted(&mut self.ack, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.ack_retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
++        if self.prepared.is_some() || !self.prepared_retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let demand = self.prepared_retirement.next_owner_demands::<PickerPreparedPublished>(self.prepared.is_some(), &None, body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.prepared_retirement.is_empty() {
++                    let turn = self.prepared_retirement.begin_granted(&mut self.prepared, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.prepared_retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
++        if let Some(work) = self.work.as_mut() {
++            let before = cx.retained_progress();
++            let closed = work.cancel_step(cx)?;
++            let after = cx.retained_progress();
++            let progress = RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes };
++            if !closed { return Ok(InteractiveJobCloseStep::Pending { progress }); }
++            let drop_progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPublishedText>>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !drop_progress.fits(cx.retained_grant()) { return Ok(InteractiveJobCloseStep::Pending { progress }); }
++            cx.consume_retained(drop_progress)?; cx.consume_fuel(1); self.work.take();
++            return Ok(InteractiveJobCloseStep::Pending { progress: progress.checked_add(drop_progress)? });
++        }
++        if self.fields.iter().any(Option::is_some) || !self.field_retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let index = self.fields.iter().position(Option::is_some);
++            let demand = self.field_retirement.next_owner_demands::<String>(index.is_some(), &None, body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.field_retirement.is_empty() {
++                    let slot = &mut self.fields[index.expect("field owner")];
++                    let turn = self.field_retirement.begin_granted(slot, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.field_retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
++        if self.loan.is_some() || !self.retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let demand = self.close_demand(body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.retirement.is_empty() {
++                    let turn = self.retirement.begin_granted(&mut self.loan, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
++        if self.receipt.is_some() {
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPollReceipt>>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(InteractiveJobCloseStep::Blocked); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1); self.receipt = None;
++            return Ok(InteractiveJobCloseStep::Pending { progress });
++        }
++        Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
++    }
++    /// ✅️ The held receipt and all loan allocations have retired.
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.ack.is_none() && self.ack_retirement.is_empty() && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty() }
++}
++impl Drop for PickerPollHold {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.ack.is_none() && self.ack_retirement.is_empty() && self.prepared.is_none() && self.prepared_retirement.is_empty() && self.field_retirement.is_empty() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
+@@ -44,7 +44,7 @@
+ }
+ 
+ #[derive(Clone,Copy)]
+-enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Octets(&'a[u8]),Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalAction(&'a NaturalSourceWireAction),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),RawComplete(bool),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
++enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Octets(&'a[u8]),Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalAction(&'a NaturalSourceWireAction),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),RawComplete(bool,bool),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
+ 
+ fn absent()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed Event JSON path is absent")}
+ fn uint<'a,T:Into<u64>>(value:T)->Node<'a>{Node::UInt(value.into())}
+@@ -63,7 +63,7 @@
+   Self::Outcome(value)=>match value{RequestOutcome::Ok(_)=>"ok",RequestOutcome::Err(_)=>"err"},_=>return None})}
+  fn unit(self)->bool{matches!(self,Self::Event(Event::SuspendRequest|Event::Wake)|Self::Activation(ActivationEvent::OnStartupFinished)|Self::Purpose(ActorInstanceOpenPurpose::Ordinary)|Self::RawControl(OriginalMediaWireControl::Cancel|OriginalMediaWireControl::CustodyPage))}
+  fn field(self,index:usize)->Option<(&'static str,Self)>{
+-  if let Some(tag)=self.tag(){if self.unit(){return None}return(index==0).then(||(tag,match self{Self::Event(Event::InstanceClose(v))=>Self::Close(*v),Self::Event(Event::InstanceLifecycleAck(v))=>Self::Ack(*v),Self::Event(Event::ColdDocumentPairPage(v))=>Self::ColdPage(v),Self::Event(Event::OriginalMediaControl(v))=>Self::Raw(v),Self::Event(Event::NaturalSourcePrepare(v))=>Self::NaturalPrepare(v),Self::Event(Event::NaturalSourceControl(v))=>Self::NaturalControl(v),Self::Event(Event::FolderArchiveLoad(v))=>Self::Folder(v),Self::Event(Event::MountedDownloadControl(v))=>Self::Download(v),Self::Event(Event::WindowSelectionControl(v))=>Self::Selection(v),Self::Purpose(ActorInstanceOpenPurpose::NaturalSource{declaration,extent})=>Self::NaturalLaunch(declaration,*extent),Self::RawControl(OriginalMediaWireControl::Begin{name,media_type})=>Self::RawBegin(name,media_type),Self::RawControl(OriginalMediaWireControl::Complete{preview})=>Self::RawComplete(*preview),Self::RawControl(OriginalMediaWireControl::CustodyAck(origin))=>Self::ActionOrigin(origin.activation_generation,origin.action_sequence),Self::Event(v)=>Self::Body(v),Self::Activation(v)=>Self::ActivationBody(v),Self::Change(v)=>Self::ChangeBody(v),Self::Endpoint(v)=>Self::EndpointBody(v),Self::Outcome(RequestOutcome::Ok(v)|RequestOutcome::Err(v))=>Self::Bytes(v),_=>unreachable!()}))}
++  if let Some(tag)=self.tag(){if self.unit(){return None}return(index==0).then(||(tag,match self{Self::Event(Event::InstanceClose(v))=>Self::Close(*v),Self::Event(Event::InstanceLifecycleAck(v))=>Self::Ack(*v),Self::Event(Event::ColdDocumentPairPage(v))=>Self::ColdPage(v),Self::Event(Event::OriginalMediaControl(v))=>Self::Raw(v),Self::Event(Event::NaturalSourcePrepare(v))=>Self::NaturalPrepare(v),Self::Event(Event::NaturalSourceControl(v))=>Self::NaturalControl(v),Self::Event(Event::FolderArchiveLoad(v))=>Self::Folder(v),Self::Event(Event::MountedDownloadControl(v))=>Self::Download(v),Self::Event(Event::WindowSelectionControl(v))=>Self::Selection(v),Self::Purpose(ActorInstanceOpenPurpose::NaturalSource{declaration,extent})=>Self::NaturalLaunch(declaration,*extent),Self::RawControl(OriginalMediaWireControl::Begin{name,media_type})=>Self::RawBegin(name,media_type),Self::RawControl(OriginalMediaWireControl::Complete{preview,published})=>Self::RawComplete(*preview,*published),Self::RawControl(OriginalMediaWireControl::CustodyAck(origin))=>Self::ActionOrigin(origin.activation_generation,origin.action_sequence),Self::Event(v)=>Self::Body(v),Self::Activation(v)=>Self::ActivationBody(v),Self::Change(v)=>Self::ChangeBody(v),Self::Endpoint(v)=>Self::EndpointBody(v),Self::Outcome(RequestOutcome::Ok(v)|RequestOutcome::Err(v))=>Self::Bytes(v),_=>unreachable!()}))}
+   match self{
+    Self::Poll(v)=>fields!(index;"events"=>Self::Events(v.events),"command_page"=>Self::Null,"cold_pair_page"=>Self::Null,"limits"=>Self::Limits(v.limits)),
+    Self::Body(v)=>match v{
+@@ -92,7 +92,7 @@
+    Self::Raw(v)=>fields!(index;"loan"=>Self::RawLoan(&v.loan),"owner"=>uint(v.owner),"seq"=>uint(v.seq),"kind"=>uint(v.kind),"extent"=>uint(v.extent),"control"=>Self::RawControl(&v.control)),
+    Self::RawLoan(v)=>fields!(index;"operationId"=>Self::Text(&v.operation_id),"generation"=>Self::Text(&v.generation),"instanceId"=>uint(v.instance_id),"documentId"=>Self::Text(&v.document_id),"baseRevision"=>Self::Text(&v.base_revision)),
+    Self::RawBegin(name,media_type)=>fields!(index;"name"=>Self::Text(name),"mediaType"=>Self::Text(media_type)),
+-   Self::RawComplete(preview)=>fields!(index;"preview"=>Self::Bool(preview)),
++   Self::RawComplete(preview,published)=>fields!(index;"preview"=>Self::Bool(preview),"published"=>Self::Bool(published)),
+    Self::ActionOrigin(activation,sequence)=>fields!(index;"activationGeneration"=>uint(activation),"actionSequence"=>uint(sequence)),
+    Self::Open(v)=>fields!(index;"activationGeneration"=>quoted(v.activation_generation),"instanceId"=>uint(v.instance_id),"requestSequence"=>uint(v.request_sequence)),
+    Self::Close(v)=>fields!(index;"lifetime"=>Self::Lifetime(v.lifetime),"requestSequence"=>uint(v.request_sequence)),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
+@@ -149,7 +149,7 @@
+             name: bounded_media_text(begin, "name", 255)?,
+             media_type: bounded_media_text(begin, "mediaType", 255)?,
+         }),
+-        ("complete", Some(complete)) => { closed_natural_fields(complete, &["preview"])?; ev::OriginalMediaControl::Complete(ev::OriginalMediaComplete { preview: flag(complete, "preview")? }) },
++        ("complete", Some(complete)) => { closed_natural_fields(complete, &["preview", "published"])?; ev::OriginalMediaControl::Complete(ev::OriginalMediaComplete { preview: flag(complete, "preview")?, published: flag(complete, "published")? }) },
+         ("cancel", None) => ev::OriginalMediaControl::Cancel,
+         ("custody-page", None) => ev::OriginalMediaControl::CustodyPage,
+         ("custody-ack", Some(origin)) => {closed_natural_fields(origin,&["activationGeneration","actionSequence"])?;ev::OriginalMediaControl::CustodyAck(ev::PickerCustodyIdentity{activation_generation:word64(origin,"activationGeneration")?,action_sequence:word64(origin,"actionSequence")?})},
+@@ -342,7 +342,7 @@
+             let result = event_from_value(&DslValue::from(event));
+             let observed = match result {
+                 Ok(ev::Event::OriginalMediaControl(event)) => match event.control {
+-                    ev::OriginalMediaControl::Complete(complete) => serde_json::json!(complete.preview),
++                    ev::OriginalMediaControl::Complete(complete) => serde_json::json!({"preview":complete.preview,"published":complete.published}),
+                     _ => panic!("expected completion"),
+                 },
+                 Ok(_) => panic!("expected original media control"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🧪️tests/original-media-preview.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🧪️tests/original-media-preview.json
+@@ -22,20 +22,28 @@
+       "control": {
+         "tag": "complete",
+         "val": {
+-          "preview": false
++          "preview": false,
++          "published": false
+         }
+       },
+-      "expected": false
++      "expected": {
++        "preview": false,
++        "published": false
++      }
+     },
+     {
+       "name": "opted in",
+       "control": {
+         "tag": "complete",
+         "val": {
+-          "preview": true
++          "preview": true,
++          "published": true
+         }
+       },
+-      "expected": true
++      "expected": {
++        "preview": true,
++        "published": true
++      }
+     },
+     {
+       "name": "missing payload",
+@@ -68,7 +76,29 @@
+         "tag": "complete",
+         "val": {
+           "preview": true,
+-          "other": true
++          "other": true,
++          "published": false
++        }
++      },
++      "expected": null
++    },
++    {
++      "name": "missing published",
++      "control": {
++        "tag": "complete",
++        "val": {
++          "preview": false
++        }
++      },
++      "expected": null
++    },
++    {
++      "name": "wrong published",
++      "control": {
++        "tag": "complete",
++        "val": {
++          "preview": false,
++          "published": 1
+         }
+       },
+       "expected": null
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
+@@ -85,3 +85,14 @@
+  let mut events=vec![intent];for control in controls{events.push(Event::OriginalMediaControl(OriginalMediaControlEvent{loan:loan.clone(),owner:4,seq:7,kind:240,extent:0,control}));}
+  assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());
+ }
++
++#[test]
++fn original_complete_projects_both_negotiated_flags_without_allocation() {
++ for preview in [false,true] { for published in [false,true] {
++  let event=Event::OriginalMediaControl(OriginalMediaControlEvent {
++   loan:OriginalMediaWireLoan{operation_id:"0000000000000001".into(),generation:"0000000000000002".into(),instance_id:1,document_id:"fixture".into(),base_revision:"0".repeat(64)},
++   owner:1,seq:1,kind:240,extent:1,control:OriginalMediaWireControl::Complete{preview,published}
++  });
++  let events=[event];assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());
++ }}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🧪️tests/🧫️fixtures/picker-published.json
+@@ -0,0 +1,9 @@
++{
++  "operation": "18446744073709551615",
++  "generation": "42",
++  "revision": "0101010101010101010101010101010101010101010101010101010101010101",
++  "replacement": {
++    "incarnation": "9",
++    "id": "representation-1"
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🦀️.rs
+@@ -34,11 +34,15 @@
+  }
+  /// 📥️ Producer work starts only after its actual preborn result and metadata have held return credit.
+  pub fn capture_step<E:Into<OriginalTurnFailure>>(&mut self,cx:&mut StepContext<'_>,produce:impl FnOnce(&mut StepContext<'_>)->Result<TurnResult,E>)->Result<bool,OriginalTurnFailure>{
++  self.capture_step_with_destination(cx,|cx,_|produce(cx))
++ }
++ /// 🎯️ Lends the exact preborn Source destination only for the producer call.
++ pub fn capture_step_with_destination<E:Into<OriginalTurnFailure>>(&mut self,cx:&mut StepContext<'_>,produce:impl FnOnce(&mut StepContext<'_>,semio_framework_job::OriginalReturnDestination<'_>)->Result<TurnResult,E>)->Result<bool,OriginalTurnFailure>{
+   self.validate(cx)?;
+   if self.value.is_some(){if self.capture.terminal_is_empty(){return Ok(true)}self.capture.qualify_sized(cx,self.destination(),Self::capture_bytes())?;return self.capture.settle_return(cx)}
+   if self.retirement.is_some()||self.encoded.is_some()||self.encoded_retirement.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"prior turn output is retiring").into())}
+   let destination=self.destination();if !self.capture.admit_sized(cx,destination,Self::capture_bytes())?{return Ok(false)}
+-  let input=semio_framework_actor::RetainedTurnInput::borrow_original(cx)?;let binding=OriginalSourceBinding::borrow(cx);let source_identity=cx.original_source_parent()?.source_identity()?;let value=produce(cx).map_err(Into::into)?;
++  let input=semio_framework_actor::RetainedTurnInput::borrow_original(cx)?;let binding=OriginalSourceBinding::borrow(cx);let source_identity=cx.original_source_parent()?.source_identity()?;let admitted=self.capture.borrow_destination(cx,destination,Self::capture_bytes())?;let value=produce(cx,admitted).map_err(Into::into)?;
+   *self.value=Some(value);self.inline=if self.inline_allowed{InlineState::Untried}else{InlineState::Declined};self.input=Some(input);self.binding=Some(binding);self.home_address=destination;self.source_identity=source_identity;
+   self.capture.record_sized_return(destination,Self::capture_bytes()).map_err(OriginalTurnFailure::from)?;Ok(false)
+  }
+@@ -99,6 +103,74 @@
+ #[cfg(test)]mod tests{
+  use super::*;use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
+  fn clock()->Option<u64>{Some(100)}
++ #[test]
++ fn destination_token_requires_the_preborn_source_and_survives_failed_production() {
++  let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++  let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++  let grant: semio_framework_value::RetainedCloneGrant = serde_json::from_value(law["grant"].clone()).unwrap();
++  let mut caller = OriginalJobFixtureCaller::admit(OperationId(71), Generation(3), grant, clock, 1_000_000, 1_000_000);
++  let mut foreign = OriginalJobFixtureCaller::admit(OperationId(72), Generation(3), grant, clock, 1_000_000, 1_000_000);
++  let mut output = OriginalTurnOutput::empty_generic();
++  let mut incoming = Some(serde_json::from_value(law["result"].clone()).unwrap());
++  let mut epoch = 0;
++  let mut short = grant; short.maximum_copy_bytes = 0;
++  epoch += 1;
++  let mut entered = false;
++  assert!(!caller.turn(short, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step_with_destination(cx, |_, _| { entered = true; Ok::<_, OriginalTurnFailure>(incoming.take().unwrap()) }) }).unwrap());
++  assert!(!entered && incoming.is_some());
++  for _ in 0..10000 {
++   epoch += 1;
++   let result = caller.turn(grant, |cx| {
++    cx.bind_original_source_epoch(epoch)?;
++    output.capture_step_with_destination(cx, |cx, destination| {
++     entered = true; destination.validate(cx)?;
++     let mut foreign_entered = false;
++     assert!(foreign.turn(grant, |other| { foreign_entered = true; destination.validate(other) }).is_err());
++     assert!(foreign_entered);
++     Err::<TurnResult, OriginalTurnFailure>(ValueError::invariant("fixture producer refused").into())
++    })
++   });
++   if result.is_err() { break; }
++  }
++  assert!(entered && incoming.is_some() && output.get().is_none());
++  for _ in 0..10000 {
++   epoch += 1;
++   if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step_with_destination(cx, |cx, destination| { destination.validate(cx)?; Ok::<_, OriginalTurnFailure>(incoming.take().unwrap()) }) }).unwrap() { break; }
++  }
++  assert!(incoming.is_none() && output.get().is_some());
++  for _ in 0..10000 { epoch += 1; if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.close_batch_step(cx) }).unwrap() { break; } }
++  assert!(output.is_empty()); drop(output); caller.retire(grant); foreign.retire(grant);
++ }
++
++ #[test]
++ fn published_picker_ack_reaches_the_preborn_owned_turn_and_retires() {
++  let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++  let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++  let published: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/picker-published.json")).unwrap();
++  let grant: semio_framework_value::RetainedCloneGrant = serde_json::from_value(law["grant"].clone()).unwrap();
++  let mut wire = law["result"].clone();
++  wire["commandIngress"] = serde_json::json!({"originalMediaAck":{
++   "loan":{"operationId":"0000000000000001","generation":"0000000000000002","instanceId":1,"documentId":"fixture","baseRevision":"0".repeat(64)},
++   "owner":1,"seq":1,"kind":240,"extent":1,"phase":"complete","pageIndex":null,
++   "commit":{"operation":42,"revision":43},"published":published,"custody":null,"preview":null,"result":"accepted"
++  }});
++  let mut incoming = Some(serde_json::from_value(wire).unwrap());
++  let mut caller = OriginalJobFixtureCaller::admit(OperationId(71), Generation(3), grant, clock, 1_000_000, 1_000_000);
++  let mut output = OriginalTurnOutput::empty_generic();
++  let mut epoch = 0;
++  let mut short = grant; short.maximum_copy_bytes = 0;
++  epoch += 1;
++  assert!(!caller.turn(short, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step(cx, |_| Ok::<_, OriginalTurnFailure>(incoming.take().unwrap())) }).unwrap());
++  assert!(incoming.is_some());
++  for _ in 0..10000 { epoch += 1; if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.capture_step(cx, |_| Ok::<_, OriginalTurnFailure>(incoming.take().unwrap())) }).unwrap() { break; } }
++  assert!(incoming.is_none() && output.get().is_some());
++  for _ in 0..10000 { epoch += 1; if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.encode_batch_step(cx) }).unwrap() { break; } }
++  let encoded: serde_json::Value = serde_json::from_slice(output.encoded().unwrap()).unwrap();
++  assert_eq!(encoded, serde_json::to_value(Ok::<_, ()>(output.get().unwrap())).unwrap());
++  for _ in 0..10000 { epoch += 1; if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; output.close_batch_step(cx) }).unwrap() { break; } }
++  assert!(output.is_empty()); drop(output); caller.retire(grant);
++ }
++
+  #[test]
+  fn batched_original_turn_encoding_preserves_wire_and_paid_work() {
+   let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📦️return/🎟️place/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📦️return/🎟️place/🦀️.rs
+@@ -5,6 +5,16 @@
+ use semio_framework_value_retained_clone::ValueError;
+ 
+ pub use semio_framework_job_return_budget::OriginalSizedClaimReserve;
++/// 🎯️ A borrowed proof of an admitted preborn destination, not a delivery receipt.
++pub struct OriginalReturnDestination<'a>{place:&'a OriginalCallerReturnPlace,destination:usize,extent:usize}
++impl OriginalReturnDestination<'_>{
++ /// 🔒️ Requires the same Source and still-unused destination credit.
++ pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  self.place.qualify_sized(cx,self.destination,self.extent)?;
++  if self.place.witness.is_some() || !self.place.credit.as_ref().is_some_and(|credit|credit.has_unused_capture()){return Err(ValueError::invariant("return destination has already been used").into())}
++  Ok(())
++ }
++}
+ /// 🪙️ See `README.md`.
+ pub struct OriginalCallerReturnPlace{credit:Option<OriginalReturnClaimCredit>,witness:Option<OriginalReturnWitness>,identity:Option<OriginalSourceBinding>,destination:Option<(usize,usize)>}
+ impl OriginalCallerReturnPlace{
+@@ -18,6 +28,10 @@
+ pub const fn empty()->Self{Self{credit:None,witness:None,identity:None,destination:None}}
+  pub fn terminal_is_empty(&self)->bool{self.credit.is_none()&&self.witness.is_none()&&self.identity.is_none()&&self.destination.is_none()}
+  pub fn is_admitted(&self)->bool{self.credit.is_some()}
++ /// 🎯️ Borrows only an already admitted, unused destination under its issuing Source.
++ pub fn borrow_destination<'a>(&'a self,cx:&StepContext<'_>,destination:usize,extent:usize)->Result<OriginalReturnDestination<'a>,OriginalTurnFailure>{
++  let token=OriginalReturnDestination{place:self,destination,extent};token.validate(cx)?;Ok(token)
++ }
+  pub fn qualify_sized(&self,cx:&StepContext<'_>,destination:usize,copy_bytes:usize)->Result<(),OriginalTurnFailure>{let credit=self.credit.as_ref().ok_or_else(||ValueError::invariant("return credit absent"))?;crate::original_job_continuation::source::qualify_original_return_source(credit,cx,self.identity.ok_or_else(||ValueError::invariant("identity absent"))?)?;if self.destination!=Some((destination,copy_bytes)){return Err(ValueError::invariant("sized return destination changed").into())}Ok(())}
+  /// 🪑️ Frees `rows` Source return rows ahead of a claim ladder that needs them all in one turn; see [`reserve_original_return_rows`].
+  pub fn reserve_rows(cx:&mut StepContext<'_>,rows:usize)->Result<bool,OriginalTurnFailure>{reserve_original_return_rows(cx,rows)}
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+@@ -400,7 +400,7 @@
+ 
+ #[path="📦️return/🎟️place/🦀️.rs"]
+ mod original_return_place;
+-pub use original_return_place::{OriginalCallerReturnPlace,OriginalSizedClaimReserve};
++pub use original_return_place::{OriginalCallerReturnPlace,OriginalReturnDestination,OriginalSizedClaimReserve};
+ 
+ #[path="⚠️failure/🦀️.rs"]
+ mod original_failure_context;
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -225,7 +225,7 @@
+     pub mod command_ingress {
+         pub use semio_framework_replication_command_ingress::{
+             NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+-            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
++            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePreview, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
+             OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
+             OriginalMediaWireResult,
+         };
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -909,7 +909,7 @@
+ pub use ::replication::wire::command_ingress::{
+     command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+-    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
++    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWirePublished, OriginalMediaWireReplacement, OriginalMediaWirePreview, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+ };
+ 
+ /// 📬️ Everything the host delivers into a guest's `reactor::poll` — the full inbound contract

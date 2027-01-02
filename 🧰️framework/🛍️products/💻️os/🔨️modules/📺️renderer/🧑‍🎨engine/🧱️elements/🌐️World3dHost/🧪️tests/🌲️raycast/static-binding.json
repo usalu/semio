@@ -1,0 +1,82 @@
+{
+  "triangles": 100000,
+  "mutations": [
+    "position",
+    "index",
+    "group",
+    "range",
+    "morph",
+    "skin"
+  ],
+  "delegatedKinds": [
+    "instanced",
+    "skinned",
+    "morphed"
+  ],
+  "canvasSlots": [
+    "pending",
+    "failed",
+    "pending"
+  ],
+  "readyHover": {
+    "grid": 224,
+    "size": 16,
+    "cameraZ": 10,
+    "canvasSize": 100,
+    "pointer": [
+      53,
+      48
+    ],
+    "sharedEdge": [
+      53,
+      47
+    ]
+  },
+  "cancelAt": 0.4,
+  "idleRays": [
+    {
+      "origin": [
+        4,
+        0,
+        2
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "handled": true
+    },
+    {
+      "origin": [
+        0,
+        0,
+        2
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "handled": false
+    },
+    {
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "handled": false
+    }
+  ],
+  "precisionAttributes": [
+    "position",
+    "uv",
+    "normal"
+  ]
+}

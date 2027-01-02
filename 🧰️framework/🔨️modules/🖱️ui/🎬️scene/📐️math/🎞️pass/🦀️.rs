@@ -207,12 +207,14 @@ pub fn directional_shadow_texture_matrix(light_dir: [f32; 3]) -> [f32; 16] {
 pub struct SceneShadow3d {
     pub enabled: bool,
     pub map_size: u32,
+    pub opacity: f32,
+    pub radius: f32,
     pub view_proj: [f32; 16],
 }
 
 impl Default for SceneShadow3d {
     fn default() -> Self {
-        Self { enabled: false, map_size: WORLD_SHADOW_MAP_SIZE, view_proj: Mat4::identity().to_cols_array_m() }
+        Self { enabled: false, map_size: WORLD_SHADOW_MAP_SIZE, opacity: 1.0, radius: 1.0, view_proj: Mat4::identity().to_cols_array_m() }
     }
 }
 

@@ -4,6 +4,9 @@ use super::snapshot::{IfcEntity, IfcSnapshot, IfcValue};
 use semio_framework_value::DslValue;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
+#[path = "entity-lookup.rs"]
+mod entity_lookup;
+pub use entity_lookup::{IfcEntityLookup, IfcEntityLookupStep};
 
 pub const DOMAIN: &str = "ifc-entities";
 pub const GRANULARITY: &str = "entity";
@@ -49,31 +52,29 @@ fn descriptors_with_subtype(entity: &IfcEntity, is_subtype: fn(&str, &str) -> bo
     if !entity.complex.is_empty() { return Vec::new(); }
     catalog().iter().filter(|row|definition()["families"][row.family.as_str()].as_array().is_some_and(|bases|bases.iter().any(|base|is_subtype(&entity.name,base.as_str().unwrap())))).collect()
 }
-pub fn semantic_identity(id: u64) -> String { format!("ifc-{id}") }
-pub fn parse_semantic_identity(value: &str) -> Option<u64> {
-    let number = value.strip_prefix("ifc-")?;
-    let id: u64 = number.parse().ok()?;
-    (id > 0 && id.to_string() == number).then_some(id)
-}
+#[path = "../../../../../../🪪️identity/🦀️.rs"]
+mod identity;
+pub use identity::{ifc_entity_identity as semantic_identity, parse_ifc_entity_identity as parse_semantic_identity, parse_step_entity_number};
 fn valid_guid(value: &str) -> bool {
     value.len() == 22 && matches!(value.as_bytes()[0], b'0'..=b'3') && value.bytes().all(|value| value.is_ascii_alphanumeric() || value == b'_' || value == 36)
 }
-fn references(entity: &IfcEntity, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<BTreeSet<u64>, String> {
-    fn visit(value: &IfcValue, depth: usize, ids: &mut BTreeSet<u64>, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<(), String> {
+fn visit_references(entity: &IfcEntity, tick: &mut dyn FnMut() -> Result<(), String>, visit_id: &mut impl FnMut(u64)) -> Result<(), String> {
+    fn visit(value: &IfcValue, depth: usize, tick: &mut dyn FnMut() -> Result<(), String>, visit_id: &mut impl FnMut(u64)) -> Result<(), String> {
         tick()?;
         if depth > 128 { return Err("semantic-value-depth".into()); }
         match value {
-            IfcValue::Reference(id) => { ids.insert(*id); },
-            IfcValue::Aggregate(values) => { for value in values { visit(value, depth + 1, ids, tick)?; } },
-            IfcValue::TypedValue(value) => { for value in &value.items { visit(value, depth + 1, ids, tick)?; } },
+            IfcValue::Reference(id) => visit_id(*id),
+            IfcValue::Aggregate(values) => for value in values { visit(value, depth + 1, tick, visit_id)?; },
+            IfcValue::TypedValue(value) => for item in &value.items { visit(item, depth + 1, tick, visit_id)?; },
             _ => (),
         }
         Ok(())
     }
-    let mut ids = BTreeSet::new();
-    for value in &entity.args { visit(value, 0, &mut ids, tick)?; }
-    for constituent in &entity.complex { for value in &constituent.args { visit(value, 0, &mut ids, tick)?; } }
-    Ok(ids)
+    for value in &entity.args { visit(value, 0, tick, visit_id)?; }
+    for constituent in &entity.complex {
+        for value in &constituent.args { visit(value, 0, tick, visit_id)?; }
+    }
+    Ok(())
 }
 /// 🧭️ Project supported attributes and both reference directions under original caller control.
 pub fn project_semantics(snapshot: &IfcSnapshot, id: u64, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<SemanticProjection, String> {
@@ -101,9 +102,19 @@ pub fn project_semantics_with_subtype(snapshot: &IfcSnapshot, id: u64, is_subtyp
         fields.push(SemanticField { descriptor, value, state, reference });
     }
     let mut forward=Vec::new();let mut missing=Vec::new();
-    for reference in references(entity,tick)?{tick()?;if entities.contains_key(&reference){forward.push(reference);}else{missing.push(reference);}}
+    let mut references = BTreeSet::new();
+    visit_references(entity, tick, &mut |reference| { references.insert(reference); })?;
+    for reference in references {
+        tick()?;
+        if entities.contains_key(&reference) { forward.push(reference); } else { missing.push(reference); }
+    }
     let mut back = Vec::new();
-    for candidate in &snapshot.entities { tick()?; if references(candidate, tick)?.contains(&id) { back.push(candidate.id); } }
+    for candidate in &snapshot.entities {
+        tick()?;
+        let mut refers_to_selection = false;
+        visit_references(candidate, tick, &mut |reference| refers_to_selection |= reference == id)?;
+        if refers_to_selection { back.push(candidate.id); }
+    }
     back.sort_unstable();
     Ok(SemanticProjection { id, row, entity_type: entity.name.clone(), fields, forward, back, missing })
 }

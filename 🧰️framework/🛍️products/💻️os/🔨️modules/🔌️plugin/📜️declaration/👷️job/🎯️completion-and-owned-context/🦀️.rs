@@ -438,6 +438,20 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
     /// 📸️ Duplicates the captured run, if present, with the caller funding its retained ownership.
     pub fn duplicate_original_tool_run(&self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(semio_framework_tool_run_presentation::ToolRunCapturedView,semio_framework_value::RetainedCloneProgress)>,semio_framework_value::ValueError>{self.original_tool_run.as_ref().map(|view|view.duplicate(effect)).transpose()}
 
+    /// 📐️ Quotes borrowing this command’s immutable solver payload for paid parsing.
+    pub fn original_tool_payload_json_quote(&self) -> Result<Option<(semio_framework_value::RetirementDemand, u64)>, semio_framework_value::ValueError> {
+        self.original_tool_run.as_ref().map(semio_plugin_decl_projection::CapturedPayloadJsonSource::capture_quote).transpose().map(Option::flatten)
+    }
+
+    /// 🧷️ Retains the exact captured run in a stable-address byte source.
+    pub fn retain_original_tool_payload_json(&self, identity: semio_framework_tool_run::ToolRunIdentity, publication: u64, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome<Option<(Box<semio_plugin_decl_projection::CapturedPayloadJsonSource>, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        match self.original_tool_run.as_ref() {
+            Some(original) => semio_plugin_decl_projection::CapturedPayloadJsonSource::capture(original, identity, publication, effect),
+            None => semio_framework_value::RetainedWorkOutcome { result: Ok(None), work: 0 },
+        }
+    }
+
+
     /// 🪞️ Binds the instance's open continuous-tool transactions as of command admission: every open press's and
     /// run's provisional leaves in value form (overlay fold order) and the overlay generation. Ephemeral local state,
     /// folded into the identity digest so a job captured on another overlay is never mistaken for this one.

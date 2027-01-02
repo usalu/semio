@@ -24,13 +24,7 @@ use semio_plugin_operation::{ToolCancellationLease, ToolOperationKey};
 use semio_ui_contract::*;
 use crate::docs_maintenance_ladder::item;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) struct MediaExportWindowStamp {
-    pub kind: &'static str,
-    pub generation: u64,
-    pub revision: [u8; 32],
-    pub authority: semio_plugin_decl_app::media_contract::WindowConfigAuthorityIdentity,
-}
+use semio_plugin_document_media::media_export::MediaExportWindowStamp;
 
 #[doc(hidden)]
 pub struct MediaExportPreparation<A:ArtifactApp>{
@@ -38,7 +32,7 @@ pub struct MediaExportPreparation<A:ArtifactApp>{
  pub(crate) linked_input: crate::docs_render::LinkedMediaInput,
  pub checkpoint:Option<super::native_checkpoint_export::NativeCheckpointExportSource<A>>,pub checkpoint_identity:Option<(usize,usize)>,pub variant:u32,
   pub(crate) window_identity:Option<(usize,usize)>,pub(crate) window_stamp:Option<MediaExportWindowStamp>,
- pub canonical_revision:[u8;32],pub metadata:ManuallyDrop<Option<[Vec<u8>;7]>>,pub(crate) metadata_stage:usize,pub metadata_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;7]>>>,
+ pub canonical_revision:[u8;32],pub metadata:ManuallyDrop<Option<[Vec<u8>;8]>>,pub(crate) metadata_stage:usize,pub metadata_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;8]>>>,
  pub request_close:ManuallyDrop<Option<semio_plugin_decl_media_export_retirement::ArtifactMediaExportRequestRetirement<A>>>,pub parts:ManuallyDrop<Option<semio_plugin_document_media::media_export::MediaExportOwnedParts>>,pub(crate) parts_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_document_media::media_export::MediaExportOwnedParts>>>,pub handle:ManuallyDrop<Option<ArtifactMediaExportHandle>>,pub handle_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>,pub operation:Option<semio_framework_job::Operation>,pub(crate) body_ready:bool,pub(crate) operation_bound:bool,pub assembled:bool,pub published:bool,
  pub snapshot_source:semio_plugin_store_lifecycle::store_lifecycle::ArtifactMediaSnapshotSource<A::Snapshot>,
  pub original_read:ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<A::Snapshot>>>,pub original_read_close:ManuallyDrop<Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<A::Snapshot>>>>,pub original_children:ManuallyDrop<Option<semio_plugin_decl_views::ChildContentView>>,pub original_children_close:ManuallyDrop<Option<ControlledRetirement<semio_plugin_decl_views::ChildContentView>>>,pub child_root_identity:Option<usize>,

@@ -52,3 +52,19 @@ pub(crate) fn original_download_receiving_chunk_and_physical_close(){
  let mut observed_output_closed=false;for turn in 0..256{if close.terminal_is_empty(){break}if close.original.is_none()&&close.active.is_none(){if let Some(handle)=close.exact_media_handle(){assert_eq!(handle.parent_document_id.as_ptr(),handle_pointer);observed_output_closed=true;}}caller.turn(stock,|cx|{let demand=close.retirement_demands(stock.maximum_copy_bytes)?;let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||close.close_step(cx,stock));let progress=result?.progress().unwrap_or_default();assert!(semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,stock));assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));assert_eq!(cx.retained_progress(),before.checked_add(progress)?);assert_eq!(cx.original_recipient_identity(),identity);born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<255);Ok(())}).unwrap();}assert!(observed_output_closed);assert!(close.terminal_is_empty());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(close));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
  for turn in 0..128{if caller.terminal_is_empty(){break}let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.retire_step(stock));let progress=result.unwrap().progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<127)}assert!(caller.terminal_is_empty());assert_eq!(born,released);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(caller));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 }
+
+#[test]
+fn media_app_refusal_projects_a_parameterless_app_code() {
+    use semio_framework::{Fault, FaultCode, FaultOrigin};
+    use semio_plugin_decl_media::ArtifactMediaAppRefusal;
+    let code = "acoustic.playback.spatial-source-duration-limit";
+    let fault = Fault::new(FaultOrigin::App, FaultCode::new(code), "producer diagnostic");
+    let projected = ArtifactMediaAppRefusal::from_fault(&fault).unwrap();
+    let exported = projected.into_fault();
+    assert_eq!(exported.origin, FaultOrigin::App);
+    assert_eq!(exported.code, fault.code);
+    assert_eq!(exported.message, "The app refused this media export.");
+    let foreign = Fault::new(FaultOrigin::Framework, FaultCode::new(code), "framework diagnostic");
+    assert!(ArtifactMediaAppRefusal::from_fault(&foreign).is_none());
+    assert!(ArtifactMediaAppRefusal::from_fault(&fault.with_param("limit", "30")).is_none());
+}

@@ -50,7 +50,7 @@ const RULES: &[FieldRule] = &[
     FieldRule { kind: "ZoneHVAC:EquipmentConnections", read: &["zone_name", "zone_conditioning_equipment_list_name", "zone_air_inlet_node_or_nodelist_name", "zone_air_node_name", "zone_return_air_node_or_nodelist_name"], neutral: &[] },
     FieldRule { kind: "NodeList", read: &["nodes"], neutral: &[] },
     FieldRule { kind: "Sizing:Zone", read: &[], neutral: &[] },
-    FieldRule { kind: "Output:Variable", read: &["key_value", "variable_name", "reporting_frequency"], neutral: &[] },
+    FieldRule { kind: "Output:Variable", read: &["key_value", "variable_name", "reporting_frequency", "schedule_name"], neutral: &[] },
     FieldRule { kind: "Output:Meter", read: &["key_name", "reporting_frequency"], neutral: &[] },
     FieldRule { kind: "Output:SQLite", read: &[], neutral: &[("option_type", "SimpleAndTabular")] },
 ];

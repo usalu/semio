@@ -1,0 +1,38 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🐍️verify-next-block-release.py
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🐍️verify-next-block-release.py
+@@ -592,6 +592,11 @@
+     "schema": "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧬️schema/🔣️.json",
+     "vectors": "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧪️tests/🔣️.json",
+     "action schema": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
++    "picker WIT": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit",
++    "picker browser parser": "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts",
++    "picker worker ack": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts",
++    "picker worker crossing": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts",
++    "picker worker negotiation": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts",
+     "action vectors": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json",
+ }
+ 
+@@ -636,7 +641,15 @@
+         actual = vector["owner"]["appChannelVersion"]
+         if type(actual) is not int or actual != version:
+             raise ValueError(f"Signed protocol vectors row {index} must match pin {version}, found {actual!r}")
++    wit = sources["picker WIT"]
++    if b"record original-media-published" not in wit or b"published: option<original-media-published>" not in wit:
++        raise ValueError("Picker published WIT cohort is incomplete")
++    if any(token not in sources[name] for name, token in (("picker browser parser", b"parseSignedOriginalMediaPublished"), ("picker worker ack", b"rawPublished"), ("picker worker crossing", b"published-not-negotiated"), ("picker worker negotiation", b"pickerPublishedReceipts"))):
++        raise ValueError("Picker published browser cohort is incomplete")
+     action_schema = json.loads(sources["action schema"])
++    definitions = action_schema["definitions"]
++    if "signedMediaPublished" not in definitions or "published" not in definitions["signedMediaReceipt"]["properties"] or "published" not in definitions["signedMediaFrame"]["oneOf"][2]["properties"]:
++        raise ValueError("Picker published signed schema cohort is incomplete")
+     action_owner = action_schema["definitions"]["owner"]["properties"]["appChannelVersion"]
+     owner_reference = {"$ref": "#/definitions/owner/properties/appChannelVersion"}
+     for declaration in signed_owner_versions(action_schema):
+@@ -774,6 +787,7 @@
+     if protocol is not None:
+         verify_signed_protocol(workspace, protocol)
+     verify_exchange_descriptor(candidate, require_raw_picker=True)
++    verify_block_picker_capability(json.loads((candidate / BLOCK_MODULE / "🔣️.json").read_bytes()), "pickerPublishedReceipts")
+     source_provenance = candidate / BLOCK_MODULE / "🧾️sources.json"
+     if args.promote_to or not args.staged:
+         verify_block_browser_source_cut(candidate, Path.cwd())

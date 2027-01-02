@@ -65,6 +65,25 @@ fn deleting_on_the_right_marks_and_on_the_left_removes() {
 }
 
 #[test]
+fn repeated_rule_selection_targets_are_deleted_only_once() {
+    let mut state = fixture_rule_state();
+    for target in ["b", "a"] {
+        let edge = connect(&state.rule, RuleSide::Left, ("a", ""), (target, "")).unwrap();
+        run(&mut state, edge);
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("delete-repeated-target.json")).unwrap();
+    let expected = fixture["mutations"].as_u64().unwrap() as usize;
+    let targets = |name: &str| fixture[name].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let edit = delete(&state.rule, RuleSide::Right, &targets("nodes"), &targets("edges")).unwrap();
+    assert_eq!(edit.len(), expected);
+    run(&mut state, edit);
+    assert_eq!(role(&state, "r"), Some(RuleRole::Delete));
+    for var in ["a", "e", "e2"] {
+        assert_eq!(role(&state, var), Some(RuleRole::Preserve));
+    }
+}
+
+#[test]
 fn every_role_change_keeps_each_step_valid() {
     let roles = [RuleRole::Preserve, RuleRole::Delete, RuleRole::Create, RuleRole::Forbid];
     for element in ["a", "r"] {
@@ -79,6 +98,41 @@ fn every_role_change_keeps_each_step_valid() {
             }
         }
     }
+}
+
+#[test]
+fn deleting_adjacent_nodes_on_replace_follows_the_current_incident_roles() {
+    let mut state = fixture_rule_state();
+    let grown = insert_connected(&state.rule, RuleSide::Right, ("a", ANY_OUTPUT), true, None, 1.0, 2.0).unwrap();
+    run(&mut state, grown);
+    let loop_edge = connect(&state.rule, RuleSide::Left, ("b", ""), ("b", "")).unwrap();
+    run(&mut state, loop_edge);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("delete-adjacent-nodes.json")).unwrap();
+    let selected = fixture["selected"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let edit = delete(&state.rule, RuleSide::Right, &selected, &[]).unwrap();
+    run(&mut state, edit);
+    for var in fixture["marked"].as_array().unwrap() {
+        assert_eq!(role(&state, var.as_str().unwrap()), Some(RuleRole::Delete));
+    }
+    for var in fixture["removed"].as_array().unwrap() {
+        assert_eq!(role(&state, var.as_str().unwrap()), None);
+    }
+    assert_eq!(role(&state, "n"), Some(RuleRole::Create));
+    assert!(state.rule.assignments.is_empty());
+}
+
+#[test]
+fn an_already_preserved_node_does_not_hide_the_edit_to_its_created_edge() {
+    let mut state = fixture_rule_state();
+    let created = connect(&state.rule, RuleSide::Right, ("a", ""), ("b", "")).unwrap();
+    run(&mut state, created);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("role-projection-noop.json")).unwrap();
+    let selection = fixture["selected"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let edit = set_role(&state.rule, &selection, RuleRole::Preserve).unwrap();
+    assert_eq!(edit.len(), fixture["mutations"].as_u64().unwrap() as usize);
+    run(&mut state, edit);
+    assert_eq!(role(&state, &selection[0]), Some(RuleRole::Preserve));
+    assert_eq!(role(&state, &selection[1]), Some(RuleRole::Preserve));
 }
 
 #[test]
@@ -149,4 +203,44 @@ fn second_wave_fields_of_a_kept_element_are_each_one_edit() {
     }
     assert_eq!(strategy_with(&state.rule.strategy, "times", "3").unwrap().times, Some(3));
     assert_eq!(strategy_with(&state.rule.strategy, "times", "").unwrap().times, None);
+}
+
+#[test]
+fn dense_replace_matches_the_sequential_planner() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("delete-dense-replace.json")).unwrap();
+    let mut state = fixture_rule_state();
+    let original = state.rule.edges[0].clone();
+    for index in 2..=fixture["edgeCount"].as_u64().unwrap() {
+        let mut edge = original.clone();
+        edge.var = format!("e{index}");
+        state.rule.edges.push(edge);
+    }
+    let names = fixture["selectedNodes"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>();
+    let nodes = names.iter().map(|name| state.rule.node(name).unwrap()).collect::<Vec<_>>();
+    let edges = state.rule.edges.iter().collect::<Vec<_>>();
+    assert!(dense_replace(&state.rule, &nodes, &edges[..edges.len() - 1]).is_none());
+    let repeated = vec![nodes[0], nodes[0]];
+    assert!(dense_replace(&state.rule, &repeated, &edges).is_none());
+    let mut current = state.rule.clone();
+    let mut expected = Vec::new();
+    for edge in &mut current.edges {
+        expected.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(RuleEdge { role: RuleRole::Delete, ..edge.clone() }));
+        edge.role = RuleRole::Delete;
+    }
+    for name in &names {
+        expected.extend(set_node_role(&current, name, RuleRole::Delete).unwrap());
+        preview_roles(&mut current, name, RuleRole::Delete);
+    }
+    let fast = dense_replace(&state.rule, &nodes, &edges).expect("dense preserved selection is eligible");
+    assert_eq!(format!("{fast:?}"), format!("{expected:?}"));
+    let mut actual_state = state.clone();
+    let mut expected_state = state;
+    run(&mut actual_state, fast);
+    run(&mut expected_state, expected);
+    assert_eq!(format!("{:?}", actual_state.rule), format!("{:?}", expected_state.rule));
+    assert_eq!(actual_state.rule.edges.len(), fixture["edgeCount"].as_u64().unwrap() as usize);
+    assert!(actual_state.rule.edges.iter().all(|edge| edge.role == RuleRole::Delete));
+    let mixed_nodes = actual_state.rule.nodes.iter().collect::<Vec<_>>();
+    let mixed_edges = actual_state.rule.edges.iter().collect::<Vec<_>>();
+    assert!(dense_replace(&actual_state.rule, &mixed_nodes, &mixed_edges).is_none());
 }

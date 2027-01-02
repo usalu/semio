@@ -13,10 +13,10 @@ export class TranspilerV1 implements RuntimeTranspilerV1 {
 export function runtimeBundleV1(options: RuntimeBundleOptionsV1): Promise<RuntimeBundleResultV1> { return requireRuntimeMemberV1("bundle")(options); }
 /** 🔌️ Registers a plugin as a module resolution and loading hook of this process. */
 export function runtimeLoaderPluginV1(plugin: RuntimeBundlePluginV1): void { requireRuntimeMemberV1("loaderPlugin")(plugin); }
-/** 📥️ Makes a module specifier that imports captured source bytes without touching the file system; `release` frees it once the import settled. */
-export function runtimeSourceUrlV1(bytes: Uint8Array): { readonly url: string; release(): void } {
+/** 📥️ Makes a module specifier from captured bytes; portable URLs support importers that cannot resolve blob URLs. `release` frees the default URL after import. */
+export function runtimeSourceUrlV1(bytes: Uint8Array, options?: { readonly portable?: boolean }): { readonly url: string; release(): void } {
   const row = (RUNTIME_REGISTRY_V1.runtimes as readonly { id: string; sourceUrl: "blob" | "data" }[]).find(candidate => candidate.id === runtimeHostIdV1())!;
-  if (row.sourceUrl === "data") return { url: "data:text/javascript;base64," + Buffer.from(bytes).toString("base64"), release: () => undefined };
+  if (options?.portable || row.sourceUrl === "data") return { url: "data:text/javascript;base64," + Buffer.from(bytes).toString("base64"), release: () => undefined };
   const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "text/javascript" }));
   return { url, release: () => URL.revokeObjectURL(url) };
 }

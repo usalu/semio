@@ -23,23 +23,18 @@
 
 extern crate semio_os_kernel as store;
 
-/// 📏️ Fixed OriginalRange packet extent.
-pub const ORIGINAL_RANGE_SOURCE_BYTES: usize = 156;
-#[path = "🎟️grant/📨️event/range-wire.rs"]
-mod range_wire;
+pub use semio_plugin_host_shard_custody::ORIGINAL_RANGE_SOURCE_BYTES;
 
 #[path = "🔁️lifecycle/🦀️.rs"]
 mod lifecycle;
 use lifecycle::AdmittedAuthority;
-#[path="🎟️grant/📨️event/🦀️.rs"]
-mod original_event;
+use semio_plugin_host_shard_custody::original_event;
 use original_event::OriginalShardEvent;
 use semio_framework_actor::{OriginalActorInput,OriginalActorGuestReturn,ActorGuestPhase};
 pub use semio_framework_actor::RetainedTurnInput;
 use semio_framework_value::RetainedCloneGrant;
 pub use semio_framework_value::RetainedCloneProgress;
-#[path="🪪️identity/🦀️.rs"]
-pub mod identity;
+pub use semio_plugin_host_shard_custody::identity;
 
 #[path="🎟️grant/🦀️.rs"]
 pub mod grant;
@@ -61,14 +56,12 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-#[path = "📨️shard-frame-and-budget-bridge/🦀️.rs"]
-mod shard_frame_and_budget_bridge;
-pub use shard_frame_and_budget_bridge::{IssuedShardRetainedRecipient, IssuedShardTurn, ShardFrame, to_actor_turn_result, turn_budget_from_grant, turn_events};
-use shard_frame_and_budget_bridge::{SHARD_TURN_ADMITTED_JOBS_MAXIMUM, to_actor_turn_result_in_place};
+pub use semio_plugin_host_shard_custody::{IssuedShardRetainedRecipient, IssuedShardTurn, ShardFrame, to_actor_turn_result, turn_budget_from_grant, turn_events, ShardOutcome};
+use semio_plugin_host_shard_custody::{SHARD_TURN_ADMITTED_JOBS_MAXIMUM, to_actor_turn_result_in_place};
 
 #[path = "📊️shard-outcome-and-loop-state/🦀️.rs"]
 mod shard_outcome_and_loop_state;
-pub use shard_outcome_and_loop_state::{FixedNativeRangeCloseStep, JobAuthority, ShardLoop, ShardOutcome};
+pub use shard_outcome_and_loop_state::{FixedNativeRangeCloseStep, JobAuthority, ShardLoop};
 
 pub use semio_plugin_job_ledger::*;
 

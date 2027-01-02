@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    {
+      "id": "first",
+      "text": "First"
+    },
+    {
+      "id": "second",
+      "text": "Second"
+    }
+  ],
+  "initial": [
+    "first"
+  ],
+  "keys": [
+    "Home",
+    "ArrowDown",
+    "Enter"
+  ],
+  "target": "second",
+  "expected": [
+    "second"
+  ],
+  "window": "board-right"
+}

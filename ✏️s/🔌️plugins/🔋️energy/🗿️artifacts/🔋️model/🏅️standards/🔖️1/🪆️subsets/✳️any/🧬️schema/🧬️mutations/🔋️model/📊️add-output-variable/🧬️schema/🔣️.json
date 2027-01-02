@@ -120,7 +120,8 @@
     "intent": "insert",
     "identity": [
       "name",
-      "key"
+      "key",
+      "reporting_frequency"
     ],
     "row": "StateOutputVariableSpec",
     "branchType": "ModelOutputState",
@@ -145,7 +146,7 @@
       "duplicate": {
         "level": "fatal",
         "code": "mutation.duplicate-id",
-        "message": "The output variable is already registered for this key."
+        "message": "The output variable is already registered for this key and reporting frequency."
       },
       "missing": {
         "level": "error",

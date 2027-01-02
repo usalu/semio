@@ -75,9 +75,14 @@ fn actual_issued_batch_borrows_only_the_held_original_range() {
     let n = |name: &str| law[name].as_u64().unwrap();
     let root = RetainedTurnInput { operation: n("operation"), generation: n("generation"), epoch: n("epoch"), work: semio_framework_actor::OriginalActorTurnWork { clock_binding: n("clock"), absolute_deadline_us: n("deadline"), fuel: n("fuel") }, grant: RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 32768, maximum_depth: 64 } };
     let mut event = OriginalShardEvent::new(semio_framework::kernel::Event::Wake, root).unwrap();
-    let admission = event.input.checkout_guest(root.grant).unwrap().unwrap();
+    let admission = event.checkout_guest(root.grant).unwrap().unwrap();
     event.input.receive_guest(admission.return_original(Default::default(), 0).unwrap(), ActorGuestPhase::Ready).unwrap();
-    let dispatched = event.input.checkout_guest(root.grant).unwrap().unwrap();
+    let dispatched = event.checkout_guest(root.grant).unwrap().unwrap();
+    let mut foreign=dispatched; foreign.epoch^=1;
+    assert!(event.guest_policy(foreign).is_err());
+    assert!(event.original_mut_for_guest(foreign).is_err());
+    assert_eq!(event.issued_input(),Some(&root));
+    assert!(event.guest_policy(dispatched).is_ok());
     let result = TurnResult { retained_receipt: dispatched.return_original(Default::default(), 0).unwrap(), ui_patches: Default::default(), effects: vec![Effect::CurrentByteRange { req: RequestId(source_law["request"].as_u64().unwrap()), operation: source_law["operation"].as_u64().unwrap(), generation: source_law["generation"].as_u64().unwrap(), revision: [source_law["revisionByte"].as_u64().unwrap() as u8; 32], url: source_law["url"].as_str().unwrap().into(), offset: source_law["offset"].as_u64().unwrap(), length: source_law["length"].as_u64().unwrap() as u32 }], presence: Vec::new(), next_wake: None, status: TurnStatus::Idle, fuel_used: 0, command_ingress: CommandIngressStatus::Idle, cold_pair_ingress: ColdPairIngressStatus::Idle, lifecycle_receipt: None, ui_patch_receipt: None };
     event.retain_dispatched_result(result).unwrap();
     assert!(event.begin_range_capture(0, root.grant, root.work.fuel, root.work.absolute_deadline_us, Some(0)).unwrap());
@@ -231,7 +236,7 @@ fn actual_issued_batch_borrows_only_the_held_original_range() {
         assert!(!event.has_range_capture());
         assert_eq!(!event.pending.as_ref().unwrap().effects.is_empty(), case["effectRetained"].as_bool().unwrap());
     }
-    let receipt = event.input.return_actor_turn().unwrap();
+    let receipt = event.return_actor_turn().unwrap();
     issued.settle_original_event(receipt).unwrap();
     event.input.take_dispatched_input().unwrap();
     event.pending.take();
@@ -270,9 +275,9 @@ fn direct_capture_writes_the_fixed_wire_without_a_packet_or_vec() {
     for accepted in [false, true] {
         let root = RetainedTurnInput { operation: n("operation"), generation: n("generation"), epoch: n("epoch"), work: semio_framework_actor::OriginalActorTurnWork { clock_binding: n("clock"), absolute_deadline_us: n("deadline"), fuel: n("fuel") }, grant: RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 32768, maximum_depth: 64 } };
         let mut event = OriginalShardEvent::new(semio_framework::kernel::Event::Wake, root).unwrap();
-        let admission = event.input.checkout_guest(root.grant).unwrap().unwrap();
+        let admission = event.checkout_guest(root.grant).unwrap().unwrap();
         event.input.receive_guest(admission.return_original(Default::default(), 0).unwrap(), ActorGuestPhase::Ready).unwrap();
-        let dispatched = event.input.checkout_guest(root.grant).unwrap().unwrap();
+        let dispatched = event.checkout_guest(root.grant).unwrap().unwrap();
         event.retain_dispatched_result(TurnResult { retained_receipt: dispatched.return_original(Default::default(), 0).unwrap(), ui_patches: Default::default(), effects: vec![Effect::CurrentByteRange { req: RequestId(source["request"].as_u64().unwrap()), operation: source["operation"].as_u64().unwrap(), generation: source["generation"].as_u64().unwrap(), revision: [source["revisionByte"].as_u64().unwrap() as u8; 32], url: source["url"].as_str().unwrap().into(), offset: source["offset"].as_u64().unwrap(), length: source["length"].as_u64().unwrap() as u32 }], presence: Vec::new(), next_wake: None, status: TurnStatus::Idle, fuel_used: 0, command_ingress: CommandIngressStatus::Idle, cold_pair_ingress: ColdPairIngressStatus::Idle, lifecycle_receipt: None, ui_patch_receipt: None }).unwrap();
         assert!(event.begin_range_capture(0, root.grant, root.work.fuel, root.work.absolute_deadline_us, Some(0)).unwrap());
         while !event.capture_range_step(root.work.absolute_deadline_us, Some(0)).unwrap() {}
@@ -313,7 +318,7 @@ fn direct_capture_writes_the_fixed_wire_without_a_packet_or_vec() {
         assert!(!slot.occupied());
         if accepted { while event.has_range_capture() { assert!(event.close_accepted_range_step(root.grant).is_ok()); } }
         assert_eq!(event.pending.as_ref().unwrap().effects.len(), usize::from(!accepted));
-        let receipt = event.input.return_actor_turn().unwrap();
+        let receipt = event.return_actor_turn().unwrap();
         issued.settle_original_event(receipt).unwrap();
         event.input.take_dispatched_input().unwrap();
         event.pending.take();
@@ -330,9 +335,9 @@ fn unpublished_fixed_capture_returns_the_original_source_without_a_receipt() {
     for case in cases["cases"].as_array().unwrap() {
         let root = RetainedTurnInput { operation: n("operation"), generation: n("generation"), epoch: n("epoch"), work: semio_framework_actor::OriginalActorTurnWork { clock_binding: n("clock"), absolute_deadline_us: n("deadline"), fuel: n("fuel") }, grant: RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 32768, maximum_depth: 64 } };
         let mut event = OriginalShardEvent::new(semio_framework::kernel::Event::Wake, root).unwrap();
-        let admission = event.input.checkout_guest(root.grant).unwrap().unwrap();
+        let admission = event.checkout_guest(root.grant).unwrap().unwrap();
         event.input.receive_guest(admission.return_original(Default::default(), 0).unwrap(), ActorGuestPhase::Ready).unwrap();
-        let dispatched = event.input.checkout_guest(root.grant).unwrap().unwrap();
+        let dispatched = event.checkout_guest(root.grant).unwrap().unwrap();
         event.retain_dispatched_result(TurnResult { retained_receipt: dispatched.return_original(Default::default(), 0).unwrap(), ui_patches: Default::default(), effects: vec![Effect::CurrentByteRange { req: RequestId(source["request"].as_u64().unwrap()), operation: source["operation"].as_u64().unwrap(), generation: source["generation"].as_u64().unwrap(), revision: [source["revisionByte"].as_u64().unwrap() as u8; 32], url: source["url"].as_str().unwrap().into(), offset: source["offset"].as_u64().unwrap(), length: source["length"].as_u64().unwrap() as u32 }], presence: Vec::new(), next_wake: None, status: TurnStatus::Idle, fuel_used: 0, command_ingress: CommandIngressStatus::Idle, cold_pair_ingress: ColdPairIngressStatus::Idle, lifecycle_receipt: None, ui_patch_receipt: None }).unwrap();
         if case["capture"].as_bool().unwrap() {
             assert!(event.begin_range_capture(0, root.grant, root.work.fuel, root.work.absolute_deadline_us, Some(0)).unwrap());
@@ -345,7 +350,7 @@ fn unpublished_fixed_capture_returns_the_original_source_without_a_receipt() {
         assert!(!event.has_range_capture());
         assert!(event.next_range_index().unwrap().is_none());
         assert_eq!(event.pending.as_ref().unwrap().effects.len(), case["effects"].as_u64().unwrap() as usize);
-        let receipt = event.input.return_actor_turn().unwrap();
+        let receipt = event.return_actor_turn().unwrap();
         let budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
         let mut issued = super::super::super::IssuedShardTurn::whole(budget, root, 1).unwrap();
         issued.settle_original_event(receipt).unwrap();

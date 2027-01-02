@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import { formatNumber, formatQuantity } from "@teaching/staffage";
 import type { Asset, Environment, EvaluatedState, Language, ParameterSource, StructuralResult, ThermalField, ThermalRegion } from "@teaching/staffage";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
-import { Cell, Column, Note, Section, SectionTitle, cn } from "../../🪟️chrome/🟦️.tsx";
+import { Disclosure, Cell, Column, Note, Section, SectionTitle, cn } from "../../🪟️chrome/🟦️.tsx";
 import { DataTable, Fact, FactList, Row, SOURCES, num, sci } from "../🧱️tables/🟦️.tsx";
 
 const SHAPES: Readonly<Record<ParameterSource, string>> = { measured: "M12 4a8 8 0 100 16 8 8 0 000-16z", literature: "M5 5h14v14H5z", calibrated: "M12 3a9 9 0 100 18 9 9 0 000-18zm0 4a5 5 0 110 10 5 5 0 010-10z", "authored-estimate": "M12 4l9 16H3z", illustrative: "M12 3l9 9-9 9-9-9z" };
@@ -155,12 +155,11 @@ function StructuralInspector(props: { readonly asset: Asset; readonly state: Pic
           <DataTable caption={t("detail.structure.reactions")} head={[t("detail.col.anchor"), t("detail.col.fx"), t("detail.col.fy"), t("detail.col.fz"), t("detail.col.mx"), t("detail.col.my"), t("detail.col.moment"), t("detail.col.pressure"), t("detail.col.active")]}>
             {structure.reactions.map((reaction) => <Row key={reaction.anchor} head={asset.anchors.find((anchor) => anchor.id === reaction.anchor)?.title[language] ?? reaction.anchor} cells={[formatQuantity(reaction.fxN, "N", language), formatQuantity(reaction.fyN, "N", language), formatQuantity(reaction.fzN, "N", language), formatQuantity(reaction.mxNm, "N·m", language), formatQuantity(reaction.myNm, "N·m", language), formatQuantity(reaction.mzNm, "N·m", language), reaction.pressurePa === null ? "—" : formatQuantity(reaction.pressurePa, "Pa", language), t(reaction.active ? "detail.yes" : "detail.no")]} />)}
           </DataTable>
-          <details data-shared-border-cell="">
-            <summary data-shared-border-frame="" data-shared-border-edges="" className="min-h-6 cursor-pointer px-double py-single text-xs">{t("detail.structure.joints")}</summary>
+          <Disclosure label={t("detail.structure.joints")} summaryClassName="min-h-6 text-xs">
             <DataTable caption={t("detail.structure.joints")} head={[t("detail.col.bone"), t("detail.col.axial"), t("detail.col.shear"), t("detail.col.fz"), t("detail.col.mx"), t("detail.col.my"), t("detail.col.torsion"), t("detail.col.jointMoment")]}>
               {Object.values(structure.joints).map((joint) => <Row key={joint.bone} head={asset.rig.bones.find((bone) => bone.id === joint.bone)?.title[language] ?? joint.bone} cells={[formatQuantity(joint.axialN, "N", language), formatQuantity(joint.shearN, "N", language), formatQuantity(joint.fzN, "N", language), formatQuantity(joint.mxNm, "N·m", language), formatQuantity(joint.myNm, "N·m", language), formatQuantity(joint.torsionNm, "N·m", language), formatQuantity(joint.momentNm, "N·m", language)]} />)}
             </DataTable>
-          </details>
+          </Disclosure>
         </>
       )}
       <Assumptions items={model.assumptions} language={language} />

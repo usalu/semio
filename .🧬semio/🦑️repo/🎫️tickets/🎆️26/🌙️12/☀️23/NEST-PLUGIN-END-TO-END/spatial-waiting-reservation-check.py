@@ -17,10 +17,11 @@ mod semio_os_store_one_item { pub struct ArtifactStoreOneItemFootprint; impl Art
 impl Placement3d { fn placement_key(&self)->PlacementKey{PlacementKey{part_id:self.part_id.clone(),copy:self.copy}} }
 #[derive(Clone,Debug,PartialEq)] enum CopyState3d { Waiting, Reserved, Placed{placement:Placement3d} }
 #[derive(Clone)] struct CopyStateChange {key:PlacementKey,expected:CopyState3d,replacement:CopyState3d}
-#[derive(Clone)] struct ChangeCopyStates {changes:Vec<CopyStateChange>,part_sources:Option<Vec<String>>,container_sources:Option<Vec<String>>}
+#[derive(Clone)] struct ChangeCopyStates {packing_source:Option<String>,changes:Vec<CopyStateChange>,part_sources:Option<Vec<String>>,container_sources:Option<Vec<String>>}
 #[derive(Clone,PartialEq,Debug)] struct Part { id:String, quantity:u32 } #[derive(Clone)] struct Container { id:String, quantity:u32 }
 struct Nest3dSnapshot {parts:Vec<Part>,containers:Vec<Container>,placements:Vec<Placement3d>,waiting_reservations:Vec<PlacementKey>}
 impl Nest3dSnapshot {fn part(&self,id:&str)->Option<&Part>{self.parts.iter().find(|p|p.id==id)} fn container(&self,id:&str)->Option<&Container>{self.containers.iter().find(|c|c.id==id)} fn admits(&self,p:&Placement3d)->bool{self.part(&p.part_id).is_some_and(|x|p.copy<x.quantity)&&self.container(&p.container_id).is_some()} fn is_waiting_reserved(&self,k:&PlacementKey)->bool{self.waiting_reservations.binary_search(k).is_ok()}}
+fn packing_source(_: &Nest3dSnapshot)->String {"packing-source".into()}
 fn inventory_row_source<T>(_:&T)->String {"source".into()}
 struct Nest3dDiff; struct Op; impl protocol::Mutation<Nest3dSnapshot> for Op {type Diff=Nest3dDiff;} impl protocol::OpBinary for Op {} impl From<ChangeCopyStates> for Op {fn from(_:ChangeCopyStates)->Self{Self}}
 fn key(copy:u32)->PlacementKey {PlacementKey{part_id:"beam".into(),copy}}
@@ -35,7 +36,7 @@ for case in fixture["cases"]:
         lines.append(f'match state({i}, {json.dumps(value)}) {{CopyState3d::Reserved=>base.waiting_reservations.push(key({i})),CopyState3d::Placed{{placement}}=>base.placements.push(placement),_=>{{}}}}')
     for batch, accepted in zip(case["batches"],case["accepted"]):
         changes=','.join(f'CopyStateChange{{key:key({c["key"]["copy"]}),expected:state({c["key"]["copy"]},{json.dumps(c["expected"])}),replacement:state({c["key"]["copy"]},{json.dumps(c["next"])})}}' for c in batch)
-        lines.append(f'let op=ChangeCopyStates{{changes:vec![{changes}],part_sources:None,container_sources:None}}; let result=op.successor::<Op>(&base); assert_eq!(result.is_ok(),{str(accepted).lower()},{json.dumps(case["name"])}); if let Ok(Some((placements,reservations,_)))=result {{base.placements=placements;base.waiting_reservations=reservations;}}')
+        lines.append(f'let op=ChangeCopyStates{{packing_source:None,changes:vec![{changes}],part_sources:None,container_sources:None}}; let result=op.successor::<Op>(&base); assert_eq!(result.is_ok(),{str(accepted).lower()},{json.dumps(case["name"])}); if let Ok(Some((placements,reservations,_)))=result {{base.placements=placements;base.waiting_reservations=reservations;}}')
     for i, value in enumerate(case["final"]):lines.append(f'assert_eq!(observed(&base,{i}),state({i},{json.dumps(value)}),{json.dumps(case["name"])});')
     lines.append("}");cases.extend(lines)
 generated=Path(__file__).parent / "🗑️generated";generated.mkdir(exist_ok=True)

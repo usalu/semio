@@ -54,6 +54,7 @@ impl StepContext<'_>{
  pub fn take_original_scope_stock(&mut self,slot:&mut OriginalSourceStockSlot,required_release:usize)->Result<bool,Failure>{
   let owner=self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
   owner.validate_source(self,false)?;
+  if owner.scope_recipient.is_some(){return Err(ValueError::invariant("reserved native retirement stock cannot be transferred").into())}
   if owner.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(false)}
   self.observe_native_scope()?;
   let Some((result,work))=self.with_original_source_effect(self.retained_grant(),|cx,effect|->Result<Option<P>,ValueError>{
@@ -90,11 +91,35 @@ impl StepContext<'_>{
   self.consume_retained(progress)?;
   Ok(true)
  }
- /// 🧾️ Settles only the exact restored loan after its original recipient has retired.
- pub fn refund_original_receiving_scope(&mut self,serial:u64)->Result<bool,Failure>{
+ /// 🪪️ Observes the reserved native recipient.
+ pub fn original_scope_retirement_recipient(&self)->Option<super::OriginalNativeRecipientIdentity>{self.original_decoder.as_deref().and_then(|owner|owner.scope_recipient)}
+ /// 🔢️ Identifies only an imported Source scope.
+ pub fn original_imported_receiving_scope_serial(&self)->Option<u64>{self.original_decoder.as_deref()?.scope.as_ref().filter(|loan|loan.is_imported()).map(ScopeLoan::serial)}
+ /// 🧷️ Reserves the exact native recipient before importing retirement stock.
+ pub(crate) fn bind_scope_retirement_recipient(&mut self,recipient:super::OriginalNativeRecipientIdentity)->Result<(),Failure>{
+  if !self.original_retirement_active(){return Err(ValueError::invariant("native scope reservation requires original retirement").into())}
+  recipient.validate_context(self)?;
+  let owner=self.original_decoder.as_deref_mut().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+  if owner.scope_recipient.is_some()||owner.scope.is_some(){return Err(ValueError::invariant("native retirement scope already reserved").into())}
+  owner.scope_recipient=Some(recipient);Ok(())
+ }
+ /// 🧹️ Clears only the exact reservation after its imported scope is returned.
+ pub(crate) fn clear_scope_retirement_recipient(&mut self,recipient:super::OriginalNativeRecipientIdentity)->Result<(),Failure>{
+  if !self.original_retirement_active(){return Err(ValueError::invariant("native scope release requires original retirement").into())}
+  recipient.validate_context(self)?;
+  let owner=self.original_decoder.as_deref_mut().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+  if owner.scope_recipient!=Some(recipient)||owner.scope.is_some(){return Err(ValueError::invariant("native retirement scope reservation changed").into())}
+  owner.scope_recipient=None;Ok(())
+ }
+ /// 🧾️ Settles an unreserved exact imported loan after its original recipient has retired.
+ pub fn refund_original_receiving_scope(&mut self,serial:u64)->Result<bool,Failure>{self.refund_original_receiving_scope_for(serial,None)}
+ /// 🔒️ Settles imported stock only for its exact reserved native recipient.
+ pub(crate) fn refund_original_receiving_scope_for(&mut self,serial:u64,recipient:Option<super::OriginalNativeRecipientIdentity>)->Result<bool,Failure>{
   if !self.original_retirement_active(){return Err(ValueError::invariant("stock refund requires original retirement").into())}
   let owner=self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
   owner.validate_source(self,true)?;
+  if owner.scope_recipient!=recipient{return Err(ValueError::invariant("stock refund changed its reserved native recipient").into())}
+  if let Some(recipient)=recipient{recipient.validate_context(self)?;}
   if !owner.scope.as_ref().is_some_and(|loan|loan.serial()==serial&&loan.is_imported()){
    return Err(ValueError::invariant("refund requires the exact restored Source stock").into());
   }
@@ -147,9 +172,9 @@ impl StepContext<'_>{
 /// 🏦️ A constructed output that carries the scope credit its consumed payload held.
 pub type OriginalCreditedOutput<O>=stock::CreditedOutput<Input,O>;
 use stock::OriginalReturnEscrowAmounts as Amounts;
-pub struct OriginalJobDecodeOwner{source:std::mem::ManuallyDrop<Option<SourceLoan>>,pub(crate) scope:Option<ScopeLoan>,state:State}
+pub struct OriginalJobDecodeOwner{source:std::mem::ManuallyDrop<Option<SourceLoan>>,pub(crate) scope:Option<ScopeLoan>,scope_recipient:Option<super::OriginalNativeRecipientIdentity>,state:State}
 impl OriginalJobDecodeOwner{
- pub fn empty()->Self{Self{source:std::mem::ManuallyDrop::new(None),scope:None,state:State::empty()}}
+ pub fn empty()->Self{Self{source:std::mem::ManuallyDrop::new(None),scope:None,scope_recipient:None,state:State::empty()}}
  pub fn work_issuer_birth_copy_bytes()->usize{State::work_issuer_birth_copy_bytes()}
  pub fn source_loan_admitted(&self)->bool{self.source.is_some()}
  /// ⏸️ Reports native custody that still requires the initiating Source dispatch.
@@ -162,8 +187,8 @@ impl OriginalJobDecodeOwner{
  pub(crate) fn retire<T,E:From<ValueError>>(&mut self,grant:G,callback:&mut dyn FnMut(NativeDecodeProgress)->bool,deadline:&mut dyn FnMut()->bool,work:&mut OriginalJobWorkRecipient<'_>,observed:&mut u64,source:Option<semio_framework_value_native_owned::native_decoding::owned::OriginalSourceTurnWitness<'_>>,operation:impl FnOnce(&mut Recovery<'_, '_>)->Result<T,E>)->Result<T,NativeCallFailure<T,E>>{self.state.retire(grant,callback,deadline,work,observed,source,operation)}
  pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.state.terminal_is_empty(){return self.state.retirement_demands(body)}Ok(RetirementDemand{copy_bytes:if self.source.is_some(){size_of::<Option<SourceLoan>>()}else{0},depth:usize::from(self.source.is_some()),..Default::default()})}
  /// 🧹️ Returns decoder state before its Source alias.
- pub fn close_on_source(&mut self,cx:&mut StepContext<'_>)->Result<bool,Failure>{if self.terminal_is_empty(){return Ok(true)}if self.scope.is_some(){let mut held=self.scope.take();let released=cx.release_original_scope(&mut held);self.scope=held;released?;return Ok(false)}if let Some(source)=self.source.as_ref().filter(|source|!source.terminal_is_empty()){source.validate_retirement_context(cx)?;}if !self.state.terminal_is_empty(){let demand=self.state.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;super::close_original_effect_step(cx,demand,|effect|self.state.close_step(effect))?;return Ok(false)}let Some(loan)=self.source.as_mut()else{return Ok(true)};let bytes=size_of::<Option<SourceLoan>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}let parent=cx.original_source_parent()?;if !matches!(loan.close_step(parent,cx)?,super::InteractiveJobCloseStep::Complete{..}){return Ok(false)}cx.consume_retained(P{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.source.take();Ok(true)}
- pub fn terminal_is_empty(&self)->bool{self.state.terminal_is_empty()&&self.source.is_none()&&self.scope.is_none()}
+ pub fn close_on_source(&mut self,cx:&mut StepContext<'_>)->Result<bool,Failure>{if self.terminal_is_empty(){return Ok(true)}if self.scope_recipient.is_some(){return Err(ValueError::invariant("decoder retains a native retirement reservation").into())}if self.scope.is_some(){let mut held=self.scope.take();let released=cx.release_original_scope(&mut held);self.scope=held;released?;return Ok(false)}if let Some(source)=self.source.as_ref().filter(|source|!source.terminal_is_empty()){source.validate_retirement_context(cx)?;}if !self.state.terminal_is_empty(){let demand=self.state.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;super::close_original_effect_step(cx,demand,|effect|self.state.close_step(effect))?;return Ok(false)}let Some(loan)=self.source.as_mut()else{return Ok(true)};let bytes=size_of::<Option<SourceLoan>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}let parent=cx.original_source_parent()?;if !matches!(loan.close_step(parent,cx)?,super::InteractiveJobCloseStep::Complete{..}){return Ok(false)}cx.consume_retained(P{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.source.take();Ok(true)}
+ pub fn terminal_is_empty(&self)->bool{self.state.terminal_is_empty()&&self.source.is_none()&&self.scope.is_none()&&self.scope_recipient.is_none()}
 }
 impl std::ops::Deref for OriginalJobDecodeOwner{type Target=State;fn deref(&self)->&Self::Target{&self.state}}
 impl Drop for OriginalJobDecodeOwner{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"decoder needs Source retirement")}}
@@ -194,6 +219,7 @@ impl StepContext<'_>{
  /// 🏦️ Hands the decoder's retained scope credit to a carrier at the point its payload is consumed and returns its unspent items, copy bytes and work to Source stock at once, so a long-lived output pins only the capacity and release its retirement needs; `Ok(Err(output))` when no retained credit is held.
  pub fn adopt_original_credit<O>(&mut self,output:O)->Result<std::result::Result<OriginalCreditedOutput<O>,O>,Failure>{
   let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;let(Some(owner),Some(budget))=(original_decoder.as_deref_mut(),return_budget.as_mut())else{return Ok(Err(output))};
+  if owner.scope_recipient.is_some(){return Ok(Err(output))}
   let budget=budget.get_mut();let Some(loan)=owner.scope.as_mut()else{return Ok(Err(output))};if !budget.scope_requires_retirement(loan)?{return Ok(Err(output))}
   let mut credited=stock::CreditedOutput::adopt(output,budget,loan).map_err(|(error,_)|Failure::from(error))?;owner.scope.take();credited.narrow_credit(budget)?;Ok(Ok(credited))
  }

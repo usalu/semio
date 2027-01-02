@@ -121,6 +121,25 @@ fn layers_inks_line_drawings_and_widths_follow_the_request() {
 }
 
 #[test]
+fn section_fill_opacity_multiplies_rgba_and_preserves_ink() {
+    let _store = crate::tests::mesh_store();
+    let fixture = fixture();
+    let mut input = request(&fixture, &case(&fixture, "plan-hatched"));
+    input["section"]["fill"] = json!("#20408080");
+    input["section"]["fillOpacity"] = json!(0.5);
+    let (_, drawn) = draw(&fixture, &input);
+    assert!(paths(&drawn, "section-fills").iter().all(|path| path.style.contains("fill-opacity:0.25098")));
+    assert!(!paths(&drawn, "section-fills").is_empty());
+    assert!(!paths(&drawn, "section-hatch").is_empty());
+    assert!(!paths(&drawn, "section-lines").is_empty());
+    input["section"]["fillOpacity"] = json!(0.0);
+    let (_, transparent) = draw(&fixture, &input);
+    assert!(paths(&transparent, "section-fills").is_empty());
+    assert!(!paths(&transparent, "section-hatch").is_empty());
+    assert!(!paths(&transparent, "section-lines").is_empty());
+}
+
+#[test]
 fn a_retained_model_is_cut_anew_only_for_another_plane_and_cancels_at_every_step() {
     let _store = crate::tests::mesh_store();
     let fixture = fixture();

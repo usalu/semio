@@ -68,3 +68,5 @@ test("Draw pattern opacity preserves every neutral Binary64 word",async()=>{
   expect(await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);
  }
 });
+
+test("WebP MIME and original bytes survive SQLite projection and reconstruction",async()=>{const s=snapshot();const bytes=Uint8Array.of(82,73,70,70,4,0,0,0,87,69,66,80);const asset={width:1,height:1,mediaType:"image/webp" as const,source:{kind:"inline" as const,hash:createHash("sha256").update(bytes).digest("hex"),data:Buffer.from(bytes).toString("base64")}};s.assets=DrawingAssetsOwner.fromEntriesCold([["webp",asset]]);const output=await exportSqliteDatabase(await drawSnapshotToSqliteDatabase(s));const db=Database.deserialize(output);expect(db.query("SELECT media_type,data FROM draw_asset WHERE key='webp'").get()).toEqual({media_type:"image/webp",data:bytes});db.close();const restored=await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(output));expect(restored.assets.webp).toEqual(asset);});

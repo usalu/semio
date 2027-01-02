@@ -37,18 +37,27 @@ const storage = (rows: Record<string, string>) => Object.defineProperties({ ...r
   getItem(this: any, key: string) { return Object.hasOwn(this, key) ? this[key] : null; }, setItem(this: any, key: string, value: string) { this[key] = String(value); }, removeItem(this: any, key: string) { delete this[key]; },
 }).map(([name, value]) => [name, { value, enumerable: false }])));
 
-test("a visit without a store sets the remembered documents aside, and the next one with a store has them back", async () => {
-  const config = JSON.stringify({ version: 1, preferences: { "os.config.theme": "dark", "os.config.local-folders": "bindings" } });
-  const localStorage = storage({ "semio.os.config": config, "semio.lastDocument.bim": "kept", other: "1" }), sessionStorage = storage({ "semio.site.reloaded": "1", "semio.lastDocument.bim": "kept" });
-  const visit = (controlled: boolean) => run({ navigator: { languages: ["en"], serviceWorker: controlled ? { controller: {}, ready: Promise.resolve(), addEventListener() {}, removeEventListener() {}, register: async () => ({}) } : undefined }, document: { body: node("body"), createElement: node }, location: { reload() {} }, console: { error() {} },
-    setTimeout: (resolve: () => void, delay: number) => { if (delay !== 90000) queueMicrotask(resolve); }, clearTimeout() {}, fetch: async () => ({ status: 204 }), localStorage, sessionStorage }, async () => {});
-  await visit(false);
-  expect(["semio.lastDocument.bim" in localStorage, "semio.lastDocument.bim" in sessionStorage, localStorage.other]).toEqual([false, false, "1"]);
-  expect(JSON.parse(localStorage["semio.os.config"]).preferences).toEqual({ "os.config.theme": "dark" });
-  localStorage["semio.lastDocument.bim"] = "volatile";
-  await visit(false);
-  await visit(true);
-  expect(localStorage["semio.lastDocument.bim"]).toBe("kept");
-  expect(JSON.parse(localStorage["semio.os.config"])).toEqual(JSON.parse(config));
-  expect("semio.site.remembered" in localStorage).toBe(false);
+test("an uncontrolled tab leaves the controlled tab's document and folder settings intact", async () => {
+  const localStorage = storage({
+    "semio.os.config": JSON.stringify({ version: 1, preferences: {
+      "os.config.theme": "dark", "os.config.local-folders": "folder Binding A",
+    } }),
+    "semio.lastDocument.bim": "kept",
+  });
+  const sessionStorage = storage({ "semio.site.reloaded": "1", "semio.lastDocument.bim": "kept" });
+  const document = { body: node("body"), createElement: node, documentElement: node("html") };
+  const expected = { ...localStorage };
+  await run({ navigator: { languages: ["en"] }, document, location: { reload() {} }, console: { error() {} },
+    setTimeout() {}, clearTimeout() {}, localStorage, sessionStorage }, async () => {});
+  expect(document.documentElement.attributes["data-semio-store"]).toBe("volatile");
+  expect({ ...localStorage }).toEqual(expected);
+  expect(sessionStorage.getItem("semio.lastDocument.bim")).toBe("kept");
+  localStorage.setItem("semio.lastDocument.bim", "new durable document");
+  const next = { body: node("body"), createElement: node, documentElement: node("html") };
+  await run({ navigator: { languages: ["en"], serviceWorker: { controller: {}, ready: Promise.resolve(), register: async () => ({}) } },
+    document: next, location: { reload() {} }, console: { error() {} },
+    setTimeout() {}, clearTimeout() {}, localStorage, sessionStorage }, async () => {});
+  expect(next.documentElement.attributes["data-semio-store"]).toBeUndefined();
+  expect(localStorage.getItem("semio.lastDocument.bim")).toBe("new durable document");
+
 });

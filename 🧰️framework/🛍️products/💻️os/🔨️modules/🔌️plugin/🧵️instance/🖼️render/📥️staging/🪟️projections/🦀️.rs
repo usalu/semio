@@ -33,6 +33,33 @@ fn mounted_preparation_retry(demand: Option<semio_framework_value::RetirementDem
     Ok(true)
 }
 
+fn context_menu_window_matches(request: &ContextMenuRequest, view: &ViewModel) -> bool {
+    request.window_instance_id.as_deref().is_some_and(|id| view.window_id.as_deref() == Some(id) && view.window_instances.iter().any(|window| window.id == id))
+}
+
+#[cfg(test)]
+mod context_menu_window_tests {
+    use super::*;
+
+    #[test]
+    fn captures_only_the_exact_scoped_rostered_window() {
+        let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.window_instances = vec![semio_framework::ViewWindowInstance { id: "left".into(), window_kind_id: "board".into() }, semio_framework::ViewWindowInstance { id: "right".into(), window_kind_id: "board".into() }];
+        view.window_id = Some("left".into());
+        let mut request = ContextMenuRequest { menu: semio_ui_layout::layout::UiMenuRef { id: "board".into(), args: None }, surface: None, window_instance_id: Some("left".into()), point: None };
+        assert!(context_menu_window_matches(&request, &view));
+        request.window_instance_id = Some("right".into());
+        assert!(!context_menu_window_matches(&request, &view));
+        request.window_instance_id = None;
+        assert!(!context_menu_window_matches(&request, &view));
+        request.window_instance_id = Some("left".into());
+        view.window_instances.retain(|window| window.id != "left");
+        assert!(!context_menu_window_matches(&request, &view));
+        view.window_id = None;
+        assert!(!context_menu_window_matches(&request, &view));
+    }
+}
+
 #[cfg(test)]
 mod mounted_refresh_tests {
     use super::*;
@@ -307,11 +334,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let interaction_hover_owners = self.interaction.interaction_hover_owners.clone();
         let interaction = InteractionView::new(&interaction_state, &interaction_hover, interaction_peers.as_ref(), &draft_references).with_hover_owners(&interaction_hover_owners);
         let window_config = self.stores.window_config_store.capture(Some(view_state)).await.unwrap_or(None);
+        let window_transient = if context_menu_window_matches(request, view_state) { self.stores.window_transient_store.capture(Some(view_state)).ok().flatten() } else { None };
         let render_operation = self.tools.live_render_operation(&self.mounted_policy, &self.stores);
         let parent_document_id = self.stores.store.envelope().id.clone();
+        let current_snapshot = self.stores.store.snapshot_owner();
         let RenderCtx { app: _, history: command_history, child_composition, tools, .. } = self;
         let (_, snapshot, config, history) = command_history.cache.as_ref().expect("cache refreshed above");
-        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(tools.instance_operation_owner.clone());
+        let committed_incarnation = std::sync::Arc::ptr_eq(&current_snapshot, snapshot).then_some(child_composition.document_incarnation);
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_committed_render_snapshot(committed_incarnation).with_instance(tools.instance_operation_owner.clone()).with_linked_window_transient(window_transient.as_ref().map(|authority| &authority.snapshot));
         let cfg = ConfigView { snapshot: config.as_ref(), window: window_config.as_ref().map(|authority| &authority.snapshot) };
         let items = A::context_menu_with_request_context(request, &doc, &cfg, view_state, &interaction, &tools.registry).await;
         semio_ui_layout::layout::organize_context_menu(items, &|id| tools.registry.category_of(id))

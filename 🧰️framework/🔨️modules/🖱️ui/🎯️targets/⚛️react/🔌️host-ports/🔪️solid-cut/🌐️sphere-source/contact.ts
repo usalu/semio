@@ -42,6 +42,42 @@ export function planeMissesSphereInterior(sphere: SphereCutSphere, origin: Spher
   return distance * distance >= radius * radius * (nx * nx + ny * ny + nz * nz);
 }
 
+function normalizedRatio(numerator: bigint, denominator: bigint): { value: number; exponent: number } {
+  const sign = numerator < 0n ? -1 : 1;
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  if (!magnitude) return { value: 0, exponent: 0 };
+  const shift = (value: bigint) => Math.max(0, value.toString(2).length - 53);
+  const a = shift(magnitude), b = shift(denominator);
+  return { value: sign * Number(magnitude >> BigInt(a)) / Number(denominator >> BigInt(b)), exponent: a - b };
+}
+
+function scaled(value: number, exponent: number): number {
+  if (exponent > 1023) return value * 2 ** 1023 * 2 ** (exponent - 1023);
+  if (exponent < -1022) return value * 2 ** -1022 * 2 ** (exponent + 1022);
+  return value * 2 ** exponent;
+}
+
+/** 🎯️ Computes a positive plane slice from exact binary inputs when its result is representable. */
+export function exactSpherePlaneDisk(sphere: SphereCutSphere, origin: SphereCutVector, normal: SphereCutVector): { center: SphereCutVector; radius: number } | undefined {
+  const values = [...sphere.center, ...origin, ...normal, sphere.radius];
+  if (!values.every(Number.isFinite) || !(sphere.radius > 0) || normal.every(value => value === 0)) return;
+  const numbers = values.map(dyadic);
+  const exponent = Math.min(...numbers.filter(({ coefficient }) => coefficient !== 0n).map(value => value.exponent));
+  const units = numbers.map(value => value.coefficient << BigInt(value.exponent - exponent));
+  const n = units.slice(6, 9), norm = n.reduce((sum, value) => sum + value * value, 0n);
+  const distance = n.reduce((sum, value, index) => sum + (units[index + 3]! - units[index]!) * value, 0n);
+  const square = units[9]! * units[9]! * norm - distance * distance;
+  if (square <= 0n) return;
+  const ratio = normalizedRatio(square, norm), power = ratio.exponent + 2 * exponent;
+  const radius = scaled(Math.sqrt(ratio.value * (power % 2 ? 2 : 1)), Math.floor(power / 2));
+  const center = n.map((value, index) => {
+    const coordinate = normalizedRatio(units[index]! * norm + distance * value, norm);
+    return scaled(coordinate.value, coordinate.exponent + exponent);
+  }) as unknown as SphereCutVector;
+  if (!(radius > 0) || !Number.isFinite(radius) || !center.every(Number.isFinite)) return;
+  return { center, radius };
+}
+
 type ExactVector = readonly [bigint, bigint, bigint];
 
 /** 🔺️ Certifies that the selected intersection of two coplanar circles is on a third circle. */

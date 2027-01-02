@@ -18,6 +18,15 @@
     },
     {
       "outcome": {
+        "kind": "refused",
+        "inputSeq": 1,
+        "reason": "owner-mismatch",
+        "retryable": true
+      },
+      "error": "natural-file.bind-refused: owner-mismatch"
+    },
+    {
+      "outcome": {
         "kind": "superseded",
         "inputSeq": 1,
         "by": 2

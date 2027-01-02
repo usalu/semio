@@ -11,7 +11,8 @@ from tempfile import NamedTemporaryFile
 import time
 
 TICKET = Path(__file__).resolve().parent
-ACCEPTANCE_ID = "20270101T105407042Z-14615-tsio5o"
+ACCEPTANCE_ID = os.environ.get("SEMIO_DRAW_ACCEPTANCE_RUN", "20270101T105407042Z-14615-tsio5o")
+CROP_ID = os.environ.get("SEMIO_DRAW_CROP_RUN", "20270101T151432363Z-38710-8riv1n")
 ACCEPTANCE_SCRIPT = TICKET / "run-pinned-pages-acceptance-dec30.py"
 PUBLISHER = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
@@ -35,8 +36,22 @@ def acceptance_ready(record: dict, report: str, pin: tuple[str, str] | None) -> 
     return True
 
 
-def acceptance_report(workspace: Path) -> str:
-    path = workspace / ".cache" / "f" / "runs" / ACCEPTANCE_ID / "output.log"
+def crop_ready(record: dict, report: str, pin: tuple[str, str] | None, workspace: Path) -> bool:
+    command = record.get("command", "")
+    script_path = str(ACCEPTANCE_SCRIPT.relative_to(workspace))
+    if record.get("id") != CROP_ID or script_path not in command or not command.endswith(" --watch-stage --crop"):
+        raise ValueError("Draw browser crop verification receipt identity changed")
+    if record.get("state") == "running":
+        return False
+    if record.get("state") != "finished" or record.get("exitCode") != 0:
+        raise ValueError("Draw browser crop verification did not succeed")
+    if pin is None or f"Draw browser crop verification passed for {pin[0]} ({pin[1]})" not in report.splitlines():
+        raise ValueError("Draw browser crop verification did not verify the current candidate pins")
+    return True
+
+
+def verification_report(workspace: Path, run: str) -> str:
+    path = workspace / ".cache" / "f" / "runs" / run / "output.log"
     with path.open("rb") as stream:
         stream.seek(max(0, path.stat().st_size - 8192))
         return stream.read().decode("utf-8", errors="replace")
@@ -138,24 +153,27 @@ def main() -> None:
     acceptance = script(ACCEPTANCE_SCRIPT)
     producer = acceptance.ticket_script("watch-draw-release-candidate-dec30")
     if args.watch_acceptance:
-        print(f"Waiting for Draw browser acceptance {ACCEPTANCE_ID}", flush=True)
+        print(f"Waiting for Draw browser acceptance {ACCEPTANCE_ID} and crop verification {CROP_ID}", flush=True)
     while True:
         try:
             record = producer.producer_record(ACCEPTANCE_ID)
+            crop = producer.producer_record(CROP_ID)
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
             if not args.watch_acceptance:
                 raise
-            print(f"Waiting to observe Draw run {ACCEPTANCE_ID} after a receipt read failed", flush=True)
+            print("Waiting to observe Draw verification after a receipt read failed", flush=True)
             time.sleep(30)
             continue
-        complete = record.get("state") == "finished" and record.get("exitCode") == 0
-        pin = acceptance.candidate_pin(acceptance.CANDIDATE) if complete else None
-        report = acceptance_report(workspace) if complete else ""
-        if acceptance_ready(record, report, pin):
+        accepted_terminal = record.get("state") == "finished" and record.get("exitCode") == 0
+        crop_terminal = crop.get("state") == "finished" and crop.get("exitCode") == 0
+        pin = acceptance.candidate_pin(acceptance.CANDIDATE) if accepted_terminal or crop_terminal else None
+        accepted = acceptance_ready(record, verification_report(workspace, ACCEPTANCE_ID) if accepted_terminal else "", pin)
+        cropped = crop_ready(crop, verification_report(workspace, CROP_ID) if crop_terminal else "", pin, workspace)
+        if accepted and cropped:
             promote(workspace, acceptance, pin)
             return
         if not args.watch_acceptance:
-            raise ValueError("Draw browser acceptance is still running")
+            raise ValueError("Draw browser acceptance or crop verification is still running")
         time.sleep(30)
 
 

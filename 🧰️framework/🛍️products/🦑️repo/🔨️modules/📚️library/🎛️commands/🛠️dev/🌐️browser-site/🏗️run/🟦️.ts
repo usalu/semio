@@ -92,7 +92,7 @@ export async function runNativeBrowserSiteV1(implementation: string, workspace: 
             const candidate = await stageNativeLocalSiteCandidateV1(
               workspace, variant, invocation, phase, path, built, pinned, selection.pagesRelease ? { cores: nativeCores, startup: nativeStartup! } : undefined,
             );
-            return Object.freeze({ ...candidate, nativeCores, ...(selection.frontendSource ? { frontendSource: selection.frontendSource } : {}) });
+            return Object.freeze({ ...candidate, nativeCores, componentSource: snapshot.digest, frontendSource: selection.frontendSource ?? snapshot.digest });
           });
         });
       },

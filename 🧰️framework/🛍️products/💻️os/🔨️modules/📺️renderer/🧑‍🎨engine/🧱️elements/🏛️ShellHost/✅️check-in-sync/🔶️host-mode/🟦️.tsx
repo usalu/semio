@@ -203,19 +203,19 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
   }, []);
   const currentCheckIn = currentDocumentRuntimeKey === null ? undefined : documentCheckInUi[currentDocumentRuntimeKey];
   const dispatchCheckpoint = useCallback(
-    (message: string): boolean => {
+    (message: string, source: "automatic" | "manual" = "manual"): boolean => {
       if (focusedApp === null || !canCheckIn(focusedApp.role)) return false;
       const focusedProgram = core.focusedProgram;
       const owner = focusedProgram ?? session;
-      if (message === "auto" && owner && core.keyboard.held.commitFor(owner.pluginId, owner.instanceId)) return false;
+      if (source === "automatic" && owner && core.keyboard.held.commitFor(owner.pluginId, owner.instanceId)) return false;
       if (focusedProgram !== null && core.sealedInstancesRef.current.sealed(loadedPluginsRef.current.find((entry) => entry.handle.pluginId === focusedProgram.pluginId)?.handle ?? null, focusedProgram.pluginId, focusedProgram.instanceId)) return false;
-      const gate = checkpointGateV1(focusedHistoryV1().timeTravel, message);
+      const gate = checkpointGateV1(focusedHistoryV1().timeTravel, source);
       if (gate === "frozen") {
         const notice = historyRefusalNoticeV1("timeTravel.frozen");
         showTransientNoticeRef.current(notice.text, notice.kind, notice.code);
       }
       if (gate !== "dispatch") return false;
-      if (message === "auto") {
+      if (source === "automatic") {
         const attached = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);
         const loading = focusedHistoryV1().reprojection?.kind === "load" || attached?.replacements.pending === true || core.documents.documentSwitchesV1.current() !== null;
         if (automaticCheckinWaitsV1({ loading, attached: attached !== undefined, bound: attached !== undefined && attached.port !== null && !attached.port.closing })) return false;

@@ -17,7 +17,7 @@ pub struct StagedBodyCursor{
     source:Option<(usize,usize)>,root:ManuallyDrop<Option<BuiltNode>>,field:ManuallyDrop<Option<BuiltNode>>,leaf:ManuallyDrop<Option<BuiltNode>>,args:ManuallyDrop<Option<UiValue>>,
     payload:StagedPayloadCursor,scalar:StagedScalarCursor,retiring:StagedScalarCursor,phase:u8,index:usize,closing:bool,failed:bool,
 }
-impl Default for StagedBodyCursor{fn default()->Self{Self{source:None,root:ManuallyDrop::new(None),field:ManuallyDrop::new(None),leaf:ManuallyDrop::new(None),args:ManuallyDrop::new(None),payload:Default::default(),scalar:Default::default(),retiring:Default::default(),phase:0,index:0,closing:false,failed:false}}}
+impl Default for StagedBodyCursor{fn default()->Self{Self{source:None,root:ManuallyDrop::new(None),field:ManuallyDrop::new(None),leaf:ManuallyDrop::new(None),args:ManuallyDrop::new(None),payload:StagedPayloadCursor::published_status(),scalar:Default::default(),retiring:Default::default(),phase:0,index:0,closing:false,failed:false}}}
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"staging.body")}
 fn resource()->ValueError{ValueError::literal(ValueRefusalKind::OwnershipLimit,"staging.resource-limit")}
 fn text(value:&str)->Result<UiText,ValueError>{UiText::try_from_str(value).ok_or_else(resource)}
@@ -70,7 +70,7 @@ impl StagedBodyCursor{
     })}
     fn advance(&mut self,source:&impl StagedBodySource,native:&mut NativeDecodeControl<'_>,output:&mut Option<BuiltNode>,grant:RetainedCloneGrant,demand:RetirementDemand)->Result<RetainedCloneProgress,ValueError>{
         match self.phase{
-            0=>{staged_body_composition(source)?;*self.root=Some(container(text("stage.form")?,source.title(),ContainerRole::Form,None,None)?);self.phase=1;},
+            0=>{staged_body_composition(source)?;*self.root=Some(container(text(STAGED_FORM_ROOT_KEY)?,source.title(),ContainerRole::Form,None,None)?);self.phase=1;},
             1=>{let step=self.payload.step(&StagedStatusPayload{status:source.status()},&mut self.args,grant)?;if matches!(step,RetainedCloneStep::Complete(_)){self.phase=2;}return Ok(step.progress());},
             2=>{let step=self.scalar.step(&self.status_spec(source),&mut self.args,&mut self.leaf,grant)?;if matches!(step,RetainedCloneStep::Complete(_)){self.phase=3;}return Ok(step.progress());},
             3=>{let progress=self.root.as_mut().ok_or_else(invalid)?.children.push_initialized(&mut self.leaf,native,grant)?;if self.leaf.is_none(){self.phase=9;}return Ok(progress);},

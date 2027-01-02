@@ -419,3 +419,28 @@ async fn document_identity_wire_matches_the_language_neutral_fixture() {
     let oversized = AppFrame::DocumentIdentity { in_reply_to: 0, identity: AppDocumentIdentity { app_instance_id: 0, parent_document_id: Some("x".repeat(513)), base_revision: u64::MAX } };
     assert!(decode_app_frame(&encode_app_frame(&oversized).await).await.is_err());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn scoped_media_ports_follow_neutral_vectors_and_v29_wire() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎚️media-port-scope/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let input = row["input"].as_str().unwrap();
+        let parsed = parse_media_export_port(input);
+        assert_eq!(parsed.is_ok(), row["valid"].as_bool().unwrap(), "{input}");
+        if let Ok((base, scope)) = parsed {
+            assert_eq!(base, row["base"].as_str().unwrap());
+            if let Some((window, generation)) = scope {
+                assert_eq!(Some(window), row["window"].as_str());
+                assert_eq!(generation.to_string(), row["generation"].as_str().unwrap());
+                assert_eq!(qualify_media_export_port(base, window, generation).unwrap(), input);
+            } else { assert!(row["window"].is_null()); }
+            let command = AppCommand::SubmitMediaExport { seq: 7, port: input.into(), expected_parent_document_id: "room".into(), expected_base_revision: 9, checkpoint_id: None, variant: 42 };
+            let encoded = encode_app_command(&command).await.unwrap();
+            let bytes = encoded.front_page().unwrap().as_slice();
+            assert_eq!(decode_app_command(bytes).await.unwrap(), command);
+        }
+    }
+    assert!(parse_media_export_port(&"x".repeat(4097)).is_err());
+    assert!(qualify_media_export_port("p#window-config=x", "w", 0).is_err());
+    assert!(qualify_media_export_port("p", &"🎧".repeat(512), u64::MAX).is_ok());
+}

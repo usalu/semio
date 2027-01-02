@@ -2,6 +2,7 @@
  * document store: the DOM the person gets and the intents the guest receives, with `@testing-library/user-event` as the
  * third-party oracle of what typing and arrow keys do, over the shared `🧫️input-constraints` fixture. */
 import userEvent from "@testing-library/user-event";
+import coordinates from "./coordinate-commit.json" with { type: "json" };
 import { hexColourV1 } from "../../🎨️hex-field/🟦️.tsx";
 import hexColours from "../../🎨️hex-field/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import fixture from "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json" with { type: "json" };
@@ -183,6 +184,31 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
       expect(received()).toEqual([]);
       expect(field.value).toBe("89.623");
       view.unmount();
+    });
+
+    it("preserves precise camera and cut coordinates when an unscaled number commits on blur", async () => {
+      const { waitFor } = await import("@semio-tech/ui-react/test");
+      const user = userEvent.setup();
+      for (const row of coordinates.cases) {
+        const { view, received } = await mount(input("number", { value: row.initial }));
+        const field = view.getByRole("spinbutton") as HTMLInputElement;
+        await user.click(field);
+        expect(field.value).toBe(row.initial);
+        await user.clear(field);
+        await user.type(field, row.edit);
+        expect(field.value).toBe(row.edit);
+        await user.tab();
+        await waitFor(() => expect(received()).toEqual([Number(row.published)]));
+        view.unmount();
+
+        const published = await mount(input("number", { value: String(received()[0]) }));
+        const reopened = published.view.getByRole("spinbutton") as HTMLInputElement;
+        expect(reopened.getAttribute("aria-valuenow")).toBe(row.published);
+        expect(reopened.value).toBe(row.idle);
+        await user.click(reopened);
+        expect(reopened.value).toBe(row.published);
+        published.view.unmount();
+      }
     });
 
     it("sends a picked file as its envelope, shows the bound, and refuses an oversized one visibly", async () => {

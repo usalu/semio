@@ -86,29 +86,49 @@ impl Parameter {
             }
     }
 
-    /// 🎯️ The entities of `model` this parameter can address, as `(id, name)`; unnamed entities show their id.
-    pub fn targets(self, model: &Model) -> Vec<(EntityId, String)> {
-        match self {
-            Self::MaterialThickness | Self::MaterialConductivity => model.materials.iter().map(|material| (material.id, material.name.clone())).collect(),
-            Self::WindowUValue | Self::WindowShgc => model.fenestrations.iter().map(|window| (window.id, window.name.clone())).collect(),
-            Self::NorthAxis => Vec::new(),
-            Self::InfiltrationRate => model.infiltrations.iter().map(|object| (object.id, format!("#{}", object.id.0))).collect(),
-            Self::LightingPower => model.lighting.iter().map(|object| (object.id, format!("#{}", object.id.0))).collect(),
-            Self::EquipmentPower => model.equipment.iter().map(|object| (object.id, format!("#{}", object.id.0))).collect(),
-        }
+    fn target_rows(self, model: &Model) -> impl Iterator<Item = (EntityId, Option<&str>)> {
+        let materials = if self.needs_target() { model.materials.as_slice() } else { &[] };
+        let windows = if matches!(self, Self::WindowUValue | Self::WindowShgc) { model.fenestrations.as_slice() } else { &[] };
+        let infiltration = if self == Self::InfiltrationRate { model.infiltrations.as_slice() } else { &[] };
+        let lighting = if self == Self::LightingPower { model.lighting.as_slice() } else { &[] };
+        let equipment = if self == Self::EquipmentPower { model.equipment.as_slice() } else { &[] };
+        materials.iter().map(|row| (row.id, Some(row.name.as_str())))
+            .chain(windows.iter().map(|row| (row.id, Some(row.name.as_str()))))
+            .chain(infiltration.iter().map(|row| (row.id, None)))
+            .chain(lighting.iter().map(|row| (row.id, None)))
+            .chain(equipment.iter().map(|row| (row.id, None)))
     }
 
-    fn needs_target(self) -> bool {
+    /// 🎯️ The entities of `model` this parameter can address, as `(id, name)`; unnamed entities show their id.
+    pub fn targets(self, model: &Model) -> Vec<(EntityId, String)> {
+        self.target_rows(model).map(|(id, name)| (id, name.map_or_else(|| format!("#{}", id.0), str::to_owned))).collect()
+    }
+
+    /// 🎯️ Requires the choice of a particular material before varying its properties.
+    pub fn needs_target(self) -> bool {
         matches!(self, Self::MaterialThickness | Self::MaterialConductivity)
     }
 
-    /// 🕳️ Whether writing this parameter on `target` leaves the engine's input unchanged.
-    fn ineffective(self, model: &Model, target: Option<EntityId>) -> bool {
-        let addressed = |id: EntityId| target.is_none_or(|target| target == id);
-        match self {
-            Self::WindowUValue | Self::WindowShgc => model.fenestrations.iter().any(|window| addressed(window.id) && window.glazing_construction_id.is_some()),
-            Self::InfiltrationRate => model.infiltrations.iter().any(|object| addressed(object.id) && !matches!(object.method, InfiltrationMethod::ScheduledAch)),
-            _ => false,
+}
+
+
+/// 🎯️ The real targets a variation may address, including whether each write is ineffective.
+pub trait VariationCatalog {
+    fn for_each_target(&self, parameter: Parameter, visit: &mut dyn FnMut(EntityId, Option<&str>, bool));
+}
+
+/// 🌬️ Whether an infiltration method accepts an air-change setting.
+pub fn infiltration_accepts_ach(method: &InfiltrationMethod) -> bool { matches!(method, InfiltrationMethod::ScheduledAch) }
+
+impl VariationCatalog for Model {
+    fn for_each_target(&self, parameter: Parameter, visit: &mut dyn FnMut(EntityId, Option<&str>, bool)) {
+        match parameter {
+            Parameter::MaterialThickness | Parameter::MaterialConductivity => for row in &self.materials { visit(row.id, Some(&row.name), false); },
+            Parameter::WindowUValue | Parameter::WindowShgc => for row in &self.fenestrations { visit(row.id, Some(&row.name), row.glazing_construction_id.is_some()); },
+            Parameter::InfiltrationRate => for row in &self.infiltrations { visit(row.id, None, !infiltration_accepts_ach(&row.method)); },
+            Parameter::LightingPower => for row in &self.lighting { visit(row.id, None, false); },
+            Parameter::EquipmentPower => for row in &self.equipment { visit(row.id, None, false); },
+            Parameter::NorthAxis => {},
         }
     }
 }
@@ -127,6 +147,21 @@ pub struct Setting {
     pub parameter: Parameter,
     pub target: Option<EntityId>,
     pub value: f64,
+}
+
+fn targets_overlap(first: Option<EntityId>, second: Option<EntityId>) -> bool {
+    first.is_none() || second.is_none() || first == second
+}
+
+/// ✅️ Checks the numerical domain, target shape and distinct writes of a prepared run.
+pub(crate) fn settings_admissible(settings: &[Setting]) -> bool {
+    settings.iter().enumerate().all(|(index, setting)| {
+        let parameter = setting.parameter;
+        parameter.admits(setting.value)
+            && (parameter != Parameter::NorthAxis || setting.target.is_none())
+            && (!parameter.needs_target() || setting.target.is_some())
+            && !settings[..index].iter().any(|earlier| earlier.parameter == parameter && targets_overlap(earlier.target, setting.target))
+    })
 }
 
 /// 🚫️ Why a variation is not admissible; `axis` counts from zero.
@@ -203,7 +238,7 @@ pub fn run_count(axes: &[Axis]) -> usize {
 }
 
 /// ✅️ Every reason the axes are not admissible for `model`, in axis order; empty when they are.
-pub fn validate(axes: &[Axis], model: &Model) -> Vec<SpecFault> {
+pub fn validate(axes: &[Axis], catalog: &impl VariationCatalog) -> Vec<SpecFault> {
     let mut faults = Vec::new();
     if axes.is_empty() || axes.len() > MAXIMUM_AXES {
         faults.push(SpecFault { axis: None, reason: SpecReason::AxisCount });
@@ -211,15 +246,19 @@ pub fn validate(axes: &[Axis], model: &Model) -> Vec<SpecFault> {
     for (index, axis) in axes.iter().enumerate() {
         let mut fault = |reason| faults.push(SpecFault { axis: Some(index), reason });
         let parameter = axis.parameter;
-        if axes[..index].iter().any(|earlier| earlier.parameter == parameter && (earlier.target == axis.target || earlier.target.is_none() || axis.target.is_none())) {
+        if axes[..index].iter().any(|earlier| earlier.parameter == parameter && targets_overlap(earlier.target, axis.target)) {
             fault(SpecReason::DuplicateAxis);
         }
-        let targets = parameter.targets(model);
+        let (mut any, mut matched, mut ineffective) = (false, false, false);
+        catalog.for_each_target(parameter, &mut |id, _, no_effect| {
+            any = true;
+            if axis.target.is_none_or(|target| target == id) { matched = true; ineffective |= no_effect; }
+        });
         match axis.target {
-            _ if parameter != Parameter::NorthAxis && targets.is_empty() => fault(SpecReason::NothingToVary),
+            _ if parameter != Parameter::NorthAxis && !any => fault(SpecReason::NothingToVary),
             None if parameter.needs_target() => fault(SpecReason::TargetRequired),
-            Some(target) if !targets.iter().any(|(id, _)| *id == target) => fault(SpecReason::UnknownTarget),
-            target if parameter.ineffective(model, target) => fault(SpecReason::Ineffective),
+            Some(_) if !matched => fault(SpecReason::UnknownTarget),
+            _ if ineffective => fault(SpecReason::Ineffective),
             _ => {}
         }
         if axis.values.is_empty() || axis.values.len() > MAXIMUM_VALUES {
@@ -254,43 +293,110 @@ pub fn expand(axes: &[Axis]) -> Vec<Vec<Setting>> {
     std::iter::once(Vec::new()).chain(combinations).collect()
 }
 
-/// ✍️ Writes one run's settings into its private copy of the model.
-pub fn apply(model: &mut Model, settings: &[Setting]) {
-    for setting in settings {
-        let Setting { parameter, target, value } = *setting;
-        let addressed = |id: EntityId| target.is_none_or(|target| target == id);
-        match parameter {
-            Parameter::MaterialThickness => model.materials.iter_mut().filter(|material| addressed(material.id)).for_each(|material| material.thickness_m = value),
-            Parameter::MaterialConductivity => model.materials.iter_mut().filter(|material| addressed(material.id)).for_each(|material| material.conductivity_w_m_k = value),
-            Parameter::WindowUValue => model.fenestrations.iter_mut().filter(|window| addressed(window.id)).for_each(|window| window.u_value_w_m2k = value),
-            Parameter::WindowShgc => model.fenestrations.iter_mut().filter(|window| addressed(window.id)).for_each(|window| window.shgc = value),
-            Parameter::NorthAxis => model.site.north_axis_deg = value,
-            Parameter::InfiltrationRate => model.infiltrations.iter_mut().filter(|object| addressed(object.id)).for_each(|object| object.design_flow_ach = value),
-            Parameter::LightingPower => model.lighting.iter_mut().filter(|object| addressed(object.id)).for_each(|object| object.watts_per_area = value),
-            Parameter::EquipmentPower => model.equipment.iter_mut().filter(|object| addressed(object.id)).for_each(|object| object.watts_per_area = value),
+/// ⚠️ The captured model cannot realize an admitted setting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaptureSettingRefusal {
+    TargetMissing,
+    Ineffective,
+}
+
+/// ⏳️ Applies a frozen variation to the private model one row at a time.
+#[derive(Default)]
+pub struct CaptureSettingCursor {
+    axis: usize,
+    row: usize,
+    applied: bool,
+}
+
+impl CaptureSettingCursor {
+    pub fn pending(&self, settings: &[Option<Setting>; MAXIMUM_AXES]) -> bool {
+        settings.get(self.axis).is_some_and(Option::is_some)
+    }
+
+    pub fn step(&mut self, model: &mut Model, settings: &[Option<Setting>; MAXIMUM_AXES]) -> Result<(), CaptureSettingRefusal> {
+        let Some(setting) = settings.get(self.axis).copied().flatten() else { return Ok(()); };
+        match apply_capture_row(model, setting, self.row) {
+            CaptureRow::Ineffective => return Err(CaptureSettingRefusal::Ineffective),
+            CaptureRow::End if !self.applied => return Err(CaptureSettingRefusal::TargetMissing),
+            CaptureRow::End => self.next_axis(),
+            CaptureRow::Applied if setting.target.is_some() || setting.parameter == Parameter::NorthAxis => self.next_axis(),
+            CaptureRow::Applied => {
+                self.applied = true;
+                self.row += 1;
+            }
+            CaptureRow::Other => self.row += 1,
+        }
+        Ok(())
+    }
+
+    fn next_axis(&mut self) {
+        self.axis += 1;
+        self.row = 0;
+        self.applied = false;
+    }
+}
+
+enum CaptureRow { End, Other, Applied, Ineffective }
+
+fn apply_capture_row(model: &mut Model, setting: Setting, row: usize) -> CaptureRow {
+    match setting.parameter {
+        Parameter::MaterialThickness => write_row(model.materials.get_mut(row), setting, |row| row.id, |row| Some(&mut row.thickness_m)),
+        Parameter::MaterialConductivity => write_row(model.materials.get_mut(row), setting, |row| row.id, |row| Some(&mut row.conductivity_w_m_k)),
+        Parameter::WindowUValue => write_row(model.fenestrations.get_mut(row), setting, |row| row.id, |row| row.glazing_construction_id.is_none().then_some(&mut row.u_value_w_m2k)),
+        Parameter::WindowShgc => write_row(model.fenestrations.get_mut(row), setting, |row| row.id, |row| row.glazing_construction_id.is_none().then_some(&mut row.shgc)),
+        Parameter::InfiltrationRate => write_row(model.infiltrations.get_mut(row), setting, |row| row.id, |row| matches!(row.method, InfiltrationMethod::ScheduledAch).then_some(&mut row.design_flow_ach)),
+        Parameter::LightingPower => write_row(model.lighting.get_mut(row), setting, |row| row.id, |row| Some(&mut row.watts_per_area)),
+        Parameter::EquipmentPower => write_row(model.equipment.get_mut(row), setting, |row| row.id, |row| Some(&mut row.watts_per_area)),
+        Parameter::NorthAxis => {
+            if setting.target.is_some() { return CaptureRow::Ineffective; }
+            model.site.north_axis_deg = setting.value;
+            CaptureRow::Applied
         }
     }
 }
 
+fn write_row<T>(row: Option<&mut T>, setting: Setting, id: impl FnOnce(&T) -> EntityId, field: impl FnOnce(&mut T) -> Option<&mut f64>) -> CaptureRow {
+    let Some(row) = row else { return CaptureRow::End; };
+    if setting.target.is_some_and(|target| target != id(row)) { return CaptureRow::Other; }
+    let Some(value) = field(row) else { return CaptureRow::Ineffective; };
+    *value = setting.value;
+    CaptureRow::Applied
+}
+
 /// 🏷️ A run's name in the comparison, e.g. `Layer thickness Insulation 0.2 m · Window U-value 1.1 W/(m²·K)`.
 /// Colons and semicolons of entity names are replaced, the kept-runs text reserves them.
-pub fn variation_label(model: &Model, settings: &[Setting], locale: Locale) -> String {
-    if settings.is_empty() {
-        return match locale {
-            Locale::En => "Baseline".to_string(),
-            Locale::De => "Ausgangsvariante".to_string(),
-        };
-    }
-    settings
-        .iter()
-        .map(|setting| {
-            let name = setting.target.and_then(|target| setting.parameter.targets(model).into_iter().find(|(id, _)| *id == target)).map(|(_, name)| format!(" {}", name.replace([':', ';'], " ")));
-            let value = setting.value.to_string();
-            let value = if locale == Locale::De { value.replace('.', ",") } else { value };
-            format!("{}{} {value} {}", setting.parameter.label(locale), name.unwrap_or_default(), setting.parameter.unit()).trim_end().to_string()
-        })
-        .collect::<Vec<_>>()
-        .join(" · ")
+fn target_label(catalog: &impl VariationCatalog, parameter: Parameter, target: EntityId) -> Option<String> {
+    let mut name = None;
+    catalog.for_each_target(parameter, &mut |id, label, _| if id == target && name.is_none() {
+        name = Some(label.map_or_else(|| format!("#{}", id.0), |label| label.replace([':', ';'], " ")));
+    });
+    name
+}
+
+fn label_with(settings: &[Setting], locale: Locale, mut lookup: impl FnMut(Parameter, EntityId) -> Option<String>) -> String {
+    if settings.is_empty() { return match locale { Locale::En => "Baseline", Locale::De => "Ausgangsvariante" }.to_string(); }
+    settings.iter().map(|setting| {
+        let name = setting.target.and_then(|target| lookup(setting.parameter, target)).map(|name| format!(" {name}")).unwrap_or_default();
+        let value = setting.value.to_string();
+        let value = if locale == Locale::De { value.replace('.', ",") } else { value };
+        format!("{}{name} {value} {}", setting.parameter.label(locale), setting.parameter.unit()).trim_end().to_string()
+    }).collect::<Vec<_>>().join(" · ")
+}
+
+/// 🏷️ The saved target names and values of one variation.
+pub fn variation_label(catalog: &impl VariationCatalog, settings: &[Setting], locale: Locale) -> String {
+    label_with(settings, locale, |parameter, target| target_label(catalog, parameter, target))
+}
+
+/// 🏷️ Labels a bounded plan, resolving each distinct target only once.
+pub fn variation_labels(catalog: &impl VariationCatalog, plan: &[Vec<Setting>], locale: Locale) -> Vec<String> {
+    let mut names: Vec<(Parameter, EntityId, Option<String>)> = Vec::new();
+    plan.iter().map(|settings| label_with(settings, locale, |parameter, target| {
+        if let Some((_, _, name)) = names.iter().find(|(p, id, _)| *p == parameter && *id == target) { return name.clone(); }
+        let name = target_label(catalog, parameter, target);
+        names.push((parameter, target, name.clone()));
+        name
+    })).collect()
 }
 
 #[cfg(test)]

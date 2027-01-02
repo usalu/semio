@@ -125,3 +125,72 @@ fn natural_decode_demand_yields_for_a_narrow_turn_and_refuses_impossible_source_
     }).unwrap();
     caller.retire(grant());
 }
+
+#[test]
+fn streamed_admission_rejects_split_owners_before_constructing_the_stream() {
+    let contract = semio_framework::ToolExecutionContract::resumable(1, 8192, 4, 1024, 7500, 1, 1);
+    let mut caller = caller();
+    let mut receiving = Some(NaturalFileDecodeOwner::Controlled(Box::new(Demanding {
+        demand: Default::default(), entered: Arc::new(AtomicUsize::new(0)),
+    })));
+    let mut bytes = Some(vec![7]);
+    let mut pages = None;
+    let never_build = || -> Box<dyn NaturalFileStream<usize>> { panic!("unexpected decoder construction") };
+
+    caller.turn(grant(), |cx| {
+        let refusal = admit_streamed_natural_decode(&mut bytes, &mut pages, contract, never_build, &mut receiving, cx);
+        assert!(refusal.is_err());
+        assert_eq!(bytes.as_deref(), Some([7].as_slice()));
+        assert!(receiving.is_some());
+        bytes = None;
+        assert!(admit_streamed_natural_decode(&mut bytes, &mut pages, contract, never_build, &mut receiving, cx)?);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+
+    receiving = None;
+    bytes = Some(vec![8]);
+    pages = Some(NaturalFilePagedSource::empty());
+    caller.turn(grant(), |cx| {
+        assert!(admit_streamed_natural_decode(&mut bytes, &mut pages, contract, never_build, &mut receiving, cx).is_err());
+        assert_eq!(bytes.as_deref(), Some([8].as_slice()));
+        assert!(pages.is_some());
+        assert!(receiving.is_none());
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.retire(grant());
+}
+
+#[test]
+fn the_fallible_stream_builder_only_runs_in_a_funded_turn() {
+    let contract = semio_framework::ToolExecutionContract::resumable(1, 8192, 4, 1024, 7500, 1, 1);
+    let mut caller = caller();
+    let mut bytes = Some(vec![7]);
+    let mut pages = None;
+    let mut receiving = None;
+    let entered = AtomicUsize::new(0);
+    let refuse = || -> Result<Box<dyn NaturalFileStream<usize>>, &str> {
+        entered.fetch_add(1, Ordering::Relaxed);
+        Err("original action refusal")
+    };
+    caller.turn(grant(), |cx| {
+        let short = RetainedCloneGrant { maximum_capacity_bytes: 0, ..cx.retained_grant() };
+        cx.narrow_original_work_budget(semio_framework_job::StepBudget::new(cx.fuel_remaining(), cx.deadline_us(), short))?;
+        assert!(matches!(try_admit_streamed_natural_decode(&mut bytes, &mut pages, contract, refuse, &mut receiving, cx)?, StreamedNaturalAdmission::Pending));
+        assert_eq!(entered.load(Ordering::Relaxed), 0);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.turn(grant(), |cx| {
+        assert!(matches!(try_admit_streamed_natural_decode(&mut bytes, &mut pages, contract, refuse, &mut receiving, cx)?, StreamedNaturalAdmission::Refused("original action refusal")));
+        assert_eq!(entered.load(Ordering::Relaxed), 1);
+        assert_eq!(bytes.as_deref(), Some([7].as_slice()));
+        assert!(receiving.is_none());
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.cancel().cancel_now();
+    caller.turn(grant(), |cx| {
+        assert!(matches!(try_admit_streamed_natural_decode(&mut bytes, &mut pages, contract, refuse, &mut receiving, cx)?, StreamedNaturalAdmission::Pending));
+        assert_eq!(entered.load(Ordering::Relaxed), 1);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.retire(grant());
+}

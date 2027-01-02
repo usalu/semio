@@ -37,16 +37,7 @@ mod w_app_label_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -67,10 +58,9 @@ mod w_app_label_tests {
 }
 #[path = "."]
 mod w_shell_hooks_tests {
-    pub use semio_framework_manifest_app_surface::shell_hooks::*;
+    pub use crate::*;
     use semio_ui_contract::{AccessibilityProjectionNode, BuiltNode, Buildable, HasBase, HasChildren, Label, UiText};
     use std::sync::Arc;
-    use grip_walk::*;
     #[path = "../../📱️shell-hooks/🧪️tests/🦀️.rs"]
     mod tests;
 }
@@ -108,16 +98,7 @@ mod w_dialog_choices_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -170,16 +151,7 @@ mod w_reserved_contribution_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -232,16 +204,7 @@ mod w_app_scopes_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -294,16 +257,7 @@ mod w_command_resolution_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -356,16 +310,7 @@ mod w_example_picker_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -386,7 +331,7 @@ mod w_example_picker_tests {
 }
 #[path = "."]
 mod w_shell_hooks_grip_walk_tests {
-    pub use semio_framework_manifest_app_surface::shell_hooks::grip_walk::*;
+    pub use crate::*;
     use std::sync::{Mutex, PoisonError};
     #[path = "../../📱️shell-hooks/🎯️grip-walk/🧪️tests/🦀️.rs"]
     mod tests;
@@ -425,16 +370,7 @@ mod w_window_selection_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -487,16 +423,7 @@ mod w_app_labels_overlay_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;
@@ -549,16 +476,7 @@ mod w_pane_eligibility_tests {
     use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
     use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
     use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
-    use dialogs::*;
-    use modes_and_non_empty_vec::*;
-    use window_kinds_and_panels::*;
-    use app_definition::*;
-    use app_scopes::*;
-    use layout_and_action_resolution::*;
-    use breadcrumbs_examples_and_command_grammar::*;
-    use reserved_contributions::*;
-    use interaction_window_bodies::*;
-    use shell_hooks::*;
+    use crate::*;
     use replication::HierarchyProvider;
     use replication::HoverSpec;
     use replication::MergeMode;

@@ -21,7 +21,7 @@ import type { Asset, CategoryId, PlanarViewpoint, Styling, View } from "@teachin
 import { defaultQuery, evaluateState } from "../🧮️pipeline/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, TextField, cn } from "../🪟️chrome/🟦️.tsx";
+import { Disclosure, Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { useSize, type PaneView } from "../🥞️levels/🟦️.tsx";
 import { RowPreview } from "../🖼️previews/🟦️.tsx";
 import { seasonedStylings, useSeasonedAssets } from "../🌍️conditions/🪝️season/🟦️.ts";
@@ -523,18 +523,17 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
   return (
     <PageFrame
       page="playground"
-      wide
       title={t("playground.title")}
       {...(interactive ? { resultsLabel: t("playground.title") } : {})}
       actions={interactive ? (
-        <span className="flex flex-wrap">
+        <>
           <Button grouped icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
           <Button grouped icon="file-image" title={t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })} variant="primary" disabled={!canExport} onClick={() => void runExport("svg", true)}>{t("playground.exportSvg")}</Button>
           {tab === "model" ? null : <QuickExportMenu label={t("action.quickExportFormats")} disabled={!canExport} actions={quickFormats} />}
-        </span>
+        </>
       ) : undefined}
       tools={interactive ? (
-        <Column>
+        <>
           <SeasonPanel wide dense />
           {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
             <>
@@ -544,8 +543,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
           )}
           {job === null ? null : <ProgressNotice label={t("playground.export.progress")} done={job.done} total={job.total} cancelLabel={t("action.cancel")} onCancel={() => job.controller.abort()} />}
           {outcome === null ? null : <Notice kind={outcome.kind === "error" ? "error" : "info"} compact title={outcome.text} />}
-          {tab === "model" ? null : <details data-shared-border-cell="">
-            <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.export.options")}</summary>
+          {tab === "model" ? null : <Disclosure label={t("playground.export.options")}>
             <Bar wrap>
               <SelectField label={t("playground.export.format")} value={exportFormat} onChange={setExportFormat} options={formatOptions} />
               {["png", "webm", "mp4", "png-sequence"].includes(exportFormat) ? <NumberField label={t("playground.export.resolution")} unit="dpi" value={exportDpi} min={36} max={1200} step={1} onChange={(value) => value !== null && setExportDpi(value)} /> : null}
@@ -563,15 +561,14 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
             {exportFormat === "webm" && recorderMimes("webm").length === 0 ? <Notice kind="unsupported" compact title={language === "de" ? "Dieses Videoformat wird von diesem Browser nicht unterstützt." : "This browser cannot record this video format."} /> : null}
             {exportFormat === "dwg" && dwg !== null && !dwg.available ? <Notice kind="unavailable" compact title={t("detail.export.unavailableTitle")}>{dwg.reason[language]}</Notice> : null}
             {(exportFormat === "dwg" || exportFormat === "dxf") && pg.view === "thermal" ? <Notice kind="unavailable" compact title={t("playground.export.cadThermal")} /> : null}
-          </details>}
+          </Disclosure>}
           <p role="status" aria-live="polite" className="sr-only">{message}</p>
           <Bar below="never" wrap as="nav" aria-label={t("playground.tabs")}>
             {PLAYGROUND_TABS.map((next) => (
               <ButtonLink key={next} grouped href={tabLink(next)} icon={TAB_ICONS[next]} variant={tab === next ? "primary" : "default"} aria-current={tab === next ? "page" : undefined} data-tab={next} {...(next === "model" && tab !== next && { preloadKey: "model:playground" })}>{t(`playground.tab.${next}`)}</ButtonLink>
             ))}
           </Bar>
-          <details data-shared-border-cell="">
-            <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.settings")}</summary>
+          <Disclosure label={t("playground.settings")}>
             <Note>{t("playground.lede")}</Note>
             <Bar below="never" wrap>
               <DrawingScaleField inline scale={pg.scale} onChange={(scale) => config({ scale })} />
@@ -586,7 +583,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
               <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={MAX_GROUND_M} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= MAX_GROUND_M && config({ lengthM })} className="lg:max-w-40" />
               <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={MAX_GROUND_M} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= MAX_GROUND_M && config({ depthM })} className="lg:max-w-40" />
             </Bar>
-          </details>
+          </Disclosure>
           {tab === "model" ? null : (
             <Bar below="never" wrap>
               <CheckField label={t("playground.printSize")} checked={zoom === 1} onChange={(on) => setZoom(on ? 1 : "fit")} />
@@ -597,17 +594,16 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
             </Bar>
           )}
           {thermal ? (
-            <details data-shared-border-cell="" data-playground-air="">
-              <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.air")}</summary>
+            <Disclosure label={t("playground.air")} data-playground-air="">
               {airAsset === undefined || airPlacement === null ? <Note>{t("flow.none")}</Note> : (
                 <>
                   <Note>{t("playground.airFor", { title: titleOf(airPlacement.asset) })}</Note>
                   <FlowControls asset={airAsset} air={air} onChange={(patch) => setAir((before) => ({ ...before, ...patch }))} t={t} language={language} thermal flowable dial={{ view: tab === "model" ? "axonometric" : viewpoint, name: tab === "model" ? t("playground.tab.model") : VIEWPOINT_NAMES[viewpoint][language] }} open={{ environment: false, wind: true }} />
                 </>
               )}
-            </details>
+            </Disclosure>
           ) : null}
-        </Column>
+        </>
       ) : undefined}
     >
       {offered ? (
@@ -669,10 +665,9 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
       {unplaceable.length > 0 ? <Notice kind={catalogBusy ? "loading" : "unavailable"} compact title={t("playground.unavailable.title", { count: unplaceable.length })}>{t("playground.unavailable.body")}</Notice> : null}
       {interactive ? (
         <>
-          <details data-shared-border-cell="" data-playground-shortcuts="">
-            <summary>{t("playground.shortcuts")}</summary>
+          <Disclosure label={t("playground.shortcuts")} data-playground-shortcuts="">
             <Note>{t(tab === "plan" ? "playground.keysPlan" : tab === "model" ? "playground.keys3d" : "playground.keys")}</Note>
-          </details>
+          </Disclosure>
           {tab === "model" ? (
             <Column as="section" aria-label={t("playground.placements")} data-placement-list="">
               <Cell><h2 className="m-0 text-sm font-semibold">{t("playground.placements")}</h2></Cell>

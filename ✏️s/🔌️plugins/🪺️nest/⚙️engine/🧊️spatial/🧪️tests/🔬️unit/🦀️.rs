@@ -480,7 +480,8 @@ fn preparation_processes_warm_rows_one_at_a_time() {
         assert_eq!(setup.progress(), (done, total));
     }
     while !setup.step(&mut || true) {}
-    assert_eq!(setup.progress(), (total, total));
+    let (done, final_total) = setup.progress();
+    assert_eq!(done, final_total);
     assert_eq!(setup.finish().unwrap().encode(), expected);
     warm[0].instance = InstanceId::new(1, 0);
     assert!(matches!(SpatialNesterPreparation::new(problem, &warm, 9), Err(NestRefusal::UnknownInstance(_))));
@@ -493,13 +494,15 @@ fn preparation_replays_each_warm_body_per_lane_incrementally() {
     let mut setup = SpatialNesterPreparation::new(problem.clone(), &warm, 9).unwrap();
     let preparation_units = warm.len() + warm.iter().filter(|row| !row.hold.fixed()).count() + 1 + problem.parts.len() + problem.parts.iter().map(|part| part.quantity as usize).sum::<usize>();
     for _ in 0..preparation_units { assert!(!setup.step(&mut || true)); }
-    let (done, total) = setup.progress();
-    assert_eq!(total - done, (problem.rules.search_lanes as usize * (warm.len() + 1)) as u64);
-    for expected in done + 1..=total {
-        assert!(!setup.step(&mut || true));
-        assert_eq!(setup.progress(), (expected, total));
+    let (mut done, estimate) = setup.progress();
+    assert!(estimate - done > (problem.rules.search_lanes as usize * (warm.len() + 1)) as u64);
+    while !setup.step(&mut || true) {
+        let (completed, total) = setup.progress();
+        assert_eq!(completed, done + 1);
+        assert!(completed <= total);
+        done = completed;
     }
-    assert!(setup.step(&mut || true));
+    assert_eq!(setup.progress(), (done, done));
     assert_eq!(setup.finish().unwrap().encode(), expected);
 }
 
@@ -873,6 +876,97 @@ fn the_solver_clash_test_sees_every_crossing_the_judge_sees() {
         }
     }
     assert!(crossings > 100);
+}
+
+#[test]
+fn subset_priority_preparation_yields_with_progress_and_matches_the_constructor() {
+    let case = fixture("🧮️subset-sum"); let problem = problem(&case["problem"]);
+    let expected = SpatialNester::new(problem.clone(), &[], 7).unwrap().encode();
+    let mut setup = SpatialNesterPreparation::new(problem.clone(), &[], 7).unwrap();
+    let mut previous = 0; let mut turns = 0;
+    while !setup.step(&mut || true) {
+        let (done, total) = setup.progress(); assert!(done >= previous && done <= total); previous = done; turns += 1; assert!(turns < 1_000_000);
+    }
+    let (done, total) = setup.progress(); assert_eq!(done, total); assert!(turns > 100);
+    assert_eq!(setup.finish().unwrap().encode(), expected);
+    let mut cancelled = SpatialNesterPreparation::new(problem, &[], 7).unwrap();
+    assert!(!cancelled.step(&mut || true)); assert!(cancelled.finish().is_none());
+}
+
+#[test]
+fn prepared_model_retarget_observes_pins_added_after_capture() {
+    let case = fixture("🧮️subset-sum"); let mut nester = solved(&case);
+    let mut next = problem(&case["problem"]); next.rules.target_volume = Some(10.0);
+    let old_model = nester.model_source(); let mut preparation = nester.prepare_model_replacement(next).unwrap();
+    let pinned = nester.best().placements[0].instance; nester.amend(Amendment::Pin(pinned)).unwrap();
+    assert!(std::sync::Arc::ptr_eq(&old_model, &nester.model_source()));
+    while !preparation.advance(1) {}
+    assert!(nester.install_model_replacement(preparation.finish().unwrap(), &ProblemMapping::identity(3, 1)).is_none());
+    assert!(nester.best().placements.iter().any(|row| row.instance == pinned && row.hold == Hold::Pinned));
+}
+
+#[test]
+fn retained_retarget_is_atomic_and_restarts_after_a_new_hold() {
+    use std::sync::Arc;
+    let case = fixture("🧮️subset-sum");
+    let mut staged = solved(&case);
+    let old = problem(&case["problem"]);
+    let mut synchronous = SpatialNester::restore(old, &staged.encode()).unwrap();
+    let mut next = problem(&case["problem"]);
+    next.rules.target_volume = Some(10.0);
+    let mapping = Arc::new(ProblemMapping::identity(3, 1));
+    let mut geometry = staged.prepare_model_replacement(next.clone()).unwrap();
+    while !geometry.advance(1) {}
+    let mut work = SpatialInstallPreparation::new(&staged, geometry.finish().unwrap(), Arc::clone(&mapping)).ok().unwrap();
+    let before = staged.encode();
+    assert!(!work.advance(&staged, 1));
+    assert_eq!(staged.encode(), before);
+    assert!(work.owns_mapping(&mapping));
+    assert!(!work.owns_mapping(&Arc::new(ProblemMapping::identity(3, 1))));
+    let absent = InstanceId::new(999, 0);
+    assert_eq!(staged.amend(Amendment::Pin(absent)), Err(NestRefusal::UnknownInstance(absent)));
+    assert_eq!(staged.amend_exclusions(&[absent], &[]), Err(NestRefusal::UnknownInstance(absent)));
+    assert!(staged.amend_exclusions(&[], &[]).is_ok());
+    staged.set_threads(1);
+    assert!(!staged.retune_search_budget(Some(1), staged.model_source().problem.rules.stall_rounds));
+    assert_eq!(staged.step(&mut || true), Advance::Exhausted);
+    assert!(work.is_current(&staged));
+    assert_eq!(staged.encode(), before);
+    let pinned = staged.best().placements[0].instance;
+    staged.amend(Amendment::Pin(pinned)).unwrap();
+    synchronous.amend(Amendment::Pin(pinned)).unwrap();
+    assert!(!work.is_current(&staged));
+    assert!(!work.advance(&staged, 1));
+    assert!(work.restart(&staged));
+    let pinned_state = staged.encode();
+    while !work.advance(&staged, 7) { assert_eq!(staged.encode(), pinned_state); }
+    assert!(work.matches_mapping(&mapping));
+    assert!(work.install(&mut staged));
+    synchronous.replace_problem(next, &mapping).unwrap();
+    assert_eq!(staged.encode(), synchronous.encode());
+    assert!(staged.best().placements.iter().any(|row| row.instance == pinned && row.hold == Hold::Pinned));
+}
+
+#[test]
+fn dropping_retained_retarget_leaves_the_accepted_solver_unchanged() {
+    use std::sync::Arc;
+    let case = fixture("🧮️subset-sum");
+    let mut nester = start(&case);
+    let mut next = problem(&case["problem"]);
+    next.rules.target_volume = Some(10.0);
+    let mut geometry = nester.prepare_model_replacement(next).unwrap();
+    while !geometry.advance(1) {}
+    let mut work = SpatialInstallPreparation::new(&nester, geometry.finish().unwrap(), Arc::new(ProblemMapping::identity(3, 1))).ok().unwrap();
+    let best = nester.best().placements.clone();
+    let before_step = nester.encode();
+    assert_eq!(nester.step(&mut || true), Advance::Working);
+    assert_ne!(nester.encode(), before_step);
+    assert_eq!(nester.best().placements, best);
+    let before = nester.encode();
+    assert!(work.is_current(&nester));
+    assert!(!work.advance(&nester, 1));
+    drop(work);
+    assert_eq!(nester.encode(), before);
 }
 
 #[test]

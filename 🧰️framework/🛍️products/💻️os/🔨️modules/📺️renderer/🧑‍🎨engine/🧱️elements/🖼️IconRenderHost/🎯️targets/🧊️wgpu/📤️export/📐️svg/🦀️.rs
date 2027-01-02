@@ -613,6 +613,7 @@ impl IconSvgExport {
             seen: view.sees(section.origin, section.normal),
             hatch: section.hatch,
             ink: section.fill.as_deref().map(|color| encode(parse_linear(color))),
+            opacity: section.fill_opacity.unwrap_or(1.0) as f32 * section.fill.as_deref().map_or(1.0, |color| parse_color(color)[3]),
             blank: request.background.as_deref().map(str::trim).filter(|background| drawing.background && !background.is_empty() && !background.eq_ignore_ascii_case("transparent")).map_or([255; 3], |background| encode(parse_linear(background))),
             surfaced: fill,
             spacing: HATCH_SPACING_MILLIMETRES / 25.4 * request.dpi(),

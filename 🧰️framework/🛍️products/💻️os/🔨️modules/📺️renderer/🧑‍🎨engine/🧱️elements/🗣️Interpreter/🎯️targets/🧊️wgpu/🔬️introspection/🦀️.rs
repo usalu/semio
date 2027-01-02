@@ -7,7 +7,7 @@ use crate::chrome_ledger::project_chrome_dump;
 #[cfg(target_arch = "wasm32")]
 use crate::chrome_ledger::CHROME_LEDGER;
 #[cfg(any(test, feature = "testkit"))]
-use crate::chrome_ledger::{accessibility_window_is_visible, begin_accessibility_visible_documents, chrome_action_args, chrome_hit_row, ledger_publish_hits, ledger_publish_surfaces, ledger_push_action, note_accessibility_visible_document, note_chrome_accessibility, publish_accessibility_visible_documents, world_camera_ledger_row, ChromeLedger, CHROME_ACTION_ARGS_BYTES, CHROME_ACTION_CAPACITY, WORLD_CAMERA_LEDGER};
+use crate::chrome_ledger::{accessibility_surface_access, apply_accessibility_surface_access, accessibility_window_is_visible, begin_accessibility_visible_documents, chrome_action_args, chrome_hit_row, ledger_publish_hits, ledger_publish_surfaces, ledger_push_action, note_accessibility_visible_document, note_chrome_accessibility, publish_accessibility_visible_documents, world_camera_ledger_row, ChromeLedger, CHROME_ACTION_ARGS_BYTES, CHROME_ACTION_CAPACITY, WORLD_CAMERA_LEDGER};
 use crate::chrome_ledger::{ACCESSIBILITY_VISIBLE_WINDOWS, CHROME_ACCESSIBILITY, SHELL_CHROME_ACCESSIBILITY_WINDOW_ID};
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::focused_vfs_control;
 #[cfg(any(target_arch = "wasm32", any(test, feature = "testkit")))]

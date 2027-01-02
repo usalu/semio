@@ -205,7 +205,8 @@ impl<O: Clone> RunQueue<O> {
         }
         let mut events = Vec::new();
         let (completed, total) = match &self.runs[index] {
-            RunStatus::Running { run, completed, total } if *run == seen.run => (*completed, *total),
+            RunStatus::Running { run, .. } if *run != seen.run => return events,
+            RunStatus::Running { completed, total, .. } => (*completed, *total),
             _ => {
                 events.push(QueueEvent::Bound { index, run: seen.run });
                 (0, None)

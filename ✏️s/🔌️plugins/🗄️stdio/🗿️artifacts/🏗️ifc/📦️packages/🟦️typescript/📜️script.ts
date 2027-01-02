@@ -1,7 +1,12 @@
 #!/usr/bin/env repo
 /** 📦️ ifc TypeScript artifact package router. */
 import { runArtifactTypeScriptPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🟦️typescript/🟦️.ts";
-await runArtifactTypeScriptPackageMain(import.meta.dir, "@semio-tech/stdio-ifc", {suites:[
+import { BundleScript, ScriptRouter } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { runIfcSharedCheckpointV1 } from "../../🧪️tests/🌐️browser/🟦️.ts";
+class BrowserSharedCheckpoint extends BundleScript { async run(segments:string[]):Promise<void>{await runIfcSharedCheckpointV1(this.invocation,this.repoRoot,segments);} }
+const commands=new ScriptRouter(import.meta.dir).register("browser-shared-checkpoint",BrowserSharedCheckpoint);
+await runArtifactTypeScriptPackageMain(import.meta.dir, "@semio-tech/stdio-ifc", {commands,suites:[
+  "🧪️tests/🌐️browser/🟦️.test.ts",
   "🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/⚖️boundary/🧪️tests/🟦️.test.ts",
   "📐️geometry/🧵️prepare/🕸️mesh/🧪️tests/🟦️.test.ts",
   "📚️catalog/⚖️domain/🧪️tests/cursor.test.ts",
@@ -191,5 +196,6 @@ await runArtifactTypeScriptPackageMain(import.meta.dir, "@semio-tech/stdio-ifc",
   "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧪️tests/continuation.test.ts",
   "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧪️tests/gltf-placement.test.ts",
   "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧪️tests/geometry-opening.test.ts",
+  "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧪️tests/swept-collinear.test.ts",
 ]});
                                                            

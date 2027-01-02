@@ -3,11 +3,49 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_surfaces::{NativeLinkedActor, NativeLinkedReadSource};
 
 /// ⏳️ How long the shell waits for a revealed find panel to present its query field.
 
 //#region ShellLifecycle
 impl<'ctx> SessionCtx<'ctx> {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn linked_actor_is_current(&self, actor: &NativeLinkedActor) -> bool {
+        self.docs.activation_owner(|session| session.plugin_id == actor.program.plugin_id &&
+            session.instance_id == actor.instance && session.app.id == actor.app_id).is_some() &&
+            self.plugins.plugins.iter().any(|entry| entry.same_native_identity(&actor.program) &&
+                entry.owns_native_app_instance(actor.instance))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn linked_source_is_current(&self, owner: &(String, u32), source: &NativeLinkedReadSource) -> bool {
+        match source {
+            NativeLinkedReadSource::Blob(expected) => self.sync.sync_channel.as_ref()
+                .and_then(|channel| channel.native_catalog_document_for(owner)).as_ref() == Some(expected),
+            NativeLinkedReadSource::Mounted(actor) => self.linked_actor_is_current(actor),
+            NativeLinkedReadSource::Kept { file, observed_actors, runtime } => {
+                let mut rows = self.history.local_files.iter().filter(|row| row.document_id == file.document_id);
+                if !rows.next().is_some_and(|row| file.matches_row(&row.document_id, &row.schema, &row.name, &row.target, &row.plugin_id, &row.app_id, row.admitted_at_ms))
+                    || rows.next().is_some() { return false; }
+                let current_actors = self.docs.session.iter().chain(self.docs.spawned_session.iter())
+                    .filter(|session| session.app.dialect == file.artifact.dialect).count();
+                if current_actors != observed_actors.len() || !observed_actors.iter().all(|actor| self.linked_actor_is_current(actor)) {
+                    return false;
+                }
+                let Some(runtime) = runtime else {
+                    return self.plugins.native_program_for_linked_reader(&file.plugin_id).is_ok_and(|program| file.matches_program(&program));
+                };
+                if semio_renderer_wgpu_host_base::native_generation_channel::enabled()
+                    || self.plugins.plugin_modules_root.as_ref() != Some(&runtime.modules_root)
+                    || self.plugins.plugin_filter != runtime.plugin_filter
+                    || self.plugins.suppressed_native_plugins.contains(&file.plugin_id) { return false; }
+                let mut residents = self.plugins.plugins.iter().filter(|program| program.plugin_id == file.plugin_id);
+                residents.next().is_none_or(|program| file.matches_runtime_descriptor(program)) && residents.next().is_none()
+            }
+        }
+    }
+
     pub fn poll_shell_io(&mut self) -> bool {
         const MAX_COMPLETIONS_PER_FRAME: usize = 8;
         let mut changed = false;
@@ -59,14 +97,18 @@ impl<'ctx> SessionCtx<'ctx> {
                         session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id
                     }).is_some();
                     let current = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
-                    let answer = if mounted && capture == current { answer } else { Err("link-read.cancelled") };
+                    let (answer, source) = match answer {
+                        Ok((bytes, source)) if mounted && capture == current && self.linked_source_is_current(&owner, &source) => (Ok(bytes), Some(source)),
+                        Err(reason) if mounted && capture == current => (Err(reason), None),
+                        _ => (Err("link-read.cancelled"), None),
+                    };
                     self.settle.submit_shell_io_future(async move {
                         let answer = requester.complete_linked_artifact_request(owner.1, request, answer).await;
-                        ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, answer }
+                        ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, source, answer }
                     });
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                Some(ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, answer }) => {
+                Some(ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, source, answer }) => {
                     if self.docs.activation_owner(|session| session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id).is_none() {
                         continue;
                     }
@@ -74,6 +116,9 @@ impl<'ctx> SessionCtx<'ctx> {
                         continue;
                     }
                     if capture != self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id)) {
+                        continue;
+                    }
+                    if source.as_ref().is_some_and(|source| !self.linked_source_is_current(&owner, source)) {
                         continue;
                     }
                     match answer {

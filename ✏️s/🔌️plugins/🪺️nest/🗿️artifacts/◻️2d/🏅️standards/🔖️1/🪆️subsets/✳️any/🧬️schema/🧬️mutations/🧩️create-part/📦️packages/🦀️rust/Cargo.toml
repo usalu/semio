@@ -4,7 +4,7 @@ name = "semio-s-artifact-nest-2d-mut-inventory"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Part and stock mutations of the 2D nesting artifact"
+description = "Inventory and Curve mutations of the 2D nesting artifact"
 
 [package.metadata.semio]
 role = "library"

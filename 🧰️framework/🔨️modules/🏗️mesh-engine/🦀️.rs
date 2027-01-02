@@ -8,7 +8,9 @@
 
 pub use protocol::causal::{HistoryFoldIndex,HistoryFoldIndexIntoIter,HistoryFoldSet,HistoryFoldSetIntoIter};
 
-pub use semio_framework_mesh_component_references::ComponentReferenceTable;
+pub use semio_framework_mesh_component_references::{ComponentReferenceTable, PreviewComponentRemap};
+
+pub use semio_framework_mesh_model::{PreviewChannelFlatten, PreviewNumericChannels, PreviewPartCounts, PreviewPartStage};
 
 #[path="🔺️face-triangulation/🦀️.rs"]
 pub mod face_triangulation;

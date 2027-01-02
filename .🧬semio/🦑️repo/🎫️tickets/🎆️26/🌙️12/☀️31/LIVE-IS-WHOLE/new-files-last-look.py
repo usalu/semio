@@ -1,4 +1,5 @@
 """🔎️ The last look before new files of a Mac land: for each file of the stage says whether live has the path, whether the author's Mac still has exactly the stage's bytes, and what the other running Macs have there. Ends with 0 only when live has none, the author's is equal, and every other Mac has nothing or the same size. Reads only. Usage, from the checkout root: python3 -I new-files-last-look.py <stage> <author's Mac, g1-m15>"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import glob,hashlib,json,os,shutil,subprocess,sys,tempfile,time
 S=os.path.expanduser("~/.local/share/semio/")+sys.argv[1];a=sys.argv[2];D=os.path.dirname(os.path.abspath(__file__));P=list(json.load(open(S+"/stage.json"))["bases"]);h=lambda f:hashlib.sha256(open(f,"rb").read()).hexdigest();bad=0
 for p in P:

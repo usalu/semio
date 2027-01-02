@@ -2,7 +2,7 @@
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin::{ArtifactReservedToolInput, original_media::OriginalMediaLoan};
-use semio_s_plugin_block_exchange::BrepDataUrl;
+use semio_plugin::glb_data_url::GlbDataUrl;
 use semio_s_plugin_block_hubs::brep::BrepPickerPreview;
 use semio_s_artifact_block_5d_mutations::Block5dMutation;
 #[path = "🗂️picker.rs"] mod picker;
@@ -15,7 +15,7 @@ use semio_plugin::original_media::with_picker_original_effect as original_effect
 
 type Request = semio_plugin::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<super::Block5dPlayApp>>;
 #[derive(Default)]
-pub(super) struct Block5dBrepImportSource { preview: BrepPickerPreview, data: BrepDataUrl, representation: BrepRepresentation, closing: bool }
+pub(super) struct Block5dBrepImportSource { preview: BrepPickerPreview, data: GlbDataUrl, representation: BrepRepresentation, closing: bool }
 impl Block5dBrepImportSource {
     fn live<'a>(request: &'a mut Request) -> Result<(&'a mut semio_plugin::original_media::RawMediaInput, OriginalMediaLoan<'a>), OriginalTurnFailure> {
         let Some(ArtifactReservedToolInput::OriginalPicker { input }) = request.input.as_mut() else { return Err(ValueError::invariant("BRep import requires original picker").into()); };

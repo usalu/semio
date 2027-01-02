@@ -1,0 +1,7 @@
+{
+  "pointer": [110, 70],
+  "bounds": { "left": 10, "top": 20, "width": 200, "height": 100 },
+  "zone": { "x": 0, "y": 0, "radius": 5, "cursor": "nwse-resize" },
+  "outside": [250, 70],
+  "shiftedCameraX": 20
+}

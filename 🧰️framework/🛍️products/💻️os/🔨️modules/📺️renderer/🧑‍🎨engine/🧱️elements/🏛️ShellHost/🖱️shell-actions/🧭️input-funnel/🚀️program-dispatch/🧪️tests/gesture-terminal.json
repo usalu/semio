@@ -1,0 +1,27 @@
+[
+  {
+    "case": "artifact changed",
+    "publication": true,
+    "ended": "kept",
+    "current": true
+  },
+  {
+    "case": "no artifact changed",
+    "publication": false,
+    "ended": "lost",
+    "current": true
+  },
+  {
+    "case": "its owner retired",
+    "publication": true,
+    "ended": null,
+    "current": false
+  },
+  {
+    "case": "the terminal reports a fault after artifact publication",
+    "publication": true,
+    "ended": "lost",
+    "current": true,
+    "fault": "gesture.failed"
+  }
+]

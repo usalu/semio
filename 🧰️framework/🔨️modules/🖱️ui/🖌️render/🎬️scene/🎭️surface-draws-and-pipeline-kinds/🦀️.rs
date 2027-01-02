@@ -105,7 +105,7 @@ pub struct SurfaceShadow {
 
 impl Default for SurfaceShadow {
     fn default() -> Self {
-        Self { enabled: false, opacity: 1.0, softness: 1.0, view_proj: [0.0; 16] }
+        Self { enabled: false, opacity: 1.0, softness: 0.0, view_proj: [0.0; 16] }
     }
 }
 

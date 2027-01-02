@@ -16,6 +16,9 @@ mod image_contract;
 pub use image_contract::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};
 #[path="../../♻️retirement/🖼️image/🦀️.rs"]
 pub mod retirement;
+#[path="📄️paging.rs"]
+mod paging;
+pub use paging::RasterPagingJob;
 
 //#region Error
 /// ⚠️ Raster codec failure — a malformed/unsupported input, never a panic.

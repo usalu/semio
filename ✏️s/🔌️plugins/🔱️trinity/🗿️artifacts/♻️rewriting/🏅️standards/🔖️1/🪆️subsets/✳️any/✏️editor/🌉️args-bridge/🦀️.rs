@@ -45,9 +45,55 @@ fn ids(args: Option<&DslValue>) -> Vec<String> {
 
 fn exact_selection_chunks(action: &str, args: Option<&DslValue>, key: &str) -> Result<Vec<String>, Fault> {
     match field(args, &[key]) {
-        Some(DslValue::Array(items)) => items.iter().map(|item| item.as_str().map(str::to_owned).ok_or_else(|| invalid(action, format!("invalid {key} chunk")))).collect(),
-        _ => Err(invalid(action, format!("missing {key} chunks"))),
+        Some(DslValue::Array(items)) => items.iter().map(|item| item.as_str().map(str::to_owned).ok_or_else(|| invalid(action, format!("invalid {key} value")))).collect(),
+        _ => Err(invalid(action, format!("missing {key} list"))),
     }
+}
+
+fn selection_anchor_ordinals(action: &str, args: Option<&DslValue>) -> Result<Vec<u32>, Fault> {
+    match field(args, &["anchorOrdinals"]) {
+        Some(DslValue::Array(items)) => items.iter().map(|item| item.as_f64().filter(|value| *value >= 0.0 && *value <= f64::from(u32::MAX) && value.fract() == 0.0).map(|value| value as u32).ok_or_else(|| invalid(action, "invalid selection anchor ordinal"))).collect(),
+        _ => Err(invalid(action, "missing selection anchor ordinals")),
+    }
+}
+
+fn selection_address(action: &str, args: Option<&DslValue>, keys: &[&str]) -> Result<String, Fault> {
+    let Some(DslValue::Object(entries)) = args else { return Err(invalid(action, "selection arguments must be an object")); };
+    let mut matched = entries.iter().filter(|(key, _)| keys.contains(&key.as_str()));
+    let value = matched.next().and_then(|(_, value)| value.as_str()).filter(|value| !value.is_empty())
+        .ok_or_else(|| invalid(action, format!("missing or invalid {}", keys[0])))?;
+    if matched.next().is_some() {
+        return Err(invalid(action, format!("duplicate {}", keys[0])));
+    }
+    Ok(value.to_owned())
+}
+
+fn selection_receipt(action: &str, args: Option<&DslValue>) -> Result<Option<DslValue>, Fault> {
+    let Some(value) = args.and_then(|args| args.get("selectionJson")) else { return Ok(None); };
+    let Some(DslValue::Object(entries)) = args else { return Err(invalid(action, "selection arguments must be an object")); };
+    if entries.iter().filter(|(key, _)| key == "selectionJson").count() > 1 {
+        return Err(invalid(action, "duplicate selection receipt"));
+    }
+    if ["mode", "ids", "removedIds", "anchorOrdinals"].iter().any(|key| args.and_then(|args| args.get(key)).is_some()) {
+        return Err(invalid(action, "selection receipt conflicts with structured fields"));
+    }
+    let DslValue::String(text) = value else { return Err(invalid(action, "selection receipt must be JSON text")); };
+    if text.len() > super::retained_document_commands::REWRITING_BOARD_SELECTION_RAW_BYTES {
+        return Err(invalid(action, "selection receipt exceeds its byte budget"));
+    }
+    let parsed = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject)
+        .map_err(|error| invalid(action, format!("invalid selection receipt: {error:?}")))?;
+    let selection = semio_framework_pack_json::to_dsl_value(&parsed);
+    let DslValue::Object(entries) = &selection else { return Err(invalid(action, "selection receipt must be an object")); };
+    let allowed: &[&str] = match selection.get("mode") {
+        Some(DslValue::String(mode)) if mode == "replace" => &["mode", "ids"],
+        Some(DslValue::String(mode)) if mode == "delta" => &["mode", "ids", "removedIds", "anchorOrdinals"],
+        _ => return Err(invalid(action, "unknown selection mode")),
+    };
+    if entries.iter().any(|(key, _)| !allowed.contains(&key.as_str())) {
+        return Err(invalid(action, "unknown selection receipt field"));
+    }
+    Ok(Some(selection))
 }
 
 /// 📷️ The board host nests its camera pose under `camera`.
@@ -66,6 +112,39 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
     let need = |key: &str| required(action, args, &[key]);
     Ok(match action {
         "deleteWorkingSelection" => Command::DeleteWorkingSelection { revision: required(action, args, &["revision"])?, nodes: exact_selection_chunks(action, args, "nodes")?, edges: exact_selection_chunks(action, args, "edges")? },
+        "deleteRuleSelection" => {
+            let Some(DslValue::Object(entries)) = args else { return Err(invalid(action, "selection arguments must be an object")); };
+            let keys = ["surfaceId", "windowId", "revision", "windowGeneration", "documentGeneration", "nodes", "edges"];
+            if entries.len() != keys.len() || keys.iter().any(|key| entries.iter().filter(|(name, _)| name.as_str() == *key).count() != 1) {
+                return Err(invalid(action, "unknown, duplicate or missing rule selection field"));
+            }
+            Command::DeleteRuleSelection {
+                surface_id: selection_address(action, args, &["surfaceId"])? ,
+                window_id: selection_address(action, args, &["windowId"])? ,
+                revision: selection_address(action, args, &["revision"])? ,
+                window_generation: selection_address(action, args, &["windowGeneration"])? ,
+                document_generation: selection_address(action, args, &["documentGeneration"])? ,
+                nodes: exact_selection_chunks(action, args, "nodes")?,
+                edges: exact_selection_chunks(action, args, "edges")?,
+            }
+        }
+        "applyBoardSelection" => {
+            let receipt = selection_receipt(action, args)?;
+            let selection_args = receipt.as_ref().or(args);
+            let merge = match required(action, selection_args, &["mode"])?.as_str() {
+                "replace" => false,
+                "delta" => true,
+                _ => return Err(invalid(action, "unknown selection mode")),
+            };
+            Command::ApplyBoardSelection {
+                surface_id: selection_address(action, args, SURFACE)?,
+                window_id: selection_address(action, args, &["windowId", "window_id"])?,
+                merge,
+                ids: exact_selection_chunks(action, selection_args, "ids")?,
+                removed_ids: if merge { exact_selection_chunks(action, selection_args, "removedIds")? } else { Vec::new() },
+                anchor_ordinals: if merge { selection_anchor_ordinals(action, selection_args)? } else { Vec::new() },
+            }
+        },
         "applyBoardEvents" => Command::ApplyBoardEvents { surface_id: text(args, SURFACE).unwrap_or_default(), events_json: required(action, args, &["eventsJson"])?, window_id: text(args, &["windowId", "window_id"]) },
         "setCamera" => Command::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
         "setLodMode" => Command::SetLodMode { value: required(action, args, &["value", "mode"])? },
@@ -139,5 +218,115 @@ mod tests {
             events_json: "[]".into(),
             window_id: Some("rule-window-1".into()),
         });
+    }
+    #[test]
+    fn retained_selection_receipt_corpus_and_exclusive_encoding() {
+        let fixture = semio_framework_pack_json::parse(include_str!("board-selection.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for case in fixture.get("cases").unwrap().as_array().unwrap() {
+            let name = case.get("name").unwrap().as_str().unwrap();
+            let receipt = case.get("json").unwrap().as_str().unwrap();
+            let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+                "surfaceId": "trinity.rewriting.lhs", "windowId": "window-1", "selectionJson": receipt,
+            }));
+            assert_eq!(command_from_action("applyBoardSelection", Some(&args)).is_ok(), case.get("valid").unwrap().as_bool().unwrap(), "{name}");
+        }
+        let mixed = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "trinity.rewriting.lhs", "windowId": "window-1",
+            "selectionJson": "{\"mode\":\"replace\",\"ids\":[]}", "mode": "replace", "ids": []
+        }));
+        assert!(command_from_action("applyBoardSelection", Some(&mixed)).is_err());
+        for key in ["mode", "ids", "removedIds", "anchorOrdinals"] {
+            let args = DslValue::Object(vec![
+                ("surfaceId".into(), DslValue::String("trinity.rewriting.lhs".into())),
+                ("selectionJson".into(), DslValue::String("{\"mode\":\"replace\",\"ids\":[]}".into())),
+                (key.into(), DslValue::Null),
+            ]);
+            assert!(command_from_action("applyBoardSelection", Some(&args)).is_err(), "{key}");
+        }
+        for (first, second) in [("selectionJson", "selectionJson"), ("surfaceId", "surface_id"), ("windowId", "window_id")] {
+            let args = DslValue::Object(vec![
+                ("selectionJson".into(), DslValue::String("{\"mode\":\"replace\",\"ids\":[]}".into())),
+                (first.into(), DslValue::String("first".into())), (second.into(), DslValue::String("second".into())),
+            ]);
+            assert!(command_from_action("applyBoardSelection", Some(&args)).is_err(), "{first}");
+        }
+        let ids: Vec<String> = (0..900).map(|index| format!("bulk-parallel-edge-{index:03}")).collect();
+        let receipt = semio_framework_pack_json::to_string(&semio_framework_pack_json::json!({ "mode": "replace", "ids": ids.clone() }));
+        assert!(receipt.len() > 16 * 1024);
+        let args = DslValue::Object(vec![
+            ("surfaceId".into(), DslValue::String("trinity.rewriting.before".into())),
+            ("windowId".into(), DslValue::String("before-window".into())),
+            ("selectionJson".into(), DslValue::String(receipt)),
+        ]);
+        assert_eq!(command_from_action("applyBoardSelection", Some(&args)).unwrap(), TrinityRewritingCommand::ApplyBoardSelection {
+            surface_id: "trinity.rewriting.before".into(), window_id: "before-window".into(), merge: false,
+            ids, removed_ids: vec![], anchor_ordinals: vec![],
+        });
+        let delta = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "trinity.rewriting.lhs", "windowId": "window-1",
+            "selectionJson": "{\"mode\":\"delta\",\"ids\":[],\"removedIds\":[\"a\"],\"anchorOrdinals\":[]}"
+        }));
+        assert_eq!(command_from_action("applyBoardSelection", Some(&delta)).unwrap(), TrinityRewritingCommand::ApplyBoardSelection {
+            surface_id: "trinity.rewriting.lhs".into(), window_id: "window-1".into(), merge: true,
+            ids: vec![], removed_ids: vec!["a".into()], anchor_ordinals: vec![],
+        });
+        let direct = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "trinity.rewriting.lhs", "windowId": "window-1",
+            "mode": "delta", "ids": [], "removedIds": ["a"], "anchorOrdinals": []
+        }));
+        assert_eq!(command_from_action("applyBoardSelection", Some(&direct)).unwrap(), command_from_action("applyBoardSelection", Some(&delta)).unwrap());
+        let large = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "trinity.rewriting.lhs", "selectionJson": "x".repeat(512 * 1024 + 1)
+        }));
+        assert!(command_from_action("applyBoardSelection", Some(&large)).is_err());
+    }
+
+
+    #[test]
+    fn compact_rule_delete_requires_one_exact_field_for_each_authority() {
+        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "lhs", "windowId": "window", "revision": "root",
+            "windowGeneration": "18446744073709551615", "documentGeneration": "4",
+            "nodes": ["AQE"], "edges": ["AAI"]
+        }));
+        let command = command_from_action("deleteRuleSelection", Some(&args)).unwrap();
+        assert_eq!(command.board_selection_window(), Some(("lhs", Some("window"))));
+        let TrinityRewritingCommand::DeleteRuleSelection { window_generation, nodes, edges, .. } = command else { panic!("compact rule delete"); };
+        assert_eq!(window_generation, "18446744073709551615");
+        assert_eq!(nodes, ["AQE"]);
+        assert_eq!(edges, ["AAI"]);
+        let DslValue::Object(entries) = args else { panic!("object"); };
+        let mut duplicate = entries.clone();
+        duplicate.push(("windowId".into(), DslValue::String("other".into())));
+        assert!(command_from_action("deleteRuleSelection", Some(&DslValue::Object(duplicate))).is_err());
+        let mut unknown = entries;
+        unknown.push(("other".into(), DslValue::Null));
+        assert!(command_from_action("deleteRuleSelection", Some(&DslValue::Object(unknown))).is_err());
+    }
+
+    #[test]
+    fn structured_selection_requires_one_exact_surface_and_window() {
+        let cases = semio_framework_pack_json::parse(include_str!("structured-selection-address.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for row in cases.as_array().unwrap() {
+            for receipt in [false, true] {
+                let mut entries: Vec<_> = row.get("fields").unwrap().as_array().unwrap().iter().map(|field| {
+                    let pair = field.as_array().unwrap();
+                    (pair[0].as_str().unwrap().to_owned(), semio_framework_pack_json::to_dsl_value(&pair[1]))
+                }).collect();
+                if receipt {
+                    entries.push(("selectionJson".into(), DslValue::String(r#"{"mode":"replace","ids":[]}"#.into())));
+                } else {
+                    entries.push(("mode".into(), DslValue::String("replace".into())));
+                    entries.push(("ids".into(), DslValue::Array(vec![])));
+                }
+                let result = command_from_action("applyBoardSelection", Some(&DslValue::Object(entries)));
+                if let Some(expected) = row.get("expected").unwrap().as_array() {
+                    let TrinityRewritingCommand::ApplyBoardSelection { surface_id, window_id, .. } = result.unwrap() else { panic!("structured Board action"); };
+                    assert_eq!([surface_id.as_str(), window_id.as_str()], [expected[0].as_str().unwrap(), expected[1].as_str().unwrap()]);
+                } else {
+                    assert!(result.is_err());
+                }
+            }
+        }
     }
 }

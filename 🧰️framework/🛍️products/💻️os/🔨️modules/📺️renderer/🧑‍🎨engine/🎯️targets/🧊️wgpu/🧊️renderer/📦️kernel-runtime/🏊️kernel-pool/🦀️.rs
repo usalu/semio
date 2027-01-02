@@ -32,9 +32,9 @@ pub use native_range_packet::{NativeRangeHostSourceWitness, NativeRangeLease, Na
 #[path = "🛰️background-settle/window-custody.rs"]
 mod window_custody;
 #[doc(hidden)]
-pub use window_custody::{WindowRegistry, WindowWitness};
+pub use window_custody::{FundedWindowScope, WindowRegistry, WindowWitness};
 #[doc(hidden)]
-pub use operation_custody::{activate as activate_operation_custody, owns as owns_operation_activation, capture as capture_operation_witness, bind_window as bind_operation_window, OperationWitness, RetainedTerminalWitness, retire as retire_operation_custody, birth as record_operation_birth, cancel as cancel_operation_custody, terminal as observe_operation_terminal, refuse as refuse_operation_custody};
+pub use operation_custody::{preview_activation, PreviewActivation, activate as activate_operation_custody, owns as owns_operation_activation, try_owns as try_owns_operation_activation, try_owns_quoted as try_owns_operation_activation_quoted, capture as capture_operation_witness, bind_window as bind_operation_window, OperationWitness, RetainedTerminalWitness, retire as retire_operation_custody, birth as record_operation_birth, cancel as cancel_operation_custody, terminal as observe_operation_terminal, refuse as refuse_operation_custody};
 pub use background_settle::{begin_background_checkout, serve_guest_blob, take_background_publication, take_query_publication, BackgroundCheckout, BackgroundQueryFence, BackgroundPublication, RetainedTerminalPage, BackgroundSettle, INLINE_SETTLE_SLICE};
 use background_settle::{hands_over, publish_completions};
 

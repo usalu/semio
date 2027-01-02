@@ -1,0 +1,49 @@
+[
+  {
+    "name": "pending selection change retires menu",
+    "stage": "pending",
+    "previous": [
+      "origin"
+    ],
+    "next": [
+      "other"
+    ],
+    "visible": false
+  },
+  {
+    "name": "visible selection change retires menu",
+    "stage": "visible",
+    "previous": [
+      "origin"
+    ],
+    "next": [
+      "other"
+    ],
+    "visible": false
+  },
+  {
+    "name": "pending unchanged selection retains menu",
+    "stage": "pending",
+    "previous": [
+      "origin"
+    ],
+    "next": [
+      "origin"
+    ],
+    "visible": true
+  },
+  {
+    "name": "pending selection ABA does not revive menu",
+    "stage": "pending",
+    "previous": [
+      "origin"
+    ],
+    "next": [
+      "other"
+    ],
+    "last": [
+      "origin"
+    ],
+    "visible": false
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "required": [
+    "held",
+    "current",
+    "choice"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "held": {
+          "const": false
+        },
+        "choice": {
+          "const": "ordinary"
+        }
+      }
+    },
+    {
+      "properties": {
+        "held": {
+          "const": true
+        },
+        "current": {
+          "const": true
+        },
+        "choice": {
+          "const": "staged"
+        }
+      }
+    },
+    {
+      "properties": {
+        "held": {
+          "const": true
+        },
+        "current": {
+          "const": false
+        },
+        "choice": {
+          "const": "retire"
+        }
+      }
+    }
+  ]
+}

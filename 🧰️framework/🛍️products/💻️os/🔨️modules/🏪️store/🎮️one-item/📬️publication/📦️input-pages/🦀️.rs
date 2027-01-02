@@ -72,6 +72,27 @@ impl<T> ArtifactMutationPages<T> {
         Ok(())
     }
 
+    /// 📋️ Quotes the original item and write cursor move into already allocated backing.
+    pub fn append_original_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<Option<T>>() + size_of::<T>() + size_of::<usize>(), depth: 1, ..Default::default() }
+    }
+
+    /// 📥️ Moves one original only with both the next page slot and its copy and work grant.
+    pub fn append_original(&mut self, original: &mut Option<T>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        if original.is_none() || self.written == self.capacity {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mutation append requires an original item and remaining capacity"));
+        }
+        let Some(page) = self.pages.get_mut(self.written / PAGE_ITEMS) else { return Ok(None) };
+        let demand = Self::append_original_demand();
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand)
+            || effect.remaining_work_units()? < 1 || !effect.performed(1)? {
+            return Ok(None);
+        }
+        page.push_back(original.take().expect("funded original input"));
+        self.written += 1;
+        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+
     pub fn len(&self) -> usize { self.written - self.read }
     pub fn is_empty(&self) -> bool { self.len() == 0 }
     /// 🏁️ Confirms that no input or separately allocated page backing remains.

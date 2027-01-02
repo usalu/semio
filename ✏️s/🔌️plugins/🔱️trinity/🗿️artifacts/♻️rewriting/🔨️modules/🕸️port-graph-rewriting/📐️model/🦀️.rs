@@ -12,7 +12,7 @@ pub type Value = PropertyValue;
 pub type Properties = PropertyBag;
 
 /// 🧭️ Which way a port faces.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, ToValue, FromValue)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub enum PortDirection {
     In,
@@ -22,7 +22,7 @@ pub enum PortDirection {
 }
 
 /// 🔌️ A named connector of a node.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 pub struct Port {
     pub id: String,
     #[value(default)]
@@ -34,7 +34,7 @@ pub struct Port {
 }
 
 /// 🟦️ A graph node.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 pub struct Node {
     pub id: String,
     #[value(default)]
@@ -56,7 +56,7 @@ pub struct Node {
 }
 
 /// 📍️ One end of an edge; in a pattern `node` is the node variable.
-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 pub struct Endpoint {
     pub node: String,
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -64,7 +64,7 @@ pub struct Endpoint {
 }
 
 /// ➰️ A graph edge.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 pub struct Edge {
     pub id: String,
     /// 🏷️ Authored caption carried through a preserved edge.
@@ -252,12 +252,78 @@ impl Default for Strategy {
     }
 }
 
+/// 🗂️ Sorted node bindings with an owned, priceable contiguous backing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
+pub struct NodeBindings { entries: Vec<(String, String)> }
+
+impl NodeBindings {
+    pub fn len(&self) -> usize { self.entries.len() }
+    pub fn is_empty(&self) -> bool { self.entries.is_empty() }
+    pub fn capacity(&self) -> usize { self.entries.capacity() }
+    pub fn get(&self, key: &str) -> Option<&String> {
+        self.entries.binary_search_by(|(candidate, _)| candidate.as_str().cmp(key)).ok().map(|index| &self.entries[index].1)
+    }
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (&String, &String)> + ExactSizeIterator {
+        self.entries.iter().map(|(key, value)| (key, value))
+    }
+    pub fn values(&self) -> impl DoubleEndedIterator<Item = &String> + ExactSizeIterator {
+        self.entries.iter().map(|(_, value)| value)
+    }
+}
+
+impl std::ops::Index<&str> for NodeBindings {
+    type Output = String;
+    fn index(&self, key: &str) -> &Self::Output { self.get(key).expect("node binding is absent") }
+}
+
+impl FromIterator<(String, String)> for NodeBindings {
+    fn from_iter<T: IntoIterator<Item = (String, String)>>(values: T) -> Self {
+        let mut entries: Vec<_> = values.into_iter().collect();
+        entries.sort_by(|left, right| left.0.cmp(&right.0));
+        entries.dedup_by(|current, previous| {
+            if current.0 != previous.0 { return false; }
+            std::mem::swap(&mut current.1, &mut previous.1);
+            true
+        });
+        Self { entries }
+    }
+}
+
+/// 🗂️ Sorted port bindings with an owned, priceable contiguous backing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
+pub struct PortBindings { entries: Vec<((String, String), String)> }
+
+impl PortBindings {
+    pub fn len(&self) -> usize { self.entries.len() }
+    pub fn is_empty(&self) -> bool { self.entries.is_empty() }
+    pub fn capacity(&self) -> usize { self.entries.capacity() }
+    pub fn get(&self, key: &(String, String)) -> Option<&String> {
+        self.entries.binary_search_by(|(candidate, _)| candidate.cmp(key)).ok().map(|index| &self.entries[index].1)
+    }
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (&(String, String), &String)> + ExactSizeIterator {
+        self.entries.iter().map(|(key, value)| (key, value))
+    }
+}
+
+impl FromIterator<((String, String), String)> for PortBindings {
+    fn from_iter<T: IntoIterator<Item = ((String, String), String)>>(values: T) -> Self {
+        let mut entries: Vec<_> = values.into_iter().collect();
+        entries.sort_by(|left, right| left.0.cmp(&right.0));
+        entries.dedup_by(|current, previous| {
+            if current.0 != previous.0 { return false; }
+            std::mem::swap(&mut current.1, &mut previous.1);
+            true
+        });
+        Self { entries }
+    }
+}
+
 /// 🎯️ Images of the left side variables, and the port ids bound to `any` ports by node variable and port name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Match {
-    pub nodes: BTreeMap<String, String>,
+    pub nodes: NodeBindings,
     pub edges: BTreeMap<String, String>,
-    pub ports: BTreeMap<(String, String), String>,
+    pub ports: PortBindings,
 }
 
 #[derive(ToValue, FromValue)]
@@ -280,14 +346,14 @@ struct MatchForm {
 impl ToValue for Match {
     fn to_value(&self) -> DslValue {
         let ports = self.ports.iter().map(|((var, port), id)| PortBinding { var: var.clone(), port: port.clone(), id: id.clone() }).collect();
-        MatchForm { nodes: self.nodes.clone(), edges: self.edges.clone(), ports }.to_value()
+        MatchForm { nodes: self.nodes.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), edges: self.edges.clone(), ports }.to_value()
     }
 }
 
 impl FromValue for Match {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
         let form = MatchForm::from_value(value)?;
-        Ok(Self { nodes: form.nodes, edges: form.edges, ports: form.ports.into_iter().map(|binding| ((binding.var, binding.port), binding.id)).collect() })
+        Ok(Self { nodes: form.nodes.into_iter().collect(), edges: form.edges, ports: form.ports.into_iter().map(|binding| ((binding.var, binding.port), binding.id)).collect() })
     }
 }
 
@@ -324,14 +390,14 @@ pub struct Domain {
 }
 
 /// 🏷️ The element a property belongs to.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
 pub enum Target {
     Node(String),
     Edge(String),
 }
 
 /// ⚡️ One change of a graph.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::RetireOwned)]
 pub enum Effect {
     CreateNode(Node),
     DeleteNode(String),

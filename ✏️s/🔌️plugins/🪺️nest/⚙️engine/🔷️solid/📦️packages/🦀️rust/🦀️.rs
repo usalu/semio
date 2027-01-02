@@ -12,3 +12,6 @@ pub mod problem;
 pub mod boxes;
 #[path = "../../🧱️shape/🦀️.rs"]
 pub mod shape;
+
+#[path = "../../📦️boxes/🧊️intersection.rs"]
+pub mod box_intersection;

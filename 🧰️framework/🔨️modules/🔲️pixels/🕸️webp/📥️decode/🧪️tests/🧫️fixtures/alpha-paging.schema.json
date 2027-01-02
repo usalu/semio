@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "width",
+    "height",
+    "base64",
+    "rgba"
+  ],
+  "properties": {
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "base64": {
+      "type": "string",
+      "minLength": 20,
+      "contentEncoding": "base64"
+    },
+    "rgba": {
+      "type": "string",
+      "minLength": 4,
+      "contentEncoding": "base64"
+    }
+  }
+}

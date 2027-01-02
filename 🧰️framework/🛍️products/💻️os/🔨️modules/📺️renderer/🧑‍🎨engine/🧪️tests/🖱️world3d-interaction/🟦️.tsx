@@ -165,7 +165,7 @@ import { leftoverBrushRetainGuestHoverV1 } from "../../🧱️elements/🌐️Wo
 import { clearPendingWorldProjection, clearPendingWorldProjections, registerPendingWorldProjection, World3dWindowViewRegistryV1, World3dWindowViewStoreContext, World3dWindowViewStoreV1 } from "../../🧱️elements/🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { world3dSelectionActionArgs } from "../../🧱️elements/🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { SetWindowIconContext, SetWindowTitleContext } from "../../🧱️elements/🏛️ShellHost/🟦️.tsx";
+import { SetWindowIconContext, SetWindowTitleContext } from "../../🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx";
 import { LocalDocumentOwnerContext, LocalDocumentOwnerRegistryV1 } from "../../🧱️elements/🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { collectLocalPresenceWindowViewsV1, publishArtifactPresenceRosterV1, clearArtifactPresenceRosterV1, publishLocalPresenceActorV1 } from "../../🧱️elements/👕️canvas-presence/🟦️.ts";
 const presenceOwners = new LocalDocumentOwnerRegistryV1();
@@ -807,6 +807,7 @@ export function testWorld3dInteraction(): void {
         act(() => { host.dispatchEvent(new PointerEvent("lostpointercapture", {...edge, bubbles: true, pointerId: id === "lost capture" ? start.pointerId : 12})); });
       }
       if (id === "another pointer canceled") fireEvent.pointerCancel(host, {...edge, pointerId: 12, buttons: 0});
+      expect(only(dispatched, "worldFaceDragEnd")).toHaveLength(0);
       if (id === "cancel") fireEvent.pointerCancel(host, {...edge, buttons: 0});
       else fireEvent.pointerUp(host, {...edge, buttons: 0});
       expect(only(dispatched, "worldFaceDragEnd")).toHaveLength(faceEdits);

@@ -9,7 +9,14 @@ use semio_plugin_decl_views::tool_run_contract::ToolRunJobPort;
 use semio_plugin_decl_views::tool_run_contract::ToolRunJobPurpose;
 use semio_plugin_decl_views::tool_run_contract::ToolRunTraceKeys;
 
-pub use semio_plugin_decl_projection::{CapturedJsonSession, CapturedPayloadJsonSource, JsonError, JsonPaidSessionDemand, JsonPaidSessionStep, JsonReadLimits, JsonMemberProjection, ToolRunPayloadJsonSource};
+pub use semio_plugin_decl_projection::{CapturedJsonSession, CapturedPayloadJsonSource, JsonMemberProjection, ToolRunPayloadJsonSource};
+
+/// 🪪️ Whether the tool-run owner is admitting its first job or building a later job.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolRunJobAdmission {
+    Initial,
+    Continuation,
+}
 
 /// 🧳️ Everything an app needs to build one run or revalidate job (§3.7).
 ///
@@ -33,6 +40,7 @@ pub struct ToolRunJobRequest<'a, A: ArtifactApp> {
     pub tool_id: &'a str,
     pub definition: &'a ToolRunDefinition,
     pub purpose: ToolRunJobPurpose,
+    pub admission: ToolRunJobAdmission,
     pub identity: ToolRunIdentity,
     pub snapshot: Arc<A::Snapshot>,
     pub config: Arc<A::Config>,

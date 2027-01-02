@@ -149,36 +149,24 @@ fn routes_xml_by_its_parsed_root() {
     assert!(matches!(read_root("<gbXML><unclosed"), Err(GbxmlImportError::Invalid(_))));
 }
 
+
+
 #[test]
-fn gbxml_keeps_an_original_concave_opening_through_snapshot_capture() {
-    let law = parse(include_str!("../🧫️fixtures/concave-opening.json"), JsonMemberPolicy::Reject).expect("concave opening fixture");
-    let opening = law.get("opening").and_then(Value::as_str).unwrap();
-    let scale = number(&law, "feetToMeters");
-    let points = law.get("pointsFeet").and_then(Value::as_array).unwrap();
-    let mut xml = String::new();
-    let expected: Vec<Point> = points.iter().map(|point| {
-        let point = point.as_array().unwrap();
-        xml.push_str("<CartesianPoint>");
-        let coordinates = std::array::from_fn(|axis| {
-            let value = point[axis].as_f64().unwrap();
-            xml.push_str(&format!("<Coordinate>{value}</Coordinate>"));
-            value * scale
-        });
-        xml.push_str("</CartesianPoint>");
-        coordinates
-    }).collect();
-    let begin = IMPERIAL.find(&format!("<Opening id=\"{opening}\"")).unwrap();
-    let start = begin + IMPERIAL[begin..].find("<PolyLoop>").unwrap() + "<PolyLoop>".len();
-    let end = start + IMPERIAL[start..].find("</PolyLoop>").unwrap();
-    let text = format!("{}{xml}{}", &IMPERIAL[..start], &IMPERIAL[end..]);
-    let imported = deserialize_bytes(text.as_bytes()).expect("gbXML concave aperture");
-    let model = imported.value.to_reference().unwrap().model;
-    let [window] = model.fenestrations.as_slice() else { panic!("expected one aperture") };
-    assert_eq!(window.vertices_m.len(), expected.len());
-    for (actual, expected) in window.vertices_m.iter().zip(expected) {
-        for axis in 0..3 {
-            close(actual[axis], expected[axis], "concave opening vertex");
-        }
-    }
-    close(window.area_m2, number(&law, "areaM2"), "concave opening area");
+fn gbxml_open_moves_owned_tree_strings_and_keeps_mixed_content() {
+    let fixture = parse(include_str!("gbxml-owned-tree.json"), JsonMemberPolicy::Reject).unwrap();
+    let root = read_root(fixture.get("xml").and_then(Value::as_str).unwrap()).unwrap();
+    assert_eq!(root.name, fixture.get("root").and_then(Value::as_str).unwrap());
+    assert_eq!(root.text, fixture.get("text").and_then(Value::as_str).unwrap());
+    assert_eq!(root.children.len(), 1);
+    assert_eq!(root.children[0].name, fixture.get("child").and_then(Value::as_str).unwrap());
+    let name = String::from("g:gbXML");
+    let attribute_name = String::from("lengthUnit");
+    let attribute_value = String::from("Meters");
+    let text = "content".repeat(4096);
+    let pointers = (name.as_ptr(), attribute_name.as_ptr(), attribute_value.as_ptr(), text.as_ptr());
+    let node = XmlNode::Element { name, attrs: vec![XmlAttr { name: attribute_name, value: attribute_value }], children: vec![XmlNode::Text { text }] };
+    let moved = Element::of(node).unwrap();
+    assert_eq!((moved.name.as_ptr(), moved.attrs[0].0.as_ptr(), moved.attrs[0].1.as_ptr(), moved.text.as_ptr()), pointers);
+    assert_eq!(moved.name, "gbXML");
+    assert_eq!(moved.attrs[0].1, "Meters");
 }

@@ -13,7 +13,7 @@ use {semio_s_artifact_puzzle_3d_mutations_object::change_object_anchor::mutation
 use protocol::OpText;
 
 fn ops() -> Vec<Puzzle3dMutation> {
-    let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+    let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: None,
         id: "o1".into(),
         label: Some("L".into()),
         object_kind: Some("Capsule".into()),

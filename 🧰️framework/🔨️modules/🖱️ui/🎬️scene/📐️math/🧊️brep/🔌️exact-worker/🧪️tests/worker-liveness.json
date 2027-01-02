@@ -1,0 +1,1 @@
+{"idleTimeoutMs":100,"guardTimeoutMs":1500,"cases":[{"afterReady":[],"error":"geometry.exact-worker-stalled"},{"afterReady":[{"kind":"closed"}],"error":"geometry.exact-worker-closed"},{"afterReady":[{"kind":"separation","id":1,"disjoint":true}],"error":"geometry.exact-worker-result"}]}

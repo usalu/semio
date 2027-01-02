@@ -1,0 +1,44 @@
+[
+  {
+    "name": "no component report yet",
+    "lines": [],
+    "waiting": false
+  },
+  {
+    "name": "all component counters are zero",
+    "lines": [
+      "[native-build] 0 unit(s) processed, 0 reused, 0 running · 0/2 component(s) staged · 0 stage(s) running"
+    ],
+    "waiting": true
+  },
+  {
+    "name": "a compiler unit is running",
+    "lines": [
+      "[native-build] 0 unit(s) processed, 0 reused, 1 running · 0/2 component(s) staged · 0 stage(s) running"
+    ],
+    "waiting": false
+  },
+  {
+    "name": "a compiled component is staged",
+    "lines": [
+      "[native-build] 0 unit(s) processed, 0 reused, 0 running · 1/2 component(s) staged · 0 stage(s) running"
+    ],
+    "waiting": false
+  },
+  {
+    "name": "new capacity after the report",
+    "lines": [
+      "[native-build] 0 unit(s) processed, 0 reused, 0 running · 0/2 component(s) staged · 0 stage(s) running",
+      "[capacity] admitted cargo-growth: 1 job(s)"
+    ],
+    "waiting": false
+  },
+  {
+    "name": "Cargo reported an artifact after the report",
+    "lines": [
+      "[native-build] 0 unit(s) processed, 0 reused, 0 running · 0/2 component(s) staged · 0 stage(s) running",
+      "{\"reason\":\"compiler-artifact\"}"
+    ],
+    "waiting": false
+  }
+]

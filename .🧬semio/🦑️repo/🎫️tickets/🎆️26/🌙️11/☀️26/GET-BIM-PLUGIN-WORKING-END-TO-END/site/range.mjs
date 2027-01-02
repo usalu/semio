@@ -8,9 +8,16 @@ export function parseRange(header, length) {
   return { start, end: first === null || last === null ? length - 1 : Math.min(last, length - 1) };
 }
 
-export async function responseLength(response) {
+export const maximumPagesAssetBytes = 100_000_000;
+
+export function declaredResponseLength(response) {
   const length = response.headers.get("content-length");
-  if (length !== null && /^\d+$/u.test(length) && Number.isSafeInteger(Number(length))) return Number(length);
+  return length !== null && /^\d+$/u.test(length) && Number.isSafeInteger(Number(length)) ? Number(length) : null;
+}
+
+export async function responseLength(response) {
+  const length = declaredResponseLength(response);
+  if (length !== null) return length;
   if (!response.body) return 0;
   let total = 0; const reader = response.body.getReader();
   try { for (;;) { const { value, done } = await reader.read(); if (done) return total; total += value.byteLength; if (!Number.isSafeInteger(total)) throw new Error("Response too large"); } }

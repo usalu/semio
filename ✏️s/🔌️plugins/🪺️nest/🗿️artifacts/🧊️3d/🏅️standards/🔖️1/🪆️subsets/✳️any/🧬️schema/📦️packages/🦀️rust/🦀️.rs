@@ -12,8 +12,7 @@ pub mod schema {
     mod component;
     pub use component::*;
 
-    #[path = "../../📸️snapshot/🦀️.rs"]
-    pub mod snapshot;
+    pub use semio_s_artifact_nest_3d_snapshot::snapshot;
     #[path = "../../🔺️diff/🦀️.rs"]
     pub mod diff;
 
@@ -25,20 +24,17 @@ pub use schema::diff;
 pub mod io {
     #[path = "."]
     pub mod text {
-        #[path = "../../../🚪️io/📝️text/📸️snapshot/🦀️.rs"]
-        pub mod snapshot;
+        pub use semio_s_artifact_nest_3d_snapshot::text_snapshot as snapshot;
         #[path = "../../../🚪️io/📝️text/🔺️diff/🦀️.rs"]
         pub mod diff;
     }
     #[path = "."]
     pub mod binary {
-        #[path = "../../../🚪️io/💾️binary/📸️snapshot/🦀️.rs"]
-        pub mod snapshot;
+        pub use semio_s_artifact_nest_3d_snapshot::binary_snapshot as snapshot;
         #[path = "../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
         pub mod diff;
     }
-    #[path = "../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs"]
-    pub mod sqlite;
+    pub use semio_s_artifact_nest_3d_snapshot::sqlite_snapshot as sqlite;
 }
 
 pub use schema::snapshot::Nest3dSnapshot;

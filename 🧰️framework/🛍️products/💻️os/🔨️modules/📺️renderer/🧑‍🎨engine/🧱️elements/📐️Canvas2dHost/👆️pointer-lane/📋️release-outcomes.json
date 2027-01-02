@@ -1,0 +1,43 @@
+[
+  {
+    "outcome": {
+      "kind": "refused",
+      "reason": "owner-mismatch",
+      "inputSeq": 17,
+      "retryable": false
+    },
+    "notices": 1
+  },
+  {
+    "outcome": {
+      "kind": "superseded",
+      "inputSeq": 17,
+      "by": 18
+    },
+    "notices": 1
+  },
+  {
+    "outcome": {
+      "kind": "applied",
+      "inputSeq": 17
+    },
+    "notices": 0
+  },
+  {
+    "outcome": {
+      "kind": "refused",
+      "reason": "completion-unconfirmed",
+      "inputSeq": 17,
+      "retryable": false
+    },
+    "notices": 0
+  },
+  {
+    "outcome": null,
+    "notices": 0
+  },
+  {
+    "outcome": "rejected-promise",
+    "notices": 0
+  }
+]

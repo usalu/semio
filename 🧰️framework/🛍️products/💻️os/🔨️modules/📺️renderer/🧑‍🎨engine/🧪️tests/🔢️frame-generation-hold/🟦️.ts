@@ -81,6 +81,7 @@ function replay(row: Row): { generation: number; tally: Tally } {
   let generation = 0;
   let liveBuild: { readonly witness: Witness; readonly generation: number } | undefined;
   let pendingPacket: Witness | undefined;
+  let refreshDeferred = false;
   for (const step of row.steps) {
     for (let index = 0; index < (step.repeat ?? 1); index += 1) {
       switch (step.op) {
@@ -88,6 +89,16 @@ function replay(row: Row): { generation: number; tally: Tally } {
         case "metrics":
           if (liveBuild === undefined) generation += 1;
           tally.delivered += 1;
+          break;
+        case "workerWake":
+          if (liveBuild === undefined) generation += 1;
+          else refreshDeferred = true;
+          break;
+        case "flushWorkerWake":
+          if (liveBuild === undefined && refreshDeferred) {
+            generation += 1;
+            refreshDeferred = false;
+          }
           break;
         case "sceneChange":
           authority.markSceneChanged();
@@ -115,6 +126,8 @@ function replay(row: Row): { generation: number; tally: Tally } {
           liveBuild = undefined;
           if (finished.generation === generation) pendingPacket = finished.witness;
           else tally.supersessions += 1;
+          generation += Number(refreshDeferred);
+          refreshDeferred = false;
           break;
         }
         case "present": {
@@ -136,7 +149,8 @@ function replay(row: Row): { generation: number; tally: Tally } {
 
 describe("wgpu frame generation hold and shared presentation authority", () => {
   it("declares its laws", () => {
-    expect(fixture.laws.length).toBe(5);
+    expect(fixture.laws.length).toBe(6);
+    expect(fixture.laws).toContain("worker-wake-during-a-live-build-keeps-generation-and-requests-one-follow-up");
     expect(fixture.laws).toContain("an-input-event-never-renumbers-the-frame-generation-underneath-a-live-build");
     expect(fixture.laws).toContain("the-presenter-admits-a-packet-against-the-pair-its-build-was-admitted-under");
   });

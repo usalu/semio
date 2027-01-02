@@ -7,6 +7,31 @@ import type { WireEvent } from "../🟣️shared/🟦️.tsx";
 
 /** 🟡 Registers the activates actionable tree row tests of the wgpu accessibility interaction contract suite. */
 export function registerActivatesActionableTreeRowTests(): void {
+  it("uses explicit language tags from the shared native projection fixture", async () => {
+    const source = await import("../../🧫️fixtures/♿️native-accessibility-tree/🔣️.json");
+    vi.useFakeTimers();
+    const root = document.createElement("div");
+    document.body.append(root);
+    const mirror = createAccessibilityMirror(root, {
+      introspect: async () => JSON.stringify({ windows: source.default.windows }),
+      enqueueLossless: () => true,
+    }, "en");
+    try {
+      mirror.refresh();
+      await vi.advanceTimersByTimeAsync(400);
+      for (const expected of source.default.expected.nodes) {
+        const [windowId, key] = expected.authorId.split("/");
+        const element = root.querySelector<HTMLElement>(`[data-window="${windowId}"][data-node-key="${key}"]`)!;
+        expect(element.getAttribute("lang"), expected.authorId).toBe(("language" in expected && expected.language) || null);
+        if ("language" in expected) expect(element.getAttribute("aria-label"), expected.authorId).toBe(expected.name);
+      }
+    } finally {
+      mirror.dispose();
+      root.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it("activates an actionable tree row by click, Enter and Space, and leaves a row without an activation alone", async () => {
     vi.useFakeTimers();
     const root = document.createElement("div");

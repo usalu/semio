@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createDefaultScene } from "./engine.mjs";
-import { applyRoomEvent, changeBetweenScenes, decideRoomEdit } from "./room-domain.mjs";
+import { applyRoomEvent, changeBetweenScenes, decideRoomEdit, newPointPosition } from "./room-domain.mjs";
 
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
@@ -85,4 +85,19 @@ test("listener heading is validated, independently addressed and revision checke
     assert.equal(decideRoomEdit(state, propose(heading)), null);
   }
   assert.equal(decideRoomEdit(state, propose(90, "missing")), null);
+});
+
+
+test("new points avoid both collections and fall back to another row", () => {
+  const fixture = JSON.parse(readFileSync(new URL("./point-placement.fixture.json", import.meta.url)));
+  const scene = createDefaultScene();
+  Object.assign(scene.room, { width: fixture.width, depth: fixture.depth, height: fixture.height });
+  scene.sources = fixture.sources.map((position, index) => ({ ...scene.sources[0], id: "source-" + index, position }));
+  scene.receivers = fixture.receivers.map((position, index) => ({ ...scene.receivers[0], id: "listener-" + index, position }));
+  const validateScene = new Ajv().compile(sceneSchema);
+  assert.equal(validateScene(scene), true);
+  assert.equal(scene.sources[0].position.z, 1);
+  assert.deepEqual(newPointPosition(scene), fixture.expected);
+  assert.equal(validateScene({ ...scene, sources: [...scene.sources, { ...scene.sources[0], id: "source-new", position: fixture.expected }] }), true);
+  assert.ok([...scene.sources, ...scene.receivers].every(({ position }) => position.x !== fixture.expected.x || position.y !== fixture.expected.y));
 });

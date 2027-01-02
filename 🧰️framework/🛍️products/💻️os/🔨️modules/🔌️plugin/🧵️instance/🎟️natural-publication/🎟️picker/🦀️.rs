@@ -11,7 +11,7 @@ use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_ownership::bounded_ownership::{
     PluginLifecycleFailure, PluginLifecycleStep, original_lifecycle_delta, original_lifecycle_step,
 };
-use semio_plugin_decl_media::original_media::{FormatReceipt, RawMediaInput, RawMediaPicker};
+use semio_plugin_decl_media::original_media::{FormatReceipt, PickerPublishedReplacement, RawMediaInput, RawMediaPicker};
 
 /// 🧾 Names the mounted operation and exact Store frontier of its published picker edit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,24 +26,17 @@ const PICKER_REPLACEMENT_ID_BYTES: usize = 64;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct PickerReplacementCandidate {
     operation: OperationId,
-    incarnation: u64,
-    length: u8,
-    bytes: [u8; PICKER_REPLACEMENT_ID_BYTES],
-    row: usize,
+    replacement: PickerPublishedReplacement,
     found: bool,
-    invalid: bool,
     finished: bool,
 }
 
 impl PickerReplacementCandidate {
     fn new(operation: OperationId, incarnation: u64, id: &str) -> Option<Self> {
-        if id.is_empty() || id.len() > PICKER_REPLACEMENT_ID_BYTES || !id.bytes().all(|byte| (b' '..=b'~').contains(&byte)) { return None; }
-        let mut bytes = [0; PICKER_REPLACEMENT_ID_BYTES];
-        bytes[..id.len()].copy_from_slice(id.as_bytes());
-        Some(Self { operation, incarnation, length: id.len() as u8, bytes, row: 0, found: false, invalid: false, finished: false })
+        Some(Self { operation, replacement: PickerPublishedReplacement::new(incarnation, id)?, found: false, finished: false })
     }
 
-    fn id(&self) -> &str { std::str::from_utf8(&self.bytes[..usize::from(self.length)]).expect("picker replacement ID is ASCII") }
+    fn id(&self) -> &str { self.replacement.id() }
 }
 
 /// 📌 Remembers the exact picker, actor, and freshly mounted operation until its ownership is returned.
@@ -96,39 +89,34 @@ impl PickerPublication {
     }
 
     /// 🔎️ Borrows the next lookup coordinate under the original Source and published operation.
-    pub fn replacement_lookup<'a>(&'a self, cx: &StepContext<'_>) -> Option<(&'a Commit, &'a str, u64, usize, bool)> {
+    pub fn replacement_lookup<'a>(&'a self, cx: &StepContext<'_>) -> Option<(&'a Commit, &'a str, u64, bool)> {
         if !self.source.matches(cx) { return None; }
         let commit = self.committed.as_ref()?;
         let candidate = self.replacement.as_ref()?;
         (self.mount_id == Some(commit.operation) && candidate.operation == commit.operation)
-            .then(|| (commit, candidate.id(), candidate.incarnation, candidate.row, candidate.finished))
+            .then(|| (commit, candidate.id(), candidate.replacement.incarnation(), candidate.finished))
     }
 
-    /// ⏭️ Pays and records one typed snapshot-row observation.
-    pub fn advance_replacement_lookup(&mut self, cx: &mut StepContext<'_>, lookup: impl FnOnce(usize, &str) -> Option<Option<bool>>) -> Result<bool, OriginalTurnFailure> {
+    /// ⏭️ Pays and records the typed committed-location observation.
+    pub fn advance_replacement_lookup(&mut self, cx: &mut StepContext<'_>, lookup: impl FnOnce(&str) -> bool) -> Result<bool, OriginalTurnFailure> {
         if !self.source.matches(cx) { return Err(ValueError::invariant("picker lookup changed its original source").into()); }
         let candidate = self.replacement.as_mut().ok_or_else(|| ValueError::invariant("picker lookup lost its candidate"))?;
         if candidate.finished { return Ok(true); }
         let demand = RetirementDemand { copy_bytes: size_of::<Option<PickerReplacementCandidate>>(), depth: 1, ..Default::default() };
         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < 65 || !cx.retained_work_can_enter(demand) { return Ok(false); }
-        let next = candidate.row.checked_add(1).ok_or_else(|| ValueError::invariant("picker replacement row overflow"))?;
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
         cx.consume_fuel(65);
-        let observation = lookup(candidate.row, candidate.id());
-        match observation {
-            None => candidate.finished = true,
-            Some(None) => candidate.row = next,
-            Some(Some(valid)) => { candidate.invalid |= candidate.found || !valid; candidate.found = true; candidate.row = next; }
-        }
-        Ok(candidate.finished)
+        candidate.found = lookup(candidate.id());
+        candidate.finished = true;
+        Ok(true)
     }
 
     /// 📌️ Borrows a unique observation; the supplied frontier is not itself authority.
-    pub fn observed_replacement<'a>(&'a self, cx: &StepContext<'_>, generation: u64, revision: [u8; 32], incarnation: u64) -> Option<(&'a Commit, &'a str)> {
-        let (commit, id, captured_incarnation, _, finished) = self.replacement_lookup(cx)?;
+    pub fn observed_replacement<'a>(&'a self, cx: &StepContext<'_>, generation: u64, revision: [u8; 32], incarnation: u64) -> Option<(&'a Commit, &'a PickerPublishedReplacement)> {
+        let (commit, _, captured_incarnation, finished) = self.replacement_lookup(cx)?;
         let candidate = self.replacement.as_ref()?;
-        (finished && candidate.found && !candidate.invalid && captured_incarnation == incarnation
-            && commit.generation == generation && commit.revision == revision).then_some((commit, id))
+        (finished && candidate.found && captured_incarnation == incarnation
+            && commit.generation == generation && commit.revision == revision).then_some((commit, &candidate.replacement))
     }
 
     /// 📥 Creates the stable action metadata and pre-funds the eventual Store result.
@@ -311,11 +299,12 @@ mod commit_laws {
             assert!(!picker.has_replacement());
             assert!(picker.capture_replacement(OperationId(7), 11, "representation-1", cx)?);
             assert!(picker.observed_replacement(cx, 9, [3; 32], 11).is_none());
+            picker.mark_committed(8, 9, [3; 32]);
+            assert!(picker.observed_replacement(cx, 9, [3; 32], 11).is_none());
             picker.mark_committed(7, 9, [3; 32]);
-            assert!(!cx.with_retained_loan(denied, |cx| picker.advance_replacement_lookup(cx, |_, _| panic!("unfunded lookup must not read")))?);
-            assert!(!picker.advance_replacement_lookup(cx, |_, _| Some(Some(true)))?);
-            assert!(picker.advance_replacement_lookup(cx, |_, _| None)?);
-            assert_eq!(picker.observed_replacement(cx, 9, [3; 32], 11).map(|(commit, id)| (commit.generation, commit.revision, id)), Some((9, [3; 32], "representation-1")));
+            assert!(!cx.with_retained_loan(denied, |cx| picker.advance_replacement_lookup(cx, |_| panic!("unfunded lookup must not read")))?);
+            assert!(picker.advance_replacement_lookup(cx, |_| true)?);
+            assert_eq!(picker.observed_replacement(cx, 9, [3; 32], 11).map(|(commit, replacement)| (commit.generation, commit.revision, replacement.id(), replacement.incarnation())), Some((9, [3; 32], "representation-1", 11)));
             assert!(picker.observed_replacement(cx, 10, [3; 32], 11).is_none());
             assert!(picker.observed_replacement(cx, 9, [4; 32], 11).is_none());
             assert!(picker.observed_replacement(cx, 9, [3; 32], 12).is_none());
@@ -328,6 +317,28 @@ mod commit_laws {
         drop(owner);
         caller.retire(grant);
         foreign.retire(grant);
+    }
+
+    #[test]
+    fn absent_snapshot_tail_never_becomes_a_replacement() {
+        use semio_framework_job::{Generation, OriginalJobFixtureCaller};
+        let grant = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(7), Generation(1), grant, semio_framework_job::default_now_us, u64::MAX, 1 << 20);
+        caller.retain_dispatch().unwrap();
+        caller.turn(grant, |cx| {
+            let mut picker = PickerPublication {
+                source: OriginalSourceBinding::borrow(cx), meta: None, input: None, operation: None,
+                mount_id: Some(OperationId(7)), committed: None, replacement: None, receipt: None,
+                archive_admission: semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),
+                archive_producer: None, archive_failure: None, input_donated: false, input_close: RetainedCloneClose::default(),
+            };
+            assert!(picker.capture_replacement(OperationId(7), 11, "representation-1", cx)?);
+            picker.mark_committed(7, 9, [3; 32]);
+            assert!(picker.advance_replacement_lookup(cx, |_| false)?);
+            assert!(picker.observed_replacement(cx, 9, [3; 32], 11).is_none());
+            Ok(())
+        }).unwrap();
+        caller.retire(grant);
     }
 
     #[test]

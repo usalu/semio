@@ -7,6 +7,22 @@ import { type WorldInstanceRecord } from "../../🔭️scene-schema/🟦️.ts";
 
 export type WorldInstanceAliases = ReadonlyMap<string, readonly string[]>;
 
+const exactInstancesByRoster = new WeakMap<readonly WorldInstanceRecord[], Map<string, WorldInstanceRecord>>();
+
+/** 🧭️ Resolves a concrete draw instance, indexing each immutable roster once on first use. */
+export function worldInstanceByIdV1(instances: readonly WorldInstanceRecord[], id: string): WorldInstanceRecord | undefined {
+  let index = exactInstancesByRoster.get(instances);
+  if (!index) {
+    index = new Map();
+    for (const instance of instances) {
+      const currentId = instance.id;
+      if (!index.has(currentId)) index.set(currentId, instance);
+    }
+    exactInstancesByRoster.set(instances, index);
+  }
+  return index.get(id);
+}
+
 export function worldInstanceAliases(instances: readonly Pick<WorldInstanceRecord, "id" | "interactionId">[]): WorldInstanceAliases {
   const aliases = new Map<string, string[]>();
   const add = (name: string, id: string) => {

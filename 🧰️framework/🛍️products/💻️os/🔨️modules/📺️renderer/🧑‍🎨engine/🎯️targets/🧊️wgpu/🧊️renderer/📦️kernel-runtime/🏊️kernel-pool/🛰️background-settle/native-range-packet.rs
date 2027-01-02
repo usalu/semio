@@ -1,6 +1,7 @@
 //! 📦️ A checked native range packet bound to its mounted operation and window.
 use super::{background_settle::{BackgroundCheckout, BackgroundQueryFence}, operation_custody, ActorId, KernelPoolState};
 use std::sync::{Mutex, OnceLock};
+use semio_renderer_wgpu_kernel_retained::range_slots::{RangeKey, RangeSlotPhase, RangeSlots, RangeTicket, ReturnedSource};
 use crate::parallel_runtime::OriginalRangeOffer;
 
 /// 🔒️ One original-source-validated range attached to a live mounted operation.
@@ -39,126 +40,6 @@ impl KernelPoolState {
 }
 
 const NATIVE_RANGE_SLOTS: usize = 64;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct RangeKey { instance: u32, activation: u64, actor: u64, operation: u64, generation: u64, request: u64, source_operation: u64, source_generation: u64, source_epoch: u64, sequence: u64 }
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-struct RangeTicket { slot: usize, generation: u64 }
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum RangeSlotPhase { Pending, Leased, Abandoned, AwaitingReturn, Returned, PositiveAwaitingReturn, PositiveReady, PositiveLeased }
-struct RangeSlot<T> { key: RangeKey, ticket: RangeTicket, phase: RangeSlotPhase, value: Option<T> }
-#[derive(Clone, Copy)]
-struct ReturnedSource { instance: u32, activation: u64, actor: u64, source_operation: u64, source_generation: u64, epoch: u64 }
-#[derive(Clone, Copy)]
-struct RangeWatermark { instance: u32, activation: u64, actor: u64, source_operation: u64, source_generation: u64, epoch: u64 }
-struct RangeSlots<T, const N: usize> { slots: [Option<RangeSlot<T>>; N], watermarks: [Option<RangeWatermark>; N], next: u64 }
-
-impl<T, const N: usize> RangeSlots<T, N> {
-    fn new() -> Self { Self { slots: std::array::from_fn(|_| None), watermarks: std::array::from_fn(|_| None), next: 0 } }
-    fn insert(&mut self, key: RangeKey, value: T) -> Result<RangeTicket, T> {
-        if self.slots.iter().flatten().any(|slot| slot.key.instance == key.instance && slot.key.activation == key.activation && slot.key.request == key.request) { return Err(value); }
-        if self.slots.iter().flatten().any(|slot| slot.key.instance == key.instance && slot.key.activation == key.activation && slot.key.actor == key.actor && (slot.key.source_operation != key.source_operation || slot.key.source_generation != key.source_generation || slot.key.source_epoch != key.source_epoch || slot.key.sequence >= key.sequence || !matches!(slot.phase, RangeSlotPhase::AwaitingReturn | RangeSlotPhase::PositiveAwaitingReturn))) { return Err(value); }
-        let existing = self.watermarks.iter().position(|mark| mark.is_some_and(|mark| mark.instance == key.instance && mark.activation == key.activation && mark.actor == key.actor));
-        if let Some(mark) = existing.and_then(|index| self.watermarks[index]) {
-            if mark.source_operation != key.source_operation || mark.source_generation != key.source_generation || key.source_epoch <= mark.epoch { return Err(value); }
-        }
-        let Some(index) = self.slots.iter().position(Option::is_none) else { return Err(value) };
-        let Some(mark_index) = existing.or_else(|| self.watermarks.iter().position(Option::is_none)) else { return Err(value) };
-        let Some(generation) = self.next.checked_add(1) else { return Err(value) };
-        if existing.is_none() { self.watermarks[mark_index] = Some(RangeWatermark { instance: key.instance, activation: key.activation, actor: key.actor, source_operation: key.source_operation, source_generation: key.source_generation, epoch: 0 }); }
-        self.next = generation;
-        let ticket = RangeTicket { slot: index, generation };
-        self.slots[index] = Some(RangeSlot { key, ticket, phase: RangeSlotPhase::Pending, value: Some(value) });
-        Ok(ticket)
-    }
-    fn project_positive(&mut self, exact: RangeKey) -> bool {
-        let mut matches = self.slots.iter_mut().flatten().filter(|slot| slot.key == exact);
-        let Some(slot) = matches.next() else { return false };
-        if matches.next().is_some() || slot.phase != RangeSlotPhase::Pending || slot.value.is_none() { return false; }
-        slot.phase = RangeSlotPhase::PositiveAwaitingReturn;
-        true
-    }
-    #[cfg(test)]
-    fn test_mark_positive_sent(&mut self, ticket: RangeTicket) -> bool {
-        let Some(slot) = self.slots.get_mut(ticket.slot).and_then(Option::as_mut) else { return false };
-        if slot.ticket != ticket || slot.phase != RangeSlotPhase::Pending || slot.value.is_none() { return false; }
-        slot.phase = RangeSlotPhase::PositiveAwaitingReturn;
-        true
-    }
-    fn has_ready(&self, instance: u32) -> bool {
-        self.slots.iter().flatten().any(|slot| slot.key.instance == instance && slot.phase == RangeSlotPhase::PositiveReady)
-    }
-    fn take_ready(&mut self, instance: u32) -> Option<(RangeTicket, T)> {
-        let slot = self.slots.iter_mut().flatten().find(|slot| slot.key.instance == instance && slot.phase == RangeSlotPhase::PositiveReady)?;
-        let value = slot.value.take()?;
-        slot.phase = RangeSlotPhase::PositiveLeased;
-        Some((slot.ticket, value))
-    }
-    fn is_positive_leased(&self, ticket: RangeTicket) -> bool {
-        self.slots.get(ticket.slot).and_then(Option::as_ref).is_some_and(|slot| slot.ticket == ticket && slot.phase == RangeSlotPhase::PositiveLeased && slot.value.is_none())
-    }
-    fn take_next_abandoned(&mut self) -> Option<(RangeTicket, T)> {
-        let slot = self.slots.iter_mut().flatten().find(|slot| slot.phase == RangeSlotPhase::Abandoned)?;
-        let value = slot.value.take()?;
-        slot.phase = RangeSlotPhase::Leased;
-        Some((slot.ticket, value))
-    }
-    fn mark_awaiting_return(&mut self, ticket: RangeTicket, value: T) -> bool {
-        let Some(slot) = self.slots.get_mut(ticket.slot).and_then(Option::as_mut) else { return false };
-        if slot.ticket != ticket || slot.phase != RangeSlotPhase::Leased || slot.value.is_some() { return false; }
-        slot.value = Some(value);
-        slot.phase = RangeSlotPhase::AwaitingReturn;
-        true
-    }
-    fn observe_return(&mut self, returned: ReturnedSource) -> bool {
-        let matches = |key: RangeKey| key.instance == returned.instance && key.activation == returned.activation && key.actor == returned.actor && key.source_operation == returned.source_operation && key.source_generation == returned.source_generation && key.source_epoch == returned.epoch;
-        let Some(key) = self.slots.iter().flatten().find(|slot| matches!(slot.phase, RangeSlotPhase::AwaitingReturn | RangeSlotPhase::PositiveAwaitingReturn) && matches(slot.key)).map(|slot| slot.key) else { return false };
-        if self.slots.iter().flatten().any(|slot| matches(slot.key) && !matches!(slot.phase, RangeSlotPhase::AwaitingReturn | RangeSlotPhase::PositiveAwaitingReturn)) { return false; }
-        let Some(mark) = self.watermarks.iter_mut().flatten().find(|mark| mark.instance == key.instance && mark.activation == key.activation && mark.actor == key.actor && mark.source_operation == returned.source_operation && mark.source_generation == returned.source_generation) else { return false };
-        if returned.epoch <= mark.epoch { return false; }
-        mark.epoch = returned.epoch;
-        for slot in self.slots.iter_mut().flatten() {
-            if slot.key.instance == key.instance && slot.key.activation == key.activation && matches(slot.key) {
-                slot.phase = match slot.phase { RangeSlotPhase::AwaitingReturn => RangeSlotPhase::Returned, RangeSlotPhase::PositiveAwaitingReturn => RangeSlotPhase::PositiveReady, other => other };
-            }
-        }
-        true
-    }
-    #[cfg(test)]
-    fn retire_returned_granted(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
-        let Some(index) = self.slots.iter().position(|slot| slot.as_ref().is_some_and(|slot| slot.phase == RangeSlotPhase::Returned)) else { return Ok(None) };
-        self.retire_returned_index_granted(index, effect)
-    }
-    fn retire_returned_index_granted(&mut self, index: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
-        if !self.slots.get(index).and_then(Option::as_ref).is_some_and(|slot| slot.phase == RangeSlotPhase::Returned) { return Ok(None); }
-        let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<RangeSlot<T>>>(), depth: 1, ..Default::default() };
-        let work = demand.step_work();
-        if effect.grant().maximum_items == 0 || !effect.funds(demand, work)? || !effect.performed(work)? { return Ok(None); }
-        self.slots[index] = None;
-        Ok(Some(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
-    }
-    fn reclaim_dead_watermarks(&mut self, live: impl Fn(u32, u64) -> bool) {
-        let slots = &self.slots;
-        for entry in &mut self.watermarks {
-            if entry.is_some_and(|mark| !live(mark.instance, mark.activation) && !slots.iter().flatten().any(|slot| slot.key.instance == mark.instance && slot.key.activation == mark.activation && slot.key.actor == mark.actor)) { *entry = None; }
-        }
-    }
-    #[cfg(test)]
-    fn take(&mut self, instance: u32) -> Option<(RangeTicket, T)> {
-        let slot = self.slots.iter_mut().flatten().find(|slot| slot.key.instance == instance && slot.phase == RangeSlotPhase::Pending)?;
-        let value = slot.value.take()?;
-        slot.phase = RangeSlotPhase::Leased;
-        Some((slot.ticket, value))
-    }
-    fn return_abandoned(&mut self, ticket: RangeTicket, value: T) -> bool {
-        let Some(slot) = self.slots.get_mut(ticket.slot).and_then(Option::as_mut) else { return false };
-        if slot.ticket != ticket || slot.value.is_some() { return false; }
-        let next = match slot.phase { RangeSlotPhase::Leased => RangeSlotPhase::Abandoned, RangeSlotPhase::PositiveLeased => RangeSlotPhase::Returned, _ => return false };
-        slot.value = Some(value);
-        slot.phase = next;
-        true
-    }
-}
 
 fn slots() -> &'static Mutex<RangeSlots<NativeRangePacket, NATIVE_RANGE_SLOTS>> {
     static SLOTS: OnceLock<Mutex<RangeSlots<NativeRangePacket, NATIVE_RANGE_SLOTS>>> = OnceLock::new();
@@ -336,10 +217,8 @@ impl KernelPoolState {
         (request, operation, generation, revision): (u64, u64, u64, [u8; 32]),
         phase: RangeSlotPhase,
     ) -> Option<RangeKey> {
-        let mut candidates = held.slots.iter().flatten().filter(|slot| {
-            let key = slot.key;
-            let Some(packet) = slot.value.as_ref() else { return false; };
-            slot.phase == phase && key.actor == actor.0
+        let mut candidates = held.values_in(phase).filter(|(key, packet)| {
+            key.actor == actor.0
                 && key.source_operation == issued.operation && key.source_generation == issued.generation
                 && key.source_epoch == issued.epoch && key.sequence == sequence
                 && key.request == request && key.operation == operation && key.generation == generation
@@ -347,7 +226,7 @@ impl KernelPoolState {
                 && packet.witness().activation_epoch() == key.activation
                 && self.instances.get(&key.instance).copied() == Some(actor)
         });
-        let key = candidates.next()?.key;
+        let (key, _) = candidates.next()?;
         candidates.next().is_none().then_some(key)
     }
 }
@@ -423,8 +302,8 @@ impl KernelPoolState {
         if receipt.validate_for(issued).is_err() { return; }
         let mut held = slots().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut identity = None;
-        for slot in held.slots.iter().flatten().filter(|slot| matches!(slot.phase, RangeSlotPhase::AwaitingReturn | RangeSlotPhase::PositiveAwaitingReturn) && slot.key.actor == actor.0 && slot.key.source_operation == issued.operation && slot.key.source_generation == issued.generation && slot.key.source_epoch == issued.epoch) {
-            let candidate = (slot.key.instance, slot.key.activation);
+        for key in held.returning_keys().filter(|key| key.actor == actor.0 && key.source_operation == issued.operation && key.source_generation == issued.generation && key.source_epoch == issued.epoch) {
+            let candidate = (key.instance, key.activation);
             if identity.is_some_and(|existing| existing != candidate) { return; }
             identity = Some(candidate);
         }
@@ -440,12 +319,12 @@ impl KernelPoolState {
         let mut held = slots().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut turn = semio_framework_job::OriginalRetirementPump::new().turn(fuel, deadline_us, now_us, grant)?;
         let Some((result, work)) = turn.with_effect(|effect| {
-            let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<RangeSlot<NativeRangePacket>>>(), depth: 1, ..Default::default() };
+            let demand = held.retirement_demand();
             let scan_work = (NATIVE_RANGE_SLOTS as u64).saturating_mul(2);
             let total_work = demand.step_work().checked_add(scan_work).ok_or_else(|| semio_framework_value::ValueError::invariant("native range retirement work overflow"))?;
             if effect.grant().maximum_items == 0 || !effect.funds(demand, total_work)? || !effect.performed(scan_work)? { return Ok(None); }
             for index in 0..NATIVE_RANGE_SLOTS {
-                let Some(key) = held.slots[index].as_ref().filter(|slot| slot.phase == RangeSlotPhase::Returned).map(|slot| slot.key) else { continue };
+                let Some(key) = held.returned_key(index) else { continue };
                 if let Some(result) = operation_custody::with_window_alias_anchor(key.instance, key.activation, key.operation, key.generation, || held.retire_returned_index_granted(index, effect)) { return result; }
             }
             Ok(None)
@@ -474,9 +353,7 @@ impl KernelPoolState {
     pub(super) async fn refuse_one_abandoned_range(&self) -> bool {
         let next = {
             let mut held = slots().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            for slot in held.slots.iter_mut().flatten() {
-                if slot.phase == RangeSlotPhase::Pending && slot.value.as_ref().is_some_and(|packet| !packet.witness().is_live()) { slot.phase = RangeSlotPhase::Abandoned; }
-            }
+            held.abandon_revoked(|packet| !packet.witness().is_live());
             held.take_next_abandoned()
         };
         let Some((ticket, packet)) = next else { return false };

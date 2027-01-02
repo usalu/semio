@@ -1,0 +1,178 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
+@@ -219,7 +219,7 @@
+     activation-generation: u64,
+     action-sequence: u64,
+   }
+-  record original-media-complete { preview: bool }
++  record original-media-complete { preview: bool, published: bool }
+   variant original-media-control {
+     begin(original-media-begin),
+     complete(original-media-complete),
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
+@@ -25,7 +25,7 @@
+ #[value(crate = "::semio_framework_value", rename_all = "camelCase", rename_all_fields = "camelCase")]
+ pub enum OriginalMediaWireControl {
+     Begin { name: String, media_type: String },
+-    Complete { preview: bool },
++    Complete { preview: bool, published: bool },
+     Cancel,
+     CustodyPage,
+     CustodyAck(PickerCustodyIdentity),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -71,7 +71,7 @@
+ #[derive(Clone, Copy)]
+ pub enum Control<'a> {
+     Begin { name: &'a str, media_type: &'a str },
+-    Complete { preview: bool },
++    Complete { preview: bool, published: bool },
+     Cancel,
+ }
+ 
+@@ -116,6 +116,7 @@
+     format_commit: Option<PickerPublishedCommit>,
+     format_pending: bool,
+     preview: bool,
++    published_requested: bool,
+     preview_slot: ManuallyDrop<Option<PreviewSlot>>,
+     preview_retirement: RetainedCloneClose,
+ }
+@@ -130,7 +131,7 @@
+ 
+     pub fn empty() -> Self {
+         Self { intent: None, source: None, ingress: None, output: None, active: None,
+-            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_commit: None, format_pending: false, preview: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
++            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_commit: None, format_pending: false, preview: false, published_requested: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
+     }
+ 
+     pub fn issue(
+@@ -202,7 +203,7 @@
+             copied_items: 1 + usize::from(decline),
+             copied_bytes: size_of::<Option<Route>>() + size_of::<Option<Phase>>() + size_of::<Option<Transport>>()
+                 + size_of::<Option<OriginalSourceBinding>>() + size_of::<usize>() + size_of::<u32>() + size_of::<u8>()
+-                + 3 * size_of::<bool>() + size_of::<Option<FormatResult>>() + usize::from(decline) * size_of::<std::sync::atomic::AtomicU64>(),
++                + 4 * size_of::<bool>() + size_of::<Option<FormatResult>>() + usize::from(decline) * size_of::<std::sync::atomic::AtomicU64>(),
+             ..Default::default()
+         };
+         let ready = if retirement { !cx.retirement_should_yield() } else { !cx.should_yield() && !cx.is_cancelled() };
+@@ -221,7 +222,7 @@
+     }
+ 
+     fn record(&mut self, transport: Transport, phase: Phase, result: ResultCode) -> Ack<'_> {
+-        let commit = (phase == Phase::Complete && result == ResultCode::Accepted && self.format_result == Some(FormatResult::Published))
++        let commit = (phase == Phase::Complete && result == ResultCode::Accepted && self.format_result == Some(FormatResult::Published) && self.published_requested)
+             .then_some(self.format_commit).flatten();
+         self.last = Some(Route { transport, phase, result, commit });
+         self.observe(transport, phase, result)
+@@ -251,7 +252,10 @@
+             return Ok(reject(ResultCode::Refused));
+         }
+         let replay = self.replay(transport, phase);
+-        if matches!(control, Control::Complete { preview: false }) && replay == Some(ResultCode::Pending)
++        if let Control::Complete { published, .. } = control {
++            if replay.is_some() && self.published_requested != published { return Ok(reject(ResultCode::Refused)); }
++        }
++        if matches!(control, Control::Complete { preview: false, .. }) && replay == Some(ResultCode::Pending)
+             && self.preview && self.waiting == Some(Phase::Complete) && !self.invalidated && self.format_result.is_none()
+             && self.issued_loan() == Some(current) && self.active == Some(transport)
+         {
+@@ -300,13 +304,14 @@
+                 self.active = Some(transport);
+                 Ok(self.record(transport, phase, ResultCode::Accepted))
+             }
+-            Control::Complete { preview } => {
++            Control::Complete { preview, published } => {
+                 let Some(ingress) = self.ingress.as_mut() else { return Ok(reject(ResultCode::Refused)); };
+                 if self.waiting.is_some() || self.next_page != transport.extent.div_ceil(ORIGINAL_MEDIA_PAGE_BYTES as u32) {
+                     return Ok(reject(ResultCode::Refused));
+                 }
+                 if !ingress.complete(current, &mut self.output, cx)? { return Ok(reject(ResultCode::Retry)); }
+                 self.preview = preview;
++                self.published_requested = published;
+                 self.waiting = Some(phase);
+                 Ok(self.record(transport, phase, ResultCode::Pending))
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+@@ -92,7 +92,7 @@
+         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+         let (command, phase) = match &event.control {
+             OriginalMediaWireControl::Begin { name, media_type } => (Control::Begin { name, media_type }, Phase::Begin),
+-            OriginalMediaWireControl::Complete { preview } => (Control::Complete { preview: *preview }, Phase::Complete),
++            OriginalMediaWireControl::Complete { preview, published } => (Control::Complete { preview: *preview, published: *published }, Phase::Complete),
+             OriginalMediaWireControl::Cancel => (Control::Cancel, Phase::Cancel),
+             OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)=>unreachable!("custody controls use their exact native owner"),
+         };
+@@ -147,7 +147,7 @@
+ 
+     /// 🖼️ Emits a ready page only for the exact opted-in completion crossing.
+     pub fn preview_control(&mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
+-        if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) || event.kind != ORIGINAL_MEDIA_COMMAND_KIND { return Ok(None); }
++        if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true, .. }) || event.kind != ORIGINAL_MEDIA_COMMAND_KIND { return Ok(None); }
+         let decoded = decode_loan(&event.loan)?;
+         let offered = decoded.as_loan();
+         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -28,7 +28,7 @@
+         for _ in 0..10000 {
+             if caller.turn(grant(), |cx| Ok(picker.poll(loan, false, cx)?.map(|ack| ack.result))).unwrap() == Some(ResultCode::Accepted) { break; }
+         }
+-        assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false }, cx)?.result)).unwrap(), ResultCode::Pending);
++        assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false, published: true }, cx)?.result)).unwrap(), ResultCode::Pending);
+         let mut receipt = caller.turn(grant(), |cx| picker.reserve_format_receipt(cx)).unwrap();
+         let replacement = case["replacement"].as_bool().unwrap().then(|| PickerPublishedReplacement::new(law["incarnation"].as_u64().unwrap(), law["representationId"].as_str().unwrap()).unwrap());
+         let commit = PickerPublishedCommit { operation: op + 1, generation: law["generation"].as_u64().unwrap(), revision, replacement };
+@@ -59,14 +59,14 @@
+         let moved = [3; 32];
+         let stale = OriginalMediaLoan { base_revision: &moved, ..loan };
+         for _ in 0..2 {
+-            let replay = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, stale, transport, Control::Complete { preview: false }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
++            let replay = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, stale, transport, Control::Complete { preview: false, published: true }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
+             assert_eq!(replay, (expected, published.then_some(commit)));
+         }
+         let wrong_transport = Transport { seq: 2, ..transport };
+-        let wrong = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, loan, wrong_transport, Control::Complete { preview: false }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
++        let wrong = caller.turn(grant(), |cx| Ok({ let ack = picker.control(loan, loan, wrong_transport, Control::Complete { preview: false, published: true }, cx)?; (ack.result, ack.commit.copied()) })).unwrap();
+         assert!(matches!(wrong.0, ResultCode::Stale | ResultCode::Refused));
+         assert!(wrong.1.is_none());
+-        assert!(foreign.turn(grant(), |cx| picker.control(loan, loan, transport, Control::Complete { preview: false }, cx).map(|_| ())).is_err());
++        assert!(foreign.turn(grant(), |cx| picker.control(loan, loan, transport, Control::Complete { preview: false, published: true }, cx).map(|_| ())).is_err());
+         for _ in 0..10000 { if caller.turn(grant(), |cx| picker.close(cx)).unwrap() { break; } }
+         assert!(picker.terminal_is_empty());
+         drop(picker); caller.retire(grant()); foreign.retire(grant());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
+@@ -120,7 +120,7 @@
+ /// 🖼️ Pays and consumes only the exact completion control that receives a preview page.
+ pub fn drive_raw_media_preview_request<PA: PluginApp>(runtime: &PluginRuntime<PA>, events: &mut Option<Event>, cx: &mut StepContext<'_>) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+     let Some(Event::OriginalMediaControl(event)) = events.as_ref() else { return Ok(None); };
+-    if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) { return Ok(None); }
++    if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true, .. }) { return Ok(None); }
+     let grant = cx.retained_grant();
+     let close = raw_control_close(event);
+     if grant.maximum_depth == 0 || cx.fuel_remaining() == 0 || !close.fits(grant) { return Ok(None); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+@@ -427,7 +427,7 @@
+     }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent,
+             control: match event.control {
+                 wit_events::OriginalMediaControl::Begin(begin) => semio_framework::kernel::OriginalMediaWireControl::Begin { name: begin.name, media_type: begin.media_type },
+-                wit_events::OriginalMediaControl::Complete(complete) => semio_framework::kernel::OriginalMediaWireControl::Complete { preview: complete.preview },
++                wit_events::OriginalMediaControl::Complete(complete) => semio_framework::kernel::OriginalMediaWireControl::Complete { preview: complete.preview, published: complete.published },
+                 wit_events::OriginalMediaControl::Cancel => semio_framework::kernel::OriginalMediaWireControl::Cancel,
+                 wit_events::OriginalMediaControl::CustodyPage => semio_framework::kernel::OriginalMediaWireControl::CustodyPage,
+                 wit_events::OriginalMediaControl::CustodyAck(origin) => semio_framework::kernel::OriginalMediaWireControl::CustodyAck(semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -451,7 +451,7 @@
+     }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent,
+             control: match &event.control {
+                 semio_framework::kernel::OriginalMediaWireControl::Begin { name, media_type } => wit_events::OriginalMediaControl::Begin(wit_events::OriginalMediaBegin { name: name.clone(), media_type: media_type.clone() }),
+-                semio_framework::kernel::OriginalMediaWireControl::Complete { preview } => wit_events::OriginalMediaControl::Complete(wit_events::OriginalMediaComplete { preview: *preview }),
++                semio_framework::kernel::OriginalMediaWireControl::Complete { preview, published } => wit_events::OriginalMediaControl::Complete(wit_events::OriginalMediaComplete { preview: *preview, published: *published }),
+                 semio_framework::kernel::OriginalMediaWireControl::Cancel => wit_events::OriginalMediaControl::Cancel,
+                 semio_framework::kernel::OriginalMediaWireControl::CustodyPage => wit_events::OriginalMediaControl::CustodyPage,
+                 semio_framework::kernel::OriginalMediaWireControl::CustodyAck(origin) => wit_events::OriginalMediaControl::CustodyAck(wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),

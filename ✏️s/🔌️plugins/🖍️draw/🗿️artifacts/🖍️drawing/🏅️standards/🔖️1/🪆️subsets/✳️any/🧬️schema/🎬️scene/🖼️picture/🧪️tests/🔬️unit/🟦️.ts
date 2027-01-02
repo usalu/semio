@@ -46,3 +46,11 @@ describe("scene pictures",()=>{
   expect([passes("svgFiles",alpha),passes("pageFiles",alpha),passes("pageFiles",jpeg),passes("whole",jpeg),passes("screen",jpeg)]).toEqual([true,false,true,false,false]);
  });
 });
+
+test("SVG requests decoded samples for WebP and for oriented images",()=>{
+ const base={width:3,height:2,mediaType:"image/webp",bytes:new Uint8Array()} as const;
+ expect(passes("svgFiles",{...base,orientation:1} as never)).toBe(false);
+ expect(passes("svgFiles",{...base,orientation:6} as never)).toBe(false);
+ expect(passes("svgFiles",{...base,mediaType:"image/jpeg",orientation:6})).toBe(false);
+ expect(passes("svgFiles",{...base,mediaType:"image/jpeg",orientation:1})).toBe(true);
+});

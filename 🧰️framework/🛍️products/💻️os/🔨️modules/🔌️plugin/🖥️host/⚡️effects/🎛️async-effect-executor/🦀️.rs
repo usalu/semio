@@ -345,7 +345,7 @@ impl<I: EnvelopeInjector + 'static, R: HostAsyncRuntime + 'static> AsyncEffectEx
         let wheel = self.services.timers.clone();
         let sink = self.sink.clone();
         let now_ms = self.services.runtime.now_ms().await;
-        let at_ms = now_ms.saturating_add(after_ms);
+        let Some(at_ms) = now_ms.checked_add(after_ms) else { return };
         let repeat_ms = if repeat { Some(after_ms.max(1)) } else { None };
         match wheel.arm(package, ctx.actor, ctx.generation, ctx.lane, at_ms, repeat_ms).await {
             Ok(timer_id) => {
@@ -359,7 +359,10 @@ impl<I: EnvelopeInjector + 'static, R: HostAsyncRuntime + 'static> AsyncEffectEx
                         }
                         sink.complete(ctx_for_task.actor, ctx_for_task.generation, encode_event(&Event::Timer { id: guest_timer_id }).await, ctx_for_task.lane);
                         match repeat_ms {
-                            Some(step) => next_ms = next_ms.saturating_add(step),
+                            Some(step) => match next_timer_deadline(next_ms, runtime.now_ms().await, step) {
+                                Some(deadline) => next_ms = deadline,
+                                None => break,
+                            },
                             None => break,
                         }
                     }
@@ -440,6 +443,11 @@ impl<I: EnvelopeInjector + 'static, R: HostAsyncRuntime + 'static> AsyncEffectEx
         });
         self.services.runtime.spawn_scoped(&scope, ctx, fut).await;
     }
+}
+
+pub(super) fn next_timer_deadline(expiry: u64, now: u64, period: u64) -> Option<u64> {
+    let elapsed = now.saturating_sub(expiry);
+    now.max(expiry).checked_add(period - elapsed % period)
 }
 
 #[derive(Clone, Debug, serde::Serialize, ToValue)]

@@ -2,6 +2,7 @@
  * Rust unit tests. */
 import { expect, test } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
+import sharp from "sharp";
 import { PICTURE_TEXTS, PictureAdmissionJob, PictureRefusal, probePicture } from "../🟦️.ts";
 import fixtures from "./🧫️fixtures/🔣️.json";
 import schema from "../🔣️.json";
@@ -44,5 +45,28 @@ test("a refused picture answers its code with English and German text", () => {
       expect((error as PictureRefusal).notice).toEqual(PICTURE_TEXTS[row.code as keyof typeof PICTURE_TEXTS]);
     }
     expect(code, row.name).toBe(row.code);
+  }
+});
+
+test("WebP still inspection follows the shared container cases", () => {
+  for (const row of fixtures.webpInspection) {
+    const result = probePicture(file(row.file));
+    expect(result && [result.storedWidth, result.storedHeight], row.name).toEqual(row.width ? [row.width, row.height] : null);
+    if (row.orientation) expect([result!.orientation, result!.width, result!.height]).toEqual([row.orientation, row.height, row.width]);
+  }
+});
+
+test("WebP metadata does not admit a picture before renderer support", () => {
+  const row = fixtures.webpInspection[0]!;
+  expect(probePicture(file(row.file))?.mediaType).toBe("image/webp");
+  expect(() => new PictureAdmissionJob(file(row.file), fixtures.limits)).toThrow(PictureRefusal);
+});
+
+test("WebP EXIF orientation agrees with sharp", async () => {
+  for (const orientation of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const bytes = await sharp(Buffer.from([40, 80, 120, 60, 90, 130]), { raw: { width: 2, height: 1, channels: 3 } }).withMetadata({ orientation }).webp({ lossless: true }).toBuffer();
+    const metadata = await sharp(bytes).metadata(), header = probePicture(bytes)!;
+    expect(header.orientation).toBe(metadata.orientation ?? 1);
+    expect([header.storedWidth, header.storedHeight]).toEqual([metadata.width, metadata.height]);
   }
 });

@@ -118,7 +118,7 @@ it("re-renders a large raster shot at full size only once the screen outgrows th
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(options).toEqual([{ rasterPreview: true }]);
     fireEvent.click(view.getByRole("button", { name: "100 %, actual size" }));
-    await waitFor(() => expect(image.getAttribute("src")).toBe("data:image/png;base64,ZnVsbA=="));
+    await waitFor(() => expect(view.container.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,ZnVsbA=="));
     expect(options).toEqual([{ rasterPreview: true }, undefined]);
   } finally {
     cleanup();

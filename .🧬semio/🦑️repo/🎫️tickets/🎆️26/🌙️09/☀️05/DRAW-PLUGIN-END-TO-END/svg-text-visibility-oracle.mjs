@@ -1,0 +1,5 @@
+import {chromium} from "playwright";
+import {readFile} from "node:fs/promises";
+const rows=JSON.parse(await readFile(process.argv[2],"utf8"));
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
+try{const page=await browser.newPage();const results=await page.evaluate(async rows=>Promise.all(rows.map(async row=>{const image=new Image();image.src="data:image/svg+xml,"+encodeURIComponent(row.source);await image.decode();const canvas=document.createElement("canvas");canvas.width=80;canvas.height=50;const context=canvas.getContext("2d");context.drawImage(image,0,0);const data=context.getImageData(0,0,80,50).data;let pixels=0,upper=0,lower=0;for(let i=3;i<data.length;i+=4)if(data[i]){pixels++;const y=Math.floor((i-3)/4/80);if(y<23)upper++;if(y>=26)lower++;}return {name:row.name,pixels,upper,lower,expected:row.visible.some(Boolean)};})),rows);console.log(results);if(results.some(row=>(row.pixels>0)!==row.expected||(row.name==="positioned-override"&&(row.upper===0||row.lower!==0))))throw Error("SVG visibility mismatch");}finally{await browser.close();}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "raw",
+      "encoding": "raw",
+      "accepted": true
+    },
+    {
+      "name": "gzip",
+      "encoding": "gzip",
+      "accepted": true
+    },
+    {
+      "name": "wrong-content",
+      "encoding": "wrong",
+      "accepted": false
+    },
+    {
+      "name": "missing",
+      "encoding": "missing",
+      "accepted": false
+    },
+    {
+      "name": "extra",
+      "encoding": "extra",
+      "accepted": false
+    },
+    {
+      "name": "duplicate",
+      "encoding": "duplicate",
+      "accepted": false
+    },
+    {
+      "name": "hashed gzip",
+      "encoding": "hashed",
+      "accepted": true
+    },
+    {
+      "name": "bad held digest",
+      "encoding": "bad-digest",
+      "accepted": false
+    },
+    {
+      "name": "oversized decoded",
+      "encoding": "oversized",
+      "accepted": false
+    }
+  ]
+}

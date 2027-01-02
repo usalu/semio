@@ -1,6 +1,7 @@
 import { File } from "node:buffer";
 import sharp from "sharp";
 import { afterEach, expect, test, vi } from "vitest";
+import { STILL_RECORDS_MAXIMUM_BYTES } from "../🎞️media-import/🖼️still-preparation/🟦️.ts";
 import { createPendingPicturesV1, decodePendingPictureV1 } from "./🟦️.ts";
 import rows from "./🧪️tests/ownership.json";
 import cancellations from "./🧪️tests/cancellation.json";
@@ -10,21 +11,34 @@ test.each(rows)("$name", async row => {
   const png = await sharp({ create: { width: 400, height: 200, channels: 3, background: "#606060" } }).png().toBuffer();
   const { width, height } = await sharp(png).metadata();
   const file = new File([png], "test.png", { type: "image/png" });
-  const prefix = file.slice(0, 33), readPrefix = prefix.arrayBuffer.bind(prefix);
-  const header = Promise.withResolvers<void>(), decoding = Promise.withResolvers<void>();
+  const slice = file.slice.bind(file);
+  const header = Promise.withResolvers<void>(), orientation = Promise.withResolvers<void>();
+  const readingOrientation = Promise.withResolvers<void>(), decoding = Promise.withResolvers<void>();
   const bitmap = Promise.withResolvers<ImageBitmap>(), close = vi.fn();
-  const readHeader = vi.fn(async () => { await header.promise; return readPrefix(); });
-  vi.spyOn(file, "slice").mockReturnValue(Object.assign(prefix, { arrayBuffer: readHeader }));
+  const readHeader = vi.fn(async (read: () => Promise<ArrayBuffer>) => { await header.promise; return read(); });
+  const readOrientation = vi.fn(async (read: () => Promise<ArrayBuffer>) => { readingOrientation.resolve(); await orientation.promise; return read(); });
+  vi.spyOn(file, "slice").mockImplementation((...range) => {
+    const blob = slice(...range);
+    const read = blob.arrayBuffer.bind(blob);
+    const gate = range[1] === STILL_RECORDS_MAXIMUM_BYTES ? readOrientation : readHeader;
+    return Object.assign(blob, { arrayBuffer: () => gate(read) });
+  });
   const create = vi.fn(() => { decoding.resolve(); return bitmap.promise; });
   vi.stubGlobal("createImageBitmap", create);
   const result = decodePendingPictureV1(file, () => current);
   if (row.name === "during-header") current = false;
   header.resolve();
+  if (row.name === "during-orientation") {
+    expect(await Promise.race([readingOrientation.promise.then(() => true), result.then(() => false)])).toBe(true);
+    current = false;
+  }
+  orientation.resolve();
   if (row.bitmap > 0) expect(await Promise.race([decoding.promise.then(() => true), result.then(() => false)])).toBe(true);
   if (row.name === "during-bitmap") current = false;
   bitmap.resolve({ width: 200, height: 100, close } as ImageBitmap);
   const decoded = await result;
   expect(readHeader).toHaveBeenCalledTimes(row.header);
+  expect(readOrientation).toHaveBeenCalledTimes(row.orientation);
   expect(create).toHaveBeenCalledTimes(row.bitmap);
   expect(close).toHaveBeenCalledTimes(row.close);
   expect(Boolean(decoded)).toBe(row.result);

@@ -190,9 +190,14 @@ export async function registerDocumentPackWireAdapterTests(vitest: PluginRuntime
           expect(await handle.cancelMediaExport(instanceId, authority)).toBeUndefined();
           expect(await handle.takeMediaExportChunk(instanceId, authority)).toEqual({ handle: authority, data: new Uint8Array([0, 128, 255]), terminal: true });
           expect(commands).toEqual([
-            { SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: authority.parent_document_id, expected_base_revision: authority.base_revision, checkpoint_id: null, variant: 0, window_id: null, window_config_generation: null } },
+            { SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: authority.parent_document_id, expected_base_revision: authority.base_revision, checkpoint_id: null, variant: 0 } },
             { PollMediaExport: { seq: 2n, handle: authority } }, { CancelMediaExport: { seq: 3n, handle: authority } }, { TakeMediaExportChunk: { seq: 4n, handle: authority } },
           ]);
+          expect(await handle.submitMediaExport(instanceId, "playback:out", authority.parent_document_id, authority.base_revision, 2, "window-7", 9n)).toEqual(authority);
+          expect(commands.at(-1)).toEqual({ SubmitMediaExport: { seq: 5n, port: "playback:out#window-config=9:window-7", expected_parent_document_id: authority.parent_document_id, expected_base_revision: authority.base_revision, checkpoint_id: null, variant: 2 } });
+          const scopedCount = commands.length;
+          await expect(handle.submitMediaExport(instanceId, "playback:out", authority.parent_document_id, authority.base_revision, 2, "window-7")).rejects.toThrow("window-scope");
+          expect(commands).toHaveLength(scopedCount);
           for (const field of ["app_instance_id", "parent_document_id", "operation_id", "base_revision", "generation"] as const) {
             const value = authority[field];
             replyHandle = { ...authority, [field]: typeof value === "string" ? "foreign-document" : typeof value === "bigint" ? value - 1n : value - 1 };

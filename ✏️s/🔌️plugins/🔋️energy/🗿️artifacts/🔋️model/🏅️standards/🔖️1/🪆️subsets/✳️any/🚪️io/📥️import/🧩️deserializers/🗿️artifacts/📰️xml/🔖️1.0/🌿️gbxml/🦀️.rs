@@ -67,12 +67,15 @@ pub struct Element {
 }
 
 impl Element {
-    fn of(node: &XmlNode) -> Option<Element> {
-        let XmlNode::Element { name, attrs, children } = node else { return None };
-        let mut element = Element { name: name.rsplit(':').next().unwrap_or(name).to_string(), attrs: attrs.iter().map(|attr| (attr.name.clone(), attr.value.clone())).collect(), ..Element::default() };
+    fn of(node: XmlNode) -> Option<Element> {
+        let XmlNode::Element { mut name, attrs, children } = node else { return None };
+        if let Some(prefix) = name.rfind(':') { name.drain(..=prefix); }
+        let mut element = Element { name, attrs: attrs.into_iter().map(|attr| (attr.name, attr.value)).collect(), ..Element::default() };
         for child in children {
             match child {
-                XmlNode::Text { text } | XmlNode::CData { text } => element.text.push_str(text),
+                XmlNode::Text { text } | XmlNode::CData { text } => {
+                    if element.text.is_empty() { element.text = text; } else { element.text.push_str(&text); }
+                }
                 other => element.children.extend(Element::of(other)),
             }
         }
@@ -258,7 +261,7 @@ fn read_root(text: &str) -> Result<Element, GbxmlImportError> {
 }
 
 fn document_root(document: Option<XmlDocument>) -> Result<Element, GbxmlImportError> {
-    document.and_then(|document| document.root.as_ref().and_then(Element::of)).ok_or(GbxmlImportError::NotGbxml)
+    document.and_then(|document| document.root.and_then(Element::of)).ok_or(GbxmlImportError::NotGbxml)
 }
 
 /// 📥️ Decodes gbXML text into the engine model and the notices of everything it could not carry.

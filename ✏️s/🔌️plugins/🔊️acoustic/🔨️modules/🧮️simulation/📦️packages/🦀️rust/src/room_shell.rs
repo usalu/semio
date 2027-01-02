@@ -81,7 +81,25 @@ impl StlLengthUnit {
 pub fn dimensions_in_metres(shell: &[[[f64; 3]; 3]], unit: StlLengthUnit, binary: bool) -> Result<[f64; 3], &'static str> {
     let scale = unit.scale();
     let coordinate = |value: f64| if binary { f64::from(value as f32) } else { value };
-    let dimensions = dimensions(shell)?.map(|value| if value == coordinate(0.5 / scale) { 0.5 } else if value == coordinate(100.0 / scale) { 100.0 } else { value * scale });
+    let raw = dimensions(shell)?;
+    let dimensions = std::array::from_fn(|axis| {
+        let value = raw[axis];
+        if value == coordinate(0.5 / scale) { return 0.5; }
+        if value == coordinate(100.0 / scale) { return 100.0; }
+        let metres = value * scale;
+        if binary {
+            let (min, max) = shell.iter().flatten().map(|point| point[axis]).fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), value| (min.min(value), max.max(value)));
+            let ulp = |value: f64| {
+                let exponent = ((value as f32).to_bits() >> 23) & 0xff;
+                if exponent == 0 { 2f64.powi(-149) } else { 2f64.powi(exponent as i32 - 150) }
+            };
+            let error = (ulp(min) + ulp(max)) * scale * 0.5;
+            for bound in [0.5, 100.0] {
+                if (metres < 0.5 || metres > 100.0) && error <= bound * 1e-6 && (metres - bound).abs() <= error { return bound; }
+            }
+        }
+        metres
+    });
     if dimensions.iter().any(|length| !(0.5..=100.0).contains(length)) { return Err("Each room dimension must be between 0.5 and 100 metres."); }
     Ok(dimensions)
 }

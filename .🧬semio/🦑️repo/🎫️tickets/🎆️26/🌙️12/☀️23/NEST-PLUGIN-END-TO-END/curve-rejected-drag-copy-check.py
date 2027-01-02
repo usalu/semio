@@ -25,8 +25,8 @@ scene = (standard/"🖼️scene/🦀️.rs").read_text()
 linear = (editor/"🧮️operations/📏️linear/🦀️.rs").read_text()
 tolerance_start = linear.index("fn staged_tolerance(")
 tolerance = linear[tolerance_start:linear.index(chr(10) + "}" + chr(10), tolerance_start) + 2]
-drag_start = linear.index("fn linear_drag(")
-drag = linear[drag_start:linear.index(chr(10) + "}" + chr(10), drag_start) + 2]
+drag_start = linear.index("pub fn translate_target(")
+drag = linear[drag_start:linear.index("/// 🛡️ Resolves", drag_start)]
 key = dispatch[dispatch.index("fn linear_key("):dispatch.index("fn linear_pin(")].replace("scene::interaction", "interaction")
 hit = scene[scene.index("pub fn linear_target_grip"):scene.index("/// 🧬️ Combines valid solver")]
 paint_source = (standard/"🖼️scene/🎨️paint/🦀️.rs").read_text()
@@ -53,6 +53,7 @@ impl InstanceId {{ pub fn new(part: u32, copy: u32) -> Self {{ Self {{ part, cop
 mod solve;
 #[path = {json.dumps(str(interaction.resolve()), ensure_ascii=False)}]
 mod interaction;
+mod scene {{ pub(crate) use crate::interaction; }}
 #[derive(Clone)]
 pub struct Nest2dLinearElement {{ part_id: String, copy: u32, start: [f64; 2], end: [f64; 2], pinned_distance: Option<f64> }}
 pub struct Plan {{ curve: Vec<[f64; 2]>, elements: Vec<Nest2dLinearElement> }}
@@ -65,11 +66,13 @@ struct Rules {{ linear: Option<Plan> }}
 struct Nest2dSnapshot {{ rules: Rules }}
 #[derive(Clone)]
 pub struct Key {{ part_id: String, copy: u32 }}
+type Nest2dInstanceKey = Key;
 impl std::fmt::Display for Key {{
     fn fmt(&self, out: &mut std::fmt::Formatter) -> std::fmt::Result {{ write!(out,"{{}}#{{}}",self.part_id,self.copy) }}
 }}
 #[derive(Clone)]
 pub struct Placement {{ instance: Key, distance: f64, translation: [f64; 2], angle: f64 }}
+type Nest2dLinearPlacement = Placement;
 #[derive(Clone)]
 pub struct Preview {{ placements: Vec<Placement>, unplaced: Vec<Key> }}
 mod schema {{ pub mod snapshot {{ pub use crate::{{Nest2dLinearSnapshot, Preview as Nest2dLinearResult}}; }} }}

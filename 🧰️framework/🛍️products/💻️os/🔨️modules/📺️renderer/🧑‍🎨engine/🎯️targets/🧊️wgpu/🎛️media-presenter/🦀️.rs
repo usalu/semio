@@ -50,6 +50,7 @@ pub enum MediaInput {
     Ignored,
     Consumed,
     Cut { token: String, request: CutRequest },
+    KeepArtifact { token: String },
 }
 
 /// 🖱️ The phase of a pointer event routed to the media slots.
@@ -85,6 +86,7 @@ pub fn control_key(kind: ControlKind) -> &'static str {
         ControlKind::Status => "status",
         ControlKind::Progress => "progress",
         ControlKind::CancelLoad => "cancel-load",
+        ControlKind::Retry => "retry",
         ControlKind::PlayPause => "play-pause",
         ControlKind::Seek => "seek",
         ControlKind::Position => "position",
@@ -92,11 +94,12 @@ pub fn control_key(kind: ControlKind) -> &'static str {
         ControlKind::SelectionStart => "selection-start",
         ControlKind::SelectionEnd => "selection-end",
         ControlKind::Cut => "cut",
+        ControlKind::KeepArtifact => "keep-artifact",
     }
 }
 
 fn control_of_key(key: &str) -> Option<ControlKind> {
-    [ControlKind::Root, ControlKind::Status, ControlKind::Progress, ControlKind::CancelLoad, ControlKind::PlayPause, ControlKind::Seek, ControlKind::Position, ControlKind::Duration, ControlKind::SelectionStart, ControlKind::SelectionEnd, ControlKind::Cut].into_iter().find(|kind| control_key(*kind) == key)
+    [ControlKind::Root, ControlKind::Status, ControlKind::Progress, ControlKind::CancelLoad, ControlKind::Retry, ControlKind::PlayPause, ControlKind::Seek, ControlKind::Position, ControlKind::Duration, ControlKind::SelectionStart, ControlKind::SelectionEnd, ControlKind::Cut, ControlKind::KeepArtifact].into_iter().find(|kind| control_key(*kind) == key)
 }
 
 fn accessibility_role(control: &Control) -> (&'static str, &'static str) {
@@ -113,18 +116,21 @@ fn accessibility_role(control: &Control) -> (&'static str, &'static str) {
 
 /// ♿️ The accessibility projection of one slot's rows, in reading order: the root group at depth 0 and every other row below it, with the role, name, value, shortcut, state and rectangle the browser overlay's DOM announces.
 pub fn media_accessibility_nodes(controls: &[Control], focus: Option<ControlKind>) -> Vec<AccessibilityProjectionNode> {
-    controls
+    let root = controls.iter().find(|control| control.kind == ControlKind::Root);
+    let mut nodes: Vec<AccessibilityProjectionNode> = controls
         .iter()
         .enumerate()
         .map(|(index, control)| {
             let (role, live) = accessibility_role(control);
             let interactive = matches!(control.role, ControlRole::Button | ControlRole::Slider);
+            let speaks_in_own_language = control.kind == ControlKind::Root || root.is_none_or(|parent| parent.lang != control.lang);
             AccessibilityProjectionNode {
                 node_id: index as u64 + 1,
                 key: control_key(control.kind).to_owned(),
                 role: role.to_owned(),
                 depth: usize::from(control.kind != ControlKind::Root),
                 label: Some(if control.label.is_empty() { control.text.clone() } else { control.label.clone() }),
+                language: (speaks_in_own_language && !control.lang.is_empty()).then(|| control.lang.to_owned()),
                 live: live.to_owned(),
                 shortcut: control.shortcuts.map(str::to_owned),
                 disabled: !control.enabled,
@@ -142,7 +148,22 @@ pub fn media_accessibility_nodes(controls: &[Control], focus: Option<ControlKind
                 ..Default::default()
             }
         })
-        .collect()
+        .collect();
+    if let Some(root) = root {
+        let label = match root.lang { "en" => Some("Preview ready"), "de" => Some("Vorschau bereit"), _ => None };
+        if let Some(label) = label {
+            nodes.push(AccessibilityProjectionNode {
+                node_id: nodes.len() as u64 + 1,
+                key: control_key(ControlKind::Status).to_owned(),
+                role: "status".to_owned(),
+                depth: 1,
+                label: Some(label.to_owned()),
+                live: "polite".to_owned(),
+                ..Default::default()
+            });
+        }
+    }
+    nodes
 }
 
 /// 🎞️ The overlay a slot paints: its panel rectangle, its contained picture and its transport rows, every row but the root group.
@@ -260,9 +281,26 @@ impl NativeMediaHost {
                 if kind == ControlKind::Cut {
                     return self.presenter.cut(&token).map_or(MediaInput::Consumed, |request| MediaInput::Cut { token, request });
                 }
-                self.presenter.activate(&token, kind);
+                if kind == ControlKind::KeepArtifact { return MediaInput::KeepArtifact { token }; }
+                self.activate_control(&token, kind);
                 MediaInput::Consumed
             }
+        }
+    }
+
+    fn activate_control(&mut self, token: &str, kind: ControlKind) {
+        if !self.presenter.controls(token).iter().any(|control| control.kind == kind && control.enabled) { return; }
+        self.presenter.activate(token, kind);
+        let next = if kind == ControlKind::Retry && matches!(self.presenter.load_state(token), Some(SlotLoad::Loading { .. })) {
+            Some(ControlKind::CancelLoad)
+        } else if kind == ControlKind::CancelLoad && self.presenter.controls(token).iter().any(|control| control.kind == ControlKind::Retry && control.enabled) {
+            Some(ControlKind::Retry)
+        } else {
+            None
+        };
+        if let Some(next) = next {
+            self.presenter.focus(token, Some(next));
+            self.focus = Some((token.to_owned(), next));
         }
     }
 
@@ -322,7 +360,15 @@ impl NativeMediaHost {
         if key == "Tab" && !ctrl && !alt && !meta {
             return self.tab(shift);
         }
-        let Some((token, _)) = self.focus.clone() else { return MediaInput::Ignored };
+        let Some((token, kind)) = self.focus.clone() else { return MediaInput::Ignored };
+        if matches!(kind, ControlKind::Retry | ControlKind::CancelLoad) && matches!(key, "Enter" | " " | "Spacebar") && !ctrl && !alt && !meta {
+            self.activate_control(&token, kind);
+            return MediaInput::Consumed;
+        }
+        if kind == ControlKind::KeepArtifact && matches!(key, "Enter" | " " | "Spacebar") && !ctrl && !alt && !meta
+            && self.presenter.controls(&token).iter().any(|control| control.kind == kind && control.enabled) {
+            return MediaInput::KeepArtifact { token };
+        }
         if self.presenter.key(&token, key, shift, ctrl, alt, meta) { MediaInput::Consumed } else { MediaInput::Ignored }
     }
 
@@ -342,6 +388,14 @@ impl NativeMediaHost {
     /// ♿️ Applies what an assistive technology asked of the row `key` of slot `token`: focus moves the focus, activate presses a button (the cut answers its request), a value sets a range to that many milliseconds.
     pub fn accessibility(&mut self, token: &str, key: &str, event: MediaAccessibility) -> MediaInput {
         let Some(kind) = control_of_key(key).filter(|_| self.visible.iter().any(|held| held == token)) else { return MediaInput::Ignored };
+        let control = self.presenter.controls(token).into_iter().find(|control| control.kind == kind && control.enabled);
+        let allowed = match &event {
+            MediaAccessibility::Blur => true,
+            MediaAccessibility::Focus => control.as_ref().is_some_and(|control| matches!(control.role, ControlRole::Button | ControlRole::Slider)),
+            MediaAccessibility::Activate => control.as_ref().is_some_and(|control| control.role == ControlRole::Button),
+            MediaAccessibility::Value(_) => control.as_ref().is_some_and(|control| control.role == ControlRole::Slider),
+        };
+        if !allowed { return MediaInput::Ignored; }
         match event {
             MediaAccessibility::Focus => {
                 self.presenter.focus(token, Some(kind));
@@ -353,10 +407,16 @@ impl NativeMediaHost {
                     self.focus = None;
                 }
             }
+            MediaAccessibility::Activate if kind == ControlKind::KeepArtifact => {
+                if self.presenter.controls(token).iter().any(|control| control.kind == kind && control.enabled) {
+                    return MediaInput::KeepArtifact { token: token.to_owned() };
+                }
+                return MediaInput::Ignored;
+            }
             MediaAccessibility::Activate if kind == ControlKind::Cut => {
                 return self.presenter.cut(token).map_or(MediaInput::Consumed, |request| MediaInput::Cut { token: token.to_owned(), request });
             }
-            MediaAccessibility::Activate => self.presenter.activate(token, kind),
+            MediaAccessibility::Activate => self.activate_control(token, kind),
             MediaAccessibility::Value(text) => {
                 let Ok(value) = text.trim().parse::<u64>() else { return MediaInput::Consumed };
                 self.presenter.set_value(token, kind, value);

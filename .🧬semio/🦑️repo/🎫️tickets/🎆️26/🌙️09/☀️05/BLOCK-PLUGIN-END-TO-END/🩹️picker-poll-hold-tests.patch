@@ -1,0 +1,50 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -45,17 +45,33 @@
+             let replacement = PickerPublishedCommit { operation: commit.operation + 1, ..commit };
+             assert!(!caller.turn(grant(), |cx| picker.publish_committed_receipt(&mut receipt, replacement, cx)).unwrap());
+         }
+-        let mut terminal = None;
++        let mut home = caller.turn(grant(), |cx| super::super::runtime::receipt_home(loan, cx)).unwrap();
++        let mut hold = None;
++        let mut short = grant(); short.maximum_copy_bytes = 0;
++        assert!(!caller.turn(short, |cx| super::super::picker_poll_hold::PickerPollHold::admit(&mut home, &mut hold, cx)).unwrap());
++        assert!(home.is_some() && hold.is_none());
++        assert!(caller.turn(grant(), |cx| super::super::picker_poll_hold::PickerPollHold::admit(&mut home, &mut hold, cx)).unwrap());
++        let hold = hold.as_mut().unwrap();
++        assert!(foreign.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).is_err());
+         for _ in 0..10000 {
+-            terminal = caller.turn(grant(), |cx| Ok(picker.poll(loan, true, cx)?.map(|ack| (ack.result, ack.commit.copied())))).unwrap();
+-            if terminal.is_some() { break; }
++            if caller.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).unwrap() { break; }
+         }
++        let terminal = hold.receipt().map(|ack| (ack.result, ack.commit));
++        assert!(caller.turn(grant(), |cx| picker.poll_held(loan, true, hold, cx)).unwrap());
++        assert_eq!(hold.receipt().map(|ack| (ack.result, ack.commit)), terminal);
+         let expected = if published { ResultCode::Accepted } else { ResultCode::Refused };
+         assert_eq!(terminal, Some((expected, published.then_some(commit))));
+         if let Some(replacement) = terminal.and_then(|(_, commit)| commit).and_then(|commit| commit.replacement) {
+             assert_eq!(replacement.id(), law["representationId"].as_str().unwrap());
+             assert_eq!(replacement.incarnation(), law["incarnation"].as_u64().unwrap());
+         }
++        assert!(!caller.turn(short, |cx| hold.begin_close(cx)).unwrap());
++        assert_eq!(hold.receipt().map(|ack| (ack.result, ack.commit)), terminal);
++        assert!(caller.turn(grant(), |cx| hold.begin_close(cx)).unwrap());
++        for _ in 0..10000 {
++            if matches!(caller.turn(grant(), |cx| hold.close_step(cx)).unwrap(), semio_framework_job::InteractiveJobCloseStep::Complete { .. }) { break; }
++        }
++        assert!(hold.terminal_is_empty());
+         let moved = [3; 32];
+         let stale = OriginalMediaLoan { base_revision: &moved, ..loan };
+         for _ in 0..2 {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+@@ -196,7 +196,7 @@
+     LiveRoot { operation_id: issued.operation_id, generation: issued.generation, instance_id: issued.instance_id, document }
+ }
+ 
+-fn receipt_home(
++pub(crate) fn receipt_home(
+     value: OriginalMediaLoan<'_>, cx: &mut StepContext<'_>,
+ ) -> Result<Option<OriginalMediaWireLoan>, OriginalTurnFailure> {
+     let bytes = 96 + value.document_id.len();

@@ -41,3 +41,12 @@ fn actual_occupied_receiver_and_terminal_queries_report_independent_cpu_without_
   let mut closing=semio_framework_value::retirement::controlled::ControlledRetirement::retain(occupied);for _ in 0..4096{if closing.terminal_is_empty(){break}let d=closing.next_demand(8192).unwrap();controlled_step(&mut closing,8192,grant(d)).unwrap();}assert!(closing.terminal_is_empty());let(_,h)=observe(||drop(closing));assert!(!h.overflowed);assert_eq!((h.requested_bytes,h.released_bytes),(0,0));
  }
 }
+
+#[test]
+fn explicit_app_code_is_quoted_copied_and_retired() {
+ let code="acoustic.spatial-source-duration-limit";let message="The source is too long.";
+ let demand=FaultMessageOwner::construction_demand_for(code,message).unwrap();let full=grant(demand);
+ let mut short=full;short.maximum_copy_bytes-=1;let(denied,heap)=observe(||FaultMessageOwner::construct_for(code,message,short));assert!(denied.result.is_err());assert_eq!(denied.work,0);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+ let(created,heap)=observe(||FaultMessageOwner::construct_for(code,message,full));let(mut owner,progress)=created.result.unwrap();assert!(progress.fits(full));assert_eq!(progress.copied_bytes,code.len()+message.len());assert_eq!(heap.requested_bytes,progress.retained_capacity_bytes);let fault=owner.fault().unwrap();assert_eq!(fault.origin,FaultOrigin::App);assert_eq!(fault.code.0,code);assert_eq!(fault.message,message);
+ while !owner.terminal_is_empty(){let demand=owner.close_demand();owner.close_step(grant(demand)).result.unwrap();}
+}

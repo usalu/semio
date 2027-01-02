@@ -1,0 +1,5 @@
+[
+  { "id": "changed-shell", "status": 200, "body": "substituted", "error": "launch document digest changed" },
+  { "id": "server-error", "status": 503, "body": "pinned", "error": "launch returned HTTP 503" },
+  { "id": "redirected-shell", "status": 302, "body": "pinned", "error": "launch redirect refused" }
+]

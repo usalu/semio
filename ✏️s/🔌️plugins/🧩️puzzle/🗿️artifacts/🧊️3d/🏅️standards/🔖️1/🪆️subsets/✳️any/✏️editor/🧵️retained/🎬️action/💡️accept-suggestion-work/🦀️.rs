@@ -246,7 +246,7 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 let kind = catalogs.objects.get(self.kind_index.ok_or_else(|| Fault::from("puzzle3d-accept-kind-owner"))?).ok_or_else(|| Fault::from("puzzle3d-accept-kind-cursor"))?;
                 let candidate = self.candidate.as_ref().ok_or_else(|| Fault::from("puzzle3d-accept-candidate-owner"))?;
                 let scene_snapshot = puzzle3d_scene_snapshot_from_document(document);
-                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: None,
                     id: self.object_id.clone().ok_or_else(|| Fault::from("puzzle3d-accept-object-owner"))?,
                     label: Some(puzzle3d_next_object_label(&scene_snapshot.objects, &scene_snapshot, &kind.id)),
                     object_kind: Some(kind.id.clone()),

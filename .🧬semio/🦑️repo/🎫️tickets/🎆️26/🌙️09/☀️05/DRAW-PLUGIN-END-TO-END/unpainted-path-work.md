@@ -1,0 +1,7 @@
+# Unpainted canvas path work
+
+Draw's completed scene `🧬️schema/🎬️scene/👁️view/🦀️.rs:159–168` can contain a path even when both fill and stroke are absent. Canvas2dHost previously converted every such segment array to SVG path text and constructed a Path2D before checking whether a fill or a positive-width stroke would actually be painted. The neutral 2,048-segment fixture reproduced an unnecessary allocation in `20270101T163944374Z-76284-rmkawy`.
+
+`Canvas2dHost/🎨️paint/🟦️.ts` now constructs the layer path only when a resolved fill or positive-width stroke will use it. Clip paths remain independently constructed. A pending image pattern constructs and caches its path when the tile actually arrives; the test verifies the subsequent paint and reuse. Focused @napi-rs/canvas tests and related effect/pattern regressions passed six tests (`20270101T164107034Z-2722-0v3zdx`); the existing painter Vitest suite passed 25 (`20270101T164122811Z-7595-id09xt`).
+
+In system Chrome, the actual bundled painter performed zero Path2D constructions and serialized zero path characters for absent paint, zero-width stroke and pending pattern. It constructed one 16,409-character path for each visible fill, pending fill with stroke, and clipped image, all of which produced visible pixels (`20270101T164037857Z-93319-w2wmls`). These are construction and input-size counts, not a timing benchmark or a signed Draw journey. Pinned Playwright Chromium was unavailable; system Chrome was selected without installing a browser. No native build was started.

@@ -1,0 +1,143 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🦀️.rs
+@@ -0,0 +1,128 @@
++//! 🏷️ Source-bound, bounded ASCII construction with paid retirement.
++use crate::{InteractiveJobCloseStep, OriginalConstructionAdmission, OriginalConstructionDemand, OriginalConstructionStatus, OriginalSourceBinding, OriginalTurnFailure, StepContext, admit_original_construction_resumable_step, close_original_effect_step};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
++#[derive(Clone, Copy)]
++pub enum FixedTextInput<'a> { Decimal(u64), Revision(&'a [u8; 32]), Ascii(&'a str) }
++/// 🏷️ One paid fixed source, its settled String and controlled retirement.
++pub struct OriginalFixedText { binding: OriginalSourceBinding, bytes: [u8; 64], length: usize, value: Option<String>, admission: OriginalConstructionAdmission, retirement: RetainedCloneClose, closing: bool, taken: bool }
++impl OriginalFixedText {
++    /// 🎟️ Admits a bounded source only under its exact original Source.
++    pub fn admit(input: FixedTextInput<'_>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() { return Ok(false); }
++        if let FixedTextInput::Ascii(text) = input {
++            if text.is_empty() || text.len() > 64 || !text.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "fixed metadata must be 1–64 printable ASCII bytes").into()); }
++        }
++        let work = match input { FixedTextInput::Decimal(_) => 21, FixedTextInput::Revision(_) => 65, FixedTextInput::Ascii(text) => text.len() as u64 + 1 };
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        let mut bytes = [0; 64];
++        let length = match input {
++            FixedTextInput::Decimal(mut n) => { let mut start = 64; loop { start -= 1; bytes[start] = b'0' + (n % 10) as u8; n /= 10; if n == 0 { break; } } bytes.copy_within(start..64, 0); 64 - start },
++            FixedTextInput::Revision(revision) => { for (index, byte) in revision.iter().enumerate() { bytes[index * 2] = b"0123456789abcdef"[(byte >> 4) as usize]; bytes[index * 2 + 1] = b"0123456789abcdef"[(byte & 15) as usize]; } 64 },
++            FixedTextInput::Ascii(text) => { bytes[..text.len()].copy_from_slice(text.as_bytes()); text.len() },
++        };
++        cx.consume_retained(progress)?; cx.consume_fuel(work);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), bytes, length, value: None, admission: Default::default(), retirement: Default::default(), closing: false, taken: false }); Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata changed its original Source").into()); } Ok(())
++    }
++    /// 👁️ Borrows settled text without transferring its owner.
++    /// 📤️ Whether the settled String has moved to its destination.
++    pub fn taken(&self) -> bool { self.taken }
++    #[cfg(test)]
++    pub fn value(&self) -> Option<&str> { self.value.as_deref() }
++    /// 📏️ Quotes the string backing and copied bytes.
++    pub fn construction_demand(&self) -> Result<OriginalConstructionDemand, ValueError> {
++        let prefix = std::str::from_utf8(&self.bytes[..self.length]).expect("fixed metadata is ASCII");
++        let suffix = "";
++        let extent = prefix.len().checked_add(suffix.len()).and_then(|length| length.checked_add(std::mem::size_of::<String>())).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata extent overflow"))?;
++        Ok(OriginalConstructionDemand { items: 1, copy_bytes: extent, capacity_bytes: extent - std::mem::size_of::<String>(), release_bytes: 0, depth: 1 })
++    }
++    /// 🎟️ Advances original construction and exposes readiness only after settlement.
++    pub fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing || self.taken { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "fixed metadata is closing").into()); }
++        self.drive(cx)
++    }
++    fn drive(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let demand = self.construction_demand()?;
++        let capacity = demand.capacity_bytes;
++        let copy_bytes = demand.copy_bytes;
++        let work = u64::try_from(capacity).map_err(|_| ValueError::literal(ValueRefusalKind::OwnershipLimit, "fixed metadata work overflow"))?.saturating_add(1);
++        let prefix = std::str::from_utf8(&self.bytes[..self.length]).expect("fixed metadata is ASCII");
++        let suffix = "";
++        let status = admit_original_construction_resumable_step(cx, &mut self.value, &mut self.admission, demand, work, |_, actual| {
++            let mut value = String::new();
++            let result = value.try_reserve_exact(capacity).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "fixed metadata backing refused")).map(|()| {
++                *actual = Some(value.capacity());
++                value.push_str(prefix);
++                value.push_str(suffix);
++                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes: value.capacity(), ..Default::default() };
++                (value, progress)
++            });
++            RetainedWorkOutcome { result, work: u128::from(work) }
++        })?;
++        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(self.admission.failure_refusal("fixed metadata").into()) }
++    }
++    /// 📤️ Moves the settled allocation once the destination header is funded.
++    pub fn take_step(&mut self, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "fixed metadata destination is occupied").into()); }
++        if !self.advance(cx)? { return Ok(false); }
++        let bytes = std::mem::size_of::<Option<String>>() + std::mem::size_of::<bool>();
++        let grant = cx.retained_grant();
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return Ok(false); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
++        cx.consume_fuel(1);
++        *output = self.value.take();
++        self.taken = true;
++        Ok(true)
++    }
++    /// ♻️ Requests paid retirement of the candidate and original receipt.
++    pub fn begin_close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Ok(true); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.closing = true; Ok(true)
++    }
++    /// 📏️ Quotes the next owned retirement frontier.
++    pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if !self.admission.terminal_is_empty() { return Ok(self.admission.close_demand()); }
++        self.retirement.next_owner_demands::<String>(self.value.is_some(), &None, body)
++    }
++    /// 🧹️ Retires one frontier without dropping a retained backing.
++    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if self.admission.pending_recovery().is_some() {
++            let before = cx.retained_progress();
++            self.drive(cx)?;
++            let after = cx.retained_progress();
++            return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes } });
++        }
++        if !self.admission.terminal_is_empty() { let step = self.admission.retire_step(cx)?; return Ok(if self.terminal_is_empty() { step } else { InteractiveJobCloseStep::Pending { progress: step.progress() } }); }
++        let body = cx.retained_grant().maximum_copy_bytes;
++        let demand = self.close_demand(body)?;
++        let step = close_original_effect_step(cx, demand, |effect| {
++            if self.retirement.is_empty() {
++                let turn = self.retirement.begin_granted(&mut self.value, effect);
++                RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++            } else { self.retirement.step_granted(body, effect) }
++        })?;
++        Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { match step { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step } })
++    }
++    /// ✅️ The metadata owner no longer retains its candidate or receipt.
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.value.is_none() && self.admission.terminal_is_empty() && self.retirement.is_empty() }
++}
++
++impl Drop for OriginalFixedText {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.value.is_none() && self.admission.terminal_is_empty() && self.retirement.is_empty(), "fixed metadata requires original funded closure"); }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests.rs"]
++mod tests;
+--- a/🧰️framework/🔨️modules/🧵️job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🦀️.rs
+@@ -30,6 +30,9 @@
+ #[path="📥️field/🔢️float/🦀️.rs"]
+ mod original_float_field;
+ pub use original_float_field::OriginalFloatFieldWork;
++#[path="🏷️fixed-text/🦀️.rs"]
++mod original_fixed_text;
++pub use original_fixed_text::{FixedTextInput, OriginalFixedText};
+ #[path="🏭️construction/🦀️.rs"]
+ mod original_construction;
+ pub use original_construction::{OriginalConstructionDemand,OriginalConstructionAdmission,OriginalConstructionStatus,OriginalConstructionFailure,OriginalConstructionOrigin,OriginalConstructionReason,original_construction_reserve,original_construction_step_floor,original_construction_settled_quote,original_receiving_scope_quote,ORIGINAL_RECEIVING_ACKNOWLEDGEMENT_ACTIONS,original_construction_settled_turn_quote,original_decoder_teardown_quote,ORIGINAL_DECODER_TEARDOWN_STEPS,original_construction_settle_overhead,admit_original_construction,admit_original_construction_resumable_step,admit_original_construction_settled};

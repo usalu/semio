@@ -105,6 +105,19 @@ test("uses a replayable stable-id event for one edit and a snapshot for a compos
   assert.deepEqual((await createRoomJournal(scene, services).refresh()).scene, next);
 });
 
+test("an explicit envelope fit persists, replays, rejects stale writes and undoes", async () => {
+  const services = sharedServices(), scene = createDefaultScene();
+  const first = createRoomJournal(scene, services), second = createRoomJournal(scene, services);
+  const change = { type: "fitEnvelope", width: 15, depth: 6, height: 4 };
+  const event = { kind: "room.edited", event: { revision: 1, change } };
+  const result = await first.submit(0, event);
+  assert.equal(result.accepted, true);
+  assert.deepEqual(JSON.parse(await services.store.read()).events, [event]);
+  assert.equal((await second.submit(0, event)).accepted, false);
+  assert.deepEqual((await createRoomJournal(scene, services).refresh()).scene, result.snapshot.scene);
+  assert.deepEqual((await first.submit(1, { kind: "room.undone" })).snapshot.scene, scene);
+});
+
 test("an older asynchronous refresh cannot overwrite the latest accepted revision", async () => {
   const { store } = sharedServices();
   const first = createRoomJournal(createDefaultScene(), { store });

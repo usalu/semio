@@ -1,0 +1,93 @@
+[
+  {
+    "name": "canvas keys retain order through a routing publication",
+    "target": "drawing",
+    "events": [
+      {
+        "type": "keydown",
+        "key": "ArrowRight",
+        "shiftKey": true,
+        "repeat": true
+      },
+      {
+        "type": "keyup",
+        "key": "ArrowRight",
+        "shiftKey": true
+      },
+      {
+        "type": "keydown",
+        "key": "Enter"
+      }
+    ],
+    "during": [],
+    "after": [
+      "keydown:ArrowRight:Shift:repeat",
+      "keyup:ArrowRight:Shift",
+      "keydown:Enter"
+    ]
+  },
+  {
+    "name": "an idle canvas keeps native arrow delivery immediate",
+    "target": "drawing",
+    "idle": true,
+    "events": [
+      {
+        "type": "keydown",
+        "key": "ArrowDown",
+        "altKey": true
+      },
+      {
+        "type": "keyup",
+        "key": "ArrowDown",
+        "altKey": true
+      }
+    ],
+    "during": [
+      "keydown:ArrowDown:Alt",
+      "keyup:ArrowDown:Alt"
+    ],
+    "after": [
+      "keydown:ArrowDown:Alt",
+      "keyup:ArrowDown:Alt"
+    ]
+  },
+  {
+    "name": "a text field keeps its caret movement during a routing turn",
+    "target": "text",
+    "events": [
+      {
+        "type": "keydown",
+        "key": "ArrowLeft"
+      },
+      {
+        "type": "keyup",
+        "key": "ArrowLeft"
+      }
+    ],
+    "during": [
+      "keydown:ArrowLeft",
+      "keyup:ArrowLeft"
+    ],
+    "after": [
+      "keydown:ArrowLeft",
+      "keyup:ArrowLeft"
+    ]
+  },
+  {
+    "name": "a replay never delivers an old canvas key to a new focus",
+    "target": "drawing",
+    "moveFocus": true,
+    "events": [
+      {
+        "type": "keydown",
+        "key": "ArrowUp"
+      },
+      {
+        "type": "keyup",
+        "key": "ArrowUp"
+      }
+    ],
+    "during": [],
+    "after": []
+  }
+]

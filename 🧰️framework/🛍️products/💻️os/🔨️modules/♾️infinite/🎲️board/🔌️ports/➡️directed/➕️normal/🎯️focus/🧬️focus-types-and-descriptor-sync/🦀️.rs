@@ -32,6 +32,7 @@ pub struct BoardOutboxState {
     pub event_overflow: Option<BoardOwnedEvent>,
     pub event_batch_overflow: Option<BoardEventBatchReservation>,
     pub event_schema_fault: bool,
+    pub extended_selection_enabled: bool,
     /// 📡️ Dedupes {@code linkCompatibleNodes} emissions while a link wire is active.
     pub link_compat_nodes_emit_key: Option<String>,
     /// 📡️ Dedupes {@code linkTargetRing} emissions while a link wire is active.

@@ -1,0 +1,71 @@
+{
+  "canvas": [
+    32,
+    32
+  ],
+  "rect": [
+    8,
+    8,
+    16,
+    16
+  ],
+  "background": "rgb(18,96,144)",
+  "cases": [
+    {
+      "name": "fill-transparent",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "normal",
+      "paths": 0,
+      "draws": 0
+    },
+    {
+      "name": "stroke-transparent",
+      "slot": "stroke",
+      "alpha": 0,
+      "blend": "normal",
+      "paths": 0,
+      "draws": 0
+    },
+    {
+      "name": "stroke-direct-transparent",
+      "slot": "direct",
+      "alpha": 0,
+      "blend": "normal",
+      "paths": 0,
+      "draws": 0
+    },
+    {
+      "name": "fill-visible",
+      "slot": "fill",
+      "alpha": 0.5,
+      "blend": "normal",
+      "paths": 1,
+      "draws": 1
+    },
+    {
+      "name": "stroke-visible",
+      "slot": "stroke",
+      "alpha": 0.5,
+      "blend": "normal",
+      "paths": 1,
+      "draws": 1
+    },
+    {
+      "name": "fill-mask",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "maskAlpha",
+      "paths": 1,
+      "draws": 1
+    },
+    {
+      "name": "stroke-mask",
+      "slot": "stroke",
+      "alpha": 0,
+      "blend": "maskAlpha",
+      "paths": 1,
+      "draws": 1
+    }
+  ]
+}

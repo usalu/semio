@@ -54,6 +54,7 @@ export interface MailboxEnvelope<T> {
  * lane before a hard `rejected`. */
 export interface BoundedMailbox<T> {
   enqueue(envelope: MailboxEnvelope<T>): Backpressure;
+  remove(lane: Lane, payload: T): boolean;
   popNext(): MailboxEnvelope<T> | undefined;
   readonly length: number;
   readonly isEmpty: boolean;
@@ -103,7 +104,7 @@ export interface BoundedMailbox<T> {
  * - `order` is TypeScript-only for now: the Rust twin's `Envelope` has `seq`/`deadline_ms` but no
  *   causal key; lifting it there is the design's native follow-up, not this module's concern.
  */
-export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {
+export function createBoundedMailbox<T>(capacity: number, onDropped?: (envelope: MailboxEnvelope<T>) => void): BoundedMailbox<T> {
   const lanes: MailboxEnvelope<T>[][] = MAILBOX_LANE_ORDER.map(() => []);
   const passed = MAILBOX_LANE_ORDER.map(() => 0);
   let len = 0;
@@ -145,15 +146,23 @@ export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {
           }
         }
         if (victimRank === -1) return { kind: "rejected" };
-        lanes[victimRank]!.shift();
-        len -= 1;
+        const dropped = lanes[victimRank]!.shift()!;
         insertByOrder(lanes[incomingRank]!, envelope);
-        len += 1;
+        onDropped?.(dropped);
         return { kind: "dropped", lane: MAILBOX_LANE_ORDER[victimRank]! };
       }
       insertByOrder(lanes[incomingRank]!, envelope);
       len += 1;
       return { kind: "accept" };
+    },
+    remove(name: Lane, payload: T): boolean {
+      const rank = laneRank(name), lane = lanes[rank]!;
+      const index = lane.findIndex((entry) => Object.is(entry.payload, payload));
+      if (index === -1) return false;
+      lane.splice(index, 1);
+      len -= 1;
+      if (lane.length === 0) passed[rank] = 0;
+      return true;
     },
     popNext(): MailboxEnvelope<T> | undefined {
       const due = lanes.findIndex((lane, rank) => lane.length > 0 && passed[rank]! >= MAILBOX_LANE_BYPASS_LIMIT);

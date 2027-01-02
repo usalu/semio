@@ -485,6 +485,7 @@ pub enum QueuedCallRole {
 #[derive(Clone, Copy)]
 pub enum QueuedKernelEventKind {
     SurfaceVisible,
+    SurfaceHidden,
     StagedFormRequested,
     MessageShell,
     MessageBackbone,
@@ -509,6 +510,33 @@ impl QueuedKernelEvent {
     /// 🧪️ A surface-visible event holding only `surface` (no body key, no view state), as the queue-shutdown law drains it unit by unit.
     pub fn surface_only(surface: String) -> Self {
         Self { kind: Some(QueuedKernelEventKind::SurfaceVisible), surface: Some(surface), surface_body_key: None, surface_view_state: None, staged_instance: None, staged_request: None, message_endpoint: None, message_payload: None, original_media: None, call: None }
+    }
+
+    fn hidden_surface_matches(instance: u32, surface: &String) -> bool {
+        instance != 0
+            && surface.capacity() <= ui_contract::UI_TEXT_MAX_BYTES
+            && ui_contract::UiText::try_from_str(surface).is_some()
+            && surface.split_once(':').is_some_and(|(prefix, name)| {
+                !prefix.is_empty() && !prefix.starts_with('0') && !name.is_empty()
+                    && prefix.bytes().all(|byte| byte.is_ascii_digit())
+                    && prefix.parse::<u32>().ok() == Some(instance)
+            })
+    }
+
+    /// 🪟️ Takes one exact-instance hide without a temporary collection, returning refusal custody intact.
+    pub fn try_from_hidden_surface(instance: u32, surface: String) -> Result<Self, String> {
+        if !Self::hidden_surface_matches(instance, &surface) { return Err(surface); }
+        Ok(Self { kind: Some(QueuedKernelEventKind::SurfaceHidden), surface: Some(surface), surface_body_key: None, surface_view_state: None, staged_instance: None, staged_request: None, message_endpoint: None, message_payload: None, original_media: None, call: None })
+    }
+
+    /// 🪟️ Admits a hide only for the exact exchange instance and bounded surface owner.
+    pub fn try_from_events_for_instance(instance: u32, mut events: Vec<Event>) -> Result<Self, RejectedKernelEvents> {
+        if let [Event::SurfaceHidden { surface }] = events.as_slice() {
+            if !Self::hidden_surface_matches(instance, surface) { return Err(RejectedKernelEvents { events: events.into() }); }
+            let Event::SurfaceHidden { surface } = events.pop().expect("one hidden event") else { unreachable!() };
+            return Ok(Self::try_from_hidden_surface(instance, surface).unwrap_or_else(|_| unreachable!("borrowed hide was already validated")));
+        }
+        Self::try_from_events(events)
     }
 
     pub fn try_from_events(events: Vec<Event>) -> Result<Self, RejectedKernelEvents> {
@@ -575,6 +603,7 @@ impl QueuedKernelEvent {
                 body_key: self.surface_body_key.take().expect("queued surface-visible body key is present"),
                 view_state: self.surface_view_state.take().expect("queued surface-visible view state is present"),
             },
+            QueuedKernelEventKind::SurfaceHidden => Event::SurfaceHidden { surface: self.surface.take().expect("queued surface-hidden surface is present") },
             QueuedKernelEventKind::StagedFormRequested => Event::StagedFormRequested {
                 instance: self.staged_instance.take().expect("queued staged instance is present"),
                 surface: self.surface.take().expect("queued staged surface is present"),
@@ -609,7 +638,7 @@ impl QueuedKernelEvent {
             self.kind = None;
             return (true, 1, bytes);
         }
-        if let Some(length) = self.surface.as_ref().map(String::len) {
+        if let Some(length) = self.surface.as_ref().map(|surface| if matches!(self.kind, Some(QueuedKernelEventKind::SurfaceHidden)) { surface.capacity() } else { surface.len() }) {
             if length > maximum_bytes {
                 return (false, 0, 0);
             }
@@ -661,7 +690,7 @@ impl QueuedKernelEvent {
     }
 
     fn remaining_bytes(&self) -> usize {
-        self.surface.as_ref().map_or(0, String::len)
+        self.surface.as_ref().map_or(0, |surface| if matches!(self.kind, Some(QueuedKernelEventKind::SurfaceHidden)) { surface.capacity() } else { surface.len() })
             + self.surface_body_key.as_ref().map_or(0, String::len)
             + self.surface_view_state.as_ref().map_or(0, Vec::len)
             + self.staged_request.as_ref().map_or(0, Vec::capacity)
@@ -1099,3 +1128,85 @@ impl KernelCloseHandle {
 }
 //#endregion
 //#endregion 🎠️KernelRuntime
+
+#[cfg(test)]
+mod surface_hidden_tests {
+    use super::*;
+    #[test]
+    fn direct_hidden_admission_retains_the_original_allocation() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("surface-hidden.json")).unwrap();
+        for row in cases.as_array().unwrap().iter().filter(|row| row["count"].as_u64() == Some(1)) {
+            let surface = row["surface"].as_str().unwrap().to_owned();
+            let ptr = surface.as_ptr();
+            let capacity = surface.capacity();
+            let result = QueuedKernelEvent::try_from_hidden_surface(row["instance"].as_u64().unwrap() as u32, surface);
+            assert_eq!(result.is_ok(), row["admitted"].as_bool().unwrap(), "{}", row["id"]);
+            let retained = match result {
+                Ok(queued) => match queued.into_event() { Event::SurfaceHidden { surface } => surface, _ => panic!("hidden event changed type") },
+                Err(surface) => surface,
+            };
+            assert_eq!(retained.as_ptr(), ptr);
+            assert_eq!(retained.capacity(), capacity);
+            assert_eq!(retained, row["surface"].as_str().unwrap());
+        }
+        let mut oversized = String::with_capacity(ui_contract::UI_TEXT_MAX_BYTES + 1);
+        oversized.push_str("17:pane");
+        let ptr = oversized.as_ptr();
+        let capacity = oversized.capacity();
+        let rejected = match QueuedKernelEvent::try_from_hidden_surface(17, oversized) {
+            Err(surface) => surface,
+            Ok(_) => panic!("oversized owner admitted"),
+        };
+        assert_eq!(rejected.as_ptr(), ptr);
+        assert_eq!(rejected.capacity(), capacity);
+    }
+
+    #[test]
+    fn neutral_vectors_preserve_queue_or_rejected_owner() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("surface-hidden.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let surface = row["surface"].as_str().unwrap();
+            let count = row["count"].as_u64().unwrap() as usize;
+            let events = (0..count).map(|_| Event::SurfaceHidden { surface: surface.to_owned() }).collect();
+            let result = QueuedKernelEvent::try_from_events_for_instance(row["instance"].as_u64().unwrap() as u32, events);
+            assert_eq!(result.is_ok(), row["admitted"].as_bool().unwrap(), "{}", row["id"]);
+            match result {
+                Ok(queued) => match queued.into_event() {
+                    Event::SurfaceHidden { surface: retained } => assert_eq!(retained, surface),
+                    _ => panic!("hidden event changed type"),
+                },
+                Err(mut rejected) => {
+                    assert_eq!(rejected.events.len(), count);
+                    while !rejected.terminal_is_empty() { rejected.close_step(); }
+                }
+            }
+        }
+        let mut oversized = String::with_capacity(ui_contract::UI_TEXT_MAX_BYTES + 1);
+        oversized.push_str("17:pane");
+        let rejected = QueuedKernelEvent::try_from_events_for_instance(17, vec![Event::SurfaceHidden { surface: oversized }]);
+        match rejected {
+            Err(mut owner) => { assert_eq!(owner.events.len(), 1); assert_eq!(owner.close_step(), (true, 1)); }
+            Ok(_) => panic!("oversized owner admitted"),
+        }
+
+        let unscoped = QueuedKernelEvent::try_from_events(vec![Event::SurfaceHidden { surface: "17:pane".into() }]);
+        match unscoped {
+            Err(mut owner) => { assert_eq!(owner.events.len(), 1); assert_eq!(owner.close_step(), (true, 1)); }
+            Ok(_) => panic!("unscoped hide admitted"),
+        }
+        let too_long = format!("17:{}", "x".repeat(ui_contract::UI_TEXT_MAX_BYTES));
+        let rejected = QueuedKernelEvent::try_from_events_for_instance(17, vec![Event::SurfaceHidden { surface: too_long }]);
+        match rejected {
+            Err(mut owner) => { assert_eq!(owner.events.len(), 1); assert_eq!(owner.close_step(), (true, 1)); }
+            Ok(_) => panic!("oversized surface admitted"),
+        }
+        let surface = String::from("17:pane");
+        let capacity = surface.capacity();
+        let mut queued = match QueuedKernelEvent::try_from_events_for_instance(17, vec![Event::SurfaceHidden { surface }]) {
+            Ok(queued) => queued,
+            Err(_) => panic!("valid hidden event refused"),
+        };
+        assert_eq!(queued.close_step(capacity - 1), (false, 0, 0));
+        assert_eq!(queued.close_step(capacity), (true, 1, capacity));
+    }
+}

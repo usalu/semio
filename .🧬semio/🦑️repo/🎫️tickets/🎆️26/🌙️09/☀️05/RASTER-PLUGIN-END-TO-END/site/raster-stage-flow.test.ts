@@ -5,9 +5,9 @@ import { completeRasterStage, parseRasterStageArgs, rasterChainPagesArgs } from 
 
 for (const scenario of fixture.cases) test("staging " + scenario.args.join(" "), async () => {
   const options = parseRasterStageArgs(scenario.args);
-  expect(options).toEqual({ distribution: "dist", checkout: "checkout", proofOnly: scenario.proofOnly, ...(scenario.baseline ? { baseline: scenario.baseline } : {}) });
+  expect(options).toEqual({ distribution: "dist", checkout: "checkout", proofOnly: scenario.proofOnly, ...(scenario.baseline ? { baseline: scenario.baseline } : {}), ...("prepareOnly" in scenario ? {prepareOnly: true} : {}) });
   const events: string[] = [];
-  await completeRasterStage(options.proofOnly, {
+  await completeRasterStage(options.proofOnly || options.prepareOnly === true, {
     clipboard: async () => { events.push("clipboard"); },
     release: async () => { events.push("release"); },
     browser: async (engine) => { events.push(engine); },

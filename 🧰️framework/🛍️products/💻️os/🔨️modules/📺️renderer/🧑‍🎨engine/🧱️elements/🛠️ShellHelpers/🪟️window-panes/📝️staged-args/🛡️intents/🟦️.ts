@@ -1,5 +1,5 @@
 /** 🛡️ Original resident control authority and ephemeral drafts for one action/window/source owner. */
-import {stagedRevisionAdmitted,type StagedRevisionPolicy,applyStagedFormBinding,applyStagedFormPageBinding,sameStagedFormToken,stagedFormValue,STAGED_FORM_EVENT_ACTION,STAGED_FORM_PAGE_ACTION,type StagedArgs,type StagedFormBinding,type StagedFormPage,type StagedFormPageBinding,type StagedFormRequest,type StagedFormStatus,type StagedFormToken} from '@semio-tech/framework/manifest/staging';
+import {stagedReadyCommit,stagedRevisionAdmitted,type StagedRevisionPolicy,applyStagedFormBinding,applyStagedFormPageBinding,sameStagedFormToken,stagedFormValue,stagedTextPrefill,STAGED_FORM_EVENT_ACTION,STAGED_FORM_PAGE_ACTION,type StagedArgs,type StagedFormBinding,type StagedFormPage,type StagedFormPageBinding,type StagedFormRequest,type StagedFormStatus,type StagedFormToken} from '@semio-tech/framework/manifest/staging';
 
 export interface StagedControlAction {readonly scope:string;readonly name:string;readonly version:number}
 export interface StagedFormIntent<Node,Revision> {
@@ -82,12 +82,12 @@ export class StagedFormSession<Node=string,Revision=string> {
  }
  display(node:Node,trigger:string):string|undefined{
   const resident=this.control(node,trigger);if(!resident||pageControl(resident.control)||!preserves(resident.control.binding))return undefined;
-  const edit=resident.control.binding.edits[0];if(edit?.source!=='text')return undefined;const value=stagedFormValue(this.args,edit.path);return typeof value==='string'?value:undefined;
+  const edit=resident.control.binding.edits[0];if(edit?.source!=='text')return undefined;const value=stagedFormValue(this.args,edit.path);return typeof value==='string'?value:stagedTextPrefill(resident.control.binding.textPrefill);
  }
  /** 🎛️ Lets ordinary controls reflect the same original resident gate used by dispatch. */
  canInteract(node:Node,trigger:string):boolean{return this.control(node,trigger)!==undefined;}
  canExecute():boolean{return this.executionArgs()!==undefined;}
- executionArgs():StagedArgs|undefined{const current=this.current(),args=current?.status.commitArgs;return current?.status.ready&&args!==null&&typeof args==='object'&&!Array.isArray(args)&&sameStagedFormToken(current.status.token,this.token)?args:undefined;}
+ executionArgs(currentRevision:string|null=this.token.revision):StagedArgs|undefined{const current=this.current();return current&&stagedReadyCommit(current.status,this.token,currentRevision);}
  reset(args:StagedArgs):boolean{if(this.closed)return false;const next=this.next();if(!next)return false;this.args=args;this.token=next;this.proof=undefined;this.page=undefined;return true;}
  revise(revision:string):boolean{if(this.closed||this.stale||!revision)return false;if(!stagedRevisionAdmitted(this.revisionPolicy,this.token.revision,revision)){this.stale=true;this.proof=undefined;return false;}if(revision===this.token.revision)return true;const next=this.next();if(!next)return false;this.token=Object.freeze({...next,revision});this.proof=undefined;this.page=undefined;return true;}
  close():void{this.closed=true;this.proof=undefined;this.page=undefined;}

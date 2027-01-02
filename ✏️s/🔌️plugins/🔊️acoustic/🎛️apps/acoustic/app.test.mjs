@@ -17,10 +17,11 @@ test("renders a localized workspace and applies a room edit", async () => {
     constructor(url) { this.analysis = url.pathname.endsWith("/analysis-export.worker.js"); }
     postMessage(data) {
       if (!this.analysis) { coverageRequest = data; return; }
-      analysisJob = exportAnalysis(data.scene, (done, total) => {
+      const onProgress = (done, total) => {
         if (!this.terminated) this.onmessage({ data: { type: "progress", id: data.id, done, total } });
-      }).then(csv => {
-        if (!this.terminated) this.onmessage({ data: { type: "done", id: data.id, csv } });
+      };
+      analysisJob = exportAnalysis(data.scene, { format: data.format, onProgress }).then(text => {
+        if (!this.terminated) this.onmessage({ data: { type: "done", id: data.id, text } });
       });
     }
     terminate() { this.terminated = true; }
@@ -38,7 +39,7 @@ test("renders a localized workspace and applies a room edit", async () => {
     querySelector: (selector) =>
       selector === "#app"
         ? root
-        : selector === '[data-file="room-geometry"]'
+        : ['[data-file="room-geometry"]', '[data-file="project"]'].includes(selector)
           ? { click() {} }
         : selector === '[data-path="boundary.2"]'
           ? {
@@ -78,6 +79,26 @@ test("renders a localized workspace and applies a room edit", async () => {
   rejectOld(new Error('late failure'));
   await failingRead;
   assert.doesNotMatch(root.innerHTML,/Could not import this project/);
+  const openProject = () => handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "import-project" } } : null } });
+  const setRoomWidth = value => handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value, checkValidity: () => true } });
+  const importedFile = { size: 1, arrayBuffer: async () => roomBytes(oldProject) };
+  await openProject();
+  await setRoomWidth("11");
+  await handlers.change(eventFor(importedFile));
+  assert.match(root.innerHTML, /264\.0/);
+  assert.match(root.innerHTML, /The room changed while opening this file/);
+  await openProject();
+  const projectBytes = Promise.withResolvers();
+  const delayedImport = handlers.change(eventFor({ size: 1, arrayBuffer: () => projectBytes.promise }));
+  await setRoomWidth("12");
+  projectBytes.resolve(roomBytes(oldProject));
+  await delayedImport;
+  assert.match(root.innerHTML, /288\.0/);
+  await openProject();
+  await handlers.change(eventFor(importedFile));
+  assert.match(root.innerHTML, /360\.0/);
+  await openProject();
+  await handlers.change(eventFor(newestFile));
   assert.match(root.innerHTML, /Hear the space before it exists/);
   assert.match(root.innerHTML, /240\.0/);
   assert.match(root.innerHTML, /Clarity C50/);
@@ -139,6 +160,10 @@ test("renders a localized workspace and applies a room edit", async () => {
   assert.equal(Number(analytics[1]["Eyring RT60 (s)"]),expectedBands[0].eyringRt60);
   assert.match(root.innerHTML,/Sabine RT60 \(s\)/);
   assert.match(root.innerHTML,/Eyring RT60 \(s\)/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "analysis-json" } } : null) } });
+  await analysisJob;
+  assert.equal(exported.type, "application/json");
+  assert.deepEqual(JSON.parse(await exported.text()), JSON.parse(JSON.stringify(simulate(currentProject.scene))));
 
   const tsLabel=new Intl.NumberFormat("en",{minimumFractionDigits:1,maximumFractionDigits:1}).format(expectedPair.centreTime*1000);
   assert.ok(root.innerHTML.includes("Centre time Ts: "+tsLabel+" ms"));
@@ -148,6 +173,38 @@ test("renders a localized workspace and applies a room edit", async () => {
   const pendingObj = Promise.withResolvers();
   const geometryFileEvent = file => ({ target: { matches: () => false, dataset: { file: "room-geometry" }, files: [file] } });
   const openGeometry = () => handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "geometry-import" } } : null } });
+  const chooseImportMode = value => handlers.change({ target: { matches: selector => selector === "[data-geometry-import-mode]", dataset: {}, value } });
+  const exportProject = async () => { await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "export" } } : null } }); return JSON.parse(await exported.text()).project; };
+  const beforeFit = await exportProject();
+  await chooseImportMode("fit");
+  await openGeometry();
+  await chooseImportMode("replace");
+  await handlers.change(geometryFileEvent({ name: "fit.obj", size: 1024, arrayBuffer: async () => new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer }));
+  const fitted = await exportProject();
+  assert.equal(fitted.scene.room.width, oldProject.scene.room.width);
+  assert.deepEqual({ ...fitted.scene.room, width: beforeFit.scene.room.width }, beforeFit.scene.room);
+  assert.equal(fitted.scene.sources[0].position.x, beforeFit.scene.sources[0].position.x / beforeFit.scene.room.width * oldProject.scene.room.width);
+  assert.deepEqual({ ...fitted.scene.sources[0], position: beforeFit.scene.sources[0].position }, beforeFit.scene.sources[0]);
+  assert.deepEqual({ ...fitted, scene: beforeFit.scene }, beforeFit);
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "undo" } } : null } });
+  assert.deepEqual(await exportProject(), beforeFit);
+  await chooseImportMode("fit");
+  await openGeometry();
+  const pendingFit = Promise.withResolvers();
+  const staleFit = handlers.change(geometryFileEvent({ name: "stale-fit.obj", size: 1024, arrayBuffer: () => pendingFit.promise }));
+  await handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value: "11", checkValidity: () => true } });
+  pendingFit.resolve(new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer);
+  await staleFit;
+  assert.equal((await exportProject()).scene.room.width, 11);
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "undo" } } : null } });
+  await openGeometry();
+  const cancelledFitRead = Promise.withResolvers();
+  const cancelledFit = handlers.change(geometryFileEvent({ name: "cancelled-fit.obj", size: 1024, arrayBuffer: () => cancelledFitRead.promise }));
+  handlers.cancel({ target: { dataset: { file: "room-geometry" } } });
+  cancelledFitRead.resolve(new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer);
+  await cancelledFit;
+  assert.deepEqual(await exportProject(), beforeFit);
+  await chooseImportMode("replace");
   await openGeometry();
   await handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value: "11", checkValidity: () => true } });
   await handlers.change(geometryFileEvent({ name: "stale.obj", size: 1024, arrayBuffer: async () => new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer }));
@@ -247,6 +304,30 @@ test("renders a localized workspace and applies a room edit", async () => {
   const absorptionRows=csvParse(await exported.text());
   assert.equal(absorptionRows[1]["Eyring RT60 (s)"],"0");
   assert.ok(Number(absorptionRows[1]["Sabine RT60 (s)"])>0);
+  const { encodeListeningHandoff } = await import("./listening-handoff.mjs");
+  const handoff = new TextEncoder().encode(JSON.stringify(encodeListeningHandoff(currentProject, { name: "voice.wav", size: 4096 })));
+  await handlers.change(eventFor({ size: handoff.length, arrayBuffer: async () => handoff.buffer }));
+  assert.match(root.innerHTML, /Select the saved audio file to resume this audition/);
+  assert.match(root.innerHTML, /voice\.wav/);
+  assert.match(root.innerHTML, /data-action="play" disabled/);
+  await handlers.change({ target: { matches: () => false, dataset: { file: "audio" }, files: [{ name: "other.wav", size: 4096 }] } });
+  assert.match(root.innerHTML, /does not match the saved name and size/);
+  const node = () => ({ gain: { value: 0, setValueAtTime() {} }, frequency: { value: 0 }, Q: { value: 0 }, threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 }, connect(next) { return next; } });
+  globalThis.AudioContext = class {
+    createGain() { return node(); }
+    createBiquadFilter() { return node(); }
+    createDynamicsCompressor() { return node(); }
+    async decodeAudioData() { return { duration: 2 }; }
+  };
+  await handlers.change({ target: { matches: () => false, dataset: { file: "audio" }, files: [{ name: "voice.wav", size: 4096, arrayBuffer: async () => new ArrayBuffer(8) }] } });
+  assert.doesNotMatch(root.innerHTML, /Select the saved audio file/);
+  assert.match(root.innerHTML, /Save listening handoff/);
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "export-listening" } } : null } });
+  assert.deepEqual(JSON.parse(await exported.text()).audio, { name: "voice.wav", size: 4096 });
+  await handlers.change(eventFor({ size: handoff.length, arrayBuffer: async () => handoff.buffer }));
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "clear-audio" } } : null } });
+  assert.doesNotMatch(root.innerHTML, /data-action="play" disabled/);
+  assert.doesNotMatch(root.innerHTML, /Select the saved audio file/);
   await handlers.change({ target: { matches: (selector) => selector === "[data-language-select]", value: "de" } });
   assert.match(root.innerHTML, /Den Raum hören/);
   assert.match(root.innerHTML, /Schwerpunktzeit Ts/);

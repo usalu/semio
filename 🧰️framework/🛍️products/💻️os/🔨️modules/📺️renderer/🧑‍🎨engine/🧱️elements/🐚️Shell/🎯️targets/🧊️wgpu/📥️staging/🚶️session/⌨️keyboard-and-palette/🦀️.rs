@@ -206,6 +206,8 @@ impl<'ctx> SessionCtx<'ctx> {
 
     /// 🧹 Releases controls owned by one retired pane, preserving app commands and tools.
     pub fn retire_window_controls(&mut self, window_id: &str) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(mount) = self.windows.window_control_mounts.get(window_id) { self.opening.cancel_media_save_for_mount(window_id, mount); self.opening.cancel_native_open_for_mount(window_id, mount); }
         self.dock.tree_windows.retire_window(window_id);
         self.windows.active_utility_by_window.remove(window_id);
         self.windows.action_panel_folded.remove(window_id);

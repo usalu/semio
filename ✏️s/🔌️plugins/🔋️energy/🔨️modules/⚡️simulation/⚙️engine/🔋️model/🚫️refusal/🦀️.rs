@@ -41,10 +41,11 @@ pub enum ModelRule {
     OpeningPair,
     DoorThermalUnsupported,
     OpeningOverlap,
+    PlantFluid,
 }
 
 impl ModelRule {
-    pub const ALL: [Self; 36] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon, Self::FenestrationAreaExceedsHost, Self::UnsupportedFenestrationProjection, Self::SolarGeometry, Self::FenestrationOutsideHost, Self::DuplicateDoor, Self::DoorHost, Self::DoorProperties, Self::DoorConstruction, Self::DoorPolygon, Self::OpeningArea, Self::OpeningPair, Self::DoorThermalUnsupported, Self::OpeningOverlap];
+    pub const ALL: [Self; 37] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon, Self::FenestrationAreaExceedsHost, Self::UnsupportedFenestrationProjection, Self::SolarGeometry, Self::FenestrationOutsideHost, Self::DuplicateDoor, Self::DoorHost, Self::DoorProperties, Self::DoorConstruction, Self::DoorPolygon, Self::OpeningArea, Self::OpeningPair, Self::DoorThermalUnsupported, Self::OpeningOverlap, Self::PlantFluid];
 
     pub fn code(self) -> u8 {
         self as u8
@@ -92,6 +93,7 @@ impl ModelRule {
             Self::OpeningPair => "openingPair",
             Self::DoorThermalUnsupported => "doorThermalUnsupported",
             Self::OpeningOverlap => "openingOverlap",
+            Self::PlantFluid => "plantFluid",
         }
     }
 }

@@ -153,9 +153,9 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
       const ledger = inputLedgerRef.current;
       const entry = issueShellInputV1(ledger, requested, { windowId: requestedWindowId, origin: requested.provenance?.origin ?? "user" });
-      const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
+      const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" | "silent" = "warning"): InputOutcomeV1 => {
         const outcome = inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic, draftDisposition);
-        if (ledger.settle(outcome) && outcome.kind === "refused") {
+        if (ledger.settle(outcome) && outcome.kind === "refused" && level !== "silent") {
           const text = inputRefusalTextV1(entry.action, outcome, entry.provenance);
           if (level === "debug") console.debug(text); else console.warn(text);
           if (!alreadyNotified && entry.action !== NOTE_SHELL_COMMAND_ACTION_ID && inputRefusalNotifiesV1(outcome, entry.provenance, entry.action) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {

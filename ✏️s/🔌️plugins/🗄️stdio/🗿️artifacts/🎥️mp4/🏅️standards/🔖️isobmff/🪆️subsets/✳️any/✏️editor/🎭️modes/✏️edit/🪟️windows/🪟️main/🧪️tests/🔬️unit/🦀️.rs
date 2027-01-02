@@ -17,7 +17,7 @@ async fn render_produces_a_scene_node_for_the_default_document() {
 #[semio_framework_async_macros::async_test]
 async fn the_transport_is_ready_only_with_a_live_revision_bound_resource_and_explains_otherwise_in_both_locales() {
     use semio_plugin::app::{MediaCapabilityStatus, MediaResource};
-    let resource = MediaResource { controller_id: "s.stdio.mp4@isobmff/*#editor".into(), app_instance_id: 1, parent_document_id: "document".into(), output_port: "playback:out".into(), revision: "7".into(), generation: "1".into() };
+    let resource = MediaResource { controller_id: "s.stdio.mp4@isobmff/*#editor".into(), app_instance_id: 1, parent_document_id: "document".into(), output_port: "playback:out".into(), revision: "7".into(), generation: "1".into(), variant: 0 };
     for locale in [Locale::En, Locale::De] {
         let ready = view(&Mp4Snapshot::default(), locale, Some(resource.clone()), None);
         assert_eq!(ready.capability, MediaCapabilityStatus::Ready);

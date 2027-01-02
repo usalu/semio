@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 type Output = Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>;
 
 /// 🗂️ Whether `command` is one of the direct-editing commands.
-pub(super) fn handles(command: &EnergyModelEditorCommand) -> bool {
+pub fn handles(command: &EnergyModelEditorCommand) -> bool {
     use EnergyModelEditorCommand as Command;
     matches!(
         command,
@@ -284,7 +284,7 @@ fn quiet(engagements: bool) -> UiDirtyScope {
 
 /// 🕹️ Runs one direct-editing command: the publication of the document and, for a window gesture, the window's next
 /// transient state.
-pub(super) fn gesture_emit(
+pub fn gesture_emit(
     command: &EnergyModelEditorCommand,
     doc: &ArtifactView<'_, EnergyModelSnapshot>,
     selection: &[String],

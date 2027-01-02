@@ -149,13 +149,15 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   utilityRef.current = readUtility;
   const activeUtility = readUtility();
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.canvas");
+  const onActionRef = useRef(onAction);
+  onActionRef.current = onAction;
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture"): void | Promise<unknown> => {
       if (action !== "setCamera") cameraCommit.flush();
       const ownedArgs = surfaceActionArgs(node.surfaceId, args);
-      return onAction({ controllerId: node.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
+      return onActionRef.current({ controllerId: node.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
     },
-    [node.controllerId, node.surfaceId, onAction],
+    [node.controllerId, node.surfaceId],
   );
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
   const shellContextMenuFallback = useShellContextMenuFallback();

@@ -120,6 +120,18 @@
           }
         },
         {
+          "segments": ["norms-release"],
+          "requires": "dependencies",
+          "reason": {
+            "en": "The Norms package runs one declared stage under its original release request.",
+            "de": "Das Normenpaket führt eine deklarierte Phase unter seinem ursprünglichen Release-Aufruf aus."
+          },
+          "owner": {
+            "packageRoot": "🏢️semio-tech/📕️norms",
+            "loader": "loadNormsReleaseOwnerV1"
+          }
+        },
+        {
           "segments": ["hub"],
           "requires": "dependencies",
           "reason": {

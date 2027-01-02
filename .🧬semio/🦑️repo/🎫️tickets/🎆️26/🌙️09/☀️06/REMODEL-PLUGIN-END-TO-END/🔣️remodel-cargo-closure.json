@@ -99,6 +99,14 @@
     ],
     "semio-os-history": [
       "semio-os-history-deflate"
+    ],
+    "semio-plugin-decl-projection": [
+      "semio-framework-pack-json",
+      "semio-framework-tool-run",
+      "semio-framework-tool-run-presentation"
+    ],
+    "semio-framework-3d-brep-tessellation": [
+      "semio-framework-3d-brep-planar-preview"
     ]
   }
 }

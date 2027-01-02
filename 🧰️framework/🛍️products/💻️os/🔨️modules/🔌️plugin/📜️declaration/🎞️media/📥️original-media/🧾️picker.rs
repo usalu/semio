@@ -28,12 +28,44 @@ pub enum ResultCode { Retry, Pending, Accepted, Stale, Refused }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FormatResult { Published, Refused }
 
+/// 🪪️ A bounded identity observed in the exact committed picker snapshot; this value is not authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PickerPublishedReplacement {
+    incarnation: u64,
+    length: u8,
+    bytes: [u8; 64],
+}
+
+impl PickerPublishedReplacement {
+    /// 📌️ Captures one printable ASCII representation ID without retaining the source URL.
+    pub fn new(incarnation: u64, id: &str) -> Option<Self> {
+        if id.is_empty() || id.len() > 64 || !id.bytes().all(|byte| (b' '..=b'~').contains(&byte)) { return None; }
+        let mut bytes = [0; 64];
+        bytes[..id.len()].copy_from_slice(id.as_bytes());
+        Some(Self { incarnation, length: id.len() as u8, bytes })
+    }
+    /// 🪪️ Borrows the previously validated bounded identity.
+    pub fn id(&self) -> &str { std::str::from_utf8(&self.bytes[..usize::from(self.length)]).expect("picker replacement ID is ASCII") }
+    /// 🔢️ Returns the captured document incarnation.
+    pub fn incarnation(&self) -> u64 { self.incarnation }
+}
+
+/// 🧾️ The picker owner's Store frontier metadata; this value is not independent authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PickerPublishedCommit {
+    pub operation: u64,
+    pub generation: u64,
+    pub revision: [u8; 32],
+    pub replacement: Option<PickerPublishedReplacement>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ack<'a> {
     pub loan: OriginalMediaLoan<'a>,
     pub transport: Transport,
     pub phase: Phase,
     pub result: ResultCode,
+    pub commit: Option<&'a PickerPublishedCommit>,
 }
 
 #[derive(Clone, Copy)]
@@ -54,6 +86,7 @@ struct Route {
     transport: Transport,
     phase: Phase,
     result: ResultCode,
+    commit: Option<PickerPublishedCommit>,
 }
 
 /// 🧾 Pays the terminal route receipt before the document publication can advance its revision.
@@ -80,6 +113,7 @@ pub struct RawPicker<T, const N: usize> {
     invalidated: bool,
     superseding: bool,
     format_result: Option<FormatResult>,
+    format_commit: Option<PickerPublishedCommit>,
     format_pending: bool,
     preview: bool,
     preview_slot: ManuallyDrop<Option<PreviewSlot>>,
@@ -96,7 +130,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
 
     pub fn empty() -> Self {
         Self { intent: None, source: None, ingress: None, output: None, active: None,
-            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_pending: false, preview: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
+            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_commit: None, format_pending: false, preview: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
     }
 
     pub fn issue(
@@ -181,11 +215,15 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
     }
 
     fn observe(&self, transport: Transport, phase: Phase, result: ResultCode) -> Ack<'_> {
-        Ack { loan: self.issued_loan().expect("receipt has a retained picker"), transport, phase, result }
+        let commit = self.last.as_ref().filter(|route| route.transport == transport && route.phase == phase && route.result == result)
+            .and_then(|route| route.commit.as_ref());
+        Ack { loan: self.issued_loan().expect("receipt has a retained picker"), transport, phase, result, commit }
     }
 
     fn record(&mut self, transport: Transport, phase: Phase, result: ResultCode) -> Ack<'_> {
-        self.last = Some(Route { transport, phase, result });
+        let commit = (phase == Phase::Complete && result == ResultCode::Accepted && self.format_result == Some(FormatResult::Published))
+            .then_some(self.format_commit).flatten();
+        self.last = Some(Route { transport, phase, result, commit });
         self.observe(transport, phase, result)
     }
 
@@ -199,7 +237,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         control: Control<'_>, cx: &mut StepContext<'_>,
     ) -> Result<Ack<'a>, OriginalTurnFailure> {
         let phase = control.phase();
-        let reject = |result| Ack { loan: offered, transport, phase, result };
+        let reject = |result| Ack { loan: offered, transport, phase, result, commit: None };
         if self.issued_loan() != Some(offered) { return Ok(reject(ResultCode::Stale)); }
         self.validate_source(cx)?;
         if self.active.is_some_and(|active| active != transport)
@@ -438,7 +476,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
     /// 📐 Quotes the fixed receipt and its future result slot before Store publication.
     pub fn format_receipt_progress() -> RetainedCloneProgress {
         RetainedCloneProgress {
-            copied_items: 1, copied_bytes: size_of::<FormatReceipt>() + size_of::<Option<FormatResult>>(), ..Default::default()
+            copied_items: 1, copied_bytes: size_of::<FormatReceipt>() + size_of::<Option<FormatResult>>() + size_of::<Option<PickerPublishedCommit>>(), ..Default::default()
         }
     }
 
@@ -461,6 +499,27 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
 
     /// 🏁 Records the result of the actual Store publication using the already funded receipt.
     pub fn publish_format_receipt(&mut self, receipt: FormatReceipt, result: FormatResult, cx: &StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.publish_receipt(receipt, result, None, cx)
+    }
+
+    /// 📌️ Retains the Store frontier; refusal leaves the original receipt with its caller.
+    pub fn publish_committed_receipt(&mut self, receipt: &mut Option<FormatReceipt>, commit: PickerPublishedCommit, cx: &StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.validate_source(cx)?;
+        let Some(receipt_ref) = receipt.as_ref() else { return Ok(false) };
+        let Some(issued) = self.issued_loan() else { return Ok(false) };
+        if !receipt_ref.source.matches(cx) ||
+            (receipt_ref.operation, receipt_ref.generation, receipt_ref.instance) != (issued.operation_id, issued.generation, issued.instance_id)
+        {
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Original format result changed its publication caller").into());
+        }
+        if self.invalidated || self.waiting != Some(Phase::Complete) || self.active != Some(receipt_ref.transport) || self.format_result.is_some() { return Ok(false); }
+        let _receipt = receipt.take().expect("validated picker receipt");
+        self.format_commit = Some(commit);
+        self.format_result = Some(FormatResult::Published);
+        Ok(true)
+    }
+
+    fn publish_receipt(&mut self, receipt: FormatReceipt, result: FormatResult, commit: Option<PickerPublishedCommit>, cx: &StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.validate_source(cx)?;
         let Some(issued) = self.issued_loan() else { return Ok(false); };
         if !receipt.source.matches(cx) ||
@@ -471,6 +530,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         if self.invalidated || self.waiting != Some(Phase::Complete) || self.active != Some(receipt.transport) || self.format_result.is_some() {
             return Ok(false);
         }
+        self.format_commit = commit;
         self.format_result = Some(result);
         Ok(true)
     }
@@ -543,3 +603,7 @@ fn command_binding(loan: OriginalMediaLoan<'_>, transport: Transport) -> Origina
     OriginalMediaCommandBinding { loan, owner: transport.owner, seq: transport.seq, kind: transport.kind, declared: transport.extent }
 }
 
+
+#[cfg(test)]
+#[path = "picker-terminal-test.rs"]
+mod terminal_tests;

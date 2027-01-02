@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -29,6 +29,7 @@
+             if caller.turn(grant(), |cx| Ok(picker.poll(loan, false, cx)?.map(|ack| ack.result))).unwrap() == Some(ResultCode::Accepted) { break; }
+         }
+         assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false, published: true }, cx)?.result)).unwrap(), ResultCode::Pending);
++    assert_eq!(caller.turn(grant(), |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: false, published: false }, cx)?.result)).unwrap(), ResultCode::Refused);
+         let mut receipt = caller.turn(grant(), |cx| picker.reserve_format_receipt(cx)).unwrap();
+         let replacement = case["replacement"].as_bool().unwrap().then(|| PickerPublishedReplacement::new(law["incarnation"].as_u64().unwrap(), law["representationId"].as_str().unwrap()).unwrap());
+         let commit = PickerPublishedCommit { operation: op + 1, generation: law["generation"].as_u64().unwrap(), revision, replacement };

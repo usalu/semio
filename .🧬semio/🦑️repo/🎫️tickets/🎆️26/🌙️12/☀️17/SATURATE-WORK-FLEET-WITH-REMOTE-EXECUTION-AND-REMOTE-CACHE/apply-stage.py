@@ -92,7 +92,7 @@ if '--write' not in sys.argv:print('dry run, nothing written');sys.exit(0)
 K=H+n+'-rollback-'+time.strftime('%Y-%m-%d')+'/'
 for p in list(F)+D:
     if os.path.isfile(p) and p not in done and not (R and os.path.exists(K+p)):os.makedirs(os.path.dirname(K+p),exist_ok=True);open(K+p,'wb').write(open(p,'rb').read())
-os.makedirs(K,exist_ok=True);json.dump({'stage':n,'new':[p for p in F if B[p] is None],'deleted':D,'at':time.strftime('%F %T')},open(K+'rollback.json','w'),ensure_ascii=False,indent=1)
+os.makedirs(K,exist_ok=True);json.dump({'stage':n,'new':[p for p in F if B[p] is None],'deleted':D,'at':time.strftime('%F %T'),**{k:M.get(k) for k in('laidBy','approvedBy','landingFlags')}},open(K+'rollback.json','w'),ensure_ascii=False,indent=1)
 def out(paths,since):
     left=set(paths);O='/Users/Shared/semio-store/v1/origins/g1-server'
     for r,_,fs in os.walk(O):

@@ -1,0 +1,13 @@
+time	swap MB	pressure	available MB	free GiB	record age s	step	last round s	sync since	ground	own entries in 15 min	sent over newer so far
+01.01. 23:14:22	3237	normal	4629	12.6	30	publish	234	31.12. 07:17:59	ok	0	0
+01.01. 23:29:22	3205	normal	4972	12.5	1	publish	242	31.12. 07:17:59	ok	0	0
+01.01. 23:44:22	3181	normal	4408	12.4	13	pause	380	31.12. 07:17:59	ok	0	0
+01.01. 23:59:22	3141	warn	3607	12.0	14	publish	120	31.12. 07:17:59	ok	0	0
+02.01. 00:14:23	3132	normal	4354	11.7	4	publish	129	31.12. 07:17:59	ok	0	0
+02.01. 00:29:23	3084	normal	4963	11.3	18	publish	136	31.12. 07:17:59	ok	0	0
+02.01. 00:44:23	3129	normal	4961	11.2	12	publish	232	31.12. 07:17:59	ok	1	1
+02.01. 00:59:23	2849	normal	3849	11.9	41	publish	270	31.12. 07:17:59	ok	0	1
+02.01. 01:14:24	2817	normal	5378	11.8	48	publish	314	31.12. 07:17:59	ok	1	1
+02.01. 01:29:24	2817	normal	5224	11.8	27	publish	268	31.12. 07:17:59	ok	0	1
+02.01. 01:44:24	1770	normal	4884	12.5	10	follow	269	31.12. 07:17:59	ok	0	1
+02.01. 01:59:24	1714	normal	4674	12.5	9	publish	284	31.12. 07:17:59	ok	0	1

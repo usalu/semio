@@ -404,15 +404,24 @@ impl WindowSceneResourceParts<'_> {
         cx.consume_fuel(fuel);
         if !self.manifest_current() { return Err(semio_framework_value::ValueError::invariant("scene resource candidate changed").into()); }
         let manifest = self.manifest.as_ref().unwrap();
+        let selection_document = if manifest.lane() == semio_ui_scene::SceneResourceLane::Board2d(semio_ui_scene::Board2dSceneLane::Selection) {
+            let Some(document) = self.tree.document() else { return Ok(false) };
+            if !manifest.matches(document, self.window_generation) { return Err(semio_framework_value::ValueError::invariant("Board selection document changed").into()); }
+            BoardSelectionDocumentBinding::new(document)
+        } else { None };
         if !self.verified.matches_owner(self.window_generation, manifest.surface_id(), manifest.surface_key()) { return Err(semio_framework_value::ValueError::invariant("scene resource bank belongs to another candidate").into()); }
         let Some(reader) = self.resource.as_mut() else { return Ok(false) };
         if !reader.matches_lane(manifest.bytes(), manifest.expected_hash()) || reader.next_segment() != manifest.len() { return Ok(false); }
         if !reader.lane_verified().map_err(|_| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "scene resource lane verification refused"))? { return Ok(false); }
         let grant = cx.retained_grant();
-        let copied = WindowLaneResource::birth_copy_bytes().saturating_add(std::mem::size_of::<String>()).saturating_add(std::mem::size_of::<VerifiedWorldLane>());
+        let binding_bytes = if selection_document.is_some() { std::mem::size_of::<Option<BoardSelectionDocumentBinding>>() } else { 0 };
+        let copied = WindowLaneResource::birth_copy_bytes().saturating_add(std::mem::size_of::<String>()).saturating_add(std::mem::size_of::<VerifiedWorldLane>()).saturating_add(binding_bytes);
         if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copied { return Ok(false); }
         let Some(mut progress) = self.verified.store(self.window_generation, manifest.surface_id(), manifest.surface_key(), manifest.lane(), reader, grant) else { return Ok(false) };
-        progress.copied_bytes = progress.copied_bytes.saturating_add(WindowLaneResource::birth_copy_bytes());
+        if let Some(binding) = selection_document {
+            self.verified.get_mut(manifest.lane()).expect("stored Board selection lane").selection_document = Some(binding);
+        }
+        progress.copied_bytes = progress.copied_bytes.saturating_add(WindowLaneResource::birth_copy_bytes()).saturating_add(binding_bytes);
         cx.consume_retained(progress)?; *self.resource = None; Ok(true)
     }
 
@@ -548,6 +557,15 @@ pub struct VerifiedWorldLanes {
     slots: [Option<VerifiedWorldLane>; semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len() + semio_ui_scene::Board2dSceneLane::ALL.len() + 1],
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct BoardSelectionDocumentBinding { address: usize, generation: u64, revision: ui_contract::UiRevision, source_stamp: (usize, u64) }
+
+impl BoardSelectionDocumentBinding {
+    fn new(document: &UiDocumentTree) -> Option<Self> {
+        Some(Self { address: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), source_stamp: document.source_stamp()? })
+    }
+}
+
 pub struct VerifiedWorldLane {
     pub window_generation: u64,
     pub surface: ui_contract::UiNodeId,
@@ -558,6 +576,75 @@ pub struct VerifiedWorldLane {
     pub applied: bool,
     pub owner: ControlledRetirement<String>,
     retired_raster: ControlledRetirement<SharedUtf8>,
+    selection_shared: ControlledRetirement<SharedUtf8>,
+    selection_document: Option<BoardSelectionDocumentBinding>,
+}
+
+impl VerifiedWorldLane {
+    #[cfg(test)]
+    fn bind_board_selection_document(&mut self, document: &UiDocumentTree) {
+        self.selection_document = BoardSelectionDocumentBinding::new(document);
+    }
+
+    fn matches_board_selection(&self, document: &UiDocumentTree, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> bool {
+        self.selection_document.is_some() && self.selection_document == BoardSelectionDocumentBinding::new(document)
+            && generation != 0 && self.window_generation == generation && self.surface == surface && self.surface_key.as_str() == key
+            && self.lane == semio_ui_scene::SceneResourceLane::Board2d(semio_ui_scene::Board2dSceneLane::Selection) && !self.applied
+    }
+
+    /// 🫴️ Adopts the verified selection owner into a stable shared source without copying its bytes.
+    pub(crate) fn begin_board_selection_read(&mut self, document: &UiDocumentTree, generation: u64, surface: ui_contract::UiNodeId, key: &str, grant: semio_framework_value::RetainedCloneGrant, actual: &mut Option<usize>) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_value::RetainedCloneProgress>> {
+        use semio_framework_value::RetainedWorkOutcome;
+        let moved = std::mem::size_of::<String>() + std::mem::size_of::<SharedUtf8>();
+        if !self.matches_board_selection(document, generation, surface, key) || !self.selection_shared.terminal_is_empty()
+            || !self.owner.original_is_untouched() || self.owner.original().is_none_or(|source| source.len() != self.bytes)
+            || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < moved {
+            return RetainedWorkOutcome { result: Ok(None), work: 0 };
+        }
+        let mut inner = grant;
+        inner.maximum_copy_bytes -= moved;
+        let source = self.owner.take_original().expect("verified Board selection owner");
+        let turn = SharedUtf8::admit(source, inner, actual);
+        let result = match turn.result {
+            Ok((source, mut progress)) => {
+                self.selection_shared = ControlledRetirement::retain(source);
+                progress.copied_bytes += moved;
+                Ok(Some(progress))
+            }
+            Err((error, source)) => {
+                self.owner = ControlledRetirement::retain(source);
+                Err(error)
+            }
+        };
+        RetainedWorkOutcome { result, work: turn.work }
+    }
+
+    /// 👁️ Borrows only the immutable lease belonging to the exact verified Board surface.
+    pub(crate) fn board_selection_source<'a>(&'a self, document: &'a UiDocumentTree, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> Option<(&'a str, u64)> {
+        if !self.matches_board_selection(document, generation, surface, key) || !self.selection_shared.original_is_untouched() { return None; }
+        let source = self.selection_shared.original()?;
+        Some((source.as_str(), source.lease_id()?))
+    }
+
+    /// ↩️ Returns the unchanged source allocation when no outstanding shared aliases remain.
+    pub(crate) fn end_board_selection_read(&mut self, document: &UiDocumentTree, generation: u64, surface: ui_contract::UiNodeId, key: &str, lease_id: u64, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
+        if !self.matches_board_selection(document, generation, surface, key) || !self.owner.terminal_is_empty()
+            || self.selection_shared.original().and_then(SharedUtf8::lease_id) != Some(lease_id) { return Ok(None); }
+        let moved = std::mem::size_of::<String>() + std::mem::size_of::<SharedUtf8>();
+        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < moved { return Ok(None); }
+        let Some(source) = self.selection_shared.take_original() else { return Ok(None) };
+        match source.try_take_original(grant) {
+            Ok((source, mut progress)) => {
+                self.owner = ControlledRetirement::retain(source);
+                progress.copied_bytes += moved;
+                Ok(Some(progress))
+            }
+            Err((error, source)) => {
+                self.selection_shared = ControlledRetirement::retain(source);
+                Err(error)
+            }
+        }
+    }
 }
 
 impl Default for VerifiedWorldLanes {
@@ -570,6 +657,7 @@ impl VerifiedWorldLanes {
         self.slots.iter().flatten().fold(0usize, |total, slot| {
             total.saturating_add(slot.owner.original().map_or(0, String::capacity))
                 .saturating_add(slot.retired_raster.original().map_or(0, SharedUtf8::original_allocation_bytes))
+                .saturating_add(slot.selection_shared.original().map_or(0, SharedUtf8::original_allocation_bytes))
         })
     }
     pub fn matches_owner(&self, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> bool { self.slots.iter().flatten().all(|slot| slot.window_generation == generation && slot.surface == surface && slot.surface_key.as_str() == key) }
@@ -585,7 +673,7 @@ impl VerifiedWorldLanes {
         if generation == 0 || self.slots[index].is_some() || !self.matches_owner(generation, surface, key) || !self.matches_kind(lane.kind()) || grant.maximum_items == 0 || grant.maximum_copy_bytes < copied || grant.maximum_depth == 0 { return None; }
         let surface_key = ui_contract::UiText::try_from_str(key)?;
         let (source, _) = reader.take(grant)?;
-        self.slots[index] = Some(VerifiedWorldLane { window_generation: generation, surface, surface_key, lane, bytes: reader.lane_bytes, hash: reader.expected_hash, applied: false, owner: ControlledRetirement::retain(source), retired_raster: ControlledRetirement::empty() });
+        self.slots[index] = Some(VerifiedWorldLane { window_generation: generation, surface, surface_key, lane, bytes: reader.lane_bytes, hash: reader.expected_hash, applied: false, owner: ControlledRetirement::retain(source), retired_raster: ControlledRetirement::empty(), selection_shared: ControlledRetirement::empty(), selection_document: None });
         Some(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
     }
 
@@ -606,6 +694,13 @@ impl VerifiedWorldLanes {
     fn close_slot(slot: &mut Option<VerifiedWorldLane>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         let original = slot.as_mut().unwrap();
         let owner = &mut original.owner;
+        if !owner.terminal_is_empty() {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let demand = owner.selected_demand(body)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+            return Ok(false);
+        }
+        let owner = &mut original.selection_shared;
         if !owner.terminal_is_empty() {
             let body = cx.retained_grant().maximum_copy_bytes;
             let demand = owner.selected_demand(body)?;
@@ -652,7 +747,7 @@ impl WindowLaneQuote {
     pub fn bytes(self) -> usize { self.bytes }
 
     pub fn turn_grant(self) -> semio_framework_job::RetainedCloneGrant {
-        semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096usize.max(WindowLaneResource::birth_copy_bytes() + std::mem::size_of::<String>() + std::mem::size_of::<VerifiedWorldLane>()).max(WorldResourceTextCursor::marker_scan_bytes()), maximum_capacity_bytes: self.bytes, maximum_release_bytes: self.bytes, maximum_depth: 64 }
+        semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096usize.max(WindowLaneResource::birth_copy_bytes() + std::mem::size_of::<String>() + std::mem::size_of::<VerifiedWorldLane>() + std::mem::size_of::<Option<BoardSelectionDocumentBinding>>()).max(WorldResourceTextCursor::marker_scan_bytes()), maximum_capacity_bytes: self.bytes, maximum_release_bytes: self.bytes, maximum_depth: 64 }
     }
 }
 

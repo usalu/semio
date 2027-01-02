@@ -1,0 +1,7 @@
+# JSON staged Source owner
+
+The referenced staged-origin module was absent, and replica dry-run found no recorded file. The parent handoff already supplies a funded grammar output and actual Source turn and explicitly requires close under its issuing Source. The owner now retains `StagedSourceAdmission<V,V>` in `ControlledRetirement`, holds the issuing turn identity, quotes fixed wrapping and identity transfers, provides empty construction, and accepts only a present current identity with the same issuer. A distinct dispatch of that issuer is accepted; a foreign or missing identity is refused. The existing close method gained the `Send` bound required by the retained admission retirement implementation. No speculative projection API was added.
+
+The neutral four-case fixture covers same dispatch, next dispatch from the same issuer, foreign issuer and missing identity. Its SQLite oracle passed (20270101T163038344Z-7374-rzdke7). A Rust unit test uses actual issued turn tokens and the same fixture, but has not been compiled or run. Tree-sitter-rust parsed both owner and parent files (20270101T163010005Z-98405-fv5ekr). No native compiler build was started.
+
+A separate source inconsistency remains: `OriginalJsonOutputSource` calls `JsonPaidGrammarSession::slot_handoff_demand`, `take_output_into` and `validate_source`, while the live session definition currently exposes `handoff_demand` and `take_output` instead. Restoring this owner does not establish that the wider crate compiles or that ingress and retirement behavior pass their integration tests.

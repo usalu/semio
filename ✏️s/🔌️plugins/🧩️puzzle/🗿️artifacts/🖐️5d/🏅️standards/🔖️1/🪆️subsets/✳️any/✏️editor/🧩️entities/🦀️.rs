@@ -605,9 +605,13 @@ pub fn quat_rotate_vector(quat: [f64; 4], vector: [f64; 3]) -> [f64; 3] {
 }
 
 pub fn world_grip_position(part: &Puzzle5dPart, grip: &Puzzle5dGrip) -> [f64; 3] {
-    let orientation = part.part_3d.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
-    let rotated = quat_rotate_vector(orientation, grip.grip_3d.position);
-    [part.part_3d.origin[0] + rotated[0], part.part_3d.origin[1] + rotated[1], part.part_3d.origin[2] + rotated[2]]
+    transform_grip_point(part.part_3d.origin, part.part_3d.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]), part_scale_json(part), grip.grip_3d.position)
+}
+
+/// 🧲️ Applies the same scale, rotation, and translation as the placed mesh.
+pub fn transform_grip_point(origin: [f64; 3], orientation: [f64; 4], scale: [f64; 3], position: [f64; 3]) -> [f64; 3] {
+    let rotated = quat_rotate_vector(orientation, [position[0] * scale[0], position[1] * scale[1], position[2] * scale[2]]);
+    [origin[0] + rotated[0], origin[1] + rotated[1], origin[2] + rotated[2]]
 }
 
 pub fn world_grip_direction(part: &Puzzle5dPart, grip: &Puzzle5dGrip) -> [f64; 3] {
@@ -642,7 +646,12 @@ pub fn mesh_selection_ids(args: Option<&Value>, fallback: &[String]) -> Vec<Stri
 }
 
 pub fn part_scale_json(part: &Puzzle5dPart) -> [f64; 3] {
-    match &part.part_3d.scale {
+    scale_json(part.part_3d.scale.as_ref())
+}
+
+/// 📏️ Reads the World instance scale from its projected value.
+pub fn scale_json(scale: Option<&Value>) -> [f64; 3] {
+    match scale {
         Some(Value::Array(values)) if values.len() >= 3 => [values[0].as_f64().unwrap_or(1.0), values[1].as_f64().unwrap_or(1.0), values[2].as_f64().unwrap_or(1.0)],
         Some(Value::Number(value)) => {
             let factor = value.as_f64();

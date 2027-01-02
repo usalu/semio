@@ -1,0 +1,98 @@
+{
+  "messages": {
+    "start": {
+      "type": "semio.rest"
+    },
+    "resume": {
+      "type": "semio.rest",
+      "resume": true
+    },
+    "pause": {
+      "type": "semio.rest-cancel"
+    }
+  },
+  "cases": [
+    {
+      "name": "a later pause supersedes a resume during retirement",
+      "intents": [
+        [
+          "pause",
+          0
+        ],
+        [
+          "resume",
+          1
+        ],
+        [
+          "pause",
+          0
+        ]
+      ],
+      "fills": 1,
+      "notices": [
+        "semio.rest-cancelled"
+      ]
+    },
+    {
+      "name": "two tabs share one resume during retirement",
+      "intents": [
+        [
+          "pause",
+          0
+        ],
+        [
+          "resume",
+          0
+        ],
+        [
+          "resume",
+          1
+        ]
+      ],
+      "fills": 2,
+      "notices": [
+        "semio.rest-cancelled",
+        "semio.ready"
+      ]
+    },
+    {
+      "name": "a resume after the latest pause can refill",
+      "intents": [
+        [
+          "pause",
+          0
+        ],
+        [
+          "resume",
+          1
+        ],
+        [
+          "pause",
+          0
+        ],
+        [
+          "resume",
+          1
+        ]
+      ],
+      "fills": 2,
+      "notices": [
+        "semio.rest-cancelled",
+        "semio.ready"
+      ]
+    },
+    {
+      "name": "a resume received during active refill joins its outcome",
+      "intents": [
+        [
+          "resume",
+          1
+        ]
+      ],
+      "fills": 1,
+      "notices": [
+        "semio.ready"
+      ]
+    }
+  ]
+}

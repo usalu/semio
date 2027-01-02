@@ -1,0 +1,1 @@
+[{"name":"armed-fault","armed":true,"result":"fault","pages":["ui","fault"]},{"name":"default-fault","armed":false,"result":"fault","pages":["fault"]},{"name":"armed-success","armed":true,"result":"success","pages":["ui","complete"]},{"name":"unarmed-cancel","armed":false,"result":"cancel","pages":["cancel"]}]

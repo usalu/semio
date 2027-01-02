@@ -4,7 +4,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import policySchema from "../../🧬️schema/🔣️.json";
-import {requestReplacementV1,supervisionOfV1,superviseWorkersV1} from "../🟨️.mjs";
+import {relaySupervisionV1,requestReplacementV1,supervisionOfV1,superviseWorkersV1} from "../🟨️.mjs";
+import relays from "./relay.json" with {type:"json"};
 
 const policy=policySchema.$defs.Policy.const,here=import.meta.dir,bases:string[]=[];
 const scratch=():string=>{const base=realpathSync(mkdtempSync(join(tmpdir(),"semio-supervision-")));bases.push(base);return base;};
@@ -35,7 +36,7 @@ test("a worker that ends with the restart code without a request, or with any ot
  expect(await superviseWorkersV1({argv:["repo","x"],environment:{},channelRoot:base,run:async()=>undefined})).toBeUndefined();
 });
 
-const chain=(mode:"supervised"|"plain")=>{
+const chain=(mode:"supervised"|"plain"|"relayed"|"door-role-silent")=>{
  const base=scratch(),log=join(base,"log.jsonl"),trampoline=join(base,"trampoline.mjs"),worker=join(base,"worker.mjs");
  const supervision=pathToFileURL(join(here,"..","🟨️.mjs")).href,reexec=pathToFileURL(join(here,"..","..","🟨️.mjs")).href,stamps=pathToFileURL(join(here,"..","..","..","🟨️.mjs")).href;
  writeFileSync(worker,`import{appendFileSync}from"node:fs";
@@ -47,12 +48,17 @@ process.argv=[process.execPath,${JSON.stringify(trampoline)},...process.argv.sli
 const outcome=await runWithStaleReexecV1(async()=>{if(attempt<3)throw new StaleImplementationErrorV1([{id:"x.y",own:"1",live:"2"}],{languages:["en"]});},{outermost:true,sleep:async()=>{}});
 process.exitCode=outcome.status==="completed"?7:outcome.code;
 `);
+ const between=mode==="relayed"||mode==="door-role-silent",role=join(base,"role.mjs");
+ writeFileSync(role,`import{spawn}from"node:child_process";
+import{relaySupervisionV1}from${JSON.stringify(supervision)};
+spawn(process.execPath,[${JSON.stringify(worker)},...process.argv.slice(2)],{stdio:"inherit",env:${mode==="relayed"?"relaySupervisionV1(process.env)":"process.env"}}).once("close",code=>{process.exitCode=code;});
+`);
  writeFileSync(trampoline,`import{spawn}from"node:child_process";
 import{appendFileSync}from"node:fs";
 import{superviseWorkersV1}from${JSON.stringify(supervision)};
 appendFileSync(process.env.FIXTURE_LOG,JSON.stringify({role:"trampoline",pid:process.pid,ppid:process.ppid})+"\\n");
-const start=(argv,environment)=>new Promise(accept=>spawn(process.execPath,[${JSON.stringify(worker)},...argv],{stdio:"inherit",env:environment}).once("close",code=>accept(code)));
-process.exitCode=${mode==="supervised"?"await superviseWorkersV1({argv:process.argv.slice(2),environment:process.env,run:start})":"await start(process.argv.slice(2),process.env)"};
+const start=(argv,environment)=>new Promise(accept=>spawn(process.execPath,[${JSON.stringify(between?role:worker)},...argv],{stdio:"inherit",env:environment}).once("close",code=>accept(code)));
+process.exitCode=${mode!=="plain"?"await superviseWorkersV1({argv:process.argv.slice(2),environment:process.env,run:start})":"await start(process.argv.slice(2),process.env)"};
 `);
  const env={...process.env,FIXTURE_LOG:log,SEMIO_LANGUAGE:"en"} as Record<string,string|undefined>;
  for(const key of Object.keys(env))if(key.startsWith("SEMIO_STALE_REEXEC")||key==="SEMIO_SCRIPT_PROCESS_INVOCATION")delete env[key];
@@ -75,4 +81,25 @@ test("without the supervision of the trampoline the same restarts nest one tramp
  expect(run.exitCode,run.stderr.toString()).toBe(7);
  expect(trampolines.length).toBe(4);
  expect(new Set(workers.map(row=>row.ppid)).size,"each worker waits below another trampoline").toBe(4);
+});
+
+test("a worker answers to its supervisor only as its child or as the child of the relay the supervisor's own child declared",()=>{
+ for(const row of relays){
+  const environment={[policy.supervisorEnvironment]:row.supervisor+"."+"a".repeat(32),[policy.channelEnvironment]:"channel"},passed=relaySupervisionV1(environment,row.relay.parent,row.relay.pid);
+  expect({name:row.name,supervisor:supervisionOfV1(passed,row.workerParent)?.pid??null}).toEqual({name:row.name,supervisor:row.answersTo});
+ }
+ expect(relaySupervisionV1({SEMIO_KEEP:"kept"},1,2)).toEqual({SEMIO_KEEP:"kept"});
+});
+
+test("with the door role between the trampoline and the kernel the chain stays one trampoline, and no kernel that asked for a restart stays loaded",()=>{
+ const{run,workers,trampolines}=chain("relayed");
+ expect(run.exitCode,run.stderr.toString()).toBe(7);
+ expect(workers.map(row=>row.attempt)).toEqual([0,1,2,3]);
+ expect(trampolines.length).toBe(1);
+});
+
+test("a door role that does not pass the supervision on leaves every kernel loaded above the next door (the observed incident)",()=>{
+ const{run,trampolines}=chain("door-role-silent");
+ expect(run.exitCode,run.stderr.toString()).toBe(7);
+ expect(trampolines.length).toBe(4);
 });

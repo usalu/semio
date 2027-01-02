@@ -1,1 +1,13 @@
-{"group":"beam","quantity":3,"targetLength":150,"elementLength":100,"placed":1,"unplaced":"linear:copy:beam#2"}
+{"group":"beam","quantity":3,"targetLength":150,"elementLength":100,"placed":1,"unplaced":"linear:copy:beam#2",
+  "automaticGroup": "linear-1",
+  "inspection": {
+    "copies": [["beam", 0], ["brace", 9], ["beam", 2], ["brace", 8]],
+    "cases": [
+      [["linear:copy:beam#2"], [2, 2]],
+      [["linear:copy:beam#2", "linear:copy:brace#9"], [1, 2]],
+      [["linear:copy:beam#02"], null],
+      [["linear:copy:beam#1", "linear:target"], null],
+      [[], null]
+    ]
+  }
+}

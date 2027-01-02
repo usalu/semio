@@ -101,6 +101,15 @@ pub const LOCAL_FILE_CONTROL_PREFIX: &str = "s-local-file.";
 
 /// 🎬️ The verb a document button dispatches on the shell's sync controller: reopen that kept document (React's `openKeptFile`).
 pub const LOCAL_FILE_OPEN_ACTION: &str = "openKeptFile";
+pub const LOCAL_FILE_ADDRESS_ACTION: &str = "copyKeptArtifactAddress";
+pub const LOCAL_FILE_ADDRESS_CONTROL_PREFIX: &str = "s-local-file-address.";
+
+fn local_file_address_label(locale: Locale) -> &'static str {
+    match locale {
+        Locale::En => "Copy address",
+        Locale::De => "Adresse kopieren",
+    }
+}
 
 /// 📜️ The listing's scroll region: when the documents do not fit above the footer, the wheel moves the first listed row, like React's section growing past the viewport.
 pub const LOCAL_FILES_SCROLL_ID: &str = "s-local-files.scroll";
@@ -115,7 +124,7 @@ pub fn local_files_title(locale: Locale) -> &'static str {
 }
 //#endregion 🗣️ChromeI18n
 
-/// 📐️ One laid-out listing band: the strip, its title line, the visible window of the list (one button per kept document: control id, document id, name, box), the pixel pitch of one row, the largest first row and the scroll thumb when rows are hidden.
+/// 📐️ Positions visible document controls and a scroll thumb for the kept-file listing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LocalFilesBandPlan {
     pub band: Rect,
@@ -127,7 +136,7 @@ pub struct LocalFilesBandPlan {
 }
 
 impl PrefsState {
-    /// 📐️ This frame's listing band, stacked bottom-centre above `below` (the folder offer, else the history bands): React's `<ul>`, one button per kept document, all of them. Rows the space above `below` cannot hold scroll by `scroll` pixels (whole rows); `None` while the device keeps no document with a surface.
+    /// 📏️ Places whole kept-file rows above the folder or history band, with an address action where desktop width permits.
     pub fn local_files_band_plan_for(&self, rows: &[LocalFileRow], below: Option<Rect>, scroll: f32, theme: &Theme, chrome: &ChromeState) -> Option<LocalFilesBandPlan> {
         if rows.is_empty() {
             return None;
@@ -140,7 +149,13 @@ impl PrefsState {
         let title_h = small * 1.6;
         let head_h = pad + title_h + gap * 0.5;
         let floor = below.map_or(chrome.screen_h, |rect| rect.y);
-        let widest = rows.iter().map(|row| glyph_w(row.name.as_str()) + pad * 2.0).fold(glyph_w(title), f32::max);
+        let address_label = local_file_address_label(self.active_locale());
+        let address_width = glyph_w(address_label) + pad * 2.0;
+        let address_space = if cfg!(target_arch = "wasm32") { 0.0 } else { address_width + gap * 0.5 };
+        let widest = rows.iter().map(|row| {
+            let controls = if row.app_id.ends_with("#editor") { address_space } else { 0.0 };
+            (glyph_w(row.name.as_str()) + pad * 2.0).max(row_h) + controls
+        }).fold(glyph_w(title), f32::max);
         let width = (widest + pad * 2.0).min((chrome.screen_w * 0.9).min(folder_band_max_width(chrome.screen_w))).max(1.0);
         let fit = (((floor - theme.navbar_height - pad - head_h) / pitch).floor().max(1.0)) as usize;
         let visible = fit.min(rows.len());
@@ -151,7 +166,17 @@ impl PrefsState {
         let inner = (width - pad * 2.0).max(1.0);
         let top = band.y + pad * 0.5 + title_h + gap * 0.5;
         let lines = vec![ChromeBandLine { text: title.to_string(), rect: Rect::new(band.x + pad, band.y + pad * 0.5, inner, title_h) }];
-        let buttons = rows.iter().skip(first).take(visible).enumerate().map(|(index, row)| (format!("{LOCAL_FILE_CONTROL_PREFIX}{}", row.document_id), row.document_id.clone(), row.name.clone(), Rect::new(band.x + pad, top + index as f32 * pitch, inner, row_h))).collect();
+        let mut buttons = Vec::new();
+        for (index, row) in rows.iter().skip(first).take(visible).enumerate() {
+            let x = band.x + pad;
+            let y = top + index as f32 * pitch;
+            let has_address = address_space > 0.0 && row.app_id.ends_with("#editor") && inner >= address_space + row_h;
+            let name_width = if has_address { inner - address_space } else { inner };
+            buttons.push((format!("{LOCAL_FILE_CONTROL_PREFIX}{}", row.document_id), row.document_id.clone(), row.name.clone(), Rect::new(x, y, name_width, row_h)));
+            if has_address {
+                buttons.push((format!("{LOCAL_FILE_ADDRESS_CONTROL_PREFIX}{}", row.document_id), row.document_id.clone(), address_label.to_string(), Rect::new(x + inner - address_width, y, address_width, row_h)));
+            }
+        }
         let thumb = (visible < rows.len()).then(|| {
             let track = visible as f32 * pitch;
             let share = visible as f32 / rows.len() as f32;

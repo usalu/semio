@@ -28,6 +28,10 @@ const elementSuite = (element: string, name: string, extension = "ts") =>
 // 🖱️ Cross-package UI laws exercised by this renderer's shared host.
 const uiSuite = (name: string, extension = "ts") => resolve(repoRoot, `./🧰️framework/🔨️modules/🖱️ui/🧪️tests/${name}/🟦️.${extension}`);
 const engineTestSuites = [
+  elementFile("🌐️World3dHost/🛑️pick-gate/🧪️tests/pick-gate.test.ts"),
+  elementFile("🗣️Interpreter/🚚️surface-scene-lanes/world-committed.test.ts"),
+  elementFile("🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/keep-fault.test.ts"),
+  elementFile("🗣️Interpreter/🖼️surface-views/world-verification.test.tsx"),
   elementFile("🛠️ShellHelpers/🌳️tree-windows/🧪️tests/**/*.test.{ts,tsx}"),
   elementFile("🛠️ShellHelpers/🫥️pending-picture/**/*.test.{ts,tsx}"),
   elementFile("🌐️World3dHost/🧪️tests/🧩️component/stationary-hover-renderer.test.tsx"),
@@ -693,6 +697,8 @@ const engineTestSuites = [
   elementFile("🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/tool-notify.test.ts"),
   elementFile("🏛️ShellHost/🏗️dock-assembly/🪟️panel-reveal-and-tool-tabs/🧪️tests/🟦️.test.ts"),
   elementFile("🏛️ShellHost/📝️staging/dialog-borders.test.ts"),
+  elementFile("🏛️ShellHost/📝️staging/execution.test.ts"),
+  elementFile("🏛️ShellHost/✅️check-in-sync/📝️named-check-in/checkpoint-dialog.test.tsx"),
   elementFile("🏛️ShellHost/🗨️dialog-origin/🌐️browser/dialog-opening-owners.test.tsx"),
   elementFile("🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🧪️tests/🟦️.test.ts"),
   elementFile("🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🧪️tests/captured-program.test.ts"),
@@ -747,6 +753,8 @@ const engineTestSuites = [
   elementFile("🌐️World3dHost/🧪️tests/🧩️component/hover-publication-order.test.ts"),
   elementFile("🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx"),
   elementFile("🌐️World3dHost/🧪️tests/🖼️last-picture/🎞️painted.test.tsx"),
+  elementFile("🌐️World3dHost/🧪️tests/🧾️glb-draw/demand-draw.test.tsx"),
+  elementFile("🗣️Interpreter/🖼️surface-views/world-verification.test.tsx"),
   elementFile("🌐️World3dHost/🧪️tests/🚦️input-order/🟦️.test.tsx"),
   elementFile("🌐️World3dHost/🧪️tests/🚦️input-order/refused-commit.test.ts"),
   elementFile("🌐️World3dHost/🧪️tests/🚦️input-order/memory-grant.test.ts"),

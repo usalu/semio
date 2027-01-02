@@ -333,6 +333,10 @@ pub struct UiDocumentRead<'a> {
     handle: UiDocumentHandle,
 }
 impl UiDocumentRead<'_> {
+    /// 📋️ Reads the exact retained header under this already acquired nonblocking guard.
+    pub fn header(&self) -> Result<UiDocumentLeaseHeader, UiDocumentLeaseError> {
+        self.guard.header(self.handle)
+    }
     pub fn resident_limits(&self) -> UiResidentLimits {
         self.guard.slot(self.handle).unwrap().resident.as_ref().expect("readable canonical root retains its permit").limits()
     }

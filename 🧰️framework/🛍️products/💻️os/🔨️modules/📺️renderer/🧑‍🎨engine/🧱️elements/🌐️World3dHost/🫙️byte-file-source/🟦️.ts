@@ -73,7 +73,7 @@ export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly
       });
     };
   };
-  const open = (url: string): Entry => {
+  const openEntry = (url: string): Entry => {
     const known = entries.get(url);
     if (known) { touch(url, known); return known; }
     const file = parseByteFileUrl(url);
@@ -108,35 +108,45 @@ export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly
     });
     return entry;
   };
+  const waitForUrl = async (url: string, signal?: AbortSignal): Promise<string> => {
+    signal?.throwIfAborted();
+    const entry = openEntry(url);
+    if (signal && !entry.settled) {
+      let abortListener: () => void = () => {};
+      await new Promise<void>((resolve, reject) => {
+        abortListener = () => reject(signal.reason);
+        signal.addEventListener("abort", abortListener, { once: true });
+        if (signal.aborted) abortListener();
+        void entry.pending.then(resolve, reject);
+      }).finally(() => signal.removeEventListener("abort", abortListener));
+    } else await entry.pending;
+    signal?.throwIfAborted();
+    if (entry.url !== undefined) return entry.url;
+    throw entry.error;
+  };
   return {
     retain,
     onEvicted(listener: (source: string, object: string) => void): () => void {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
+    open(url: string) {
+      const release = retain(url);
+      const controller = new AbortController();
+      return {
+        ready: waitForUrl(url, controller.signal),
+        release() { controller.abort(); release(); },
+      };
+    },
     async load(url: string, signal?: AbortSignal): Promise<string> {
       signal?.throwIfAborted();
       const release = retain(url);
-      try {
-        const entry = open(url);
-        if (signal) {
-          let abortListener: () => void = () => {};
-          await new Promise<void>((resolve, reject) => {
-            abortListener = () => reject(signal.reason);
-            signal.addEventListener("abort", abortListener, { once: true });
-            if (signal.aborted) abortListener();
-            entry.pending.then(resolve, reject);
-          }).finally(() => signal.removeEventListener("abort", abortListener));
-        } else await entry.pending;
-        if (entry.url !== undefined) return entry.url;
-        throw entry.error;
-      } finally {
-        queueMicrotask(release);
-      }
+      try { return await waitForUrl(url, signal); }
+      finally { queueMicrotask(release); }
     },
     suspend(url: string): string {
       if (!owners.has(url)) throw new Error("a byte file suspension requires a lease");
-      const entry = open(url);
+      const entry = openEntry(url);
       if (entry.url !== undefined) return entry.url;
       if (!entry.settled) throw entry.pending;
       throw entry.error;

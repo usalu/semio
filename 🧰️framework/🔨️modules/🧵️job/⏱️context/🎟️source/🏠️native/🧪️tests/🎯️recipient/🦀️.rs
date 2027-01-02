@@ -18,3 +18,56 @@ fn producer_target_and_retained_root_keep_actual_source_custody(){
  let mut input=Some(Leaf{closed:false,visits:0});let mut replacement=None;assert!(caller.refreshed_turn(grant,|cx|cx.admit_original_native(&mut input,&mut replacement)).unwrap());assert!(caller.refreshed_turn(grant,|cx|cx.close_original_native_recipient_step(p)).unwrap());let mut live=false;assert!(caller.refreshed_turn(grant,|cx|replacement.as_mut().unwrap().with_native(cx,|leaf,_|{live=!leaf.closed;Ok(())})).unwrap());assert_eq!(live,law["reusedSiblingLive"].as_bool().unwrap());drop(replacement);
  for _ in 0..512{if caller.refreshed_turn(grant,|cx|cx.close_original_native_step()).unwrap(){break}}caller.retire(grant);foreign.retire(grant);
 }
+
+struct IdentityBound{expected:Option<semio_framework_job_context::OriginalNativeRecipientIdentity>,closed:bool}
+impl OriginalNativeRetirement for IdentityBound{
+ fn close_on_source(&mut self,_:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{panic!("recipient-bound owner must receive the actual native identity")}
+ fn close_on_recipient(&mut self,id:semio_framework_job_context::OriginalNativeRecipientIdentity,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{assert_eq!(self.expected,Some(id));id.validate_context(cx)?;cx.consume_fuel(1);self.closed=true;Ok(true)}
+ fn terminal_is_empty(&self)->bool{self.closed}
+}
+#[test]
+fn native_close_supplies_actual_selected_recipient_to_the_owner(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("close-identity.json")).unwrap();let grant=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:128};let mut caller=OriginalJobFixtureCaller::admit(OperationId(731),Generation(1),grant,clock,1000000,1000000);caller.admit_return_table();for _ in 0..64{if caller.refreshed_turn(grant,|cx|cx.admit_original_return_origin()).unwrap(){break}}
+ for targeted in [true,false]{let mut source=Some(IdentityBound{expected:None,closed:false});let mut lease=None;assert!(caller.refreshed_turn(grant,|cx|cx.admit_original_native(&mut source,&mut lease)).unwrap());let id=lease.as_ref().unwrap().recipient_identity();assert!(caller.refreshed_turn(grant,|cx|lease.as_mut().unwrap().with_native(cx,|v,_|{v.expected=Some(id);Ok(())})).unwrap());drop(lease);let mut closed=false;for _ in 0..512{let done=caller.refreshed_turn(grant,|cx|if targeted{cx.close_original_native_recipient_step(id)}else{cx.close_original_native_step()}).unwrap();if done{closed=true;break}}assert_eq!(closed,law[if targeted{"targeted"}else{"untargeted"}].as_bool().unwrap());}
+ caller.retire(grant);
+}
+
+struct Guarded { value:Option<u64>, closed:bool }
+impl OriginalNativeRetirement for Guarded {
+ fn close_on_source(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.closed{return Ok(true)}let copy=std::mem::size_of::<Option<u64>>();if !cx.charge_retirement_retained_item(copy,0,0)?{return Ok(false)}let _=self.value.take();self.closed=true;Ok(true)}
+ fn terminal_is_empty(&self)->bool{self.closed&&self.value.is_none()}
+}
+#[test]
+fn imported_retirement_credit_is_exclusive_to_the_bound_native_recipient(){
+ use semio_framework_job_context::original_return_source::{OriginalSourceStockSlot,OriginalSourceStockSlotBirth};
+ let law:serde_json::Value=serde_json::from_str(include_str!("close-identity.json")).unwrap();let stock=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};let mut caller=OriginalJobFixtureCaller::admit(OperationId(732),Generation(1),stock,clock,1000000,1000000);caller.admit_return_table();let mut decoder=caller.admitted_decoder();
+ let mut birth=OriginalSourceStockSlotBirth::default();let mut slot:Option<OriginalSourceStockSlot>=None;for _ in 0..128{if slot.is_some(){break}caller.refreshed_turn(stock,|cx|{let Some((turn,work))=cx.with_original_source_effect(cx.retained_grant(),|_,effect|birth.advance(&mut slot,effect))? else{return Ok(())};cx.consume_work(work);cx.consume_retained(turn?.progress())?;Ok(())}).unwrap()}assert!(slot.is_some());
+ let mut payload=None;for _ in 0..256{if payload.is_some(){break}caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|{let mut outcome=None;if cx.with_native_receiving_exact_value(&mut outcome,(RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:128},1000),|_,_|Ok(73u64))?{payload=Some(outcome.unwrap().into_result().map_err(|_|semio_framework_value::ValueError::invariant("typed Source outcome refused"))?)}Ok(())}).unwrap()}assert_eq!(payload,Some(73));
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.take_original_scope_stock(slot.as_mut().unwrap(),0)).unwrap(){break}}assert!(slot.as_ref().unwrap().has_resident_claim());
+ let mut input=Some(Guarded{value:payload.take(),closed:false});let mut native=None;for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.admit_original_native(&mut input,&mut native)).unwrap(){break}}let id=native.as_ref().unwrap().recipient_identity();let mut other_input=Some(Leaf{closed:false,visits:0});let mut other=None;assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.admit_original_native(&mut other_input,&mut other)).unwrap());let sibling=other.as_ref().unwrap().recipient_identity();let mut permit=None;
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|native.as_mut().unwrap().bind_retirement_scope(&mut permit,cx))).is_err());assert!(permit.is_none());
+ let mut abandoned_input=Some(Leaf{closed:false,visits:0});let mut abandoned=None;assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.admit_original_native(&mut abandoned_input,&mut abandoned)).unwrap());let abandoned_id=abandoned.as_ref().unwrap().recipient_identity();
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|abandoned.as_mut().unwrap().reserve_retirement_recipient(cx))).unwrap(){break}}
+ caller.cancel().cancel_now();drop(abandoned);
+ assert_eq!(!caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|{let denied=RetainedCloneGrant{maximum_copy_bytes:0,..cx.retained_grant()};cx.narrow_original_work_budget(semio_framework_job_context::StepBudget::new(cx.fuel_remaining(),cx.deadline_us(),denied))?;cx.with_original_retirement(|cx|cx.cancel_original_retirement_reservation(abandoned_id))}).unwrap(),law["unfundedAbandonmentYields"].as_bool().unwrap());
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|cx.cancel_original_retirement_reservation(abandoned_id))).unwrap(){break}}
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|Ok(cx.original_scope_retirement_recipient().is_none())).unwrap());assert_eq!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|cx.cancel_original_retirement_reservation(abandoned_id))).is_err(),law["abandonedReservationCannotReplay"].as_bool().unwrap());
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|native.as_mut().unwrap().reserve_retirement_recipient(cx))).unwrap(){break}}
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|cx.return_stock_to_original_scope(slot.as_mut().unwrap()))).unwrap(){break}}assert!(!slot.as_ref().unwrap().has_resident_claim());
+ assert!(!caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|{let denied=RetainedCloneGrant{maximum_copy_bytes:0,..cx.retained_grant()};cx.narrow_original_work_budget(semio_framework_job_context::StepBudget::new(cx.fuel_remaining(),cx.deadline_us(),denied))?;cx.with_original_retirement(|cx|native.as_mut().unwrap().bind_retirement_scope(&mut permit,cx))}).unwrap());assert!(permit.is_none());
+ for _ in 0..128{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|native.as_mut().unwrap().bind_retirement_scope(&mut permit,cx))).unwrap(){break}}let permit=permit.expect("retirement guard admitted");
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|permit.validate(sibling,cx))).is_err());
+ assert_eq!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|other.as_mut().unwrap().with_native(cx,|_,_|panic!("sibling borrowed protected stock")))).is_err(),law["protectedSiblingBorrowRefused"].as_bool().unwrap());
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|native.as_mut().unwrap().with_native_pair(other.as_mut().unwrap(),cx,|_,_,_|panic!("pair borrowed protected stock")))).is_err());
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.take_original_scope_stock(slot.as_mut().unwrap(),0)).is_err());
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|Ok(matches!(cx.adopt_original_credit(17u64)?,Err(17)))).unwrap());
+
+ assert_eq!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.close_original_native_recipient_step(sibling)).is_err(),law["differentRecipientRefused"].as_bool().unwrap());
+ assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|cx.refund_original_receiving_scope(cx.original_receiving_scope_serial().unwrap()))).is_err());
+ drop(native);for _ in 0..512{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.close_original_native_recipient_step(id)).unwrap(){break}}
+ let mut proof=None;for _ in 0..128{proof=caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.original_native_recipient_closed(id)).unwrap();if proof.is_some(){break}}let proof=proof.expect("exact native recipient closed");let mut returned=false;for _ in 0..512{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|permit.refund(&proof,cx))).unwrap(){returned=true;break}}assert!(returned);assert_eq!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|permit.refund(&proof,cx))).is_err(),law["closeRefundCannotReplay"].as_bool().unwrap());
+ for _ in 0..512{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.close_original_native_recipient_step(abandoned_id)).unwrap(){break}}
+ drop(other);for _ in 0..512{if caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.close_original_native_recipient_step(sibling)).unwrap(){break}}
+ for _ in 0..512{if slot.as_ref().unwrap().terminal_is_empty(){break}caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|{let Some((turn,work))=cx.with_original_source_effect(cx.retained_grant(),|_,effect|slot.as_mut().unwrap().close(effect))? else{return Ok(())};cx.consume_work(work);cx.consume_retained(turn?.progress())?;Ok(())})).unwrap()}drop(slot);
+ for _ in 0..512{if decoder.terminal_is_empty(){break}caller.refreshed_turn(stock,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}assert!(decoder.terminal_is_empty());caller.retire(stock);
+}

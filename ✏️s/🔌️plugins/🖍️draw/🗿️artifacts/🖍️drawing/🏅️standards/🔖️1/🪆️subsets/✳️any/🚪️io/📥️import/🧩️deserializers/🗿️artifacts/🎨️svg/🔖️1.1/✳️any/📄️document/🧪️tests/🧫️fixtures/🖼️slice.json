@@ -1,0 +1,152 @@
+[
+  {
+    "name": "4x2-xMinYMid slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMinYMid slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=",
+    "natural": [
+      4,
+      2
+    ],
+    "crop": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  },
+  {
+    "name": "4x2-xMidYMid slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMidYMid slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=",
+    "natural": [
+      4,
+      2
+    ],
+    "crop": [
+      1,
+      0,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  },
+  {
+    "name": "4x2-xMaxYMid slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMaxYMid slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAHUlEQVR4nGN4rqz5X/mM3X91v5v/Px0X/c+ALgAANX0S8ZNTLXYAAAAASUVORK5CYII=",
+    "natural": [
+      4,
+      2
+    ],
+    "crop": [
+      2,
+      0,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  },
+  {
+    "name": "2x4-xMidYMin slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMidYMin slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=",
+    "natural": [
+      2,
+      4
+    ],
+    "crop": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  },
+  {
+    "name": "2x4-xMidYMid slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMidYMid slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=",
+    "natural": [
+      2,
+      4
+    ],
+    "crop": [
+      0,
+      1,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  },
+  {
+    "name": "2x4-xMidYMax slice",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\"><image x=\"5\" y=\"6\" width=\"20\" height=\"20\" preserveAspectRatio=\"xMidYMax slice\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=\"/></svg>",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAECAYAAACk7+45AAAAI0lEQVR4nGN4rqz5H4QZlM/Y/QdhBnW/m/9BmOHTcdH/IAwAPrUS8bZyQVYAAAAASUVORK5CYII=",
+    "natural": [
+      2,
+      4
+    ],
+    "crop": [
+      0,
+      2,
+      2,
+      2
+    ],
+    "frame": [
+      5,
+      6,
+      20,
+      20
+    ],
+    "artboard": [
+      32,
+      32
+    ]
+  }
+]

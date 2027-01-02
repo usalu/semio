@@ -1,7 +1,7 @@
 //! 🧭 Routes one picked or dropped file to the editor that opens it: the formats the mounted editors declare as natural files, resolved by the shared picked-file routing of `🚪️io` (`route_picked_file`), the Rust twin of React's `routePickedFileV1`. Pure, so a native law drives the same routing the browser shell runs.
 use super::*;
-use protocol::io::{route_picked_file, FormatDescriptor, PackageClaim, PackageDialect, PackageSource, PickedFileCatalog, PickedFileRoute, RevisionSniff};
-use std::{cell::RefCell, collections::BTreeMap};
+use protocol::io::{resolve_format_in, route_picked_file, FormatDescriptor, FormatQuery, PackageClaim, PackageDialect, PackageSource, PickedFileCatalog, PickedFileRoute, RevisionSniff};
+use std::{cell::RefCell, collections::{BTreeMap, BTreeSet}};
 use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 
 /// 🛬 One OS file the page holds for the shell: the page's token for the `File`, its name, byte size and MIME claim.
@@ -64,6 +64,8 @@ struct ClaimRow {
     artifact_ref: Option<String>,
     package: Option<PackageRow>,
     #[serde(default)]
+    host_probe: bool,
+    #[serde(default)]
     revisions: Vec<RevisionRow>,
 }
 
@@ -109,6 +111,8 @@ pub struct BrowserCatalog {
     owners: BTreeMap<String, String>,
     revisions: BTreeMap<String, Vec<RevisionSniff>>,
     packages: BTreeMap<String, PackageClaim>,
+    probe_owners: BTreeSet<String>,
+    probed_revision: Option<(String, Option<String>)>,
 }
 
 impl BrowserCatalog {
@@ -121,6 +125,7 @@ impl BrowserCatalog {
         let document: Document = serde_json::from_str(json).ok()?;
         let mut catalog = Self::default();
         for row in document.formats {
+            if row.host_probe { catalog.probe_owners.insert(row.kind_id.clone()); }
             if let Some(artifact_ref) = row.artifact_ref { catalog.owners.insert(row.kind_id.clone(), artifact_ref); }
             if let Some(package) = row.package { catalog.packages.insert(row.kind_id.clone(), package.claim()); }
             let mut sniffs = Vec::new();
@@ -148,6 +153,21 @@ impl BrowserCatalog {
         catalog
     }
 
+    /// 🔬️ Selects a declared content probe only after the actual picked file resolves to its owner.
+    pub fn probe_owner(&self, file: &BrowserPickedFile) -> Option<String> {
+        let query = FormatQuery { explicit: None, file_name: Some(&file.name), mime: (!file.mime.is_empty()).then_some(file.mime.as_str()) };
+        let owner = resolve_format_in(&self.descriptors, &query).ok()??.descriptor.kind_id;
+        self.probe_owners.contains(&owner).then_some(owner)
+    }
+
+    /// 🧾️ Accepts only results from the same declared format family for this pick.
+    pub fn settle_probe(&mut self, owner: String, kind: Option<String>) {
+        let kind = kind.filter(|kind| {
+            self.owners.contains_key(kind) && (kind == &owner || self.revisions.get(&owner).is_some_and(|revisions| revisions.iter().any(|revision| &revision.kind_id == kind)))
+        });
+        self.probed_revision = Some((owner, kind));
+    }
+
     /// 📂 The picker's `accept` list: every declared extension.
     pub fn accept(&self) -> String {
         self.descriptors.iter().flat_map(|descriptor| descriptor.extensions.iter().map(String::as_str)).collect::<Vec<_>>().join(",")
@@ -157,6 +177,9 @@ impl BrowserCatalog {
 impl PickedFileCatalog for BrowserCatalog {
     fn descriptors(&self) -> Vec<FormatDescriptor> { self.descriptors.clone() }
     fn artifact_ref_of(&self, kind_id: &str) -> Option<String> { self.owners.get(kind_id).cloned() }
+    fn content_revision(&self, kind_id: &str) -> Option<Option<String>> {
+        self.probed_revision.as_ref().filter(|(owner, _)| owner == kind_id).map(|(_, kind)| kind.clone())
+    }
     fn revisions_of(&self, kind_id: &str) -> Vec<RevisionSniff> { self.revisions.get(kind_id).cloned().unwrap_or_default() }
     fn package_of(&self, kind_id: &str) -> Option<PackageClaim> { self.packages.get(kind_id).cloned() }
 }
@@ -204,5 +227,39 @@ pub fn route_browser_file(file: BrowserPickedFile, catalog: &BrowserCatalog, can
         Some(PickedFileRoute::Routed { artifact_ref, .. }) => BrowserOpenRouting::Routed { file, artifact_ref },
         Some(PickedFileRoute::Refused(reason)) => BrowserOpenRouting::Refused { token: file.token, name: file.name, reason: reason.as_str() },
         None => BrowserOpenRouting::Cancelled(Some(file.token)),
+    }
+}
+
+#[cfg(test)]
+mod content_probe_tests {
+    use super::*;
+
+    #[test]
+    fn exact_browser_probe_cannot_return_a_kind_from_another_format_family() {
+        let claims = serde_json::json!({ "formats": [
+            {
+                "kindId":"owner", "shortId":"ifc", "extensions":[".ifc"], "mimes":["application/x-ifc"],
+                "artifactRef":"s.stdio.ifc@4/*", "hostProbe":true,
+                "revisions":[{"kindId":"matched", "artifactRef":"s.stdio.ifc@4x3/*", "window":4096, "contains":["fallback"]}]
+            },
+            {"kindId":"foreign", "shortId":"step", "extensions":[".step"], "artifactRef":"s.stdio.step@ap242/*"}
+        ] });
+        let file = BrowserPickedFile { token: 7, name: "model.ifc".into(), size: 6000, mime: String::new() };
+        for (result, expected) in [(Some("matched"), Some("s.stdio.ifc@4x3/*")), (Some("owner"), Some("s.stdio.ifc@4/*")), (None, None), (Some("foreign"), None)] {
+            let mut catalog = BrowserCatalog::from_claims_json(&claims.to_string()).unwrap();
+            let owner = catalog.probe_owner(&file).unwrap();
+            assert_eq!(owner, "owner");
+            catalog.settle_probe(owner, result.map(str::to_owned));
+            match (route_browser_file(file.clone(), &catalog, false, None, &|_| panic!("settled probe must not read raw needles")), expected) {
+                (BrowserOpenRouting::Routed { file, artifact_ref }, Some(expected)) => {
+                    assert_eq!(file.token, 7);
+                    assert_eq!(artifact_ref, expected);
+                }
+                (BrowserOpenRouting::Refused { token: 7, reason: "content-mismatch", .. }, None) => {}
+                _ => panic!("unexpected content-probe route"),
+            }
+        }
+        let catalog = BrowserCatalog::from_claims_json(&claims.to_string()).unwrap();
+        assert_eq!(catalog.probe_owner(&BrowserPickedFile { name: "model.step".into(), ..file }), None);
     }
 }

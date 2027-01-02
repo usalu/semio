@@ -49,3 +49,7 @@ use semio_framework_pack_json::{ArtifactCanonicalJsonNode, ArtifactCanonicalJson
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[path = "🔢️identity/🦀️.rs"]
+mod identity_frontier;
+pub use identity_frontier::{IdentityFrontier,IdentityRow,PagedIdentityRows};

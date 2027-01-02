@@ -1,0 +1,5 @@
+# Decoder owner test route
+
+`semio-framework-job-context-step` mounts `⏱️context/🦀️.rs`, which owns `🛬️owned/🦀️.rs` and `OriginalJobDecodeOwner`. Its manifest is `⏱️context/🧱️step/📦️packages/🦀️rust/Cargo.toml`. A narrow managed compile is `repo cargo --store=shared --configuration=prototype -- check --manifest-path <that-manifest> -p semio-framework-job-context-step --lib`. No command was dispatched.
+
+The owner unit fixture `🛬️owned/🧪️tests/🦀️.rs` includes `scope_refusal_preserves_original_source_and_observation_causes` and `a_depleted_held_scope_needs_one_setup_and_one_control_not_the_first_claim`. The facade package `semio-framework-job-context` reexports the same step crate; its `original-native-progress` integration target includes `a_thousand_receiving_turns_on_one_owner_never_exhaust_the_escrow_table` and `component_owner_succession::successive_component_owners_reclaim_their_settled_scope_rows`. The latter models component host succession but does not by itself prove actual WASM macro/target compilation.

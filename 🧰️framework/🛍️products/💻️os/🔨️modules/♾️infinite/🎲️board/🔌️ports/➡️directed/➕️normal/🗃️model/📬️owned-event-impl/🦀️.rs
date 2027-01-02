@@ -11,7 +11,7 @@ impl BoardOwnedEvent {
         if key.len() > BOARD_EVENT_KEY_BYTE_CAPACITY {
             return Err(BoardEventFault::KeyCredits);
         }
-        let mut owned = Self { kind, payload: Box::new([0; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]), payload_len: payload.len() as u16, key: [0; BOARD_EVENT_KEY_BYTE_CAPACITY], key_len: key.len() as u16 };
+        let mut owned = Self { kind, payload: Box::new([0; BOARD_EVENT_PAYLOAD_BYTE_CAPACITY]), payload_len: payload.len() as u16, extended_payload: None, key: [0; BOARD_EVENT_KEY_BYTE_CAPACITY], key_len: key.len() as u16 };
         owned.payload[..payload.len()].copy_from_slice(payload.as_bytes());
         owned.key[..key.len()].copy_from_slice(key.as_bytes());
         Ok(owned)
@@ -21,8 +21,13 @@ impl BoardOwnedEvent {
         self.kind
     }
 
+    /// 📦️ Whether this event owns the extended direct-selection payload.
+    pub fn is_extended(&self) -> bool {
+        self.extended_payload.is_some()
+    }
+
     pub fn payload_json(&self) -> &str {
-        std::str::from_utf8(&self.payload[..usize::from(self.payload_len)]).expect("board event payload is UTF-8")
+        self.extended_payload.as_deref().unwrap_or_else(|| std::str::from_utf8(&self.payload[..usize::from(self.payload_len)]).expect("board event payload is UTF-8"))
     }
 
     pub fn key(&self) -> Option<&str> {
@@ -30,7 +35,15 @@ impl BoardOwnedEvent {
     }
 
     pub fn owned_bytes(&self) -> usize {
-        usize::from(self.payload_len) + usize::from(self.key_len)
+        self.extended_payload.as_ref().map_or(usize::from(self.payload_len), |payload| BOARD_EVENT_PAYLOAD_BYTE_CAPACITY + payload.capacity()) + usize::from(self.key_len)
+    }
+
+    pub(super) fn queue_inline_bytes(&self) -> usize {
+        if self.extended_payload.is_some() { BOARD_EVENT_PAYLOAD_BYTE_CAPACITY + usize::from(self.key_len) } else { self.owned_bytes() }
+    }
+
+    pub(super) fn queue_extended_bytes(&self) -> usize {
+        self.owned_bytes() - self.queue_inline_bytes()
     }
 
     pub fn write_json(&self, output: &mut String) {
@@ -41,8 +54,20 @@ impl BoardOwnedEvent {
         output.push('}');
     }
 
-    pub fn selection(kind: BoardEventKind, ids: &[String], anchor_ids: Option<&[String]>, removed_ids: Option<&[String]>, gesture: Option<&str>) -> Result<Self, BoardEventFault> {
-        let mut payload = BoardPayloadBuilder::new();
+    pub fn selection(kind: BoardEventKind, ids: &[String], anchor_ids: Option<&[String]>, removed_ids: Option<&[String]>, gesture: Option<&str>, allow_extended: bool) -> Result<Self, BoardEventFault> {
+        if kind == BoardEventKind::Select {
+            let groups = [Some(ids), anchor_ids, removed_ids];
+            let mut count = 0usize;
+            let mut bytes = 0usize;
+            for group in groups.into_iter().flatten() {
+                if group.len() > BOARD_DESCRIPTOR_ITEM_CAPACITY { return Err(BoardEventFault::ItemCredits); }
+                count = count.checked_add(group.len()).ok_or(BoardEventFault::ItemCredits)?;
+                bytes = group.iter().try_fold(bytes, |sum, id| sum.checked_add(id.len())).ok_or(BoardEventFault::ByteCredits)?;
+            }
+            if count > 2 * BOARD_DESCRIPTOR_ITEM_CAPACITY { return Err(BoardEventFault::ItemCredits); }
+            if bytes > 2 * BOARD_DESCRIPTOR_BYTE_CAPACITY { return Err(BoardEventFault::ByteCredits); }
+        }
+        let mut payload = if allow_extended && kind == BoardEventKind::Select { BoardPayloadBuilder::selection() } else { BoardPayloadBuilder::new() };
         payload.raw("{\"ids\":")?;
         payload.string_array(ids.iter().map(String::as_str))?;
         if let Some(anchor_ids) = anchor_ids {

@@ -1,0 +1,70 @@
+{
+  "mixedViewport": {
+    "width": 120,
+    "initialCameraX": 0,
+    "nextCameraX": 70,
+    "sources": [
+      [
+        "persist",
+        40
+      ],
+      [
+        "background-a",
+        -200
+      ],
+      [
+        "background-b",
+        -210
+      ],
+      [
+        "background-c",
+        -220
+      ],
+      [
+        "now-visible-a",
+        105
+      ],
+      [
+        "now-visible-b",
+        115
+      ]
+    ],
+    "initial": [
+      "persist",
+      "background-a",
+      "background-b",
+      "background-c"
+    ],
+    "preempted": [
+      "background-a",
+      "background-b"
+    ],
+    "added": [
+      "now-visible-a",
+      "now-visible-b"
+    ]
+  },
+  "replace": {
+    "width": 100,
+    "first": [
+      "initial-a",
+      "initial-b",
+      "initial-c",
+      "initial-d"
+    ],
+    "second": [
+      "middle-a",
+      "middle-b",
+      "middle-c",
+      "middle-d"
+    ],
+    "latest": [
+      "latest-a",
+      "latest-b",
+      "latest-c",
+      "latest-d"
+    ],
+    "currentLimit": 4,
+    "totalLimit": 8
+  }
+}

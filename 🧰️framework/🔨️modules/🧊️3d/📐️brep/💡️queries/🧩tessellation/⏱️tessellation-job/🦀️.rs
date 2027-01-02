@@ -110,6 +110,7 @@ pub struct TessellationJob {
     surface_patch: Option<super::surface_preview::SurfacePatchPreview>,
     axial_face: Option<AxialFacePreview>,
     planar: Option<super::planar_preview::PlanarPreview>,
+    composite: Option<super::planar_preview::CompositeSolidPreview>,
     wire_preview: Option<super::wire_preview::WirePreview>,
     funded_preview_units: usize,
     pub(super) faces: Vec<FaceId>,
@@ -123,7 +124,7 @@ pub struct TessellationJob {
 
 semio_framework_value::artifact_retire_leaf!(TopologyCursor, TessellationReport, TessellationPhase);
 
-semio_framework_value::artifact_retire_struct!(TessellationJob { topology, deflection, edge_order, edge_cache, vertices, standalone_vertex, vertex_units_done, curve_segments, plane_preview, conic_face, conic_picks, analytic_component, spline, surface_patch, axial_face, planar, wire_preview, funded_preview_units, faces, edge_cursor, face_cursor, pack_cursor, transfer, report, phase });
+semio_framework_value::artifact_retire_struct!(TessellationJob { topology, deflection, edge_order, edge_cache, vertices, standalone_vertex, vertex_units_done, curve_segments, plane_preview, conic_face, conic_picks, analytic_component, spline, surface_patch, axial_face, planar, composite, wire_preview, funded_preview_units, faces, edge_cursor, face_cursor, pack_cursor, transfer, report, phase });
 
 impl TessellationJob {
     /// 🧹️ Moves the whole original job inline without allocation or payload extraction.
@@ -180,6 +181,31 @@ impl TessellationJob {
                 Ok((Some(mesh), receipt))
             }
         }
+    }
+
+    /// 🧩️ Admits a revision-bound solid composite without reading its topology.
+    pub fn for_composite_solid(solid:SolidId,revision:u64,deflection:f64)->Result<Self,ValueError>{
+        let mut job=Self::new(deflection);
+        job.composite=Some(super::planar_preview::CompositeSolidPreview::new(solid,revision,deflection)?);
+        Ok(job)
+    }
+
+    pub fn is_composite_preview(&self)->bool { self.composite.is_some() }
+
+    /// 📏️ Quotes the next funded composite source or buffer event.
+    pub fn composite_preview_demand(&self,body:&Body,solid:SolidId,revision:u64)->Result<RetirementDemand,ValueError>{
+        if self.is_terminal(){return Ok(RetirementDemand::default());}
+        self.composite.as_ref().ok_or_else(||ValueError::invariant("composite preview owner is absent"))?.demand(body,solid,revision)
+    }
+
+    /// ⏱️ Advances one original composite preview event while retaining its producers.
+    pub fn step_composite_preview(&mut self,body:&Body,solid:SolidId,revision:u64,grant:RetainedCloneGrant)->Result<(Option<MeshData>,RetainedCloneProgress),ValueError>{
+        if self.is_terminal(){return Ok((None,Default::default()));}
+        let preview=self.composite.as_mut().ok_or_else(||ValueError::invariant("composite preview owner is absent"))?;
+        let (output,receipt)=preview.step(body,solid,revision,grant)?;
+        self.funded_preview_units+=receipt.copied_items;
+        self.phase=if output.is_some(){TessellationPhase::Complete}else{TessellationPhase::MeshingFaces};
+        Ok((output,receipt))
     }
 
     /// 🪟️ Admits a planar topology preview and quotes each boundary visit and mesh event.
@@ -334,7 +360,7 @@ impl TessellationJob {
     }
 
     fn seeded(deflection:f64,edge_order:Vec<EdgeId>,faces:Vec<FaceId>)->Self {
-        Self {topology:TopologyCursor::default(),deflection,edge_cache:EdgeSampleCache::new(),vertices:Default::default(),standalone_vertex:None,vertex_units_done:0,curve_segments:0,plane_preview:false,conic_face:false,conic_picks:None,analytic_component:None,spline:None,surface_patch:None,axial_face:None,planar:None,wire_preview:None,funded_preview_units:0,edge_order,faces,edge_cursor:0,face_cursor:0,pack_cursor:0,transfer:Default::default(),report:Default::default(),phase:TessellationPhase::CollectingTopology}
+        Self {topology:TopologyCursor::default(),deflection,edge_cache:EdgeSampleCache::new(),vertices:Default::default(),standalone_vertex:None,vertex_units_done:0,curve_segments:0,plane_preview:false,conic_face:false,conic_picks:None,analytic_component:None,spline:None,surface_patch:None,axial_face:None,planar:None,composite:None,wire_preview:None,funded_preview_units:0,edge_order,faces,edge_cursor:0,face_cursor:0,pack_cursor:0,transfer:Default::default(),report:Default::default(),phase:TessellationPhase::CollectingTopology}
     }
     fn collect_edge(&mut self,edge:EdgeId) {
         if !self.edge_cache.contains_key(&edge) {self.edge_cache.insert(edge, Vec::new());self.edge_order.push(edge);}
@@ -402,7 +428,7 @@ impl TessellationJob {
 
     fn units_total(&self) -> usize {
         if self.analytic_component.is_some(){return self.units_done()+usize::from(!self.is_terminal());}
-        if self.planar.is_some() || self.wire_preview.is_some() || self.surface_patch.is_some() || self.axial_face.is_some() { return self.funded_preview_units + usize::from(!self.is_terminal()); }
+        if self.composite.is_some() || self.planar.is_some() || self.wire_preview.is_some() || self.surface_patch.is_some() || self.axial_face.is_some() { return self.funded_preview_units + usize::from(!self.is_terminal()); }
         if self.plane_preview { return PLANE_PREVIEW_BUFFERS.len(); }
         if self.conic_face { return 5+self.curve_segments+if self.conic_picks.is_some(){super::conic_components::ConicComponents::STORAGE_STEPS}else{0}; }
         if let Some(spline)=self.spline {return 1+2*(spline.end-spline.first)+spline.segments;}

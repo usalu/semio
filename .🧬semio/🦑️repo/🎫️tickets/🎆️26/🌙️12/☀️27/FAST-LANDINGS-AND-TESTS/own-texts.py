@@ -17,7 +17,7 @@ def answer(text):
         except ValueError:continue
         x=x.get("result",x) if isinstance(x,dict) else {}
         if isinstance(x,dict) and "rows" in x:
-            TEXTS.update({r["sha256"]:r["base64"] for r in x["rows"] if r.get("base64") and "sha256" in r});return {r["path"]:r["sha256"] if "sha256" in r else None if r.get("error") in("missing","refused") else "error "+str(r.get("error")) for r in x["rows"]}
+            TEXTS.update({r["sha256"]:r["base64"] for r in x["rows"] if r.get("base64") and "sha256" in r});return {r["path"]:r["sha256"] if "sha256" in r else None if r.get("error")=="missing" else "error "+str(r.get("error")) for r in x["rows"]}
     return None
 def pieces(paths,size,most=2_000_000,count=40):
     """✂️ The paths in questions whose answers stay small: the mesh cuts an answer at about 4 MB without a word about the rows it left out (live-is-whole, 1 January, 02:34: 13 rows of 30)."""
@@ -27,7 +27,26 @@ def pieces(paths,size,most=2_000_000,count=40):
         if not out or full+n>most or len(out[-1])>=count:out.append([]);full=0
         out[-1].append(p);full+=n
     return out
-def every(m,paths,size,one):
+def listed(m,folder):
+    """🗂️ The names in a folder of this Mac, None when the folder is not there, an empty word when it does not say so wholly."""
+    try:r=subprocess.run(["repo","fleet","mesh","call","g1-"+m,"listing","--input=-","--json","--language=en"],input=json.dumps({"dirs":[folder]},ensure_ascii=False).encode(),capture_output=True,timeout=60,cwd=L).stdout.decode(errors="replace")
+    except subprocess.TimeoutExpired:return ""
+    k=r.find("{")
+    try:x=json.JSONDecoder().raw_decode(r[k:])[0]["result"] if k>=0 else {}
+    except(ValueError,KeyError,TypeError):return ""
+    w=(x.get("rows") or [{}])[0]
+    if x.get("truncated") or x.get("rest"):return ""
+    return None if w.get("error")=="missing" else {e[0] for e in w["entries"]} if isinstance(w.get("entries"),list) else ""
+def gone(m,path,look=None):
+    """👻️ Whether a file that a Mac calls "refused" is simply not there: an older mesh (g1-m03) says so where the present one says "missing" (1 January 2027, 16:20). Believed only when its folder, or the nearest one above that is there, is listed wholly and does not name it."""
+    look=look or listed;part=path
+    while part:
+        d,n=os.path.split(part);a=look(m,d)
+        if a=="":return False
+        if a is not None:return n not in a
+        part=d
+    return False
+def every(m,paths,size,one,absent=None):
     """🔁️ The rows of all pieces; a path without a row is asked for again alone. None when the machine answered nothing at all; a path that still has no row stays out and is no clean answer."""
     rows={};heard=False
     for q in pieces(paths,size):
@@ -35,6 +54,8 @@ def every(m,paths,size,one):
         if a is not None:heard=True;rows.update({p:a[p] for p in q if p in a})
         elif not heard:return None
     for p in [p for p in paths if p not in rows]:rows.update({k:v for k,v in (one(m,[p]) or {}).items() if k==p})
+    for p,v in rows.items():
+        if v=="error refused" and (absent or gone)(m,p):rows[p]=None
     return rows if heard else None
 def ask(m,paths):
     with open(S+f"mesh-one-{m}.lock","w") as h:
@@ -43,12 +64,13 @@ def ask(m,paths):
         except subprocess.TimeoutExpired:return None
     return answer(r.stdout.decode(errors="replace"))
 def carried(shas,root=STORE):
-    """📜️ Which of these texts a journal carried for any path. One pass over all journals (0.4 GB, seconds); `grep` with many sums took 400 s for a group of locks (1 January, 02:44). A journal that cannot be read is an error, never a silent no."""
-    want=set(shas);got=set()
-    if not want:return got
-    for f in glob.glob(root+"/*/segments/*.jsonl"):
+    """📜️ Which of these texts a journal carried for any path. One pass over all journals (0.4 GB): up to 64 sums are looked for one by one, which took 0.3 s for one of them where taking every sum out took 54 s (1 January 2027, 15:54); `grep` with many sums took 400 s for a group of locks (1 January, 02:44). A journal that cannot be read is an error, never a silent no."""
+    want={x.encode():x for x in shas};got=set()
+    for f in glob.glob(root+"/*/segments/*.jsonl") if want else ():
         if "/._" in f:continue
-        with open(f,"rb") as h:got|=want&{x.decode() for x in SUM.findall(h.read())}
+        with open(f,"rb") as h:b=h.read()
+        for x in {x for x in want if x in b} if len(want)<=64 else want.keys()&set(SUM.findall(b)):got.add(want.pop(x))
+        if not want:break
     return got
 def secure(m,p,x,home=S+"own-texts-secured/"):
     """🔐️ Keeps the text of a machine on the hub, checked by its sum. Gives back whether it lies there."""
@@ -127,10 +149,26 @@ def strangers(own,d):
     y=d.get("replacesOwnNewTexts");rows=y.get("texts") or [] if isinstance(y,dict) else []
     if not y:return []
     names={(str(r.get("machine")).removeprefix("g1-"),r.get("path"),r.get("sha256")) for r in rows};return [(m,p,x) for m,p,x,*_ in own if (m,p,x) not in names]
+def reader():
+    """🤲️ The rule for own texts that were read and joined into the stage, read-and-joined.py."""
+    import importlib.util
+    s=importlib.util.spec_from_file_location("read_and_joined",os.path.join(os.path.dirname(os.path.abspath(__file__)),"read-and-joined.py"));r=importlib.util.module_from_spec(s);s.loader.exec_module(r);return r
 def asleep(m):
-    """⏻️ Asks the machine itself whether its sync is off."""
+    """⏻️ Asks the machine itself whether its sync is off. One that has to answer (`must-answer.txt`) never counts as asleep, also when it says off: somebody works there, and its own texts go on stopping a landing (g1-m21 since 1 January 2027, 22:31)."""
+    if m in macs.must():return False
     import importlib.util
     s=importlib.util.spec_from_file_location("sync_off",os.path.join(os.path.dirname(os.path.abspath(__file__)),"sync_off.py"));o=importlib.util.module_from_spec(s);s.loader.exec_module(o);return o.off(m)
+def remembered(out,mine,listed,home=S+"own-texts-secured/"):
+    """🕯️ What is known of Macs that are no longer asked, such as g1-m05 (Windows, silent since 31 December 2026, 194 paths of its own secured): its last list of unsent files and the texts secured from it. For those paths only it still stops a landing (coordinating session, 1 January 2027, 19:46)."""
+    own=[]
+    for m in out:
+        d=home+"g1-"+m+"/";kept={}
+        for x in (os.listdir(d) if os.path.isdir(d) else []):
+            if x.endswith(".path"):kept.setdefault(open(d+x,encoding="utf8").read().strip(),set()).add(x[:-5])
+        for p in mine:
+            for s in sorted({r["sha256"] for r in listed.get(p,[]) if r["machine"]=="g1-"+m}|kept.get(p,set())):
+                if s not in mine[p]:own.append((m,p,s,"by its last list, the Mac is silent"))
+    return own
 def verdict(ask,new,own,why,gap):
     """🚦️ 3: an own text without a yes; 5: a file nobody answered for, whatever reason the stage gives; 0 only when every row is there."""
     return 3 if ask or new or own and not why else 5 if gap else 0
@@ -144,6 +182,7 @@ def main(s):
     try:u=json.load(open(S+"unsent-by-path.json",encoding="utf8"))
     except (OSError,ValueError):u={"paths":{},"copied":{}}
     own,unknown=judge(fresh,mine,sent,u["paths"],u["copied"],time.time());when=lambda v:time.strftime("%d %H:%M",time.localtime(v/1000)) if v else "ever"
+    quiet=remembered(macs.left_out(),mine,u["paths"]);known=carried({x for _,_,x,_ in quiet}) if quiet else ();own+=[o for o in quiet if o[2] not in known]
     for m,p,x,how in own:print(f"OWN TEXT, NEVER SENT: g1-{m} | {x[:12]} | {how} | {'secured' if secure('g1-'+m,p,x) else 'NOT SECURED'} | {p}")
     gap=unasked(unknown,d.get("ownTextsUnaskedAllowed"))
     for m,p in gap:
@@ -154,6 +193,9 @@ def main(s):
     print(macs.said())
     calm,own=resting(own,secure,asleep,stage=s)
     for m,p,x,_ in calm:print(f"OFF, LATER TO BE JOINED: g1-{m} | {x[:12]} | secured, in resting-own-texts.jsonl | {p}")
+    joined,own,wrong=reader().split(own,d,secure,careful)
+    for w in wrong:print("THE RECORD readAndJoined DOES NOT HOLD:",w)
+    for m,p,x,_ in joined:print(f"READ AND JOINED, may be replaced: g1-{m} | {x[:12]} | secured | {p}")
     odd=strangers(own,d)
     for m,p,x in odd:print(f"NOT NAMED, no landing: g1-{m} | {x[:12]} | {p}")
     if odd:print("WHY IT STOPS: this stage names each text it replaces by its sum, and here lies another one: read it, join it, name it anew");return 3
@@ -174,6 +216,12 @@ def main(s):
     if code==3:print("WHY IT STOPS: an own text that somebody has to read first; then ownTextsReason in the stage says why it may pass")
     return code
 def test():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as h:
+        os.makedirs(h+"/g1-m05");open(h+"/g1-m05/"+"c"*64+".path","w",encoding="utf8").write("p\n");open(h+"/g1-m05/"+"c"*64,"w").write("x");W="by its last list, the Mac is silent"
+        assert remembered(["m05","m04"],{"p":{"a"*64},"q":{"b"*64},"z":set()},{"q":[{"machine":"g1-m05","sha256":"d"*64},{"machine":"g1-m05","sha256":"b"*64},{"machine":"g1-m07","sha256":"e"*64}]},h+"/")==[("m05","p","c"*64,W),("m05","q","d"*64,W)] and remembered(["m05"],{"p":{"c"*64}},{},h+"/")==[] and remembered([],{"p":set()},{},h+"/")==[]
+    F={"":{"a"},"a":{"b.ts"}};f=lambda m,d:F.get(d);assert gone("m","a/c.ts",f) and not gone("m","a/b.ts",f) and gone("m","a/x/y.ts",f) and not gone("m","a/c.ts",lambda m,d:"") and not gone("m","q/r",lambda m,d:None)
+    o=lambda m,q:{p:"error refused" for p in q};assert every("m",["a","b"],lambda p:1,o,lambda m,p:p=="a")=={"a":None,"b":"error refused"}
     a,b,c,e=[x*64 for x in "abce"];mine={"p":{a,b},"q":{a}};L1={"p":[{"machine":"g1-m03","sha256":c}]}
     assert judge({"m02":{"p":a,"q":a}},mine,set(),{},{},0)==([],[]),"live's text";assert judge({"m02":{"p":b,"q":None}},mine,set(),{},{},0)==([],[]),"the stage's text, no file"
     assert judge({"m02":{"p":c,"q":a}},mine,{c},{},{},0)==([],[]),"an older text that was sent once";assert judge({"m02":{"p":c,"q":a}},mine,set(),{},{},0)==([("m02","p",c,"asked now")],[]),"own"

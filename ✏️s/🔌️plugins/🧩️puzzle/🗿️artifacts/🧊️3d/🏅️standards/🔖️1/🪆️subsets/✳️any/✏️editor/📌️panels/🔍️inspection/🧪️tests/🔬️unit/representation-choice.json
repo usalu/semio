@@ -1,0 +1,136 @@
+{
+  "objects": [
+    {
+      "id": "beam",
+      "representations": [
+        {
+          "id": "solid",
+          "name": "Solid",
+          "url": "bytes://solid"
+        },
+        {
+          "id": "wire",
+          "name": "Wire",
+          "url": "bytes://wire"
+        },
+        {
+          "id": "wire-alt",
+          "name": "Alternate wire",
+          "url": "bytes://wire"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "representations": [
+        {
+          "id": "wire",
+          "name": "Other wire",
+          "url": "bytes://other"
+        }
+      ]
+    }
+  ],
+  "object": {
+    "id": "placed",
+    "objectKind": "beam",
+    "meshUrl": "bytes://solid"
+  },
+  "cases": [
+    {
+      "id": "wire",
+      "expected": "bytes://wire"
+    },
+    {
+      "id": "solid",
+      "expected": "bytes://solid"
+    },
+    {
+      "id": "missing",
+      "expected": null
+    },
+    {
+      "id": "wire-alt",
+      "expected": "bytes://wire"
+    }
+  ],
+  "persistence": {
+    "before": {
+      "meshUrl": "bytes://wire",
+      "representationId": "wire"
+    },
+    "choose": {
+      "meshUrl": "bytes://wire",
+      "representationId": "wire-alt"
+    },
+    "override": {
+      "meshUrl": "mesh://independent",
+      "representationId": null
+    }
+  },
+  "admissionCases": [
+    {
+      "object": "placed",
+      "id": "wire-alt",
+      "url": "bytes://wire",
+      "expected": true
+    },
+    {
+      "object": "stale",
+      "id": "wire-alt",
+      "url": "bytes://wire",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "missing",
+      "url": "bytes://wire",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "wire-alt",
+      "url": "bytes://wrong",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": null,
+      "url": "mesh://independent",
+      "expected": true
+    },
+    {
+      "object": "placed",
+      "id": "wire-alt",
+      "url": "bytes://wire",
+      "duplicate": "representation",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "wire-alt",
+      "url": "bytes://wire",
+      "duplicate": "kind",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "wire-alt",
+      "url": "bytes://wire",
+      "duplicate": "object",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "",
+      "url": "bytes://wire",
+      "expected": false
+    },
+    {
+      "object": "placed",
+      "id": "wire",
+      "url": "",
+      "expected": false
+    }
+  ]
+}

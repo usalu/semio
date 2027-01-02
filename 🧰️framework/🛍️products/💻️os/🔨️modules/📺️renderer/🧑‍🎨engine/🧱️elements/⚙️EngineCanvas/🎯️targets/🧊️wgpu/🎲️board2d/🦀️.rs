@@ -402,6 +402,52 @@ fn commit_board_pointer(surface_id: &str, plan: &infinite_canvas::BoardPointerPl
 /// 🚦️ Begins one retained pointer commit and answers whether it dispatches anything: a view camera (`setCamera`, at once)
 /// or the board rows its page leaves after the delivery table ([`board_page_dispatch_rows`]) — claimed here, published
 /// when the commit reached its terminal ([`publish_board_pointer_step`]).
+/// 🎫️ Reserves an owned selection action before admitting the retained Board commit.
+pub fn begin_board_owned_selection_commit(surface_id: &str, mut plan: infinite_canvas::BoardPointerPlan, pointer_inside: Option<bool>, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    if !plan.requires_retained_commit() || plan.view_camera().is_some() || board_page_dispatch_rows(plan.events_json())?.is_some() {
+        return Err(semio_ui_action::BoundedActionFault::Structure);
+    }
+    let source = plan.take_selection_json().ok_or(semio_ui_action::BoundedActionFault::Structure)?;
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let owner = {
+            let entry = registry.get(surface_id).ok_or(semio_ui_action::BoundedActionFault::Structure)?;
+            if entry.board_pointer_claim.is_some() || entry.board_pointer_owned_claim.is_some() || entry.board_pointer_controller_id.is_some() || entry.board_host.is_none() {
+                return Err(semio_ui_action::BoundedActionFault::ItemCredits);
+            }
+            entry.board_sync_cache.selection_action_owner.ok_or(semio_ui_action::BoundedActionFault::Structure)?
+        };
+        let token = registry.reserve_board_selection_receipt(surface_id).ok_or(semio_ui_action::BoundedActionFault::ItemCredits)?;
+        let descriptor = ActionDescriptor {
+            controller_id: owner.1.as_str().to_owned(),
+            action: owner.0.as_str().to_owned(),
+            args: Some(json!({ "windowId": owner.2.as_str(), "surfaceId": owner.3.as_str() }).into()),
+        };
+        let receipt = semio_ui_action::ActionQueueReceipt { source: semio_ui_action::ActionQueueReceiptSource::BoardSelection, token, member: 0, abort_correlation_on_error: false };
+        let claim = match input.reserve_ordered_owned_string_action_with_receipt(descriptor, "selectionJson".into(), source, Some(receipt)) {
+            Ok(claim) => claim,
+            Err(fault) => { registry.cancel_board_selection_receipt(surface_id); return Err(fault); }
+        };
+        let admitted = {
+            let entry = registry.get_mut(surface_id).ok_or(semio_ui_action::BoundedActionFault::Structure)?;
+            let host = entry.board_host.as_mut().ok_or(semio_ui_action::BoundedActionFault::Structure)?;
+            if begin_pointer_commit(&mut host.scene, &mut host.commit, plan).is_err() {
+                false
+            } else {
+                entry.board_pointer_owned_claim = Some(claim);
+                if let Some(inside) = pointer_inside { entry.board_pointer_inside = inside; }
+                true
+            }
+        };
+        if !admitted {
+            input.cancel_ordered_owned_string_action(claim)?;
+            registry.cancel_board_selection_receipt(surface_id);
+            return Err(semio_ui_action::BoundedActionFault::ItemCredits);
+        }
+        Ok(true)
+    })
+}
+
 fn begin_board_pointer_commit(surface_id: &str, controller_id: &str, plan: infinite_canvas::BoardPointerPlan, pointer_inside: Option<bool>, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     if let Some(camera) = plan.view_camera() {
         let bytes = semio_ui_action::checked_action_string_bytes(&[controller_id, "setCamera", "camera", "x", "y", "zoom"])?;
@@ -522,15 +568,168 @@ pub fn settle_board_pointer_authority_into(surface_id: &str, input: &mut semio_u
     Err(semio_ui_action::BoundedActionFault::Structure)
 }
 
+/// 🚦️ Reports a live surface's retained Board claim, conservatively gating on registry contention.
+pub fn board_pointer_owned_claim_pending(surface_id: &str) -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_pointer_owned_claim_pending(surface_id)))
+}
+
+/// 🚦️ Reports retained Board claims held by surface retirement.
+pub fn board_pointer_owned_claims_retiring() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_pointer_owned_claims_retiring()))
+}
+
+/// 🚦️ Reports a published Board action awaiting its guest receipt.
+pub fn board_selection_gate_pending() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_selection_gate_pending()))
+}
+
+/// 🚦️ Atomically reports whether input is blocked and whether cancellation may bypass it.
+pub fn board_selection_input_gate() -> (bool, bool) {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or((true, false), |registry| {
+        let cancellable = registry.board_pointer_owned_claims_pending();
+        let published = registry.board_selection_gate_pending();
+        (cancellable || published, cancellable && !published)
+    }))
+}
+
+/// 🚦️ Atomically reports input blocking, cancellation eligibility and reconciliation.
+pub fn board_selection_input_gate_with_recovery() -> (bool, bool, bool) {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or((true, false, true), |registry| {
+        let cancellable = registry.board_pointer_owned_claims_pending();
+        let published = registry.board_selection_gate_pending();
+        (cancellable || published, cancellable && !published, registry.board_selection_recovery_exists())
+    }))
+}
+
+/// 🚦️ Atomically reports input blocking, cancellation, recovery and retiring recovery.
+pub fn board_selection_input_gate_with_retirement() -> (bool, bool, bool, bool) {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or((true, false, true, true), |registry| {
+        let cancellable = registry.board_pointer_owned_claims_pending();
+        let published = registry.board_selection_gate_pending();
+        (cancellable || published, cancellable && !published, registry.board_selection_recovery_exists(), registry.board_selection_recovery_retiring())
+    }))
+}
+
+/// 🚦️ Reports refused actions whose Board surface is retiring.
+pub fn board_selection_recovery_retiring() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_selection_recovery_retiring()))
+}
+
+/// ✅️ Settles the exact published Board action receipt.
+pub fn settle_board_action_receipt(receipt: semio_ui_action::ActionQueueReceipt, accepted: bool) {
+    if receipt.source != semio_ui_action::ActionQueueReceiptSource::BoardSelection { return; }
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        if accepted { registry.settle_board_selection_receipt(receipt.token); }
+        else { registry.refuse_board_selection_receipt(receipt.token); }
+    });
+}
+
+/// 🚦️ Reports live Board actions awaiting paid reconciliation.
+pub fn board_selection_rollback_pending() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_selection_rollback_pending()))
+}
+
+/// ✅️ Releases the receipt after paid reconciliation has completed.
+pub fn finish_board_selection_reconciliation(token: std::num::NonZeroU64) {
+    ENGINE_SURFACES.with(|cell| { cell.borrow_mut().finish_board_selection_recovery(token); });
+}
+
+
+/// 🛠️ Advances reconciliation of a refused Board selection against the last accepted scene.
+pub fn drive_board_selection_reconciliation_step(surface_id: &str, context: &mut semio_framework_job::StepContext<'_>) -> infinite_canvas::BoardAuthorityStep {
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let Some(token) = registry.board_selection_recovery(surface_id) else { return infinite_canvas::BoardAuthorityStep::Complete };
+        if context.should_yield() { return infinite_canvas::BoardAuthorityStep::Pending; }
+        if registry.board_selection_recovery_revision(surface_id).is_none() {
+            let started = {
+                let Some(entry) = registry.get_mut(surface_id) else { return infinite_canvas::BoardAuthorityStep::Fault };
+                let ids = entry.board_sync_cache.accepted_selection_ids.as_ref().cloned();
+                let revision = entry.board_sync_cache.selection_revision;
+                ids.and_then(|ids| entry.board_host.as_mut()?.begin_selection_reconciliation(ids).ok().map(|()| revision))
+            };
+            let Some(revision) = started else {
+                registry.fault_board_selection_recovery(surface_id);
+                return infinite_canvas::BoardAuthorityStep::Fault;
+            };
+            registry.set_board_selection_recovery_revision(surface_id, Some(revision));
+            return infinite_canvas::BoardAuthorityStep::Pending;
+        }
+        let revision = registry.board_selection_recovery_revision(surface_id).expect("started Board recovery");
+        let (step, current_revision) = {
+            let Some(entry) = registry.get_mut(surface_id) else { return infinite_canvas::BoardAuthorityStep::Fault };
+            let current_revision = entry.board_sync_cache.selection_revision;
+            let Some(host) = entry.board_host.as_mut() else { return infinite_canvas::BoardAuthorityStep::Fault };
+            (host.step_pointer_commit(context), current_revision)
+        };
+        match step {
+            infinite_canvas::BoardAuthorityStep::Complete if current_revision == revision => {
+                registry.finish_board_selection_recovery(token);
+                infinite_canvas::BoardAuthorityStep::Complete
+            }
+            infinite_canvas::BoardAuthorityStep::Complete => {
+                registry.set_board_selection_recovery_revision(surface_id, None);
+                infinite_canvas::BoardAuthorityStep::Pending
+            }
+            infinite_canvas::BoardAuthorityStep::Cancelled | infinite_canvas::BoardAuthorityStep::Fault => {
+                registry.fault_board_selection_recovery(surface_id);
+                step
+            }
+            infinite_canvas::BoardAuthorityStep::Pending => step,
+        }
+    })
+}
+
+/// 🚦️ Keeps a funded scene paint open until its selection can enter the exact live Board.
+pub fn prepare_board_selection_sync_step(scene: &semio_ui_declaration::ui::UiComponentSceneNode, context: &mut semio_framework_job::StepContext<'_>) -> bool {
+    let Some(board) = scene.board2d.as_ref() else { return true };
+    let recovery_enabled = board.selection_action.as_deref().is_some_and(|action| !action.is_empty());
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let Some(entry) = registry.get_mut(&scene.host_id) else { return true };
+        let cache = &mut entry.board_sync_cache;
+        if !cache.selection_sync_blocked(&board.snapshot_json, &board.selection_json, recovery_enabled) {
+            return true;
+        }
+        semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(cache, context)
+    })
+}
+
+/// 🚦️ Reports live accepted-selection descriptors awaiting paid retirement.
+pub fn board_selection_cache_retirement_pending() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.slots.iter().any(|slot| {
+        slot.value.as_deref().is_some_and(|entry| entry.board_sync_cache.retiring_selection_ids.is_some() || entry.board_sync_cache.retiring_selection_arc.as_ref().is_some_and(|ids| std::sync::Arc::strong_count(ids) == 1 && std::sync::Arc::weak_count(ids) == 0))
+    })))
+}
+
+/// 🗑️ Retires a bounded batch after the Board's runnable actions have had their turn.
+pub fn drive_board_selection_cache_retirement_slice(surface_id: &str, context: &mut semio_framework_job::StepContext<'_>) {
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let Some(entry) = registry.get_mut(surface_id) else { return };
+        semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_slice(&mut entry.board_sync_cache, context);
+    });
+}
+
+/// 🚦️ Reports a refused action on this exact live Board.
+pub fn board_selection_reconciliation_pending(surface_id: &str) -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_selection_recovery(surface_id).is_some()))
+}
+
 pub fn drive_board_authority_step(surface_id: &str, context: &mut semio_framework_job::StepContext<'_>) -> infinite_canvas::BoardAuthorityStep {
     ENGINE_SURFACES.with(|cell| {
         let mut map = cell.borrow_mut();
-        let Some(host) = map.get_mut(surface_id).and_then(|entry| entry.board_host.as_mut()) else {
+        let Some(entry) = map.get_mut(surface_id) else {
+            return infinite_canvas::BoardAuthorityStep::Complete;
+        };
+        let owned = entry.board_pointer_owned_claim.is_some();
+        let Some(host) = entry.board_host.as_mut() else {
             return infinite_canvas::BoardAuthorityStep::Complete;
         };
         if !host.commit.pointer_authority_terminal_is_empty() {
             if host.commit.pointer_cancel_pending() {
-                return if host.step_pointer_cancel(context) { infinite_canvas::BoardAuthorityStep::Complete } else { infinite_canvas::BoardAuthorityStep::Pending };
+                return if !host.step_pointer_cancel(context) { infinite_canvas::BoardAuthorityStep::Pending } else if owned { infinite_canvas::BoardAuthorityStep::Cancelled } else { infinite_canvas::BoardAuthorityStep::Complete };
             }
             return host.step_pointer_commit(context);
         }
@@ -559,10 +758,21 @@ pub fn board2d_pointer_cancel_into(surface_id: &str, input: &mut semio_ui_wgpu_i
 pub fn publish_board_pointer_step(surface_id: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     ENGINE_SURFACES.with(|cell| {
         let mut map = cell.borrow_mut();
+        let receipt = map.board_selection_receipt(surface_id);
         let Some(entry) = map.get_mut(surface_id) else {
             return Ok(false);
         };
         let Some(host) = entry.board_host.as_mut() else { return Ok(false) };
+        if let Some(claim) = entry.board_pointer_owned_claim {
+            if !host.commit.pointer_authority_terminal_is_empty() || host.commit.pointer_publication().is_some() || entry.board_pointer_claim.is_some() {
+                return Err(semio_ui_action::BoundedActionFault::Structure);
+            }
+            let Some((token, false)) = receipt else { return Err(semio_ui_action::BoundedActionFault::Structure) };
+            input.publish_ordered_owned_string_action(claim)?;
+            entry.board_pointer_owned_claim = None;
+            if !map.publish_board_selection_receipt(token) { return Err(semio_ui_action::BoundedActionFault::Structure); }
+            return Ok(true);
+        }
         let Some(publication) = host.commit.pointer_publication() else {
             return Ok(false);
         };
@@ -589,16 +799,21 @@ pub fn publish_board_pointer_step(surface_id: &str, input: &mut semio_ui_wgpu_in
 }
 
 pub fn release_board_pointer_claim(surface_id: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
-    let claim = ENGINE_SURFACES.with(|cell| {
+    ENGINE_SURFACES.with(|cell| {
         let mut map = cell.borrow_mut();
-        let entry = map.get_mut(surface_id)?;
+        let Some(entry) = map.get_mut(surface_id) else { return Ok(()) };
+        if let Some(claim) = entry.board_pointer_claim {
+            input.release_action_claim(claim)?;
+            entry.board_pointer_claim = None;
+        }
+        if let Some(claim) = entry.board_pointer_owned_claim {
+            input.cancel_ordered_owned_string_action(claim)?;
+            entry.board_pointer_owned_claim = None;
+        }
         entry.board_pointer_controller_id = None;
-        entry.board_pointer_claim.take()
-    });
-    match claim {
-        Some(claim) => input.release_action_claim(claim),
-        None => Ok(()),
-    }
+        map.cancel_board_selection_receipt(surface_id);
+        Ok(())
+    })
 }
 
 /// 📤️ Publishes what the board's engine queued, the way React's `flushBoardEvents` does: EVERY queued event into the buffer,

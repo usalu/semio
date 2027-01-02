@@ -4,7 +4,7 @@ import type { IconRenderLights, IconRenderRequest } from "@semio-tech/ui-styling
 import { ICON_RENDER_DEFAULT_LIGHTS } from "@semio-tech/ui-styling";
 import { FacetPainter, sunPositionFromAzimuthElevation, type Paint } from "./🎨️paint/🟦️.ts";
 import { anchorLayer, LayerTable } from "./🗂️layers/🟦️.ts";
-import { bakeModel, collectPrimitives, type DrawingModel } from "./🧊️model/🟦️.ts";
+import { bakeModel, bodyIdentity, collectPrimitives, type DrawingModel, type Primitive } from "./🧊️model/🟦️.ts";
 import { Slices } from "./⏱️slices/🟦️.ts";
 import { analyticSectionBodies } from "./✂️section/📐️analytic/🟦️.ts";
 import { HATCH_SPACING_MILLIMETRES, HATCH_WIDTH, cutFaces, sectionModel } from "./✂️section/🟦️.ts";
@@ -32,6 +32,29 @@ export interface IconDrawingOptions {
 }
 
 const MODELS = new WeakMap<object, { readonly pose: string; readonly model: DrawingModel }>();
+const GEOMETRIES = new WeakMap<THREE.BufferGeometry, number>();
+let nextGeometry = 0;
+
+async function modelSignature(pose: string, primitives: readonly Primitive[], slices: Slices): Promise<string> {
+  const parts = [JSON.stringify(pose)];
+  const bodies = new Map<string, number>();
+  for (const { object, instance, layer } of primitives) {
+    if (slices.due()) await slices.pause();
+    let geometry = GEOMETRIES.get(object.geometry);
+    if (geometry === undefined) GEOMETRIES.set(object.geometry, (geometry = nextGeometry++));
+    const identity = bodyIdentity(object, instance);
+    let body = bodies.get(identity);
+    if (body === undefined) bodies.set(identity, (body = bodies.size));
+    const array = Array.isArray(object.material);
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    parts.push(JSON.stringify([geometry, object.type, instance, layer, body, array, materials.length]));
+    for (const material of materials) {
+      if (slices.due()) await slices.pause();
+      parts.push(material?.visible === true ? "1" : "0");
+    }
+  }
+  return parts.join("|");
+}
 
 function background(css: string | undefined): Paint | undefined {
   const value = css?.trim();
@@ -86,13 +109,11 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
       if (layer === undefined || !brep.assemblyPart) breps.push(brep);
       else breps.push({ ...brep, payload: { ...brep.payload, edges: brep.payload.edges.map((edge) => ({ ...edge, layer })) } });
     }
-    const excluded = new Set<string>();
     const primitives = sources.filter(({ layer }) => {
       if (layers.place(layer)) return true;
-      excluded.add(layer);
       return false;
     });
-    const pose = cache && JSON.stringify([cache.pose, [...excluded]]);
+    const pose = cache && await modelSignature(cache.pose, primitives, slices);
     const cached = cache && MODELS.get(cache.model);
     const whole = cached && cached.pose === pose ? cached.model : await bakeModel(primitives, slices);
     if (cache && pose !== undefined) MODELS.set(cache.model, { pose, model: whole });

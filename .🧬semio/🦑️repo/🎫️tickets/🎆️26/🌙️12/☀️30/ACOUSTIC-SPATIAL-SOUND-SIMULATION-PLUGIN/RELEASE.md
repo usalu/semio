@@ -173,3 +173,7 @@ Firefox 157 passed interaction, accessibility, same-origin room synchronization,
 The staged 193,455-byte release keeps the coverage grid and accessible readout mounted throughout calculation and keyboard inspection. Chromium, WebKit and Firefox verified the release. [Coverage preview verification](COVERAGE-PREVIEW.md)
 
 The staged 204,139-byte release supports rectangular envelope import and export in OBJ and STL. Chromium, WebKit and Firefox verified the localized download, reimport, undo and offline flows. All 117 Studio tests passed, and the 19 staged assets passed integrity verification. [OBJ exchange](OBJ-ARTIFACT-EXCHANGE.md) [Native OBJ export](NATIVE-OBJ-FILE-EXPORT.md)
+
+The staged 204,365-byte release captures the room revision and drawing unit when the geometry picker opens. A stale selection preserves newer room edits. Chromium, WebKit and Firefox verified the two-tab workflow, undo, accessibility, offline exports and safe updates. [Geometry picker verification](geometry-picker-revision.md)
+
+The staged 204,998-byte release now accepts Z-up or Y-up OBJ and STL room envelopes. The editor captures the import axis when the picker opens and normalizes imported dimensions into the Z-up room model. [Geometry up-axis verification](GEOMETRY-UP-AXIS.md)

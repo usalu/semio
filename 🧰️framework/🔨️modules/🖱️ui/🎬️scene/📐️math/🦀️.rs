@@ -28,7 +28,7 @@ pub use semio_ui_scene_mesh::{
     mesh3d_abort, mesh3d_abort_demands, mesh3d_abort_step, mesh3d_allocate_capacity_byte_demand, mesh3d_allocate_step, mesh3d_begin, mesh3d_begin_capacity_byte_demand, mesh3d_begin_close, mesh3d_close_demands, mesh3d_close_step,
     mesh3d_component_admission_step, mesh3d_component_capacity_byte_demand, mesh3d_move_component_references, mesh3d_read_write_u32, mesh3d_read_write_vec3, mesh3d_seal, mesh3d_terminal_is_empty, mesh3d_update_vec3, mesh3d_write_edge,
     mesh3d_write_u32, mesh3d_write_vec2, mesh3d_write_vec3, mesh3d_write_vec4, ComponentReferenceTable, ComponentSource3d, Instance3d, Mesh3dComponentAdmissionStep, Mesh3dFault, Mesh3dField, Mesh3dItem, Mesh3dItemCursor, Mesh3dLease, Mesh3dSourceVertex,
-    Mesh3dOwnershipStep, Mesh3dPageCursor, Mesh3dReceivingStep, Mesh3dResourceIdentity, Mesh3dResourceLoan, Mesh3dResourceOwner, Mesh3dResourceReceiving, Mesh3dSchema, Mesh3dWriteToken, SceneColorSource3d, SceneInstanceMaterial3d,
+    Mesh3dOwnershipStep, Mesh3dPageCursor, Mesh3dReceivingStep, Mesh3dIssuedResourceIdentity, Mesh3dResourceIdentity, Mesh3dResourceLoan, Mesh3dResourceOwner, Mesh3dResourceReceiving, Mesh3dSchema, Mesh3dWriteToken, SceneColorSource3d, SceneInstanceMaterial3d,
     SceneSectionRole3d, MESH3D_AUTHORITY_CAPACITY, MESH3D_AUTHORITY_PAGE_CAPACITY, MESH3D_OWNER_BYTE_CAPACITY, MESH3D_OWNER_PAGE_CAPACITY, MESH3D_PAGE_BYTES, MESH3D_RESOURCE_COMPONENT_COUNT_CAPACITY,
 };
 pub use semio_ui_scene_pass::{

@@ -1,0 +1,128 @@
+[
+  {
+    "at": 0,
+    "stalled": false,
+    "received": 0,
+    "waiting": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 20,
+    "page": {
+      "segment": 0,
+      "index": 1
+    },
+    "stalled": false,
+    "received": 131072,
+    "waiting": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5019,
+    "stalled": false,
+    "received": 131072,
+    "waiting": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5020,
+    "stalled": true,
+    "received": 131072,
+    "waiting": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5021,
+    "retry": true,
+    "stalled": false,
+    "received": 131072,
+    "waiting": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5022,
+    "page": {
+      "segment": 0,
+      "index": 2,
+      "attempt": "original"
+    },
+    "staleRetry": true,
+    "stalled": false,
+    "received": 131072,
+    "waiting": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5023,
+    "page": {
+      "segment": 0,
+      "index": 2
+    },
+    "stalled": false,
+    "received": 131074,
+    "waiting": [
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "at": 5024,
+    "page": {
+      "segment": 1,
+      "index": 1
+    },
+    "stalled": false,
+    "received": null,
+    "waiting": []
+  }
+]

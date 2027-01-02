@@ -75,6 +75,10 @@ pub mod standards {
                     #[path = "../../📏️change-linear/🦀️.rs"]
                     mod component;
                     pub use component::*;
+                    pub use semio_s_artifact_nest_2d_mut_inventory::mutations::set_linear_pins::*;
+                    pub use semio_s_artifact_nest_2d_mut_inventory::mutations::set_linear_curve::*;
+                    pub use semio_s_artifact_nest_2d_mut_inventory::mutations::set_linear_settings::*;
+                    pub use semio_s_artifact_nest_2d_mut_inventory::mutations::set_linear_group_geometry::*;
                 }
                 #[path = "../../🔢️set-linear-group-quantity/🦀️.rs"]
                 pub mod set_linear_group_quantity;

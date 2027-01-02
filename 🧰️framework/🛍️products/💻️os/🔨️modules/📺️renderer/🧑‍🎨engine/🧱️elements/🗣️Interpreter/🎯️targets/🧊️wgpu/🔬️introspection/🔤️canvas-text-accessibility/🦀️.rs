@@ -27,6 +27,7 @@ pub(super) fn append_canvas_text_accessibility_node(tree: &semio_ui_retained_tre
     }
     let key = canvas_text_accessibility_key(&field.surface_id);
     nodes.push(ui_contract::AccessibilityProjectionNode {
+        language: None,
         value_step: None,
         invalid: false,
         set_size: None,

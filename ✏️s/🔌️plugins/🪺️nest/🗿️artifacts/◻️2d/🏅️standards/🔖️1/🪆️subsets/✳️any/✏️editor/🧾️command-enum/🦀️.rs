@@ -273,6 +273,7 @@ struct DragOrigin {
     grabbed: Vec<Nest2dPlacement>,
     part_sources: Vec<String>,
     stock_sources: Vec<DragStockSource>,
+    pins: std::collections::BTreeMap<String, bool>,
 }
 
 #[derive(Clone, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
@@ -294,7 +295,19 @@ impl DragOrigin {
         let mut stock_sources: Vec<_> = document.stock.iter().filter(|stock| may_change_sheet || original_sheets.contains(stock.id.as_str()))
             .map(|stock| DragStockSource { id: stock.id.clone(), geometry: Self::stock_geometry(stock) }).collect();
         stock_sources.sort_by(|a, b| a.id.cmp(&b.id));
-        Self { authored, grabbed, part_sources, stock_sources }
+        Self { authored, grabbed, part_sources, stock_sources, pins: Default::default() }
+    }
+
+    fn pin_for(&self, row: &Nest2dPlacement) -> Option<bool> {
+        if self.pins.is_empty() { return None; }
+        self.pins.get(&scene::interaction::copy_id(&row.part_id, row.copy)).copied()
+    }
+
+    fn apply_pins(&self, rows: &mut [Nest2dPlacement]) {
+        if self.pins.is_empty() { return; }
+        for row in rows {
+            if let Some(pinned) = self.pin_for(row) { row.pinned = pinned; }
+        }
     }
 
     fn sources_match(&self, document: &Nest2dSnapshot, rows: &[Nest2dPlacement]) -> bool {
@@ -343,7 +356,13 @@ impl semio_framework_tool_machine::GestureTool for DragTool {
     fn send(&mut self, phase: semio_framework_tool_machine::GesturePhase, tick: Option<Self::Tick>) -> Result<semio_framework_tool_machine::ToolStep<Self::Mutation>, semio_framework_tool_machine::ToolRefusal> {
         use semio_framework_tool_machine::{GesturePhase, ToolStep};
         if let Some((origin, leaf)) = tick {
-            if self.origin.is_none() { self.origin = origin; }
+            if let Some(origin) = origin {
+                if let Some(initial) = &mut self.origin {
+                    if self.verb == "nest2d-drag" && !origin.pins.is_empty() { initial.pins = origin.pins; }
+                } else {
+                    self.origin = Some(origin);
+                }
+            }
             self.leaf = Some(leaf);
         }
         let Some(leaf) = self.leaf.clone() else { return Ok(ToolStep::Idle) };
@@ -384,6 +403,61 @@ mod drag_tests {
         let Nest2dStockOutline::Rectangle(size) = &mut stock.outline else { panic!("expected rectangle") };
         size.width += 1.0;
         assert!(!origin.sources_match(&document, &rows));
+    }
+
+    #[test]
+    fn held_sheet_pin_intent_survives_motion_and_preserves_peer_guards() {
+        let geometry: serde_json::Value = serde_json::from_str(include_str!("../../🖼️scene/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🛠️tools/sheet-drag-pin.json")).unwrap();
+        let seed: Nest2dSnapshot = semio_framework_pack_json::from_json_str(&geometry["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for case in fixture.as_array().unwrap() {
+            let mut document = seed.clone();
+            let mut row = document.placements[0].clone();
+            row.pinned = case["authored"].as_bool().unwrap();
+            document.placements = vec![row.clone()];
+            let leaf = |row| Nest2dMutation::MovePlacements(MovePlacements { placements: vec![row] });
+            let mut tool = DragTool::start("nest2d-drag", "actor", "").unwrap();
+            let mut origin = DragOrigin::new(&document, vec![row.clone()], vec![row.clone()], true);
+            assert!(matches!(tool.send(GesturePhase::Stream, Some((Some(origin.clone()), leaf(row.clone())))).unwrap(), ToolStep::Open));
+            if let Some(pinned) = case["intent"].as_bool() {
+                origin.pins.insert(operations::instance_target(&row.key()), pinned);
+                let mut staging = [row.clone()];
+                origin.apply_pins(&mut staging);
+                assert!(matches!(tool.send(GesturePhase::Stream, Some((Some(origin), leaf(staging[0].clone())))).unwrap(), ToolStep::Open));
+            }
+            let state = tool.persist().unwrap();
+            let origin = DragOrigin::from_value(state.context.clone()).unwrap();
+            assert_eq!(origin.authored, vec![row.clone()]);
+            assert_eq!(origin.pin_for(&row), case["intent"].as_bool());
+            match case["remoteChange"].as_str().unwrap() {
+                "none" => {},
+                "pin" => document.placements[0].pinned = !row.pinned,
+                "pose" => document.placements[0].pose.x += 1.0,
+                "stock" => document.placements[0].stock_copy += 1,
+                "missing" => document.placements.clear(),
+                reason => panic!("unknown authored change {reason}"),
+            }
+            let mut rows = origin.grabbed.clone();
+            operations::reconcile_drag_rows(&document, &origin.authored, &mut rows);
+            let moved = case["moved"].as_bool().unwrap();
+            let accepted = !rows.is_empty() && !case["cancelled"].as_bool().unwrap() && (moved || !origin.pins.is_empty());
+            assert_eq!(accepted, case["accepted"].as_bool().unwrap(), "{case}");
+            let mut resumed = DragTool::resume(&state).unwrap();
+            if !accepted {
+                resumed.abort(semio_framework_tool_machine::ToolAbortReason::Tool);
+                assert!(resumed.persist().is_none());
+                continue;
+            }
+            if moved {
+                rows[0].pose.x += 2.0;
+                rows[0].pinned |= case["dropPin"].as_bool().unwrap();
+            }
+            origin.apply_pins(&mut rows);
+            assert_eq!(Some(rows[0].pinned), case["finalPin"].as_bool(), "{case}");
+            let ToolStep::Committed(transaction, mutations) = resumed.send(GesturePhase::Commit, Some((None, leaf(rows.remove(0))))).unwrap() else { panic!("the original drag did not commit") };
+            assert_eq!(transaction, state.transaction);
+            assert_eq!(mutations.len(), 1);
+        }
     }
 
     #[test]
@@ -505,7 +579,7 @@ mod drag_tests {
         let config = Nest2dConfig { snapping: false, ..Default::default() };
         let transient = Nest2dTransient::default();
         let keys = vec![crate::scene::interaction::copy_id("a", 0)];
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &keys, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &keys, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let projection = session.projection();
         let selected = [Nest2dInstanceKey { part_id: "a".into(), copy: 0 }].into();
         let handle = scene::rotate_handle(&scene::shapes_in(&document, &projection.sheets), &selected, projection.fit.scale).unwrap();
@@ -623,7 +697,9 @@ fn drive_linear_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>,
         }
         return Ok(());
     }
-    if slot.open().filter(|gesture| gesture.verb == "nest2d-linear-drag").is_none() { return Ok(()); }
+    let open = slot.open().is_some_and(|gesture| gesture.verb == "nest2d-linear-drag");
+    if !open && !(matches!(input.command, Nest2dEditorCommand::CanvasPointerMove { .. })
+        && session.transient.drag_keys.first().is_some_and(|key| key.starts_with("linear:"))) { return Ok(()); }
     let (at, phase) = match input.command {
         Nest2dEditorCommand::CanvasPointerMove { x, y } => ([*x, *y], GesturePhase::Stream),
         Nest2dEditorCommand::CanvasPointerUp { x, y, cancelled: false } => ([*x, *y], GesturePhase::Commit),
@@ -642,13 +718,12 @@ fn drive_linear_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>,
         return Ok(());
     };
     let origin = [*x, *y];
-    let leaf = dispatch_commands::linear_drag_leaf(session.document, &session.transient.drag_keys, &session.transient.drag_linear_base, &session.transient.drag_linear_distances, origin, point);
-    if leaf.is_none() && phase == GesturePhase::Stream && dispatch_commands::staged_tolerance(&session.transient.drag_linear_distances).is_some() {
-        if let Some(initial) = dispatch_commands::linear_drag_begin(session.document, &session.transient.drag_keys, &session.transient.drag_linear_base, &session.transient.drag_linear_distances, origin) {
-            slot.drive::<DragTool>(None, "nest2d-linear-drag", phase, Some((None, initial)), seed)?;
-            return Ok(());
-        }
+    let edit = operations::linear::linear_drag_edit(session.document, &session.transient.drag_keys, &session.transient.drag_linear_base, &session.transient.drag_linear_distances, origin, point);
+    if phase == GesturePhase::Stream && (matches!(edit, Some(None)) || (edit.is_none() && dispatch_commands::staged_tolerance(&session.transient.drag_linear_distances).is_some())) {
+        if open { slot.drive::<DragTool>(None, "nest2d-linear-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?; }
+        return Ok(());
     }
+    let leaf = edit.flatten();
     if leaf.is_none() && phase == GesturePhase::Stream && dispatch_commands::linear_drag_base(session.document, &session.transient.drag_keys, &session.transient.drag_linear_base).is_some() {
         if let [x, y] = session.transient.drag_to.as_slice() {
             if let Some(previous) = dispatch_commands::linear_drag_leaf(session.document, &session.transient.drag_keys, &session.transient.drag_linear_base, &session.transient.drag_linear_distances, origin, [*x, *y]) {
@@ -660,6 +735,7 @@ fn drive_linear_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>,
             }
         }
     }
+    if !open && leaf.is_none() { return Ok(()); }
     if leaf.is_none() || (phase == GesturePhase::Commit && (point[0] - origin[0]).hypot(point[1] - origin[1]) * projection.fit.scale < 2.0) {
         slot.drive::<DragTool>(None, "nest2d-linear-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?;
         *outcome = dispatch(&Nest2dEditorCommand::CancelGesture, session)?;
@@ -762,6 +838,42 @@ fn drive_turn(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, sessio
     Ok(())
 }
 
+fn drive_drag_pin(
+    input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, session: &Session<'_>, outcome: &mut Outcome,
+    open: &semio_framework_tool_machine::GestureState<Nest2dMutation>, held: &MovePlacements, keys: &[String], pinned: bool,
+) -> Result<(), Fault> {
+    use semio_framework_tool_machine::{GesturePhase, ToolAbortReason};
+    let keys = if keys.is_empty() { session.selection } else { keys };
+    let requested: std::collections::BTreeSet<_> = keys.iter().filter_map(|id| operations::parse_instance(id)).collect();
+    let matched: std::collections::BTreeSet<_> = held.placements.iter().map(Nest2dPlacement::key).filter(|key| requested.contains(key)).collect();
+    if matched.is_empty() { return Ok(()); }
+    let Some(context) = input.context else { return Ok(()) };
+    let slot = context.gesture();
+    let seed = &input.operation.authoring_seed;
+    let mut origin = DragOrigin::from_value(open.context.clone()).map_err(|_| refusal("nest2d.gesture.invalid", "the drag origin is missing"))?;
+    let mut baseline = origin.grabbed.clone();
+    operations::reconcile_drag_rows(session.document, &origin.authored, &mut baseline);
+    if baseline.is_empty() || !origin.sources_match(session.document, &held.placements) {
+        slot.drive::<DragTool>(None, "nest2d-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?;
+        *outcome = dispatch(&Nest2dEditorCommand::CancelGesture, session)?;
+        return Ok(());
+    }
+    for key in &matched { origin.pins.insert(operations::instance_target(key), pinned); }
+    let mut rows = held.placements.clone();
+    origin.apply_pins(&mut rows);
+    let leaf = Nest2dMutation::MovePlacements(MovePlacements { placements: rows });
+    slot.drive::<DragTool>(None, "nest2d-drag", GesturePhase::Stream, Some((Some(origin), leaf)), seed)?;
+    let mutations = std::mem::take(&mut outcome.emit.artifact_mutations);
+    outcome.emit.artifact_mutations = mutations.into_iter().filter_map(|mutation| match mutation {
+        Nest2dMutation::ChangeCopyStates(mut batch) => {
+            batch.changes.retain(|change| !matched.contains(&change.key));
+            (!batch.changes.is_empty()).then(|| Nest2dMutation::ChangeCopyStates(operations::copy_state_batch(session.document, batch.changes)))
+        }
+        other => Some(other),
+    }).collect();
+    Ok(())
+}
+
 fn drive_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, session: &Session<'_>, outcome: &mut Outcome) -> Result<(), Fault> {
     use semio_framework_tool_machine::{GesturePhase, ToolAbortReason};
     let Some(context) = input.context else { return Ok(()) };
@@ -785,6 +897,8 @@ fn drive_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, sessio
     let Some(open) = slot.open().filter(|gesture| gesture.verb == "nest2d-drag") else { return Ok(()) };
     let [(_, Nest2dMutation::MovePlacements(held))] = open.entries.as_slice() else { return Ok(()) };
     let (at, phase) = match input.command {
+        Nest2dEditorCommand::Pin { keys } => return drive_drag_pin(input, session, outcome, &open, held, keys, true),
+        Nest2dEditorCommand::Unpin { keys } => return drive_drag_pin(input, session, outcome, &open, held, keys, false),
         Nest2dEditorCommand::CanvasPointerMove { x, y } => ([*x, *y], GesturePhase::Stream),
         Nest2dEditorCommand::CanvasPointerUp { x, y, cancelled: false } => ([*x, *y], GesturePhase::Commit),
         Nest2dEditorCommand::CanvasPointerUp { cancelled: true, .. } | Nest2dEditorCommand::CancelGesture | Nest2dEditorCommand::SetTool { .. } => {
@@ -797,12 +911,13 @@ fn drive_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, sessio
     let projection = session.projection();
     let point = projection.fit.layout(at);
     let origin = match session.transient.drag_from.as_slice() { [x, y] => [*x, *y], _ => point };
-    if phase == GesturePhase::Commit && (point[0] - origin[0]).hypot(point[1] - origin[1]) * projection.fit.scale < 2.0 {
+    let origin_state = DragOrigin::from_value(open.context.clone()).map_err(|_| refusal("nest2d.gesture.invalid", "the drag origin is missing"))?;
+    let stationary = phase == GesturePhase::Commit && (point[0] - origin[0]).hypot(point[1] - origin[1]) * projection.fit.scale < 2.0;
+    if stationary && origin_state.pins.is_empty() {
         slot.drive::<DragTool>(None, "nest2d-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?;
         outcome.emit.artifact_mutations.clear();
         return Ok(());
     }
-    let origin_state = DragOrigin::from_value(open.context.clone()).map_err(|_| refusal("nest2d.gesture.invalid", "the drag origin is missing"))?;
     if !origin_state.sources_match(session.document, &origin_state.grabbed) {
         slot.drive::<DragTool>(None, "nest2d-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?;
         *outcome = dispatch(&Nest2dEditorCommand::CancelGesture, session)?;
@@ -829,12 +944,23 @@ fn drive_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, sessio
     } else {
         std::borrow::Cow::Borrowed(session.document)
     };
-    let rows = operations::drag_positions_at(&displayed, &projection.sheets, &grabbed, origin, point, intent);
+    let mut rows = if stationary { grabbed } else { operations::drag_positions_at(&displayed, &projection.sheets, &grabbed, origin, point, intent) };
     if rows.len() != count || !origin_state.stock_sources_match(session.document, &rows) {
         slot.drive::<DragTool>(None, "nest2d-drag", GesturePhase::Abort(ToolAbortReason::Tool), None, seed)?;
         *outcome = dispatch(&Nest2dEditorCommand::CancelGesture, session)?;
         return Ok(());
     }
+    if stationary {
+        rows.retain(|row| origin_state.pin_for(row).is_some());
+        for row in &mut rows {
+            if origin_state.pin_for(row) == Some(false) {
+                if let Some(placed) = authored.iter().find(|placed| placed.part_id == row.part_id && placed.copy == row.copy) {
+                    *row = placed.clone();
+                }
+            }
+        }
+    }
+    origin_state.apply_pins(&mut rows);
     let leaf = Nest2dMutation::MovePlacements(MovePlacements { placements: rows });
     let committed = slot.drive::<DragTool>(None, "nest2d-drag", phase, Some((None, leaf)), seed)?;
     if phase == GesturePhase::Commit {
@@ -858,8 +984,11 @@ fn adopts_solver_pin(command: &Nest2dEditorCommand, active_tool: &str) -> bool {
         (active_tool == tools::pin::TOOL_ID && matches!(command, Nest2dEditorCommand::CanvasPointerUp { cancelled: false, .. }))
 }
 
-fn reads_solver_preview(command: &Nest2dEditorCommand) -> bool {
+pub(super) fn reads_solver_preview(command: &Nest2dEditorCommand, curve: bool, nest_run: Option<tools::nest::RunKind>) -> bool {
     use Nest2dEditorCommand as C;
+    if matches!(command, C::FillRemaining) {
+        return !curve && nest_run != Some(tools::nest::RunKind::SheetFill);
+    }
     !matches!(command,
         C::AddPart { .. } | C::DeletePart { .. } | C::ChangePart { .. }
         | C::AddStock { .. } | C::DeleteStock { .. } | C::ChangeStock { .. } | C::ChangeRules { .. }
@@ -869,6 +998,16 @@ fn reads_solver_preview(command: &Nest2dEditorCommand) -> bool {
         | C::RequestImport { .. } | C::ImportDocument { .. } | C::ExportDocument { .. }
         | C::SetActiveExample { .. }
     )
+}
+
+fn pins_only_held_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest2dEditor>>, selection: &[String]) -> bool {
+    let (Nest2dEditorCommand::Pin { keys } | Nest2dEditorCommand::Unpin { keys }) = input.command else { return false };
+    let Some(open) = input.context.and_then(|context| context.gesture().open()).filter(|open| open.verb == "nest2d-drag") else { return false };
+    let [(_, Nest2dMutation::MovePlacements(held))] = open.entries.as_slice() else { return false };
+    let keys = if keys.is_empty() { selection } else { keys };
+    if keys.is_empty() { return false; }
+    let held: std::collections::BTreeSet<_> = held.placements.iter().map(Nest2dPlacement::key).collect();
+    keys.iter().all(|id| operations::parse_instance(id).is_some_and(|key| held.contains(&key)))
 }
 
 fn has_frozen_drag(command: &Nest2dEditorCommand, transient: &Nest2dTransient) -> bool {
@@ -929,8 +1068,9 @@ impl ArtifactCommandWork<EditorApp<Nest2dEditor>> for Nest2dCommandWork {
             let config = armed(input.config, view.and_then(|view| view.active_tool_id.as_deref()));
             let original_run = input.context.and_then(|context| context.original_tool_run());
             let nest_run = tools::nest::active_kind(original_run.as_ref());
-            let has_active_payload = adopts_pin && nest_run.is_some() && original_run.as_ref().is_some_and(|run| run.payload.is_some());
-            let run = if reads_solver_preview(input.command) && !has_frozen_drag(input.command, transient) {
+            let held_drag_pin = pins_only_held_drag(input, &selection);
+            let has_active_payload = adopts_pin && !held_drag_pin && nest_run.is_some() && original_run.as_ref().is_some_and(|run| run.payload.is_some());
+            let run = if !held_drag_pin && reads_solver_preview(input.command, input.snapshot.rules.linear.is_some(), nest_run) && !has_frozen_drag(input.command, transient) {
                 tools::nest::run_view_for_revision(original_run, Some(input.operation.canonical_base_revision))
             } else {
                 None
@@ -945,11 +1085,11 @@ impl ArtifactCommandWork<EditorApp<Nest2dEditor>> for Nest2dCommandWork {
             let preview = run.as_ref().map_or(&[][..], |run| {
                 if matches!(input.command, Nest2dEditorCommand::FillRemaining) { &run.best } else { run.displayed_rows() }
             });
-            let session = Session { document: input.snapshot, config: &config, transient, selection: &selection, preview, linear: run.as_ref().and_then(|run| run.linear.as_ref()), linear_provisional: run.as_ref().is_some_and(|run| run.linear_provisional), nest_run, window_id: view.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref())), locale: view.map(|view| view.locale) };
+            let session = Session { document: input.snapshot, config: &config, transient, selection: &selection, preview, held_reservations: run.as_ref().map_or(&[][..], |run| run.held_reservations_in_targets.as_slice()), linear: run.as_ref().and_then(|run| super::dispatch_commands::linear_command_preview(run, input.command)), linear_provisional: run.as_ref().is_some_and(|run| run.linear_provisional), nest_run, window_id: view.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref())), locale: view.map(|view| view.locale) };
             let release = Nest2dEditorCommand::CancelGesture;
             let handled_release = matches!(input.command, Nest2dEditorCommand::CanvasPointerUp { .. })
                 && input.context.is_some_and(|context| context.gesture().open().is_some_and(|gesture| matches!(gesture.verb.as_str(), "nest2d-drag" | "nest2d-linear-drag" | "nest2d-turn")));
-            let mut outcome = dispatch(if handled_release { &release } else { input.command }, &session)?;
+            let mut outcome = if held_drag_pin { Outcome::default() } else { dispatch(if handled_release { &release } else { input.command }, &session)? };
             if adopts_pin && run.as_ref().is_some_and(|run| operations::adopts_reported_overlap(&outcome.emit.artifact_mutations, &run.overlapping)) {
                 let message = session.locale.map_or(
                     "The suggested placement overlaps another part. / Die vorgeschlagene Platzierung schneidet ein anderes Teil.",

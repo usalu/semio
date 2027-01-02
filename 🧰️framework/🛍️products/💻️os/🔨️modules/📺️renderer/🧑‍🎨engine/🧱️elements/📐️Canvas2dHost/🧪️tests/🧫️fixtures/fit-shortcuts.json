@@ -1,0 +1,4 @@
+[
+  {"name":"standalone canvas retains its shortcuts","declared":{},"effective":{},"expected":{"all":{"managed":false,"shortcut":"Shift+1"},"selection":{"managed":false,"shortcut":"Shift+2"}},"expectedShortcuts":["Shift+1","Shift+2"]},
+  {"name":"managed canvas shows remapped and unbound commands","declared":{"fitDrawing":"shift+1","fitSelection":"shift+2"},"effective":{"fitDrawing":"alt+f","fitSelection":""},"expected":{"all":{"managed":true,"shortcut":"Alt+F"},"selection":{"managed":true,"shortcut":null}},"expectedShortcuts":["Alt+F",null]}
+]

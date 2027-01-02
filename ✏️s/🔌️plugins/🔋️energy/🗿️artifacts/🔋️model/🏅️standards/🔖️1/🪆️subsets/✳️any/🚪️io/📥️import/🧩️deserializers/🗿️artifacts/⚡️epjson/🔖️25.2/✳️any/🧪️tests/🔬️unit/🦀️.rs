@@ -171,8 +171,16 @@ async fn exterior_wall_infiltration_is_not_coerced_to_all_exterior_area() {
         entry.insert("flow_rate_per_exterior_surface_area", Value::from(0.00018));
     }
     let wall = decode_model(&Value::Object(root.clone())).expect("decode");
-    assert!(wall.model.infiltrations.is_empty(), "wall-only design must not become whole-exterior design");
-    assert!(wall.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"), "missing explicit notice: {:?}", wall.diagnostics);
+    assert_eq!(wall.model.infiltrations.len(), 1);
+    assert_eq!(wall.model.infiltrations[0].method, InfiltrationMethod::PerExteriorWallArea);
+    assert!((wall.model.infiltrations[0].flow_per_exterior_area_m3_s_m2 - 0.00018).abs() < 1e-12);
+    let epjson = encode_model(&wall.model);
+    let reopened = decode_model(&epjson).expect("wall export is accepted again");
+    assert_eq!(reopened.model.infiltrations[0].method, InfiltrationMethod::PerExteriorWallArea);
+    let snapshot = semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot::from_model(&wall.model).unwrap();
+    let idf = semio_s_artifact_energy_model_export::idf::serialize(&snapshot).unwrap();
+    let idf_import = semio_s_artifact_energy_model_import::idf::import_bytes(idf.as_bytes()).unwrap();
+    assert_eq!(idf_import.model.infiltrations[0].method, InfiltrationMethod::PerExteriorWallArea);
     let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
     for (_, value) in group.iter_mut() {
         let Value::Object(entry) = value else { panic!("object") };
@@ -186,9 +194,201 @@ async fn exterior_wall_infiltration_is_not_coerced_to_all_exterior_area() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn idf_exterior_wall_infiltration_reports_the_same_unsupported_basis() {
+async fn idf_wall_infiltration_without_geometry_reports_unsupported_basis() {
     let source = b"Building, B; Zone, Z; Schedule:Constant, On, , 1; ZoneInfiltration:DesignFlowRate, I, Z, On, Flow/ExteriorWallArea, , , 0.00018;";
     let import = semio_s_artifact_energy_model_import::idf::import_bytes(source).expect("IDF decode");
     assert!(import.model.infiltrations.is_empty());
     assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"), "missing explicit notice: {:?}", import.diagnostics);
+}
+
+#[test]
+fn wall_basis_requires_complete_zone_targets_and_exact_exchange_geometry() {
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
+    let Value::Object(base) = encode_model(&model) else { panic!("object") };
+    let loads = "ZoneInfiltration:DesignFlowRate";
+    let target_key = "zone_or_zonelist_or_space_or_spacelist_name";
+    for case in ["list", "partial list", "space", "modeled boundary", "standard density", "collapsed relative wall"] {
+        let mut root = base.clone();
+        let zone = {
+            let Some(Value::Object(group)) = root.get_mut(loads) else { panic!("infiltration") };
+            let (_, Value::Object(entry)) = group.iter_mut().next().unwrap() else { panic!("entry") };
+            let zone = entry.get(target_key).unwrap().as_str().unwrap().to_string();
+            entry.insert("design_flow_rate_calculation_method", Value::from("Flow/ExteriorWallArea"));
+            entry.insert("flow_rate_per_exterior_surface_area", Value::from(0.00018));
+            match case {
+                "list" | "partial list" => { entry.insert(target_key, Value::from("Wall zone list")); }
+                "space" => { entry.insert(target_key, Value::from("Wall target space")); }
+                "standard density" => { entry.insert("density_basis", Value::from("Standard")); }
+                _ => {}
+            }
+            zone
+        };
+        match case {
+            "list" | "partial list" => {
+                let member = |name| Value::Object(Object::from_iter([("zone_name".into(), Value::from(name))]));
+                let mut members = vec![member(zone.clone())];
+                if case == "partial list" { members.push(member("Unknown zone".to_string())); }
+                let list = Value::Object(Object::from_iter([("zones".into(), Value::Array(members))]));
+                root.insert("ZoneList", Value::Object(Object::from_iter([("Wall zone list".into(), list)])));
+            }
+            "space" => {
+                let space = Value::Object(Object::from_iter([("zone_name".into(), Value::from(zone))]));
+                root.insert("Space", Value::Object(Object::from_iter([("Wall target space".into(), space)])));
+            }
+            "collapsed relative wall" => {
+                let Some(Value::Object(rules)) = root.get_mut("GlobalGeometryRules") else { panic!("geometry rules") };
+                let (_, Value::Object(rule)) = rules.iter_mut().next().unwrap() else { panic!("rule") };
+                rule.insert("coordinate_system", Value::from("Relative"));
+                let Some(Value::Object(zones)) = root.get_mut("Zone") else { panic!("zones") };
+                let Some(Value::Object(fields)) = zones.get_mut(&zone) else { panic!("zone") };
+                fields.insert("x_origin", Value::from(1e30));
+                fields.insert("y_origin", Value::from(1e30));
+            }
+            "modeled boundary" => {
+                let Some(Value::Object(surfaces)) = root.get_mut("BuildingSurface:Detailed") else { panic!("surfaces") };
+                let wall = surfaces.iter_mut().filter_map(|(_, value)| value.as_object_mut())
+                    .find(|fields| fields.get("surface_type").and_then(Value::as_str) == Some("Wall")).expect("wall");
+                wall.insert("outside_boundary_condition", Value::from("OtherSideConditionsModel"));
+            }
+            _ => {}
+        }
+        let imported = decode_model(&Value::Object(root)).expect("decode");
+        if case == "list" {
+            assert_eq!(imported.model.infiltrations.len(), 1);
+            assert_eq!(imported.model.infiltrations[0].method, InfiltrationMethod::PerExteriorWallArea);
+        } else {
+            assert!(imported.model.infiltrations.is_empty(), "{case}");
+            assert!(imported.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"), "{case}");
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn infiltration_selected_rate_requires_finite_nonnegative_number_when_present() {
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
+    let Value::Object(base) = encode_model(&model) else { panic!("object") };
+    for (method, key) in [("AirChanges/Hour", "air_changes_per_hour"), ("Flow/ExteriorArea", "flow_rate_per_exterior_surface_area")] {
+        for (rate, accepted, expected) in [
+            (None, true, 0.0), (Some(Value::from(0.0)), true, 0.0), (Some(Value::from(0.25)), true, 0.25),
+            (Some(Value::from(-0.1)), false, 0.0), (Some(Value::from("NaN")), false, 0.0),
+            (Some(Value::from("0.25")), false, 0.0), (Some(Value::from("")), false, 0.0),
+            (Some(Value::Null), false, 0.0), (Some(Value::from(true)), false, 0.0),
+            (Some(Value::from(f64::INFINITY)), false, 0.0), (Some(Value::from(f64::NAN)), false, 0.0),
+        ] {
+            let mut root = base.clone();
+            let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
+            for (_, value) in group.iter_mut() {
+                let Value::Object(entry) = value else { panic!("object") };
+                entry.insert("design_flow_rate_calculation_method", Value::from(method));
+                entry.remove(key);
+                if let Some(rate) = &rate { entry.insert(key, rate.clone()); }
+            }
+            let import = decode_model(&Value::Object(root)).expect("decode");
+            assert_eq!(import.model.infiltrations.len(), usize::from(accepted), "{method} {rate:?}");
+            assert_eq!(import.diagnostics.iter().any(|d| d.code.as_str() == "epjson.infiltration.invalid-rate"), !accepted, "{method} {rate:?}");
+            if accepted {
+                let entry = &import.model.infiltrations[0];
+                let actual = if method == "AirChanges/Hour" { entry.design_flow_ach } else { entry.flow_per_exterior_area_m3_s_m2 };
+                assert_eq!(actual, expected, "{method} {rate:?}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn idf_infiltration_selected_rate_preserves_blank_and_zero_and_rejects_bad_values() {
+    for method in ["AirChanges/Hour", "Flow/ExteriorArea"] {
+        for (value, accepted, parser_refusal) in [("", true, false), ("0", true, false), ("0.25", true, false), ("-0.1", false, false), ("NaN", false, true), ("nonnumeric", false, true)] {
+            let numeric = if method == "AirChanges/Hour" { format!(", , , , {value}") } else { format!(", , , {value}") };
+            let text = format!("Building, B; Zone, Z; Schedule:Constant, On, , 1; ZoneInfiltration:DesignFlowRate, I, Z, On, {method}{numeric};");
+            let result = semio_s_artifact_energy_model_import::idf::import_bytes(text.as_bytes());
+            if parser_refusal { assert!(result.is_err(), "{method} {value:?}"); continue; }
+            let import = result.expect("IDF decode");
+            assert_eq!(import.model.infiltrations.len(), usize::from(accepted), "{method} {value:?}");
+            assert_eq!(import.diagnostics.iter().any(|d| d.code.as_str() == "epjson.infiltration.invalid-rate"), !accepted, "{method} {value:?}");
+            if accepted {
+                let entry = &import.model.infiltrations[0];
+                let actual = if method == "AirChanges/Hour" { entry.design_flow_ach } else { entry.flow_per_exterior_area_m3_s_m2 };
+                assert_eq!(actual, if value.is_empty() { 0.0 } else { value.parse().unwrap() }, "{method} {value:?}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn infiltration_guard_checks_only_the_selected_rate() {
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
+    let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
+    let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
+    for (_, value) in group.iter_mut() {
+        let Value::Object(entry) = value else { panic!("object") };
+        entry.insert("design_flow_rate_calculation_method", Value::from("Flow/ExteriorArea"));
+        entry.insert("flow_rate_per_exterior_surface_area", Value::from(0.25));
+        entry.insert("air_changes_per_hour", Value::from("unused"));
+    }
+    let import = decode_model(&Value::Object(root)).expect("decode");
+    assert_eq!(import.model.infiltrations.len(), 1);
+    assert!(!import.diagnostics.iter().any(|d| d.code.as_str() == "epjson.infiltration.invalid-rate"));
+}
+
+#[test]
+fn export_refuses_a_wall_basis_that_would_be_lost() {
+    use semio_s_artifact_energy_model_export::{epjson, idf};
+    use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
+
+    let mut model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
+    let row = model.infiltrations.first_mut().expect("infiltration");
+    row.method = InfiltrationMethod::PerExteriorWallArea;
+    row.flow_per_exterior_area_m3_s_m2 = 0.00018;
+    let schedule = row.schedule_id;
+    let exact = EnergyModelSnapshot::from_model(&model).expect("exact wall basis");
+    assert!(epjson::serialize_noticed(&exact).is_ok());
+    assert!(idf::serialize_noticed(&exact).is_ok());
+
+    model.schedules.constants.iter_mut().find(|row| row.id == schedule).expect("constant schedule").value = 1.5;
+    let unsupported = EnergyModelSnapshot::from_model(&model).expect("native model keeps the schedule");
+    let epjson_error = epjson::serialize_noticed(&unsupported).err().expect("epJSON refusal");
+    let idf_error = idf::serialize_noticed(&unsupported).err().expect("IDF refusal");
+    for error in [epjson_error.to_string(), idf_error] {
+        assert!(error.contains("exact outside-wall basis"));
+        assert!(error.contains("exakte Außenwandfläche"));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn output_schedule_gate_is_not_imported_as_unconditional() {
+    let fixture = semio_framework_pack_json::parse(include_str!("output-schedule.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for case in fixture.get("cases").unwrap().as_array().unwrap() {
+        let id = case.get("id").unwrap().as_str().unwrap();
+        let fields = case.get("fields").unwrap().clone();
+        let mut root = Object::new();
+        root.insert("Building", Value::Object(Object::from_iter([("Example".to_string(), Value::Object(Object::new()))])));
+        root.insert("Output:Variable", Value::Object(Object::from_iter([(id.to_string(), fields)])));
+        let imported = decode_model(&Value::Object(root)).unwrap();
+        let retained = case.get("retained").unwrap().as_bool().unwrap();
+        let warned = case.get("notice").unwrap().as_bool().unwrap();
+        assert_eq!(!imported.model.output_variables.is_empty(), retained, "{id}");
+        let notices: Vec<_> = imported.diagnostics.iter().filter(|n| n.code.as_str() == "epjson.output.schedule-unsupported").collect();
+        assert_eq!(notices.len(), usize::from(warned), "{id}");
+        if let Some(notice) = notices.first() {
+            assert_eq!(semio_s_artifact_energy_model_export::report::object_of(notice), ("Output:Variable", id));
+            assert!(semio_s_artifact_energy_model_export::report::line(notice, false).contains("skipped") && semio_s_artifact_energy_model_export::report::line(notice, true).contains("übersprungen"));
+        }
+        let ignored: Vec<_> = imported.diagnostics.iter().filter(|n| n.code.as_str() == "epjson.field.ignored").collect();
+        assert_eq!(!ignored.is_empty(), id == "gated", "{id}");
+        if id == "gated" { assert!(semio_s_artifact_energy_model_export::report::line(ignored[0], false).contains("other_field") && !semio_s_artifact_energy_model_export::report::line(ignored[0], false).contains("schedule_name")); }
+    }
+    for case in fixture.get("idf").unwrap().as_array().unwrap() {
+        let imported = semio_s_artifact_energy_model_import::idf::import_bytes(case.get("text").unwrap().as_str().unwrap().as_bytes()).unwrap();
+        assert_eq!(!imported.model.output_variables.is_empty(), case.get("retained").unwrap().as_bool().unwrap());
+        assert_eq!(imported.diagnostics.iter().any(|n| n.code.as_str() == "epjson.output.schedule-unsupported"), case.get("notice").unwrap().as_bool().unwrap());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn ungated_output_frequencies_remain_distinct() {
+    let input = r#"{"Building":{"Example":{}},"Output:Variable":{"one":{"key_value":"Zone","variable_name":"Zone Mean Air Temperature","reporting_frequency":"hourly"},"two":{"key_value":"Zone","variable_name":"Zone Mean Air Temperature","reporting_frequency":"Daily"}}}"#;
+    let imported = decode_model(&semio_framework_pack_json::parse(input, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()).unwrap();
+    assert_eq!(imported.model.output_variables.len(), 2);
+    assert_ne!(imported.model.output_variables[0].reporting_frequency, imported.model.output_variables[1].reporting_frequency);
 }

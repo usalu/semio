@@ -117,7 +117,8 @@
         "PerExteriorArea",
         "PerExteriorWallArea",
         "EffectiveLeakageArea",
-        "WindAndStack"
+        "WindAndStack",
+        "PerExteriorWallArea"
       ],
       "x-semio-ui": {
         "widget": "select",
@@ -150,6 +151,10 @@
           "WindAndStack": {
             "en": "Wind and stack",
             "de": "Wind und thermischer Auftrieb"
+          },
+          "PerExteriorWallArea": {
+            "en": "Per exterior wall area",
+            "de": "Pro Außenwandfläche"
           }
         },
         "group": "infiltration",
@@ -179,8 +184,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Flow per exterior area",
-          "de": "Volumenstrom pro Außenfläche"
+          "en": "Flow per exterior surface or wall area",
+          "de": "Volumenstrom pro Außen- oder Außenwandfläche"
         },
         "unit": "m³/(s·m²)",
         "displayUnit": "m³/(h·m²)",

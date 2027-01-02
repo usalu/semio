@@ -25,7 +25,8 @@ import { browserPictureCodec, PICTURE_INLINE_LOCAL, PICTURE_PREVIEW, picturePort
 import { svgPictureFileV1, svgPicturePortV1 } from "../../../🛠️ShellHelpers/🖋️svg-picture/🟦️.ts";
 import { localDocumentOriginals } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
 import { hubDocumentOriginalKeeper } from "../../🧵️backbone-worker/📤️original-upload/🟦️.ts";
-import { byteFileAboveV1, createByteFileStagingV1, fileCatalogSchemaV1, retireSavedByteFilesV1, trackSubmittedByteFileV1, type SubmittedByteFileV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
+import { byteFileAboveV1, fileCatalogSchemaV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/📜️declaration.ts";
+import { createByteFileStagingV1, retireSavedByteFilesV1, trackSubmittedByteFileV1, type SubmittedByteFileV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
 import { pickPortableCatalogV1, PortableCatalogBindingRefusal, PORTABLE_CATALOG_NAME } from "../../../🛠️ShellHelpers/🎒️portable-catalog/🟦️.ts";
 import { declaresObjFileSetV1, modelFileAsGlbV1, modelFileSetAsGlbV1, modelFileSetPickerV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1, validatePickedModelsV1, validatesPickedModelsV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 import { ModelFault } from "../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";

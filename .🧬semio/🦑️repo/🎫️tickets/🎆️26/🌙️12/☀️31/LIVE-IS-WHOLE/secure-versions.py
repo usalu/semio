@@ -1,11 +1,11 @@
 """🔐️ Secures on the hub every version of the given files that any Mac holds and that is not live's text: ~/.local/share/semio/own-texts-secured/<Mac>/<sum>, with path and times in <sum>.path.json beside it, re-read and compared after writing. Also names a Mac that had a version before (🗑️generated/secured-versions.json) and has another or none now. Reads only on the Macs. Usage, from the checkout root: python3 -I secure-versions.py <file with one path a line>"""
 import concurrent.futures as cf,glob,hashlib,json,os,shutil,subprocess,sys,tempfile,time
 D=os.path.dirname(os.path.abspath(__file__));S=os.path.expanduser("~/.local/share/semio/own-texts-secured/");P=[l.strip() for l in open(sys.argv[1],encoding="utf8") if l.strip()];K=D+"/🗑️generated/secured-versions.json";old=json.load(open(K,encoding="utf8")) if os.path.isfile(K) else {};h=lambda f:hashlib.sha256(open(f,"rb").read()).hexdigest();dirs=sorted({os.path.dirname(p) for p in P})
+sys.path.insert(0,D);import ask_mac
 def mac(m):
     got={}
-    for i in range(0,len(dirs),40):
-        for w in json.loads(subprocess.run(["repo","fleet","mesh","call","g1-"+m,"listing","--json","--language=en","--input="+json.dumps({"dirs":dirs[i:i+40]},ensure_ascii=False)],capture_output=True,text=True,timeout=45).stdout)["result"]["rows"]:
-            for e in w.get("entries",[]):got[w["dir"]+"/"+e[0]]=e[3]/1000
+    for d,es in ask_mac.listing("g1-"+m,dirs).items():
+        for e in es or []:got[d+"/"+e[0]]=e[3]/1000
     r={}
     for p in P:
         if p not in got:continue
@@ -23,7 +23,7 @@ new={};silent=[]
 with cf.ThreadPoolExecutor(3) as e:
     for m,f in {m:e.submit(mac,m) for m in("m01","m07","m10","m14","m15","m16","m18","m21","m02","m03","m05","m06","m08","m11","m12","m17","m20","m22")}.items():
         try:new[m]=f.result()
-        except Exception as x:silent.append(m);new[m]=old.get(m,{})
+        except (Exception,SystemExit) as x:silent.append(m);new[m]=old.get(m,{})
 c=lambda t:time.strftime("%d %b %H:%M:%S",time.localtime(t))
 for p in P:
     print(p[-95:],"| LIVE HAS ONE" if os.path.exists(p) else "")

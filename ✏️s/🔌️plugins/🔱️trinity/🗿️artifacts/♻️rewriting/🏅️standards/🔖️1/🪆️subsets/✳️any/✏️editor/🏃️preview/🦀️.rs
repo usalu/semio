@@ -10,7 +10,9 @@ use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 use semio_s_artifact_trinity_rewriting_layout::standards::v1::subsets::any::schema::layout::RuleLayout;
 use semio_s_artifact_trinity_rewriting_inferences::{compile_placed_rule, effective_bindings, Rule};
 use semio_s_trinity_port_graph_rewriting as engine;
-use semio_s_trinity_port_graph_rewriting::{Diagnostic, Explanation, Match, MatchSearch, Outcome, PortGraph, Progress, Properties, Rewrite, Step};
+use semio_s_trinity_port_graph_rewriting::{Diagnostic, Explanation, Match, MatchSearch, Outcome, PortGraph, Progress, Properties, Rewrite, SharedStep};
+#[cfg(test)]
+use semio_s_trinity_port_graph_rewriting::Step;
 
 #[path = "🏠️owner/🦀️.rs"]
 pub mod owner;
@@ -74,7 +76,7 @@ pub struct PreviewResult {
     pub matches_complete: bool,
     pub explanation: Option<Explanation>,
     pub selected: Option<Match>,
-    pub steps: Vec<Arc<Step>>,
+    pub steps: Vec<SharedStep>,
     pub elements: u32,
     pub outcome: Option<Outcome>,
     pub diagnostics: Vec<Diagnostic>,
@@ -106,7 +108,7 @@ impl PreviewResult {
     }
 
     /// 🧺️ The steps up to and including `step`, all of them when `step` is absent.
-    pub fn steps_until(&self, step: Option<usize>) -> &[Arc<Step>] {
+    pub fn steps_until(&self, step: Option<usize>) -> &[SharedStep] {
         &self.steps[..step.map_or(self.steps.len(), |step| step.min(self.steps.len()))]
     }
 }
@@ -235,7 +237,7 @@ impl PreviewSession {
             Phase::Run(rewrite) => {
                 let progress = rewrite.advance(units);
                 let fresh = &rewrite.steps()[self.result.steps.len()..];
-                self.result.steps.extend(fresh.iter().cloned().map(Arc::new));
+                self.result.steps.extend(fresh.iter().cloned().map(SharedStep::new));
                 self.result.elements = rewrite.graph().len() as u32;
                 self.result.warnings = rewrite.warnings().to_vec();
                 if let Progress::Done(outcome) = progress {
@@ -255,6 +257,7 @@ pub struct PreviewStore {
     wanted: Option<Arc<PreviewRequest>>,
     session: Option<PreviewSession>,
     shown: Option<PreviewResult>,
+    cancelled: Option<PreviewResult>,
     pub selected: Option<usize>,
     pub step: Option<usize>,
     pub scrub_announcement: Option<(usize, usize)>,
@@ -286,7 +289,7 @@ impl PreviewStore {
 
     /// 📊️ The newest result there is.
     pub fn shown(&self) -> Option<&PreviewResult> {
-        self.shown.as_ref()
+        self.cancelled.as_ref().or(self.shown.as_ref())
     }
 
     /// 🚫️ Whether the working graph could not be read.
@@ -299,6 +302,7 @@ impl PreviewStore {
         self.wanted = None;
         self.session = None;
         self.shown = None;
+        self.cancelled = None;
         self.selected = None;
         self.step = None;
         self.scrub_announcement = None;
@@ -307,8 +311,8 @@ impl PreviewStore {
     }
 
     /// 🖼️ The steps that belong to the current graph and selected position.
-    pub fn displayed_steps(&self) -> &[Arc<Step>] {
-        self.shown.as_ref().filter(|_| !self.outdated()).map_or(&[], |shown| shown.steps_until(self.step))
+    pub fn displayed_steps(&self) -> &[SharedStep] {
+        self.shown().filter(|_| !self.outdated()).map_or(&[], |shown| shown.steps_until(self.step))
     }
 
     /// 🕸️ Whether the displayed request was computed from this graph.
@@ -319,7 +323,7 @@ impl PreviewStore {
     /// 👁️ Whether the shown result belongs to the inputs currently rendered.
     pub fn view_current(&self, state: &crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot, graph: &SemioGraphSnapshot) -> bool {
         let Some(wanted) = self.wanted.as_ref() else { return false };
-        self.shown.is_some() && self.requested_epoch == self.epoch && self.matches_graph(graph)
+        self.shown().is_some() && self.requested_epoch == self.epoch && self.matches_graph(graph)
             && &wanted.rule == self.draft.preview_rule(&state.rule).as_ref() && wanted.layout == state.rule_layout
             && &wanted.bindings == self.effective_bindings(&state.parameter_bindings).as_ref()
             && wanted.selected.as_ref() == self.selected_match()
@@ -338,12 +342,12 @@ impl PreviewStore {
 
     /// 🕰️ Whether the shown result belongs to older inputs.
     pub fn outdated(&self) -> bool {
-        self.shown.as_ref().is_some_and(|shown| Some(shown.digest) != self.wanted_digest())
+        self.shown().is_some_and(|shown| Some(shown.digest) != self.wanted_digest())
     }
 
     /// 🏗️ Whether work is owed: a request without a settled answer.
     pub fn owes_work(&self) -> bool {
-        self.wanted.as_ref().is_some_and(|wanted| !self.shown.as_ref().is_some_and(|shown| shown.digest == wanted.digest && shown.settled()))
+        self.wanted.as_ref().is_some_and(|wanted| !self.shown().is_some_and(|shown| shown.digest == wanted.digest && shown.settled()))
     }
 
     /// 🚥️ Whether a turn has something to do.
@@ -374,6 +378,7 @@ impl PreviewStore {
             return false;
         }
         self.session = None;
+        self.cancelled = None;
         self.step = None;
         self.scrub_announcement = None;
         self.cancel_requested = false;
@@ -400,6 +405,11 @@ impl PreviewStore {
             return 0;
         }
         let wanted = self.wanted.as_ref().expect("owed work has a request");
+        if self.cancel_requested && self.session.is_none() {
+            self.cancel_requested = false;
+            self.cancelled = Some(PreviewResult { digest: wanted.digest, outcome: Some(Outcome::Cancelled), ..Default::default() });
+            return 1;
+        }
         let session = self.session.get_or_insert_with(|| PreviewSession::from_shared(Arc::clone(wanted)));
         let spent = if std::mem::take(&mut self.cancel_requested) {
             session.cancel();

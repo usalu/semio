@@ -68,10 +68,10 @@ fn linear_copy_rows_show_current_placement_and_authored_pin_in_both_languages() 
         }).collect(),
         unplaced: case["unplaced"].as_array().unwrap().iter().map(key).collect(),
     };
-    let states = linear_states(Some(&result));
     for row in case["copies"].as_array().unwrap() {
         let Nest2dInstanceKey { part_id, copy } = key(row);
         let element = Nest2dLinearElement { part_id, copy, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: row[2].as_bool().unwrap().then_some(1.0) };
+        let states = linear_states(Some(&result), std::slice::from_ref(&element));
         for (locale, index) in [(Locale::En, 3), (Locale::De, 4)] {
             let (description, icon) = linear_copy_details(&element, &states, locale);
             assert_eq!(description, row[index].as_str().unwrap());

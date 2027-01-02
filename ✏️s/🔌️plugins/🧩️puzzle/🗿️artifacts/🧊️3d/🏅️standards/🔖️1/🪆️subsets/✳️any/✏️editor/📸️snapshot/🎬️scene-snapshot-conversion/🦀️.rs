@@ -172,7 +172,7 @@ pub fn puzzle3d_snapshot_from_host_snapshot(scene_snapshot: &Puzzle3dSceneSnapsh
 }
 
 fn snapshot_object_from_host_snapshot(object: &Puzzle3dObject) -> Result<semio_s_artifact_puzzle_3d_model::Puzzle3dObject,semio_framework_value::ValueError> {
-    Ok(semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+    Ok(semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: object.representation_id.clone(),
         id: object.id.clone(),
         label: object.label.clone(),
         object_kind: object.object_kind.clone(),
@@ -223,7 +223,7 @@ fn snapshot_reference_from_host_snapshot(reference: &Puzzle3dReference) -> semio
 }
 
 pub fn scene_object_from_snapshot(object: &semio_s_artifact_puzzle_3d_model::Puzzle3dObject) -> Puzzle3dObject {
-    Puzzle3dObject {
+    Puzzle3dObject { representation_id: object.representation_id.clone(),
         anchor: object.anchor,
         id: object.id.clone(),
         label: object.label.clone(),

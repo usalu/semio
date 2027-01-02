@@ -12,6 +12,7 @@
         "settleMilliseconds": 2000,
         "idleTimeoutMilliseconds": 1500,
         "attempts": 3,
+        "maximumConcurrentReads": 2,
         "readAttempts": 3,
         "readRetryMilliseconds": 100
       }

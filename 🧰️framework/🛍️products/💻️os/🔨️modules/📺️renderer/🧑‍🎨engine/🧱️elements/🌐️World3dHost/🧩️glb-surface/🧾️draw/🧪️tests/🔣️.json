@@ -1,0 +1,5 @@
+{
+  "initial":["mesh:existing","mesh:observed","line:observed","points:observed"],
+  "afterDetach":["mesh:replacement"],
+  "positions":3
+}

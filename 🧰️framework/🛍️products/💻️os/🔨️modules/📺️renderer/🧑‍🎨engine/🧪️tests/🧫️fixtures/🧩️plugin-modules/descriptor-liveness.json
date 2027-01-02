@@ -1,0 +1,1 @@
+{"cases":[{"name":"idle","idleMs":20,"ceilingMs":100,"heartbeats":[],"expectedAt":20,"reason":"idle"},{"name":"renewed idle","idleMs":20,"ceilingMs":100,"heartbeats":[15,30],"expectedAt":50,"reason":"idle"},{"name":"ceiling","idleMs":20,"ceilingMs":50,"heartbeats":[15,30,45],"expectedAt":50,"reason":"ceiling"}]}

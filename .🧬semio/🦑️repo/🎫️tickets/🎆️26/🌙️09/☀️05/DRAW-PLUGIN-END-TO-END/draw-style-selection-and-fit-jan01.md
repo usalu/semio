@@ -1,0 +1,11 @@
+# Draw style selection and fit shortcuts
+
+Bulk style transfer resolves each selected layer and its inherited lock in one drawing-tree walk. The native walk uses sorted borrowed IDs, preserves tree order, applies each selected ID once, and avoids a second full lookup for each target's lock state. The TypeScript implementation now handles grouped targets and uses indexed membership. Copy Style, Paste Style and the eyedropper retain their existing mutation semantics.
+
+The two new shared cases failed against the TypeScript implementation before the fix in `20270101T062338709Z-14895-7h5hun`. All eight cases passed in `20270101T062411373Z-51919-emc2mn`. The [SQLite cross-check](draw-style-selection-oracle-jan01.ts) produced matching style changes and protected-target outcomes for all cases in `20270101T062503531Z-9648-o0l7ln`. A 12,000-layer TypeScript membership microbenchmark with 6,000 selected IDs produced the same operations and measured five-run medians of 127.07 ms with repeated searches and 1.27 ms with indexed membership in `20270101T062556421Z-71774-y1klbr`. This measures that constructed TypeScript case only. The native source syntax check passed, and the exact native test is queued in `20270101T062512252Z-21906-iee3nb`.
+
+The [fit shortcut fix](canvas-fit-keybinding-audit.md) uses the declared app command for managed Draw canvases, and the context menu reflects its current customized or unbound shortcut. Standalone canvases retain their defaults. All 21 navigation tests and all 81 keyboard DOM tests passed. The release source policy covers both changes, and its six checks passed in `20270101T062643712Z-21004-d9yzbf` including rejection of stale source witnesses.
+
+A scoped repository check found that the editor commands test compile unit contains 40 source files against a limit of 32. The style change did not add files to that compilation unit. [The current SVG audit](draw-svg-pattern-bounds-audit-jan01.md) found an explicit pattern opacity limitation and did not confirm the suspected transformed-bounds bug.
+
+The native producer, Vite, staging, signed acceptance and Pages promotion still had live PIDs in `20270101T062718000Z-64125-c3dyic`. The producers await managed capacity. The Pages checkout still contains the previous verified preview; no current signed browser run has completed.

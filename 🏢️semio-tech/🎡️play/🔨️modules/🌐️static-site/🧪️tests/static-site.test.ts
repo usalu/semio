@@ -514,12 +514,73 @@ test("an exported component requires both copies of the exact Pack descriptor", 
   }
 });
 
+const outputRemoval = {
+  id: "RemoveOutputVariable",
+  args: [
+    {id: "name", required: true, schema: {kind: "string"}},
+    {id: "key", required: true, schema: {kind: "string"}},
+    {id: "reportingFrequency", required: true, schema: {kind: "string",
+      options: ["Timestep", "Hourly", "Daily", "Monthly", "RunPeriod"].map(value => ({value}))}},
+  ],
+};
+
+test("matching descriptor copies still require the complete Energy output removal identity", () => {
+  const selection = staticSiteSelection("energy");
+  const field = (id: string, values?: string[]) => ({
+    type: "object",
+    required: ["id", "required", "schema"],
+    properties: {
+      id: {const: id}, required: {const: true}, nullable: {const: false},
+      schema: {type: "object", required: values ? ["kind", "options"] : ["kind"], properties: {
+        kind: {const: "string"},
+        ...(values ? {options: {type: "array", minItems: values.length, maxItems: values.length, allOf: values.map(value => ({
+          contains: {type: "object", required: ["value"], properties: {value: {const: value}}},
+        }))}} : {}),
+      }},
+    },
+  });
+  const expected = new Ajv2020().compile({type: "array", allOf: [
+    {contains: field("name"), maxContains: 1},
+    {contains: field("key"), maxContains: 1},
+    {contains: field("reportingFrequency", ["Timestep", "Hourly", "Daily", "Monthly", "RunPeriod"]), maxContains: 1},
+  ]});
+  const root = mkdtempSync(join(tmpdir(), "static-site-output-identity-"));
+  const component = join(root, "component"), bundle = join(root, "bundle");
+  const published = join(bundle, "🔌️plugin-modules/🔋️energy");
+  try {
+    write(component, descriptorPack, samplePack);
+    write(published, descriptorPack, samplePack);
+    const [name, key, cadence] = outputRemoval.args;
+    const cases = [
+      {args: outputRemoval.args, valid: true},
+      {args: [name, key], valid: false},
+      {args: [name, key, {...cadence, required: false}], valid: false},
+      {args: [name, key, {...cadence, nullable: true}], valid: false},
+      {args: [name, key, {...cadence, schema: {kind: "string", options: [{value: "Hourly"}]}}], valid: false},
+      {args: [...outputRemoval.args, cadence], valid: false},
+    ];
+    for (const {args, valid} of cases) {
+      expect(expected(args)).toBe(valid);
+      const descriptor = JSON.stringify({
+        manifest: {pluginId: selection.variant, apps: [{id: selection.editor, role: "editor",
+          actions: [...selection.requiredActions.map(id => ({id})), {...outputRemoval, args}]}]},
+        executionProtocol: {appChannelVersion: 29},
+      });
+      write(component, "🔣️.json", descriptor);
+      write(published, "🔣️.json", descriptor);
+      const issues = staticSiteDescriptorFindings(bundle, [component], selection);
+      expect(issues.length === 0).toBe(valid);
+      if (!valid) expect(issues.join(" ")).toContain("RemoveOutputVariable");
+    }
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
 test("the final export refuses a descriptor changed by source path scrubbing", async () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-preserved-descriptor-"));
   const bundle = join(root, "bundle"), component = join(root, "component"), site = join(root, "site");
   const source = law.sourcePaths.source, folder = "🔌️plugin-modules/🔋️energy", selection = staticSiteSelection("energy");
   const json = JSON.stringify({
-    manifest: {pluginId: law.descriptor.primary, apps: [{id: selection.editor, role: "editor", actions: selection.requiredActions.map(id => ({id}))}]},
+    manifest: {pluginId: law.descriptor.primary, apps: [{id: selection.editor, role: "editor", actions: [...selection.requiredActions.map(id => ({id})), outputRemoval]}]},
     executionProtocol: {appChannelVersion: 26},
     source: source.replaceAll("\\", "/") + "/fixture.ts",
   });

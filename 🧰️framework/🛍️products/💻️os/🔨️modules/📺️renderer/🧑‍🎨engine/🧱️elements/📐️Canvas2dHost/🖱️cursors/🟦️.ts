@@ -28,11 +28,16 @@ export function createCanvasCursorTrackerV1(element: () => HTMLElement | null, c
   const refresh = () => {
     const host = element();
     if (!host) return;
-    if (!point) { host.style.cursor = ""; return; }
-    const rect = host.getBoundingClientRect(), x = point[0] - rect.left, y = point[1] - rect.top;
-    if (x < 0 || y < 0 || x > rect.width || y > rect.height || rect.width <= 0 || rect.height <= 0) { host.style.cursor = ""; return; }
-    const world = screenToWorldLogical(x, y, camera(), rect.width, rect.height);
-    host.style.cursor = canvasCursorAtV1(zones(), world.x, world.y);
+    const active = point ? zones() : [];
+    let cursor = "";
+    if (point && active.length > 0) {
+      const rect = host.getBoundingClientRect(), x = point[0] - rect.left, y = point[1] - rect.top;
+      if (rect.width > 0 && rect.height > 0 && x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
+        const world = screenToWorldLogical(x, y, camera(), rect.width, rect.height);
+        cursor = canvasCursorAtV1(active, world.x, world.y);
+      }
+    }
+    if (host.style.cursor !== cursor) host.style.cursor = cursor;
   };
   return { move(x: number, y: number) { point = [x, y]; refresh(); }, leave() { point = null; refresh(); }, refresh };
 }

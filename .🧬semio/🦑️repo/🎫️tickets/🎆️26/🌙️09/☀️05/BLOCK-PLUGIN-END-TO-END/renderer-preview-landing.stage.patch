@@ -1,0 +1,528 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts
+@@ -9,8 +9,26 @@
+   document?: string;
+ }>;
+ 
++export type PendingMeshReplacementV1 = Readonly<{
++  operation: string;
++  generation: string;
++  revision: string;
++  representation: string;
++  incarnation: string;
++}>;
++
++export type PendingMeshLandingV1 = Readonly<{
++  replacement: PendingMeshReplacementV1;
++  current(): boolean;
++  dismiss(): void;
++  drawn(): void;
++}>;
++
+ type Listener = () => void;
+-type Slot = { value?: { file: File }; listeners: Set<Listener>; notification?: object };
++type Publication = { snapshot: Readonly<{ file: File; landing?: PendingMeshLandingV1 }>; finishLanding?: () => void };
++type Slot = { value?: Publication; listeners: Set<Listener>; notification?: object };
++const pendingPublications = new WeakMap<() => void, (replacement: PendingMeshReplacementV1, current: () => boolean, finished: () => void) => boolean>();
++const LANDING_DEADLINE_MS = 10_000;
+ const shells = new WeakMap<object, Map<string, Slot>>();
+ 
+ function ownerSlots({ shell, plugin, app, instance, window, document }: PendingMeshOwnerV1) {
+@@ -41,7 +59,8 @@
+ export function pendingMeshSlotV1(owner: PendingMeshOwnerV1) {
+   const { slots, key, ensure, removeIfEmpty } = ownerSlots(owner);
+   return {
+-    read: () => slots.get(key)?.value?.file ?? null,
++    read: () => slots.get(key)?.value?.snapshot.file ?? null,
++    readSnapshot: () => slots.get(key)?.value?.snapshot ?? null,
+     subscribe(listener: Listener) {
+       const slot = ensure();
+       const subscription = () => listener();
+@@ -57,13 +76,55 @@
+ export function showPendingMeshV1(owner: PendingMeshOwnerV1, file: File): () => void {
+   const { ensure, removeIfEmpty } = ownerSlots(owner);
+   const slot = ensure();
+-  const value = { file };
+-  slot.value = value;
+-  notify(slot);
+-  return () => {
++  const previous = slot.value;
++  const value: Publication = { snapshot: { file } };
++  const dismiss = () => {
++    value.finishLanding?.();
++    value.finishLanding = undefined;
++    pendingPublications.delete(dismiss);
+     if (slot.value !== value) return;
+     delete slot.value;
+     notify(slot);
+     removeIfEmpty(slot);
+   };
++  pendingPublications.set(dismiss, (replacement, current, finished) => {
++    if (owner.document === undefined || slot.value !== value || value.snapshot.landing || !current()) return false;
++    const isCurrent = () => slot.value === value && current();
++    const landing: PendingMeshLandingV1 = {
++      replacement: { ...replacement },
++      current: isCurrent,
++      dismiss,
++      drawn: () => { if (isCurrent()) dismiss(); },
++    };
++    value.snapshot = { file, landing };
++    const timer = setTimeout(dismiss, LANDING_DEADLINE_MS);
++    value.finishLanding = () => {
++      value.finishLanding = undefined;
++      clearTimeout(timer);
++      finished();
++    };
++    notify(slot);
++    return slot.value === value;
++  });
++  slot.value = value;
++  previous?.finishLanding?.();
++  if (slot.value === value) notify(slot);
++  return dismiss;
+ }
++
++/** 🤝️ Transfers exactly one current preview publication into the committed World draw handoff. */
++export function holdPendingMeshForLandingV1(release: () => void, replacement: PendingMeshReplacementV1, current: () => boolean, finished: () => void): boolean {
++  return pendingPublications.get(release)?.(replacement, current, finished) ?? false;
++}
++
++
++/** 🪪️ Carries the same preview publication through the captured window's owned cleanup. */
++export function bindPendingMeshWindowV1(publication: () => void, releaseWindow: () => void): void {
++  const hold = pendingPublications.get(publication);
++  if (!hold) return;
++  pendingPublications.set(releaseWindow, (replacement, current, finished) => hold(replacement, current, () => {
++    pendingPublications.delete(releaseWindow);
++    releaseWindow();
++    finished();
++  }));
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧊️pending-mesh/landing-target.ts
+@@ -0,0 +1,53 @@
++import { hostContinuations } from "@semio-tech/framework/async/continuation";
++import type { PendingMeshReplacementV1 } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
++import type { WorldInstanceRecord, WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
++
++type LandingTarget = Readonly<{ instance: string; mesh: string; source: string }>;
++type CommittedFrontier = Readonly<{ revision: string; generation: string; incarnation: string }>;
++const ROWS_PER_TURN = 256;
++
++/** 🧭️ Resolves the exact committed preview target in bounded, cancellable continuations. */
++export function scanPendingMeshLandingV1(
++  replacement: PendingMeshReplacementV1,
++  frontier: CommittedFrontier | undefined,
++  instances: readonly WorldInstanceRecord[],
++  meshes: readonly WorldMeshRecord[],
++  complete: (target: LandingTarget | undefined) => void,
++  schedule: (run: () => void) => () => void = run => hostContinuations.schedule(run, 0),
++): () => void {
++  if (!frontier || replacement.revision !== frontier.revision || replacement.generation !== frontier.generation || replacement.incarnation !== frontier.incarnation) {
++    complete(undefined);
++    return () => {};
++  }
++  let instance: WorldInstanceRecord | undefined;
++  let mesh: WorldMeshRecord | undefined;
++  let instanceOffset = 0;
++  let meshOffset = 0;
++  let stop = () => {};
++  let current = true;
++  const advance = () => {
++    if (!current) return;
++    let remaining = ROWS_PER_TURN;
++    while (remaining > 0 && instanceOffset < instances.length) {
++      remaining--;
++      const candidate = instances[instanceOffset++]!;
++      if (candidate.id !== replacement.representation) continue;
++      if (instance) { complete(undefined); return; }
++      instance = candidate;
++    }
++    if (instanceOffset < instances.length) { stop = schedule(advance); return; }
++    if (!instance) { complete(undefined); return; }
++    const meshId = instance.meshId ?? instance.id;
++    while (remaining > 0 && meshOffset < meshes.length) {
++      remaining--;
++      const candidate = meshes[meshOffset++]!;
++      if (candidate.id !== meshId) continue;
++      if (mesh) { complete(undefined); return; }
++      mesh = candidate;
++    }
++    if (meshOffset < meshes.length) { stop = schedule(advance); return; }
++    complete(mesh?.url && !mesh.data ? { instance: instance.id, mesh: mesh.id, source: mesh.url } : undefined);
++  };
++  advance();
++  return () => { current = false; stop(); };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧊️pending-mesh/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧊️pending-mesh/🟦️.tsx
+@@ -14,7 +14,8 @@
+   const keptDocument = useContext(KeptViewDocumentContext);
+   const document = target?.document ?? keptDocument ?? undefined;
+   const slot = useMemo(() => target && pendingMeshSlotV1({ ...target.owner, shell: target.shell, document }), [target, document]);
+-  const file = useSyncExternalStore(slot?.subscribe ?? ignore, slot?.read ?? empty, empty);
++  const publication = useSyncExternalStore(slot?.subscribe ?? ignore, slot?.readSnapshot ?? empty, empty);
++  const file = publication?.file ?? null;
+   const [loaded, setLoaded] = useState<{ file: File; surface: Awaited<ReturnType<typeof openPendingWorldSurfaceV1>> }>();
+   useLayoutEffect(() => {
+     setLoaded(undefined);
+@@ -33,9 +34,9 @@
+       surface?.release();
+     };
+   }, [file]);
+-  return loaded?.file === file ? loaded?.surface.scene : undefined;
++  return { scene: loaded?.file === file ? loaded.surface.scene : undefined, landing: publication?.landing };
+ }
+ 
+-export function PendingWorldMeshV1({ scene }: { scene: NonNullable<ReturnType<typeof usePendingWorldMeshV1>> }) {
++export function PendingWorldMeshV1({ scene }: { scene: NonNullable<ReturnType<typeof usePendingWorldMeshV1>["scene"]> }) {
+   return <group rotation={[GLB_MESH_FRAME_ROTATION_X, 0, 0]}><primitive object={scene} dispose={null} /></group>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -15,6 +15,8 @@
+ import { SelectionOutlineV1, selectionOutlineV1 } from "../📐️Canvas2dHost/🌳️outline/🟦️.tsx";
+ import { GpuUnavailableNotice, ShellFaultBoundary } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
+ import { shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
++import { worldCommittedFrontierV1 } from "../🗣️Interpreter/🚚️surface-scene-lanes/world-committed.ts";
++import { scanPendingMeshLandingV1 } from "./🧊️pending-mesh/landing-target.ts";
+ import { PendingWorldMeshV1, usePendingWorldMeshV1 } from "./🧊️pending-mesh/🟦️.tsx";
+ import { useWorldCanvasDeviceV1 } from "./🎮️canvas-device/🟦️.ts";
+ import { createWorldPickGateV1 } from "./🛑️pick-gate/🟦️.ts";
+@@ -145,6 +147,7 @@
+   const pickProgress = useSyncExternalStore(pickGate.subscribeStatus, pickGate.progress, pickGate.progress);
+   const pickCanCancel = useSyncExternalStore(pickGate.subscribeStatus, pickGate.canCancel, pickGate.canCancel);
+   const pendingMesh = usePendingWorldMeshV1();
++  const pendingLanding = pendingMesh.landing;
+   const core = {} as WorldCore7;
+   Object.assign(core, useWorldSceneLanes(props));
+   Object.assign(core, useWorldFitAndPresence(core));
+@@ -367,11 +370,33 @@
+   const { canvas, ready: viewReady, requestFrame } = canvasDevice;
+   const geometryRevision = geometryRevisionRef.current.revision;
+   const paintedScene = useMemo(() => ({}), [instances, canvas, canvasDevice.contextGeneration, geometryRevision]);
++  const committedFrontier = useMemo(() => worldCommittedFrontierV1({ committedRevision, committedStoreGeneration: scene?.committedStoreGeneration, committedDocumentIncarnation: scene?.committedDocumentIncarnation }), [committedRevision, scene?.committedStoreGeneration, scene?.committedDocumentIncarnation]);
++  const seenLanding = useRef<typeof pendingLanding>(undefined);
++  useLayoutEffect(() => {
++    if (!pendingLanding) { seenLanding.current = undefined; return; }
++    if (!pendingLanding.current()) { pendingLanding.dismiss(); return; }
++    let stopWatch: (() => void) | undefined;
++    const stopScan = scanPendingMeshLandingV1(pendingLanding.replacement, committedFrontier, instances, meshes, target => {
++      if (!pendingLanding.current()) { pendingLanding.dismiss(); return; }
++      if (!target) {
++        if (committedFrontier && seenLanding.current === pendingLanding) pendingLanding.dismiss();
++        return;
++      }
++      seenLanding.current = pendingLanding;
++      if (!viewReady || !canvas || !hostRef.current) return;
++      stopWatch = watchWorldGlbDrawV1(canvas, { ...target, surface: hostRef.current, revision: String(geometryRevision), committedRevision }, () => {
++        if (pendingLanding.current()) pendingLanding.drawn();
++        else pendingLanding.dismiss();
++      });
++      requestFrame(canvas);
++    });
++    return () => { stopScan(); stopWatch?.(); };
++  }, [canvas, committedFrontier, committedRevision, geometryRevision, hostRef, instances, meshes, pendingLanding, requestFrame, viewReady]);
+   const subscribeDrawn = useCallback((listener: () => void) => {
+     const stopBatches = batchStatusStore.subscribeDrawn(listener);
+     const surface = hostRef.current;
+     let stopGlb: (() => void) | undefined;
+-    if (viewReady && canvas && surface && glbOpening) {
++    if (viewReady && canvas && surface && glbOpening && !pendingLanding) {
+       if (!glbOpening.target) stopGlb = subscribeWorldGlbDrawV1(canvas, listener);
+       else if (exactDrawn.current !== paintedScene) {
+         stopGlb = watchWorldGlbDrawV1(canvas, { ...glbOpening.target, surface, revision: String(geometryRevision), committedRevision }, () => {
+@@ -383,7 +408,7 @@
+     }
+     listener();
+     return () => { stopBatches(); stopGlb?.(); };
+-  }, [batchStatusStore, canvas, committedRevision, geometryRevision, glbOpening, hostRef, paintedScene, requestFrame, viewReady]);
++  }, [batchStatusStore, canvas, committedRevision, geometryRevision, glbOpening, hostRef, paintedScene, pendingLanding, requestFrame, viewReady]);
+   const shownWorld = useShownWorld3dV1({
+     windowId: windowInstanceId,
+     surfaceId: node.surfaceId,
+@@ -676,8 +701,13 @@
+       <SelectionOutlineV1 outline={selectionOutline} onAction={dispatch} onLeave={focusViewport} />
+       <span role="status" aria-live="polite" data-slot="tool-pick-refusal" className={toolPick.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{toolPick.refusal}</span>
+       <WorldBatchStatusLine store={batchStatusStore} locale={editorLocale} />
+-      {pendingMesh ? <span role="status" data-slot="world-pending-mesh" className="sr-only">{localizedLabelTextV1({ en: "Mesh import preview", de: "Vorschau des Netzimports" }, editorLocale)}</span> : null}
++      {pendingMesh.scene ? <span role="status" data-slot="world-pending-mesh" className="sr-only">{localizedLabelTextV1({ en: "Mesh import preview", de: "Vorschau des Netzimports" }, editorLocale)}</span> : null}
+       <WorldGumballReadoutLine store={gumballReadoutStore} locale={editorLocale} />
++      {pendingLanding ? <HostActivity
++        message={localizedLabelTextV1({ en: "Opening imported model", de: "Importiertes Modell wird geöffnet" }, editorLocale)}
++        progress={{ label: localizedLabelTextV1({ en: "Opening imported model", de: "Importiertes Modell wird geöffnet" }, editorLocale) }}
++        action={{ label: localizedLabelTextV1({ en: "Dismiss import preview", de: "Importvorschau schließen" }, editorLocale), run: pendingLanding.dismiss }}
++      /> : null}
+       {pictureStatus ? <HostActivity message={pictureStatus.error ? pictureErrorLabel : pictureLoadingLabel} error={pictureStatus.error} progress={pictureStatus.error ? undefined : { label: pictureLoadingLabel }} action={{ label: pictureCancelLabel, run: pictureStatus.cancel }} /> : null}
+       <span role="status" aria-live="polite" data-slot="surface-brush-refusal" className={surfaceBrush.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{surfaceBrush.refusal ? [localizedLabelTextV1(WORLD_SURFACE_BRUSH_LABELS_V1[surfaceBrush.refusal.reason], editorLocale), surfaceBrush.refusal.detail].filter(Boolean).join(": ") : ""}</span>
+       {pickProgress === null ? null : <HostActivity message={`${localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale)} ${Math.round(pickProgress * 100)} %`} progress={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale), value: pickProgress, max: 1 }} action={pickCanCancel ? { label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.cancel, editorLocale), run: pickGate.cancel } : undefined} />}
+@@ -853,7 +883,7 @@
+             {windowInstanceId ? (
+               <IntroductionWorldResolverBridge windowInstanceId={windowInstanceId} vortices={vortices} instances={instances} attractions={attractions} />
+             ) : null}
+-            {pendingMesh ? <PendingWorldMeshV1 scene={pendingMesh} /> : null}
++            {pendingMesh.scene ? <PendingWorldMeshV1 scene={pendingMesh.scene} /> : null}
+             <WorldMeshLoadingContext.Provider value={meshLoading}>
+               {brushMeshUrls.map((url) => (
+                 <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📎️mesh-preview.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📎️mesh-preview.ts
+@@ -1,3 +1,4 @@
++import { holdPendingMeshForLandingV1, type PendingMeshReplacementV1 } from "../../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
+ import type { SignedOriginalMediaPreview } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { verifyModelGlbPreviewV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+ 
+@@ -6,10 +7,12 @@
+   let retired = false;
+   let opening = false;
+   let release: (() => void) | undefined;
++  let hold: ((replacement: PendingMeshReplacementV1) => boolean) | undefined;
+   const retire = () => {
+     retired = true;
+     const pending = release;
+     release = undefined;
++    hold = undefined;
+     try { pending?.(); } catch (error) { console.warn("[os-shell] mesh preview could not be retired", error); }
+   };
+   return {
+@@ -19,10 +22,14 @@
+       try {
+         const clear = show(file);
+         if (clear === null) return false;
+-        release = () => {
+-          signal.removeEventListener("abort", retire);
+-          clear();
+-        };
++        const detach = () => signal.removeEventListener("abort", retire);
++        release = () => { detach(); clear(); };
++        hold = replacement => holdPendingMeshForLandingV1(clear, replacement, () => !signal.aborted && current(), () => {
++          detach();
++          retired = true;
++          release = undefined;
++          hold = undefined;
++        });
+         if (retired || signal.aborted || !current()) { retire(); return false; }
+         signal.addEventListener("abort", retire, { once: true });
+         return true;
+@@ -33,6 +40,7 @@
+         opening = false;
+       }
+     },
++    holdUntilDrawn: (replacement: PendingMeshReplacementV1) => hold?.(replacement) === true,
+     retire,
+   };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts
+@@ -1,3 +1,11 @@
++import { spawnedWindowInstanceIdV1 } from "../🪟️spawned-program/🟦️.ts";
++
++/** 🎟️ Addresses a signed guest window in its verified actor's Shell namespace. */
++export function signedPickerHostWindowIdV1(guestWindowId: string | null | undefined, spawnedId: string | undefined): string | undefined {
++  if (!guestWindowId) return undefined;
++  return spawnedId === undefined ? guestWindowId : spawnedWindowInstanceIdV1(spawnedId, guestWindowId);
++}
++
+ /** 🪪️ Retains a token while a window stays mounted and issues a new one on remount. */
+ export function reconcileWindowMountsV1(previous: ReadonlyMap<string, symbol>, mounted: ReadonlySet<string>): ReadonlyMap<string, symbol> {
+   if (previous.size === mounted.size && [...mounted].every(window => previous.has(window))) return previous;
+@@ -41,7 +49,7 @@
+   const current = captureWindowMountV1(() => windows.current, id);
+   return {
+     id,
+-    retain(begin: () => () => void): (() => void) | null {
++    retain(begin: () => () => void, bind?: (publication: () => void, scopedRelease: () => void) => void): (() => void) | null {
+       if (!current()) return null;
+       const release = begin();
+       let active = true;
+@@ -53,6 +61,7 @@
+         release();
+       }
+       if (!current()) { retire(); return null; }
++      bind?.(release, retire);
+       return retire;
+     },
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -4,7 +4,7 @@
+  */
+ 
+ import { captureFilePreviewWindowV1 } from "../⌨️window-scope/mount.ts";
+-import { showPendingMeshV1 } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
++import { bindPendingMeshWindowV1, showPendingMeshV1 } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
+ import { noteImportEffectV1 } from "./📥️document-load-effects/🛬️import-outcome/🟦️.ts";
+ import { serviceRefusalTextV1 } from "../🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
+ import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
+@@ -263,7 +263,7 @@
+           dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: false });
+           try {
+             await applyRequestFileOpenEffect({
+-              showPendingMesh: previewWindow ? (owner, file) => previewWindow.retain(() => showPendingMeshV1(owner, file)) : undefined,
++              showPendingMesh: previewWindow ? (owner, file) => previewWindow.retain(() => showPendingMeshV1(owner, file), bindPendingMeshWindowV1) : undefined,
+               originWindow: previewWindow?.id ?? null,
+               uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState,
+               effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts
+@@ -1,5 +1,5 @@
+ /** 📬️ Crosses one bounded original-media frame through the signed action mailbox. */
+-import type { BrowserActorActionResultV1, SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaPreview } from "@semio-tech/framework/browser-bundle/action-handoff";
++import type { BrowserActorActionResultV1, SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaPreview, SignedOriginalMediaPublished } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { awaitAbortableFileWorkV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
+ import { OriginalMediaCompletionRefused } from "./original-media-sender.ts";
+ import type { OriginalMediaExchange } from "./original-media-wire.ts";
+@@ -9,6 +9,7 @@
+   active(): boolean;
+   dispatch(payload: SignedOriginalMediaInput): Promise<BrowserActorActionResultV1>;
+   publish(result: BrowserActorActionResultV1): Promise<"applied" | "unavailable">;
++  published?(receipt: SignedOriginalMediaPublished): void;
+   preview?(page: SignedOriginalMediaPreview, signal: AbortSignal): Promise<boolean>;
+ }>;
+ 
+@@ -30,10 +31,16 @@
+           frame.loan.operationId !== issued.loan.operationId || frame.loan.generation !== issued.loan.generation ||
+           frame.loan.baseRevision !== issued.loan.baseRevision) throw new Error("signed-original-media.changed-loan");
+       const preview = driver.preview;
++      const published = driver.published;
++      const complete = (wantsPreview: boolean): Extract<SignedOriginalMediaInput["frame"], { phase: "complete" }> => ({
++        phase: "complete",
++        ...(wantsPreview ? { preview: true as const } : {}),
++        ...(published ? { published: true as const } : {}),
++      });
+       let payload: SignedOriginalMediaInput = { kind: "original-media", issued, frame: frame.kind === "begin"
+         ? { phase: "begin", extent: frame.byteLength, name: frame.name, mediaType: frame.mediaType }
+         : frame.kind === "page" ? { phase: "page", index: frame.index, bytes: Array.from(bytes ?? []) }
+-        : frame.kind === "complete" && preview && signal && !signal.aborted ? { phase: "complete", preview: true }
++        : frame.kind === "complete" ? complete(!!preview && !!signal && !signal.aborted)
+         : { phase: frame.kind } };
+       if (frame.kind === "page" ? bytes?.length !== frame.byteLength : bytes !== undefined) throw new Error("signed-original-media.changed-bytes");
+       active = true;
+@@ -56,12 +63,20 @@
+           }
+           if (receipt.result === "accepted" && (cancel || frame.kind === "complete") || cancel && receipt.result === "stale") closed = true;
+           if (cancel && receipt.result === "accepted") cancelled = true;
+-          if (driver.current() && await driver.publish(result) !== "applied" && !cancel) throw new Error("signed-original-media.application-ambiguous");
++          const committed = receipt.published;
++          if (committed !== undefined && (!published || frame.kind !== "complete" || receipt.result !== "accepted")) {
++            throw new Error("signed-original-media.unsolicited-published-receipt");
++          }
++          if (driver.current()) {
++            const application = await driver.publish(result);
++            if (application !== "applied" && !cancel) throw new Error("signed-original-media.application-ambiguous");
++            if (application === "applied" && committed && driver.current() && owned() && !signal?.aborted) published?.(committed);
++          }
+           const page = receipt.preview;
+           if (page !== undefined && !previewDeclined && preview && signal !== undefined && !signal.aborted && driver.current() && owned()) {
+             try { previewDeclined = !await awaitAbortableFileWorkV1(signal, () => preview(page, signal)); }
+             catch { previewDeclined = true; }
+-            if (previewDeclined) payload = { ...payload, frame: { phase: "complete" } };
++            if (previewDeclined) payload = { ...payload, frame: complete(false) };
+             if (!signal.aborted && owned()) {
+               const end = page.offset + page.bytes.length;
+               if (!previewDeclined) previewProgress?.(end, page.extent);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -145,6 +145,7 @@
+     readonly refresh: (session: ActiveSession) => boolean;
+     readonly takeSegmentedDownloadChunk: (operationId: bigint) => Promise<Uint8Array | undefined>;
+     readonly mountedDownloadStep?: (input: BrowserActorMountedDownloadRequestV1) => Promise<BrowserActorMountedDownloadReceiptV1>;
++    readonly pickerCustody?: NonNullable<BrowserActorActionResultV1["pickerCustody"]>[number] & { readonly hostWindowId: string };
+     readonly crossOriginalMedia?: (input: SignedOriginalMediaInput) => Promise<BrowserActorActionResultV1>;
+     readonly crossNaturalSource?: (step: BrowserActorNaturalSourceStepV1) => Promise<BrowserActorActionResultV1>;
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts
+@@ -19,6 +19,7 @@
+ import { decodeBrowserActorHostEffectsV1, verifyBrowserActorPickerCustodyV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
+ import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
+ import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
++import { signedPickerHostWindowIdV1 } from "../../⌨️window-scope/mount.ts";
+ import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
+@@ -91,7 +92,7 @@
+         && live?.actions === retained.actions && browserDocumentActorIdentityV1(entry, live) === identity;
+     };
+     if (!current()) throw new Error("action-owner-mismatch: signed document owner retired");
+-    return { runtimeKey, retained, entry, identity, current };
++    return { runtimeKey, retained, entry, identity, current, spawnedId };
+   }, []);
+   type Actor = NonNullable<ReturnType<typeof directBrowserActorForSession>>;
+ 
+@@ -166,6 +167,11 @@
+     if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
+     const effects = decodeBrowserActorHostEffectsV1(result.hostEffects);
+     verifyBrowserActorPickerCustodyV1(result, effects);
++    const picker = result.pickerCustody?.[0];
++    const pickerWindow = signedPickerHostWindowIdV1(picker?.origin.windowId, actor.spawnedId);
++    const routedOwner = picker?.publishedAvailable && pickerWindow !== undefined && effectOwner.browserActor
++      ? { ...effectOwner, browserActor: { ...effectOwner.browserActor, pickerCustody: { ...picker, hostWindowId: pickerWindow } } }
++      : effectOwner;
+     let accepted = true;
+     for (const patch of result.historyPatches) {
+       if (!core.isCurrentEffectOwner(effectOwner)) return "unavailable";
+@@ -189,7 +195,7 @@
+     });
+     const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
+     let publication: ShellPublicationV1 = effects.length > 0 || dirty.kind !== "none" ? "unavailable" : "applied";
+-    if (publication === "unavailable") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner, undefined, (observed) => { publication = observed; });
++    if (publication === "unavailable") await core.applyHostEffectsRef.current(effects, live, dirty, routedOwner, undefined, (observed) => { publication = observed; });
+     return accepted ? publication : "unavailable";
+   }, [applyHistoryPatch, core.isCurrentEffectOwner]);
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -37,7 +37,7 @@
+ import { OriginalMediaReadRefusal } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+-import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
++import { parseSignedOriginalMediaLoan, type SignedOriginalMediaPublished } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+@@ -427,15 +427,23 @@
+     if (multiple) throw new Error("original-media.selection-count");
+     const request = originalMediaRequest(issued, baseSession.instanceId);
+     const meshPreview = requestedMeshPreviewV1(showModelPreview, current);
++    const publication: { receipt?: SignedOriginalMediaPublished } = {};
++    let handedOver = false;
+     const signedPreview = actor !== null && showModelPreview !== undefined ? signedOriginalMeshPreviewV1(meshPreview.offer, current) : undefined;
+     const exchange = actor !== null ? (() => {
+       const cross = effectOwner.browserActor?.crossOriginalMedia;
+       if (!cross) throw new Error("original-media.signed-ingress-unavailable");
+       const signed = parseSignedOriginalMediaLoan(issued, actor.retained.scope.documentId);
++      const picker = effectOwner.browserActor?.pickerCustody;
++      const supportsLanding = showModelPreview !== undefined && picker?.publishedAvailable === true &&
++        picker.hostWindowId === originWindow && picker.origin.pluginId === baseSession.pluginId &&
++        picker.origin.appId === baseSession.app.id && picker.origin.instanceId === baseSession.instanceId &&
++        JSON.stringify(picker.issued) === JSON.stringify(signed);
+       return createSignedOriginalMediaExchange(signed, {
+         current, active: () => actor.current(), dispatch: cross,
+         publish: result => core.publishBrowserActorResult(actor, result, effectOwner),
+         ...(signedPreview ? { preview: signedPreview.offer } : {}),
++        ...(supportsLanding ? { published: (receipt: SignedOriginalMediaPublished) => { publication.receipt = receipt; } } : {}),
+       });
+     })() : (() => {
+       if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
+@@ -490,6 +498,10 @@
+         },
+       });
+       if (status === "cancelled" && pickedName && current()) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
++      if (status === "complete" && publication.receipt?.replacement) {
++        const { operation, generation, revision, replacement } = publication.receipt;
++        handedOver = meshPreview.holdUntilDrawn({ operation, generation, revision, representation: replacement.id, incarnation: replacement.incarnation });
++      }
+     } catch (error) {
+       if (!current()) return;
+       if (!pickedName) throw error;
+@@ -499,7 +511,7 @@
+       transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" || code === "import-original-size-limit" ? { maximumBytes: error instanceof OriginalMediaReadRefusal ? error.maximumBytes ?? request.maximumFileBytes : request.maximumFileBytes } : undefined);
+     } finally {
+       signedPreview?.retire();
+-      meshPreview.retire();
++      if (!handedOver) meshPreview.retire();
+       await staged?.release().catch(error => console.warn("[os-shell] unsubmitted original model could not be released", error));
+     }
+     return;

@@ -143,6 +143,12 @@ export interface IconRenderResult {
   readonly diagnostics?: readonly { readonly code: "source-mesh-approximation" | "native-bore-fallback" | "texture-mask-approximation" }[];
 }
 
+export type IconRenderExportResult = Pick<IconRenderResult, "diagnostics"> & (
+  | { readonly format: "svg"; readonly svgMarkup: string }
+  | { readonly format: "png"; readonly png: Blob }
+);
+
 export interface IconRenderPort {
   render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void, options?: { readonly rasterPreview?: boolean }): Promise<IconRenderResult>;
+  renderExport?(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IconRenderExportResult>;
 }

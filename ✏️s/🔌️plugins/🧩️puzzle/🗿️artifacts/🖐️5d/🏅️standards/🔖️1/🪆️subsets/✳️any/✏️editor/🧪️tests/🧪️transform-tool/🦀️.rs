@@ -192,3 +192,14 @@ fn the_transform_chart_obeys_the_shared_phase_fixture() {
         assert!(drive.next.is_none(), "the release-only chart holds no transaction");
     }
 }
+
+#[test]
+fn world_drop_connects_scaled_grip_points() {
+    use crate::standards::v1::subsets::any::schema::document_records::Puzzle5dScale;
+    let mut base = scene();
+    for part in base.parts.iter_mut().filter(|part| part.id == "a" || part.id == "b") {
+        part.part_3d.scale = Some(Puzzle5dScale::Uniform(2.0));
+    }
+    let record = puzzle5d_relocate_record(&base, "b", [4.0, 0.0, 0.0], 0.01).unwrap();
+    assert_eq!(record.fastenings, vec![("b:g".to_string(), "a:g".to_string())]);
+}

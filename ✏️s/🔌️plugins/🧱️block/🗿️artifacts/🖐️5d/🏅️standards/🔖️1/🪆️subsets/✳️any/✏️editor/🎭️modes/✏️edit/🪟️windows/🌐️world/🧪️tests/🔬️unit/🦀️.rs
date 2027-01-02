@@ -133,3 +133,18 @@ async fn every_authored_representation_projects_with_stable_grip_ownership() {
     let large_id = expanded_instances.as_array().unwrap().iter().find(|row| row["id"] == "large").unwrap()["meshId"].as_str().unwrap();
     assert!(large_id.len() <= 32);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn committed_revision_projects_with_world_surface() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️revision.json")).unwrap();
+    let definition = semio_s_artifact_block_5d_model::Block5dSnapshot::default();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let labels = crate::terminology::block5d_labels(&view);
+    for row in fixture["cases"].as_array().unwrap() {
+        let revision = row["committed"].as_bool().unwrap().then(|| [row["byte"].as_u64().unwrap() as u8; 32]);
+        let node = render_with_camera(&definition, labels, &[], None, revision).unwrap();
+        let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
+        assert_eq!(scene.committed_revision_text(), row["expected"].as_str());
+    }
+}

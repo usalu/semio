@@ -22,6 +22,29 @@ impl SharedUtf8 {
         let original=Arc::into_inner(self.0.take().unwrap());let final_lease=original.is_some();
         Ok((original,RetainedCloneProgress{copied_items:1,copied_bytes:if final_lease{copied}else{0},retained_capacity_bytes:0,released_bytes:if final_lease{released}else{0}}))
     }
+    /// ↩️ Returns the original String only when the exact lease is exclusively owned and funded.
+    pub fn try_take_original(mut self, grant: RetainedCloneGrant) -> Result<(String, RetainedCloneProgress), (ValueError, Self)> {
+        let released = shared_retirement_allocation_bytes::<String>();
+        let refusal = if self.0.is_none() {
+            Some((ValueRefusalKind::OwnershipLimit, "shared UTF8 has no original owner"))
+        } else if grant.maximum_items == 0 {
+            Some((ValueRefusalKind::WorkLimit, "exclusive UTF8 transfer requires one admitted item"))
+        } else if grant.maximum_depth == 0 {
+            Some((ValueRefusalKind::DepthLimit, "exclusive UTF8 transfer requires admitted depth"))
+        } else if grant.maximum_release_bytes < released {
+            Some((ValueRefusalKind::OwnershipLimit, "exclusive UTF8 transfer exceeds release grant"))
+        } else if Arc::weak_count(self.0.as_ref().unwrap()) != 0 || Arc::strong_count(self.0.as_ref().unwrap()) != 1 {
+            Some((ValueRefusalKind::OwnershipLimit, "exclusive UTF8 transfer still has aliases"))
+        } else { None };
+        if let Some((kind, message)) = refusal { return Err((ValueError::literal(kind, message), self)); }
+        match Arc::try_unwrap(self.0.take().unwrap()) {
+            Ok(original) => Ok((original, RetainedCloneProgress { copied_items: 1, released_bytes: released, ..Default::default() })),
+            Err(owner) => {
+                self.0 = Some(owner);
+                Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "exclusive UTF8 transfer still has aliases"), self))
+            }
+        }
+    }
     /// 🧳️ Adopts a shared allocation whose birth an earlier funded turn already reported, so the transfer itself allocates nothing.
     pub fn from_funded_arc(original:Arc<String>)->Self {
         static NEXT_LEASE_ID: AtomicU64 = AtomicU64::new(1);

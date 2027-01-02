@@ -5,10 +5,8 @@
 //! than reached for across that boundary.
 //!
 //! 👁️ Read-only by construction: `interactive: false`, no selection, no hover, no utility, no
-//! suggestion popup and no snapping — a viewer emits no mutations (`ViewEmit`). Glyph catalogs stay
-//! empty: the kind bundle is a composed child handle the viewer does not mount, so nodes render with
-//! the engine's own default palette — the same documented simplification the sibling world pane makes
-//! with its fixed camera.
+//! suggestion popup and no snapping — a viewer emits no mutations (`ViewEmit`). The board glyphs
+//! use the same authored 5D kind projection as the editor.
 
 use crate::{Puzzle5dSnapshot};
 use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dFastener, Puzzle5dPart};
@@ -25,6 +23,7 @@ use semio_plugin::WindowOptions;
 use semio_ui_contract::BuiltNode;
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
+use semio_framework_value::ToValue;
 
 //#region 🔖️Constants
 pub const WINDOW_KIND_ID: &str = "puzzle5d-view-2d";
@@ -80,7 +79,7 @@ fn node_value(part: &Puzzle5dPart) -> Value {
         .map(|grip| {
             json!({
                 "id": grip_full_id(&part.id, &grip.id),
-                "handleKind": grip.grip_2d.grip_kind.clone().or_else(|| grip.grip_kind.clone()).unwrap_or_default(),
+                "handleKind": crate::standards::v1::subsets::any::schema::document_records::puzzle5d_board_grip_kind(grip.grip_kind.as_deref(), grip.grip_2d.grip_kind.as_deref()),
                 "angle": grip.grip_2d.angle,
                 "radius": grip.grip_2d.radius.filter(|radius| *radius > 0.0).unwrap_or(DEFAULT_GRIP_RADIUS),
             })
@@ -127,7 +126,12 @@ fn camera_value() -> Value {
     json!({ "x": 0.0, "y": 0.0, "zoom": 1.0 })
 }
 
-pub fn board_snapshot_json(document: &Puzzle5dSnapshot) -> String {
+fn authored_catalogs(document: &Puzzle5dSnapshot) -> Option<Value> {
+    semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of(&document.kind_catalogs, &document.kind_catalogs_extra)
+        .map(|catalogs| semio_framework_pack_json::from_dsl_value(&catalogs.to_value()))
+}
+
+fn board_snapshot_value(document: &Puzzle5dSnapshot, catalogs: Option<&Value>) -> Value {
     let nodes: Vec<Value> = document.parts.iter().map(node_value).collect();
     let edges: Vec<Value> = document.fasteners.iter().map(edge_value).collect();
     json!({
@@ -136,20 +140,28 @@ pub fn board_snapshot_json(document: &Puzzle5dSnapshot) -> String {
         "nodes": nodes,
         "edges": edges,
         "wires": [],
-        "meta": { "kindCatalogs": { "nodes": [], "handles": [], "edges": [], "wires": [] }, "kindCompatibility": [] },
+        "meta": {
+            "kindCatalogs": crate::standards::v1::subsets::any::schema::document_records::puzzle5d_board_kind_catalogs(catalogs),
+            "kindCompatibility": [],
+        },
     })
-    .to_string()
+}
+
+pub fn board_snapshot_json(document: &Puzzle5dSnapshot) -> String {
+    let catalogs = authored_catalogs(document);
+    board_snapshot_value(document, catalogs.as_ref()).to_string()
 }
 
 pub fn board_scene(document: &Puzzle5dSnapshot) -> Board2dScene {
+    let catalogs = authored_catalogs(document);
     Board2dScene {
-        snapshot_json: board_snapshot_json(document),
+        snapshot_json: board_snapshot_value(document, catalogs.as_ref()).to_string(),
         camera_json: camera_value().to_string(),
-        glyph_catalogs_json: json!({ "nodes": [], "handles": [], "edges": [], "wires": [] }).to_string(),
+        glyph_catalogs_json: crate::standards::v1::subsets::any::schema::document_records::puzzle5d_board_glyph_catalogs(catalogs.as_ref()).to_string(),
         selection_json: "[]".into(),
         highlighted_ids_json: "[]".into(),
         interactive: false,
-        browse: true, page_resolution: None,
+        browse: true, page_resolution: None, selection_action: None,
         hovered_id: None,
         active_utility: None,
         selection_method: "rectangle".into(),

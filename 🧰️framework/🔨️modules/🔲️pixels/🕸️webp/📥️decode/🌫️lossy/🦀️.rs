@@ -1,6 +1,7 @@
 //! 🌫️ Resumable decoding of one VP8 key frame: one macroblock per step.
 //! See [RFC 6386](https://www.rfc-editor.org/rfc/rfc6386.html).
 use crate::tables::{AC,BANDS,BLOCK_MODES,COEFFICIENT_DEFAULTS,COEFFICIENT_UPDATES,DC,ZIGZAG};
+use semio_framework_value::paged::ByteReadSource;
 use semio_framework_pixels_decode_turn::{DecodeError,fill_zero,reserve};
 use semio_framework_pixels_raster::RasterImage;
 
@@ -22,24 +23,30 @@ const MACROBLOCK:u8=3;
 const FILTER:u8=4;
 const CONVERT:u8=5;
 const DONE:u8=6;
+const HEADER_PROBABILITIES:u8=7;
+const HEADER_SKIP:u8=8;
+const HEADER_PROBABILITY_STEP:usize=32;
+const MACROBLOCK_DC:u8=9;
+const MACROBLOCK_BLOCK:u8=10;
+const MACROBLOCK_RECONSTRUCT:u8=11;
 
 /// 🎲️ The boolean entropy decoder of one partition.
 #[derive(Clone,Copy,Default,semio_framework_value::RetireOwned)]
 struct Bool{at:usize,end:usize,value:u32,range:u32,shifted:u32,over:u32}
 impl Bool{
- fn new(data:&[u8],at:usize,end:usize)->Self{let mut coder=Self{at,end,value:0,range:255,shifted:0,over:0};coder.value=coder.byte(data)<<8;coder.value|=coder.byte(data);coder}
- fn byte(&mut self,data:&[u8])->u32{if self.at<self.end{self.at+=1;u32::from(data[self.at-1])}else{self.over=self.over.saturating_add(1);0}}
- fn bit(&mut self,data:&[u8],probability:u8)->bool{
+ fn new(data:&(impl ByteReadSource+?Sized),at:usize,end:usize)->Self{let mut coder=Self{at,end,value:0,range:255,shifted:0,over:0};coder.value=coder.byte(data)<<8;coder.value|=coder.byte(data);coder}
+ fn byte(&mut self,data:&(impl ByteReadSource+?Sized))->u32{if self.at<self.end{if let Some(byte)=data.byte_at(self.at){self.at+=1;return u32::from(byte)}}self.over=self.over.saturating_add(1);0}
+ fn bit(&mut self,data:&(impl ByteReadSource+?Sized),probability:u8)->bool{
   let split=1+(((self.range-1)*u32::from(probability))>>8);let big=split<<8;
   let bit=self.value>=big;
   if bit{self.range-=split;self.value-=big;}else{self.range=split;}
   while self.range<128{self.value<<=1;self.range<<=1;self.shifted+=1;if self.shifted==8{self.shifted=0;self.value|=self.byte(data);}}
   bit
  }
- fn flag(&mut self,data:&[u8])->bool{self.bit(data,128)}
- fn literal(&mut self,data:&[u8],bits:u32)->u32{(0..bits).fold(0,|value,_|(value<<1)|u32::from(self.flag(data)))}
- fn signed(&mut self,data:&[u8],bits:u32)->i32{let value=self.literal(data,bits)as i32;if self.flag(data){-value}else{value}}
- fn optional(&mut self,data:&[u8],bits:u32)->i32{if self.flag(data){self.signed(data,bits)}else{0}}
+ fn flag(&mut self,data:&(impl ByteReadSource+?Sized))->bool{self.bit(data,128)}
+ fn literal(&mut self,data:&(impl ByteReadSource+?Sized),bits:u32)->u32{(0..bits).fold(0,|value,_|(value<<1)|u32::from(self.flag(data)))}
+ fn signed(&mut self,data:&(impl ByteReadSource+?Sized),bits:u32)->i32{let value=self.literal(data,bits)as i32;if self.flag(data){-value}else{value}}
+ fn optional(&mut self,data:&(impl ByteReadSource+?Sized),bits:u32)->i32{if self.flag(data){self.signed(data,bits)}else{0}}
 }
 
 /// 🧵️ The state of one VP8 frame.
@@ -47,29 +54,39 @@ impl Bool{
 pub struct Lossy{
  phase:u8,pub width:usize,pub height:usize,columns:usize,rows:usize,first:Bool,parts:[Bool;8],part_count:usize,
  segmented:bool,segment_map:bool,segment_probabilities:[u8;3],matrices:[[i32;6];4],strengths:[[[u8;3];2];4],filter:u8,skipping:bool,skip_probability:u8,probabilities:[u8;1056],
- luma:Plane,blue:Plane,red:Plane,above:Vec<u8>,left:[u8;CONTEXT],information:Vec<u8>,coefficients:[i16;384],position:usize,
+ luma:Plane,blue:Plane,red:Plane,above:Vec<u8>,left:[u8;CONTEXT],information:Vec<u8>,coefficients:[i16;384],position:usize,pending_segment:usize,pending_split:bool,pending_modes:[u8;16],pending_luma_mode:u8,pending_chroma_mode:u8,pending_coded:bool,pending_index:usize,pending_dc:[i16;16],
 }
 
 impl Lossy{
- pub fn new()->Self{Self{phase:HEADER,width:0,height:0,columns:0,rows:0,first:Bool::default(),parts:[Bool::default();8],part_count:1,segmented:false,segment_map:false,segment_probabilities:[255;3],matrices:[[0;6];4],strengths:[[[0;3];2];4],filter:0,skipping:false,skip_probability:0,probabilities:[0;1056],luma:Plane::default(),blue:Plane::default(),red:Plane::default(),above:Vec::new(),left:[0;CONTEXT],information:Vec::new(),coefficients:[0;384],position:0}}
+ pub fn new()->Self{Self{phase:HEADER,width:0,height:0,columns:0,rows:0,first:Bool::default(),parts:[Bool::default();8],part_count:1,segmented:false,segment_map:false,segment_probabilities:[255;3],matrices:[[0;6];4],strengths:[[[0;3];2];4],filter:0,skipping:false,skip_probability:0,probabilities:[0;1056],luma:Plane::default(),blue:Plane::default(),red:Plane::default(),above:Vec::new(),left:[0;CONTEXT],information:Vec::new(),coefficients:[0;384],position:0,pending_segment:0,pending_split:false,pending_modes:[0;16],pending_luma_mode:0,pending_chroma_mode:0,pending_coded:false,pending_index:0,pending_dc:[0;16]}}
  /// 📏️ Whether the frame header has given the extent.
- pub fn measured(&self)->bool{self.phase!=HEADER}
+ pub fn measured(&self)->bool{!matches!(self.phase,HEADER|HEADER_PROBABILITIES|HEADER_SKIP)}
  pub fn finished(&self)->bool{self.phase==DONE}
- pub fn done_pixels(&self)->usize{match self.phase{MACROBLOCK=>(self.position*256/2).min(self.width*self.height/2),FILTER=>self.width*self.height/2,CONVERT=>self.width*self.height/2+self.position/2,DONE=>self.width*self.height,_=>0}}
- pub fn copy_demand(&self)->usize{match self.phase{HEADER=>CHUNK*4,ALLOCATE=>size_of::<Vec<u8>>(),MACROBLOCK|FILTER=>384,_=>CHUNK*4}}
+ pub fn done_pixels(&self)->usize{match self.phase{MACROBLOCK|MACROBLOCK_DC|MACROBLOCK_BLOCK|MACROBLOCK_RECONSTRUCT=>(self.position*256/2).min(self.width*self.height/2),FILTER=>self.width*self.height/2,CONVERT=>self.width*self.height/2+self.position/2,DONE=>self.width*self.height,_=>0}}
+ /// 📖️ Each boolean decision refills at most one byte. A macroblock has at most 25 blocks of 16 coefficients.
+ pub(super) fn source_reads(&self)->u64{match self.phase{
+  HEADER=>512,
+  HEADER_PROBABILITIES=>HEADER_PROBABILITY_STEP as u64*9,
+  HEADER_SKIP=>9,
+  MACROBLOCK=>256,
+  MACROBLOCK_DC|MACROBLOCK_BLOCK=>16*20,
+  _=>0,
+ }}
+ pub fn copy_demand(&self)->usize{match self.phase{HEADER|MACROBLOCK|MACROBLOCK_RECONSTRUCT=>CHUNK*4,ALLOCATE=>size_of::<Vec<u8>>(),MACROBLOCK_DC|MACROBLOCK_BLOCK|FILTER=>384,_=>CHUNK*4}}
  pub fn capacity_demand(&self,image:&RasterImage)->usize{
   if self.phase!=ALLOCATE{return 0}
   let blocks=self.columns*self.rows;
   if self.luma.samples.capacity()==0{blocks*256}else if self.blue.samples.capacity()==0||self.red.samples.capacity()==0{blocks*64}else if self.above.capacity()==0{self.columns*CONTEXT}else if self.information.capacity()==0{blocks}else if image.pixels.capacity()==0{self.width*self.height*4}else{0}
  }
- /// 🧾️ Parses the frame tag and the whole compressed header of `data[at..end]`.
- fn header(&mut self,data:&[u8],at:usize,end:usize,max_pixels:usize)->Result<(),DecodeError>{
-  if end-at<10{return Err(TRUNCATED)}
-  let tag=u32::from(data[at])|u32::from(data[at+1])<<8|u32::from(data[at+2])<<16;
+ /// 🧾️ Parses the frame tag and the compressed header within the declared byte range.
+ fn header(&mut self,data:&(impl ByteReadSource+?Sized),at:usize,end:usize,max_pixels:usize)->Result<(),DecodeError>{
+  let mut header=[0;10];
+  if end.saturating_sub(at)<header.len()||data.read_bytes(at,&mut header)!=header.len(){return Err(TRUNCATED)}
+  let tag=u32::from_le_bytes([header[0],header[1],header[2],0]);
   if tag&1!=0{return Err(INTERFRAME)}
   let partition=(tag>>5)as usize;
-  if(tag>>1)&7>3||data[at+3..at+6]!=[0x9d,0x01,0x2a]{return Err(INVALID)}
-  self.width=usize::from(u16::from_le_bytes([data[at+6],data[at+7]])&0x3fff);self.height=usize::from(u16::from_le_bytes([data[at+8],data[at+9]])&0x3fff);
+  if(tag>>1)&7>3||header[3..6]!=[0x9d,0x01,0x2a]{return Err(INVALID)}
+  self.width=usize::from(u16::from_le_bytes([header[6],header[7]])&0x3fff);self.height=usize::from(u16::from_le_bytes([header[8],header[9]])&0x3fff);
   if self.width==0||self.height==0||partition==0{return Err(INVALID)}
   if self.width*self.height>max_pixels{return Err(DecodeError::Invalid("WebP pixel limit exceeded"))}
   self.columns=self.width.div_ceil(16);self.rows=self.height.div_ceil(16);
@@ -95,7 +112,7 @@ impl Lossy{
   let mut sizes=start+partition;let mut payload=sizes+3*(self.part_count-1);
   if payload>end{return Err(TRUNCATED)}
   for index in 0..self.part_count{
-   let length=if index+1<self.part_count{let value=usize::from(data[sizes])|usize::from(data[sizes+1])<<8|usize::from(data[sizes+2])<<16;sizes+=3;value}else{end-payload};
+   let length=if index+1<self.part_count{let mut length=[0;4];if data.read_bytes(sizes,&mut length[..3])!=3{return Err(TRUNCATED)}sizes+=3;u32::from_le_bytes(length) as usize}else{end-payload};
    if payload+length>end{return Err(TRUNCATED)}
    self.parts[index]=Bool::new(data,payload,payload+length);payload+=length;
   }
@@ -117,10 +134,18 @@ impl Lossy{
    }
   }
   coder.flag(data);
-  for(index,probability)in self.probabilities.iter_mut().enumerate(){*probability=if coder.bit(data,COEFFICIENT_UPDATES[index]){coder.literal(data,8)as u8}else{COEFFICIENT_DEFAULTS[index]};}
-  self.skipping=coder.flag(data);
-  if self.skipping{self.skip_probability=coder.literal(data,8)as u8;}
-  self.first=coder;self.phase=ALLOCATE;Ok(())
+  self.first=coder;self.position=0;self.phase=HEADER_PROBABILITIES;Ok(())
+ }
+ fn header_probabilities(&mut self,data:&(impl ByteReadSource+?Sized)){
+  let end=(self.position+HEADER_PROBABILITY_STEP).min(self.probabilities.len());
+  for index in self.position..end{self.probabilities[index]=if self.first.bit(data,COEFFICIENT_UPDATES[index]){self.first.literal(data,8)as u8}else{COEFFICIENT_DEFAULTS[index]};}
+  self.position=end;
+  if end==self.probabilities.len(){self.phase=HEADER_SKIP;}
+ }
+ fn header_skip(&mut self,data:&(impl ByteReadSource+?Sized)){
+  self.skipping=self.first.flag(data);
+  if self.skipping{self.skip_probability=self.first.literal(data,8)as u8;}
+  self.position=0;self.phase=ALLOCATE;
  }
  fn allocate(&mut self,image:&mut RasterImage)->Result<(),DecodeError>{
   let blocks=self.columns*self.rows;
@@ -145,7 +170,7 @@ impl Lossy{
   self.phase=MACROBLOCK;
  }
  /// 🔢️ Reads the tokens of one 4×4 block and returns the position past its last one.
- fn tokens(&mut self,data:&[u8],part:usize,kind:usize,context:usize,first:usize,quantizers:[i32;2],out:&mut[i16;16])->usize{
+ fn tokens(&mut self,data:&(impl ByteReadSource+?Sized),part:usize,kind:usize,context:usize,first:usize,quantizers:[i32;2],out:&mut[i16;16])->usize{
   let coder=&mut self.parts[part];let probabilities=&self.probabilities;
   let offset=|position:usize,context:usize|((kind*8+usize::from(BANDS[position]))*3+context)*11;
   let mut position=first;let mut p=offset(position,context);
@@ -169,39 +194,7 @@ impl Lossy{
   }
   16
  }
- fn residuals(&mut self,data:&[u8],column:usize,row:usize,segment:usize,split:bool)->bool{
-  let part=row&(self.part_count-1);let matrix=self.matrices[segment];let base=column*CONTEXT;let mut any=false;
-  let mut luma_dc=[0i16;16];let mut first=0;let mut kind=3;
-  if!split{
-   let mut block=[0i16;16];let context=usize::from(self.above[base+12])+usize::from(self.left[12]);
-   let count=self.tokens(data,part,1,context,0,[matrix[2],matrix[3]],&mut block);
-   self.above[base+12]=u8::from(count>0);self.left[12]=u8::from(count>0);
-   let mut middle=[0i32;16];
-   for i in 0..4{
-    let v=|n:usize|i32::from(block[n]);
-    let(a0,a1,a2,a3)=(v(i)+v(12+i),v(4+i)+v(8+i),v(4+i)-v(8+i),v(i)-v(12+i));
-    middle[i]=a0+a1;middle[8+i]=a0-a1;middle[4+i]=a3+a2;middle[12+i]=a3-a2;
-   }
-   for i in 0..4{
-    let dc=middle[i*4]+3;let(a0,a1,a2,a3)=(dc+middle[i*4+3],middle[i*4+1]+middle[i*4+2],middle[i*4+1]-middle[i*4+2],dc-middle[i*4+3]);
-    for(x,value)in[a0+a1,a3+a2,a0-a1,a3-a2].into_iter().enumerate(){luma_dc[i*4+x]=(value>>3)as i16;}
-   }
-   first=1;kind=0;
-  }
-  for index in 0..24{
-   let(x,y,slot,kind,first,quantizers)=if index<16{(index%4,index/4,4,kind,first,[matrix[0],matrix[1]])}else{let i=index-16;(i%2,i/2%2,8+i/4*2,2,0,[matrix[4],matrix[5]])};
-   let(column_flag,row_flag)=(base+slot+x,slot+y);
-   let context=usize::from(self.above[column_flag])+usize::from(self.left[row_flag]);
-   let mut block=[0i16;16];
-   if index<16&&!split{block[0]=luma_dc[index];}
-   let count=self.tokens(data,part,kind,context,first,quantizers,&mut block);
-   let coded=u8::from(count>first);self.above[column_flag]=coded;self.left[row_flag]=coded;
-   any|=count>1||block[0]!=0;
-   self.coefficients[index*16..index*16+16].copy_from_slice(&block);
-  }
-  any
- }
- fn macroblock(&mut self,data:&[u8])->Result<(),DecodeError>{
+ fn macroblock(&mut self,data:&(impl ByteReadSource+?Sized))->Result<(),DecodeError>{
   let(column,row)=(self.position%self.columns,self.position/self.columns);let base=column*CONTEXT;
   if column==0{self.left=[0;CONTEXT];}
   let mut segment=0;
@@ -224,11 +217,44 @@ impl Lossy{
    self.above[base..base+4].fill(luma_mode);self.left[..4].fill(luma_mode);
   }
   let chroma_mode=if!self.first.bit(data,142){0}else if!self.first.bit(data,114){2}else if self.first.bit(data,183){1}else{3};
-  let coded=if skip{
+  self.pending_segment=segment;self.pending_split=split;self.pending_modes=modes;self.pending_luma_mode=luma_mode;self.pending_chroma_mode=chroma_mode;self.pending_coded=false;self.pending_index=0;self.pending_dc=[0;16];
+  if skip{
    self.above[base+4..base+12].fill(0);self.left[4..12].fill(0);
-   if!split{self.above[base+12]=0;self.left[12]=0;}
-   self.coefficients.fill(0);false
-  }else{self.residuals(data,column,row,segment,split)};
+   if !split{self.above[base+12]=0;self.left[12]=0;}
+   self.coefficients.fill(0);self.phase=MACROBLOCK_RECONSTRUCT;
+  }else{self.phase=if split{MACROBLOCK_BLOCK}else{MACROBLOCK_DC};}
+  Ok(())
+ }
+ fn macroblock_dc(&mut self,data:&(impl ByteReadSource+?Sized)){
+  let(column,row)=(self.position%self.columns,self.position/self.columns);let part=row&(self.part_count-1);let matrix=self.matrices[self.pending_segment];let base=column*CONTEXT;
+  let mut block=[0i16;16];let context=usize::from(self.above[base+12])+usize::from(self.left[12]);
+  let count=self.tokens(data,part,1,context,0,[matrix[2],matrix[3]],&mut block);
+  self.above[base+12]=u8::from(count>0);self.left[12]=u8::from(count>0);
+  let mut middle=[0i32;16];
+  for i in 0..4{
+   let v=|n:usize|i32::from(block[n]);
+   let(a0,a1,a2,a3)=(v(i)+v(12+i),v(4+i)+v(8+i),v(4+i)-v(8+i),v(i)-v(12+i));
+   middle[i]=a0+a1;middle[8+i]=a0-a1;middle[4+i]=a3+a2;middle[12+i]=a3-a2;
+  }
+  for i in 0..4{
+   let dc=middle[i*4]+3;let(a0,a1,a2,a3)=(dc+middle[i*4+3],middle[i*4+1]+middle[i*4+2],middle[i*4+1]-middle[i*4+2],dc-middle[i*4+3]);
+   for(x,value)in[a0+a1,a3+a2,a0-a1,a3-a2].into_iter().enumerate(){self.pending_dc[i*4+x]=(value>>3)as i16;}
+  }
+  self.phase=MACROBLOCK_BLOCK;
+ }
+ fn macroblock_block(&mut self,data:&(impl ByteReadSource+?Sized)){
+  let(column,row)=(self.position%self.columns,self.position/self.columns);let part=row&(self.part_count-1);let matrix=self.matrices[self.pending_segment];let base=column*CONTEXT;let index=self.pending_index;
+  let first=usize::from(!self.pending_split);let kind=if self.pending_split{3}else{0};
+  let(x,y,slot,kind,first,quantizers)=if index<16{(index%4,index/4,4,kind,first,[matrix[0],matrix[1]])}else{let i=index-16;(i%2,i/2%2,8+i/4*2,2,0,[matrix[4],matrix[5]])};
+  let(column_flag,row_flag)=(base+slot+x,slot+y);let context=usize::from(self.above[column_flag])+usize::from(self.left[row_flag]);
+  let mut block=[0i16;16];if index<16&&!self.pending_split{block[0]=self.pending_dc[index];}
+  let count=self.tokens(data,part,kind,context,first,quantizers,&mut block);
+  let coded=u8::from(count>first);self.above[column_flag]=coded;self.left[row_flag]=coded;
+  self.pending_coded|=count>1||block[0]!=0;self.coefficients[index*16..index*16+16].copy_from_slice(&block);
+  self.pending_index+=1;if self.pending_index==24{self.phase=MACROBLOCK_RECONSTRUCT;}
+ }
+ fn macroblock_reconstruct(&mut self)->Result<(),DecodeError>{
+  let(column,row)=(self.position%self.columns,self.position/self.columns);let segment=self.pending_segment;let split=self.pending_split;let modes=self.pending_modes;let luma_mode=self.pending_luma_mode;let chroma_mode=self.pending_chroma_mode;let coded=self.pending_coded;
   if self.first.over>8||self.parts[row&(self.part_count-1)].over>8{return Err(TRUNCATED)}
   let(x0,y0)=(column*16,row*16);
   if split{
@@ -299,15 +325,24 @@ impl Lossy{
   self.position=end;
   if end==total{self.phase=DONE;}
  }
- pub fn step(&mut self,data:&[u8],at:usize,end:usize,image:&mut RasterImage,max_pixels:usize)->Result<(),DecodeError>{
+ pub fn step(&mut self,data:&(impl ByteReadSource+?Sized),at:usize,end:usize,image:&mut RasterImage,max_pixels:usize)->Result<(),DecodeError>{
   match self.phase{
    HEADER=>self.header(data,at,end,max_pixels),
+   HEADER_PROBABILITIES=>{self.header_probabilities(data);Ok(())}
+   HEADER_SKIP=>{self.header_skip(data);Ok(())}
    ALLOCATE=>self.allocate(image),
    FILL=>{self.fill(image);Ok(())}
    MACROBLOCK=>self.macroblock(data),
+   MACROBLOCK_DC=>{self.macroblock_dc(data);Ok(())}
+   MACROBLOCK_BLOCK=>{self.macroblock_block(data);Ok(())}
+   MACROBLOCK_RECONSTRUCT=>self.macroblock_reconstruct(),
    FILTER=>{self.deblock();Ok(())}
    CONVERT=>{self.convert(image);Ok(())}
    _=>Err(DecodeError::Incomplete),
   }
  }
 }
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

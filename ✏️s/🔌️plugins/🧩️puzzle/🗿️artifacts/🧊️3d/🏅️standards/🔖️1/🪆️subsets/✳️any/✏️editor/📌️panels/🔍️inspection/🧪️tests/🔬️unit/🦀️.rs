@@ -43,7 +43,7 @@
         let mut scene_snapshot = empty_scene_snapshot();
         scene_snapshot.objects = ids
             .iter()
-            .map(|id| Puzzle3dObject { anchor: Default::default(),
+            .map(|id| Puzzle3dObject { representation_id: None, anchor: Default::default(),
                 id: id.clone(),
                 label: None,
                 object_kind: Some("Object".into()),
@@ -265,3 +265,41 @@
         assert!(node_at(&tree, "puzzle3d-play-inspector.vortex.full-id").is_some(), "but the vortex's own fields are: {tree}");
     }
     //#endregion 🪟️WindowLaws
+
+    #[test]
+    fn representation_choice_is_scoped_to_the_placed_objects_kind() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("representation-choice.json")).unwrap();
+        let (mut scene, interaction) = scene(&["placed".into()]);
+        scene.scene_snapshot.objects[0].object_kind = Some("beam".into());
+        scene.scene_snapshot.objects[0].mesh_url = Some("bytes://solid".into());
+        scene.scene_snapshot.objects[0].representation_id = Some("solid".into());
+        let rows: Vec<semio_framework_pack_json::Value> = fixture["objects"].as_array().unwrap().iter().map(|kind| {
+            let representations: Vec<semio_framework_pack_json::Value> = kind["representations"].as_array().unwrap().iter().map(|rep| semio_framework_pack_json::json!({"id":rep["id"].as_str().unwrap(), "name":rep["name"].as_str().unwrap(), "url":rep["url"].as_str().unwrap()})).collect();
+            semio_framework_pack_json::json!({"id":kind["id"].as_str().unwrap(), "representations":semio_framework_pack_json::Value::from(representations)})
+        }).collect();
+        scene.scene_snapshot.meta.kind_catalogs = Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"objects":semio_framework_pack_json::Value::from(rows)})));
+        let json = json_of(unhosted_body(&scene, &interaction));
+        let tree = tree_of(&json);
+        assert!(node_at(&tree, "puzzle3d-play-inspector.representations.0.solid").is_some());
+        assert!(node_at(&tree, "puzzle3d-play-inspector.representations.1.wire").is_some());
+        assert!(!json.contains("Other wire"));
+        assert!(json.contains("patchInspector"));
+        assert!(json.contains("representation"));
+    }
+
+    #[test]
+    fn same_url_representation_selection_uses_persisted_id() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("representation-choice.json")).unwrap();
+        let (mut scene, _) = scene(&["placed".into()]);
+        let object = &mut scene.scene_snapshot.objects[0];
+        object.mesh_url = Some(fixture["persistence"]["before"]["meshUrl"].as_str().unwrap().into());
+        object.representation_id = Some(fixture["persistence"]["before"]["representationId"].as_str().unwrap().into());
+        assert!(representation_selected(object, "wire", "bytes://wire"));
+        assert!(!representation_selected(object, "wire-alt", "bytes://wire"));
+        object.representation_id = Some("wire-alt".into());
+        assert!(!representation_selected(object, "wire", "bytes://wire"));
+        assert!(representation_selected(object, "wire-alt", "bytes://wire"));
+        object.representation_id = None;
+        assert!(!representation_selected(object, "wire-alt", "bytes://wire"));
+    }

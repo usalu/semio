@@ -160,8 +160,8 @@ fn kept_opened(program: ProgramBridgeEntry, app: AppDefinition, request: &KeptFi
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn kept_opened(program: ProgramBridgeEntry, _app: AppDefinition, request: &KeptFileRequest, source_instance: u32, instance: u32) -> KeptOpened {
-    NativeOpenedFile::kept(program, request.name.clone(), source_instance, instance, request.document_id.clone(), std::path::PathBuf::from(&request.target))
+fn kept_opened(program: ProgramBridgeEntry, app: AppDefinition, request: &KeptFileRequest, source_instance: u32, instance: u32) -> KeptOpened {
+    NativeOpenedFile::kept(program, app.id, request.name.clone(), source_instance, instance, request.document_id.clone(), std::path::PathBuf::from(&request.target))
 }
 
 async fn reopen_kept_file(request: KeptFileRequest, program: ProgramBridgeEntry, app: AppDefinition, source_instance: u32, cancel: CancelToken) -> Result<Option<KeptOpened>, String> {

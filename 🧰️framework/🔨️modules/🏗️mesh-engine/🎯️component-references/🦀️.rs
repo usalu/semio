@@ -2,6 +2,10 @@
 
 use std::mem::size_of;
 
+#[path="🧵️preview-remap/🦀️.rs"]
+mod preview_remap;
+pub use preview_remap::PreviewComponentRemap;
+
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct ComponentReferenceTable {
     entries: Vec<(String, Vec<String>)>,

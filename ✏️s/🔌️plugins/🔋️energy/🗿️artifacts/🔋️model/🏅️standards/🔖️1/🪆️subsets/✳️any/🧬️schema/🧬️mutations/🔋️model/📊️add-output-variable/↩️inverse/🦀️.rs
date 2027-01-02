@@ -10,13 +10,13 @@ where
     Op: From<super::AddOutputVariable> + From<crate::RemoveOutputVariable>,
 {
     Ok((|| {
-    if payload.name.trim().is_empty() || base.model.output_variables.iter().any(|spec| spec.name == payload.name && spec.key == payload.key) {
+    if payload.name.trim().is_empty() || base.model.output_variables.iter().any(|spec| spec.name == payload.name && spec.key == payload.key && spec.reporting_frequency == payload.reporting_frequency) {
         return Vec::new();
     }
     if payload.index.is_some_and(|index| index as usize > base.model.output_variables.len()) {
         return Vec::new();
     }
-    vec![vocabulary::remove_output_variable(payload.name.clone(), payload.key.clone())]
+    vec![vocabulary::remove_output_variable(payload.name.clone(), payload.key.clone(), payload.reporting_frequency)]
 
     })())
 }

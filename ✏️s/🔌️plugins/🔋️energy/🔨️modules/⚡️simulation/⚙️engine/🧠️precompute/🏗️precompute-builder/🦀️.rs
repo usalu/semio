@@ -305,6 +305,7 @@ impl PrecomputeBuilder {
             self.output.zone_geometry.faulted(),
             self.output.surfaces.faulted(),
             self.output.windows.faulted(),
+            self.output.opaque_doors.faulted(),
             self.output.enclosures.faulted(),
             self.output.default_setpoints.faulted(),
             self.output.zone_indices.faulted(),
@@ -611,7 +612,12 @@ impl PrecomputeBuilder {
         self.output.maximum_nodes = self.output.maximum_nodes.max(nodes);
         let geometry = self.output.zone_geometry.get_mut(&surface.zone_id).expect("zone was checked");
         if matches!(surface.class, SurfaceClass::Floor | SurfaceClass::Ground) { geometry.floor_area_m2 += gross; }
-        if matches!(surface.outside_boundary_condition, OutsideBoundary::OutdoorAir) { geometry.exterior_area_m2 += gross; }
+        if matches!(surface.outside_boundary_condition, OutsideBoundary::OutdoorAir) {
+            geometry.exterior_area_m2 += gross;
+            if matches!(surface.class, SurfaceClass::ExteriorWall) {
+                geometry.exterior_wall_area_m2 += gross;
+            }
+        }
         if matches!(surface.class, SurfaceClass::Roof | SurfaceClass::Ceiling) { geometry.roof_area_m2 += gross; }
         self.output.surface_order.push(surface.id);
         self.construction_cursor = None;

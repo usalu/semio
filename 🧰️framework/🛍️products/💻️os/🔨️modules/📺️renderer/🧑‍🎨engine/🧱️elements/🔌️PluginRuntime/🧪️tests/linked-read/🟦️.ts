@@ -7,6 +7,7 @@ import { decodePackValue } from "@semio-tech/framework/packs";
 import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 
 import fixture from "../🧫️fixtures/🔗️linked-read/🔣️.json";
+import nativeFixture from "../../../🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/linked-artifact.fixture.json";
 import linkSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🔣️.json";
 import referenceSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json";
 import blobSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/🔣️.json";
@@ -34,7 +35,7 @@ function world(row: Row, log: string[] = []) {
     destroyApp: async (id) => { log.push("destroy"); documents.delete(id); },
     loadAppDocumentArchive: async () => { log.push("load"); },
     readAppDocumentIdentity: async (id) => ({ app_instance_id: id, parent_document_id: documents.get(id)!.documentId, base_revision: 3n }),
-    submitMediaExport: async (id, _port, documentId, revision) => { exported = documents.get(id)!.pack; return { app_instance_id: id, parent_document_id: documentId, operation_id: 1n, base_revision: revision, generation: 1n }; },
+    submitMediaExport: async (id, _port, documentId, revision, _variant, _window, _generation, checkpoint) => { expect(checkpoint).toBe(row.pin.kind === "checkpoint" ? row.pin.id : undefined); if (checkpoint === "missing") throw Error("link-read.target-unavailable"); exported = documents.get(id)!.pack; return { app_instance_id: id, parent_document_id: documentId, operation_id: 1n, base_revision: revision, generation: 1n }; },
     pollMediaExport: async (_id, operation) => ({ handle: operation, state: "complete", applied_progress: 1n, checkpoint_available: false, mime_type: "application/vnd.semio.pack", total_bytes: BigInt(exported.length), detail: "", descriptor: [] }),
     takeMediaExportChunk: async (_id, operation) => ({ handle: operation, data: exported.slice(), terminal: true }),
     cancelMediaExport: async () => {},
@@ -57,6 +58,12 @@ test("every fixture link is a link the schema accepts", () => {
   ajv.addSchema(blobSchema);
   const validate = ajv.compile(linkSchema);
   for (const row of fixture.cases as Row[]) expect(validate(linkOf(row))).toBe(true);
+});
+
+test("the mounted checkpoint uses the shared native fixture", () => {
+  const native = nativeFixture.cases.find((row) => row.id === "exact-mounted-checkpoint")!;
+  const local = fixture.cases.find((row) => row.name === "an open checkpoint is read")!;
+  expect(local.pin).toEqual({ kind: "checkpoint", id: native.checkpoint });
 });
 
 test.each(fixture.cases as Row[])("$name", async (row) => {

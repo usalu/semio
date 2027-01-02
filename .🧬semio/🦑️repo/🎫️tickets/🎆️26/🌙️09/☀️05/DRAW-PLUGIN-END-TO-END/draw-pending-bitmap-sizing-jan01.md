@@ -1,0 +1,9 @@
+# Draw pending image preview resolution
+
+The pending import decoder used the encoded short side as the bitmap's requested width, even for an upright landscape. Chrome and WebKit rendered a 2,400 × 600 source into a 256 × 64 bitmap instead of the available 1,024 × 256, and reduced the 250 × 60 small PNG to 60 × 15 (red run `20270101T130116353Z-49820-5ct2bw`).
+
+Small still pictures keep their original bitmap dimensions. Large still pictures use the browser's image orientation with both fitted dimensions supplied from bounded metadata reads. The PNG reader scans metadata ahead of the first image data in accordance with the PNG chunk order, and the JPEG path uses the existing JPEG segment walker. If the bounded metadata cannot determine the orientation, the browser keeps the conservative single-axis resize. The shared TIFF orientation reader is also used by the existing WebP path. Both principal decode limits remain enforced. [PNG chunk ordering rules](https://www.w3.org/TR/png/#table-chunk-ordering)
+
+Size checks alone initially missed a double turn when the browser applied source orientation during a resized decode despite the supplied orientation option (`20270101T130354705Z-58509-ci899n`). The colour fixture now checks four asymmetric areas in addition to the bitmap and upright extent. Sharp independently rotates and scales the same input. Chrome and WebKit passed the nine-case fixture covering upright, mirrored and rotated PNG and JPEG, small images and downscaling (`20270101T130508372Z-63560-w2ft4w`). All 46 pending picture tests passed, including source budget, cancellation, ownership, neutral MIME and WebP (`20270101T130438180Z-61515-6d85gh`). The scoped diff whitespace check passed (`20270101T130508370Z-63559-duj32c`).
+
+The pending import stand-in was verified at its authored browser decode boundary. The fresh Draw candidate and exact Pages acceptance remain pending behind the managed native build.

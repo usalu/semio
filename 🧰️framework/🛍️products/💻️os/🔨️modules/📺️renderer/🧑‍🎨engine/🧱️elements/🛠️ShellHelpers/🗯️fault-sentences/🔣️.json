@@ -229,6 +229,7 @@
   "interactive-job.instance-owner-busy": "busy",
   "interactive-job.instance-owner-poisoned": "internal",
   "interactive-job.instance-owner-type": "internal",
+  "interactive-job.intrinsic-media-schema": "internal",
   "interactive-job.media-completion-busy": "busy",
   "interactive-job.media-outcome-acknowledgement": "internal",
   "interactive-job.media-output-busy": "busy",

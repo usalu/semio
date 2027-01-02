@@ -1,0 +1,45 @@
+{
+  "id": "crop-image",
+  "size": [
+    20,
+    10
+  ],
+  "transform": [
+    0,
+    1,
+    -1,
+    0,
+    50,
+    20
+  ],
+  "source": [
+    -2,
+    -3,
+    24,
+    16
+  ],
+  "corners": [
+    [
+      50,
+      20
+    ],
+    [
+      50,
+      40
+    ],
+    [
+      40,
+      40
+    ],
+    [
+      40,
+      20
+    ]
+  ],
+  "records": [
+    "overlay:crop-source",
+    "overlay:crop-frame",
+    "overlay:crop-handles",
+    "overlay:crop-hint"
+  ]
+}

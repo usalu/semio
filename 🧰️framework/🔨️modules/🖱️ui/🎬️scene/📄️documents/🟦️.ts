@@ -145,6 +145,7 @@ export type Board2dScene = {
   readonly browse?: boolean;
   /** 📑️ The requested and actually rendered page for this Board. */
   readonly pageResolution?: Readonly<{ requested: number; resolved: number; generation: number }>;
+  readonly selectionAction?: string;
   readonly hoveredId?: string;
   readonly activeUtility?: string;
   readonly selectionMethod: string;

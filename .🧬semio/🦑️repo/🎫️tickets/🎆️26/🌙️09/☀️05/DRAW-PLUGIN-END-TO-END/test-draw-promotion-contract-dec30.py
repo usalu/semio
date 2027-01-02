@@ -171,12 +171,13 @@ class PromotionContract(unittest.TestCase):
 
     def test_watch_retries_a_timeout_and_still_refuses_failed_acceptance(self):
         record = {"id": promotion.ACCEPTANCE_ID, "command": str(promotion.ACCEPTANCE_SCRIPT), "state": "failed", "exitCode": 1}
-        observe = Mock(side_effect=[TimeoutExpired("repo", 15), record])
+        crop = {"id": promotion.CROP_ID, "command": str(promotion.ACCEPTANCE_SCRIPT.relative_to(Path.cwd())) + " --watch-stage --crop", "state": "running"}
+        observe = Mock(side_effect=[TimeoutExpired("repo", 15), record, crop])
         acceptance = SimpleNamespace(ticket_script=lambda name: SimpleNamespace(producer_record=observe))
         with patch.object(sys, "argv", ["promotion", "--watch-acceptance"]), patch.object(promotion, "script", return_value=acceptance), patch.object(promotion.time, "sleep"), patch.object(promotion, "promote") as publish:
             with self.assertRaisesRegex(ValueError, "did not succeed"):
                 promotion.main()
-        self.assertEqual(observe.call_args_list, [call(promotion.ACCEPTANCE_ID), call(promotion.ACCEPTANCE_ID)])
+        self.assertEqual(observe.call_args_list, [call(promotion.ACCEPTANCE_ID), call(promotion.ACCEPTANCE_ID), call(promotion.CROP_ID)])
         publish.assert_not_called()
 
 

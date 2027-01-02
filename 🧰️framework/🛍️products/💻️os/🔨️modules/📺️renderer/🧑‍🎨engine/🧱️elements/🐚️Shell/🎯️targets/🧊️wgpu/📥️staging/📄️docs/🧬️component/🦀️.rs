@@ -28,6 +28,83 @@ impl DrawRosterDocumentScope {
     fn matches(self,epoch:u64,generation:u64,revision:u64,instance:u32,component:Option<[u8;32]>)->bool { self.epoch==epoch&&self.generation==generation&&self.revision==revision&&self.instance==instance&&Some(self.component)==component }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn staged_pane_scope_matches(expected: [&str; 5], actual: [&str; 5], expected_instance: u32, actual_instance: u32, witness: bool, receipt: bool, lease: bool) -> bool {
+    expected == actual && expected_instance == actual_instance && witness && receipt && lease
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn staged_pane_surface_matches(qualified: &str, instance: u32, surface: &str) -> bool {
+    let Some((prefix, suffix)) = qualified.split_once(':') else { return false; };
+    suffix == surface && (prefix == "0" || !prefix.starts_with('0'))
+        && prefix.bytes().all(|byte| byte.is_ascii_digit())
+        && prefix.parse::<u32>() == Ok(instance)
+}
+
+/// 📝️ A staged pane owns its original inspected lease and revocable mounted actor witness.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeStagedPane {
+    plugin: String,
+    instance: u32,
+    app: String,
+    window: String,
+    mount: String,
+    surface: String,
+    witness: semio_renderer_wgpu_program_bridge::NativeWindowWitness,
+    receipt: semio_renderer_wgpu_program_bridge::NativeStagedPublicationReceipt,
+    document: UiDocumentLease,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativeStagedPane {
+    /// 🎫️ Binds an inspected publication to its original logical mount and actor.
+    pub fn new(plugin: String, instance: u32, app: String, window: String, mount: String, surface: String, witness: semio_renderer_wgpu_program_bridge::NativeWindowWitness, receipt: semio_renderer_wgpu_program_bridge::NativeStagedPublicationReceipt, document: UiDocumentLease) -> Result<Self, (semio_renderer_wgpu_program_bridge::NativeStagedPublicationReceipt, UiDocumentLease)> {
+        let body = receipt.body();
+        let valid = !mount.is_empty()
+            && !surface.is_empty()
+            && witness.matches(&plugin, instance, &app, &window)
+            && receipt.matches_window(&witness)
+            && document.root_identity() == Some(body.owner)
+            && document.header().is_ok_and(|header| staged_pane_surface_matches(header.surface.0.as_str(), instance, &surface) && header.generation == body.generation && header.revision == body.revision && header.root == body.root);
+        if !valid { return Err((receipt, document)); }
+        Ok(Self { plugin, instance, app, window, mount, surface, witness, receipt, document })
+    }
+
+    /// 🔎️ Rechecks the mounted owner and exact lease before lending it to a pane walk.
+    pub fn matches(&self, plugin: &str, instance: u32, app: &str, window: &str, mount: &str, surface: &str) -> bool {
+        let body = self.receipt.body();
+        staged_pane_scope_matches(
+            [&self.plugin, &self.app, &self.window, &self.mount, &self.surface],
+            [plugin, app, window, mount, surface], self.instance, instance,
+            self.witness.matches(plugin, instance, app, window),
+            self.receipt.matches_window(&self.witness),
+            self.document.root_identity() == Some(body.owner)
+                && self.document.header().is_ok_and(|header| staged_pane_surface_matches(header.surface.0.as_str(), instance, &surface) && header.generation == body.generation && header.revision == body.revision && header.root == body.root),
+        )
+    }
+
+    /// 🪟️ Names the distinct instance-qualified retained engine surface.
+    pub fn engine_surface(&self) -> String { format!("{}:{}", self.instance, self.surface) }
+
+    /// 📍️ Names the logical surface captured by the original publication.
+    pub fn surface(&self) -> &str { &self.surface }
+
+    /// 🛂️ Rechecks this publication against its original live window and lease.
+    pub fn scope_live(&self) -> bool { self.matches(&self.plugin, self.instance, &self.app, &self.window, &self.mount, &self.surface) }
+
+    /// 📍️ Names the mounted window incarnation captured by the publication.
+    pub fn mount(&self) -> &str { &self.mount }
+
+    /// 🧾️ Returns the inspected display receipt without lending authority to commit.
+    pub fn body(&self) -> semio_renderer_wgpu_program_bridge::NativeStagedBody { self.receipt.body() }
+
+    /// 📄️ Borrows the inspected document without creating another lease alias.
+    pub fn document(&self) -> &UiDocumentLease { &self.document }
+
+    /// ♻️ Returns the original proof and owner for their paid retirement.
+    pub fn into_parts(self) -> (semio_renderer_wgpu_program_bridge::NativeStagedPublicationReceipt, UiDocumentLease) { (self.receipt, self.document) }
+}
+
 pub struct DocumentState {
     pub draw_roster_documents: [Option<DrawRosterDocumentScope>; UI_DOCUMENT_LEASE_SLOTS],
     pub session: Option<ActiveSession>,
@@ -48,6 +125,8 @@ pub struct DocumentState {
     /// 🎬️ Each live window instance's projected Actions pane document — see
     /// `//#region 🎬️WindowActionsAndSearchPanes`.
     pub window_actions_documents: HashMap<String, UiDocumentLease>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_staged_panes: HashMap<String, NativeStagedPane>,
     /// 🔎️ Each live window instance's projected Search pane document — the same region's twin.
     pub window_search_documents: HashMap<String, UiDocumentLease>,
     /// 🔀️ Each live World window instance's retained Projection tree — the bottom-right Pane body.
@@ -59,6 +138,39 @@ pub struct DocumentState {
 }
 
 impl DocumentState {
+    /// 📥️ Installs a staged publication only after the previous owner was retired.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn try_install_native_staged_pane(&mut self, pane: NativeStagedPane) -> Result<(), NativeStagedPane> {
+        use std::collections::hash_map::Entry;
+        match self.native_staged_panes.entry(pane.window.clone()) {
+            Entry::Vacant(slot) => { slot.insert(pane); Ok(()) }
+            Entry::Occupied(_) => Err(pane),
+        }
+    }
+
+    /// 🎫️ Lends only the exact current mount's original staged publication.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take_native_staged_pane(&mut self, plugin: &str, instance: u32, app: &str, window: &str, mount: &str, surface: &str) -> Option<NativeStagedPane> {
+        if !self.native_staged_panes.get(window)?.matches(plugin, instance, app, window, mount, surface) { return None; }
+        self.native_staged_panes.remove(window)
+    }
+
+    /// 📤️ Restores a lent owner only if no newer publication occupies its slot.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn restore_native_staged_pane(&mut self, pane: NativeStagedPane) -> Result<(), NativeStagedPane> {
+        use std::collections::hash_map::Entry;
+        match self.native_staged_panes.entry(pane.window.clone()) {
+            Entry::Vacant(slot) => { slot.insert(pane); Ok(()) }
+            Entry::Occupied(_) => Err(pane),
+        }
+    }
+
+    /// ♻️ Returns a staged publication's exact owner to its caller for retirement.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn remove_native_staged_pane(&mut self, window: &str) -> Option<NativeStagedPane> {
+        self.native_staged_panes.remove(window)
+    }
+
     /// 🛑️ Revokes detached reads before a mounted session or window is replaced.
     pub fn revoke_native_window_scopes(&self) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -115,14 +227,25 @@ impl DocumentState {
         match document { Some(document) => self.window_ui.insert(window, document), None => self.window_ui.remove(&window) }
     }
 
+    /// 🔎️ Borrows the retained body and checks the exact mounted native window owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn owns_native_window(&self, plugin: &str, instance: u32, app: &str, view: &semio_framework::ViewModel, window: &str) -> bool {
+        if !semio_renderer_wgpu_program_bridge::NativeWindowRegistry::accepts_identity(plugin, instance, app, window)
+            || !self.window_ui.contains_key(window)
+            || !view.window_instances.iter().any(|entry| entry.id == window)
+        {
+            return false;
+        }
+        let hosted = self.spawned_session.as_ref().filter(|session| session.view_state.window_instances.iter().any(|entry| entry.id == window));
+        hosted.or(self.session.as_ref()).is_some_and(|session| {
+            session.plugin_id == plugin && session.instance_id == instance && session.app.id == app
+        })
+    }
+
     /// 🎫️ Lends a window scope only for an exact mounted session and retained body.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn capture_native_window(&self, plugin: &str, instance: u32, app: &str, view: &semio_framework::ViewModel, window: &str) -> Option<semio_renderer_wgpu_program_bridge::NativeWindowWitness> {
-        if !view.window_instances.iter().any(|entry| entry.id == window) { return None; }
-        let hosted = self.spawned_session.as_ref().filter(|session| session.view_state.window_instances.iter().any(|entry| entry.id == window));
-        let primary = hosted.is_none() && self.session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
-        let spawned = hosted.is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
-        if !self.window_ui.contains_key(window) || !(primary || spawned) { return None; }
+        if !self.owns_native_window(plugin, instance, app, view, window) { return None; }
         self.native_window_registry.issue(plugin, instance, app, window)
     }
 
@@ -185,5 +308,36 @@ mod roster_document_scope_tests {
         assert!(!scope.matches(4,4,5,6,Some([7;32])));assert!(!scope.matches(3,5,5,6,Some([7;32])));
         assert!(!scope.matches(3,4,6,6,Some([7;32])));assert!(!scope.matches(3,4,5,7,Some([7;32])));
         assert!(!scope.matches(3,4,5,6,None));assert!(!scope.matches(3,4,5,6,Some([8;32])));
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod staged_pane_tests {
+    use super::*;
+
+    #[test]
+    fn native_staged_surface_uses_the_canonical_instance_and_full_logical_id() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("staged-pane-surface.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let instance = row[0].as_u64().unwrap() as u32;
+            let surface = row[1].as_str().unwrap();
+            let qualified = row[2].as_str().unwrap();
+            assert_eq!(staged_pane_surface_matches(qualified, instance, surface), row[3].as_bool().unwrap(), "{qualified}");
+        }
+    }
+
+    #[test]
+    fn neutral_scope_vectors_reject_foreign_or_retired_owners() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("staged-pane-scope.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let text = |key| row[key].as_str().unwrap();
+            let matches = staged_pane_scope_matches(
+                ["plugin-a", "app-a", "window-a", "mount-a", "pane-a"],
+                [text("plugin"), text("app"), text("window"), text("mount"), text("surface")],
+                17, row["instance"].as_u64().unwrap() as u32,
+                row["witness"].as_bool().unwrap(), row["receipt"].as_bool().unwrap(), row["lease"].as_bool().unwrap(),
+            );
+            assert_eq!(matches, row["admitted"].as_bool().unwrap(), "{}", row["id"]);
+        }
     }
 }

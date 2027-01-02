@@ -152,11 +152,13 @@ describe("wgpu retained document owner move", () => {
     const renderer = source("rendererSource");
     expect(fixture.effectStorm.chargedPer).toBe("round");
     expect(renderer).toContain(`const EFFECT_STORM_BUDGET: u32 = ${fixture.effectStorm.budget};`);
-    const charge = renderer.indexOf("self.effect_opportunities = next;");
-    const round = renderer.indexOf(laws.effectStormChargeSite);
-    expect(charge, "the charge sits on the transition into the stage").toBeGreaterThan(0);
-    expect(round - charge).toBeGreaterThan(0);
-    expect(round - charge).toBeLessThan(200);
+    const roundStart = renderer.indexOf("fn begin_effect_round(");
+    expect(roundStart).toBeGreaterThan(0);
+    const round = renderer.slice(roundStart, renderer.indexOf("\n    }", roundStart));
+    expect(round).toMatch(/self\.effect_opportunities = next;\s+self\.stage = FrameTransactionStage::FlushEffects;/u);
+    expect(renderer.split(laws.effectStormChargeSite)).toHaveLength(2);
+    expect(renderer.match(/self\.begin_effect_round\(runtime\)/gu)).toHaveLength(2);
+    expect(renderer).toMatch(/Ok\(FrameInputActionStep::Blocked\) => \{\s+return self\.begin_effect_round\(runtime\);/u);
   });
 
   it("bounds the browser present loop by a share of the ratified ceiling and the frame build by one Worker turn", () => {

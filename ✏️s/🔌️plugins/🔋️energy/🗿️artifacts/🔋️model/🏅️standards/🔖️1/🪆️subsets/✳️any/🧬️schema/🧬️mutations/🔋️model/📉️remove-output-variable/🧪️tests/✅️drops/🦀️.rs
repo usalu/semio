@@ -14,7 +14,7 @@ use crate::snapshot::reference::EnergyModelSnapshot;
 fn scenario() -> (EnergyModelSnapshot, EnergyModelMutation) {
     let mut model = crate::model::Model { name: "BESTEST 600".into(), ..crate::model::Model::default() };
     model.output_variables.push(crate::model::OutputVariableSpec { name: "Zone Mean Air Temperature".into(), key: "ZONE ONE".into(), reporting_frequency: crate::model::OutputReportFrequency::Hourly });
-    (snapshot(model), super::remove_output_variable("Zone Mean Air Temperature".into(), "ZONE ONE".into()))
+    (snapshot(model), super::remove_output_variable("Zone Mean Air Temperature".into(), "ZONE ONE".into(), crate::model::OutputReportFrequency::Hourly))
 }
 
 fn case() -> Case {

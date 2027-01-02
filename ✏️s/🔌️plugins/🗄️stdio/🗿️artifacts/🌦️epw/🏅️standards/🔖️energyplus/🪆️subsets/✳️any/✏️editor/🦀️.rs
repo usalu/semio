@@ -306,7 +306,9 @@ pub fn create_epw_editor() -> semio_plugin::AppDefinition {
         .default_mode_id(edit::EPW_EDIT_MODE_ID)
         .window_kind_def(main::definition())
         .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition())
-        .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID));
+        .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID))
+        .media_output(semio_plugin::native_snapshot_export::snapshot_pack_output_port())
+        .command(semio_plugin::native_snapshot_export::snapshot_pack_export_command("weather-snapshot.pack"));
     semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest

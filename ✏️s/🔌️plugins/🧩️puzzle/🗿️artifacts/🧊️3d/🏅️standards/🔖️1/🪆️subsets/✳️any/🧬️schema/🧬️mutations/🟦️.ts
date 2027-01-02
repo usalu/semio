@@ -87,6 +87,7 @@ export interface ScaleObject {
 export interface ChangeObjectMesh {
   id: string;
   newMeshUrl: string | null;
+  newRepresentationId?: string | null;
 }
 
 /** 🖋️ `edit-object-label` payload — replaces an object's authored display label. */

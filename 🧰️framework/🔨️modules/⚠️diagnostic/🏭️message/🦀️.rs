@@ -7,15 +7,17 @@ fn allocate_scope()->Option<Box<FaultScope>>{let layout=std::alloc::Layout::new:
 pub struct FaultMessageOwner{fault:Option<Fault>,message:String,code:String,failure:Option<&'static str>}
 impl FaultMessageOwner{
  pub const fn empty()->Self{Self{fault:None,message:String::new(),code:String::new(),failure:None}}
- pub fn construction_demand(message:&str)->Result<RetirementDemand,ValueError>{let copy_bytes=message.len().checked_add(MESSAGE_CODE.len()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault message extent overflow"))?;let capacity_bytes=copy_bytes.checked_add(std::mem::size_of::<FaultScope>()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault scope extent overflow"))?;Ok(RetirementDemand{copy_bytes,capacity_bytes,depth:1,..Default::default()})}
- pub fn construct(message:&str,grant:RetainedCloneGrant)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{
-  let demand=match Self::construction_demand(message){Ok(demand)=>demand,Err(error)=>return RetainedWorkOutcome{result:Err(error),work:0}};if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes{return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault message birth requires its complete original quote")),work:0}}
+ pub fn construction_demand(message:&str)->Result<RetirementDemand,ValueError>{Self::construction_demand_for(MESSAGE_CODE,message)}
+ pub fn construction_demand_for(code:&str,message:&str)->Result<RetirementDemand,ValueError>{let copy_bytes=message.len().checked_add(code.len()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault message extent overflow"))?;let capacity_bytes=copy_bytes.checked_add(std::mem::size_of::<FaultScope>()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault scope extent overflow"))?;Ok(RetirementDemand{copy_bytes,capacity_bytes,depth:1,..Default::default()})}
+ pub fn construct(message:&str,grant:RetainedCloneGrant)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{Self::construct_for(MESSAGE_CODE,message,grant)}
+ pub fn construct_for(code:&str,message:&str,grant:RetainedCloneGrant)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{
+  let demand=match Self::construction_demand_for(code,message){Ok(demand)=>demand,Err(error)=>return RetainedWorkOutcome{result:Err(error),work:0}};if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes{return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Fault message birth requires its complete original quote")),work:0}}
   let result=(||{
   let mut owner=Self::empty();let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};
   if owner.message.try_reserve_exact(message.len()).is_err(){owner.failure=Some("Fault message allocation failed");return Ok((owner,progress));}
   progress.retained_capacity_bytes+=owner.message.capacity();owner.message.push_str(message);progress.copied_bytes+=message.len();
-  if owner.code.try_reserve_exact(MESSAGE_CODE.len()).is_err(){owner.failure=Some("Fault code allocation failed");return Ok((owner,progress));}
-  progress.retained_capacity_bytes+=owner.code.capacity();owner.code.push_str(MESSAGE_CODE);progress.copied_bytes+=MESSAGE_CODE.len();
+  if owner.code.try_reserve_exact(code.len()).is_err(){owner.failure=Some("Fault code allocation failed");return Ok((owner,progress));}
+  progress.retained_capacity_bytes+=owner.code.capacity();owner.code.push_str(code);progress.copied_bytes+=code.len();
   let Some(scope)=allocate_scope()else{owner.failure=Some("Fault scope allocation failed");return Ok((owner,progress));};
   progress.retained_capacity_bytes+=std::mem::size_of::<FaultScope>();owner.fault=Some(Fault{retained_progress:Default::default(),origin:FaultOrigin::App,code:FaultCode(std::mem::take(&mut owner.code)),severity:Severity::Error,message:std::mem::take(&mut owner.message),scope,span:None,source:None,domain:None,causes:Vec::new(),params:None,retryable:false});Ok((owner,progress))
   })();RetainedWorkOutcome{result,work:1}

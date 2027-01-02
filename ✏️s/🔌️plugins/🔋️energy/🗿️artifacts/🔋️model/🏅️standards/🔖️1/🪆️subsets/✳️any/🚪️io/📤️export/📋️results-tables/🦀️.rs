@@ -17,10 +17,10 @@ pub struct SurfaceRow {
 }
 
 /// 🧱️ The per-surface table, the only one the editor holds for a running or finished simulation.
-pub fn surface_table(rows: &[SurfaceRow]) -> Table {
+pub fn surface_table(rows: impl IntoIterator<Item = SurfaceRow>) -> Table {
     let mut table = Table::new("surfaces", ["id", "name", "conductionLossKwh", "conductionGainKwh", "solarTransmittedKwh", "solarAbsorbedKwh"]);
     for row in rows {
-        table.push(vec![Cell::from(row.id), Cell::from(row.name.as_str()), Cell::from(row.conduction_loss_kwh), Cell::from(row.conduction_gain_kwh), Cell::from(row.solar_transmitted_kwh), Cell::from(row.solar_absorbed_kwh)]);
+        table.push(vec![Cell::from(row.id), Cell::from(row.name), Cell::from(row.conduction_loss_kwh), Cell::from(row.conduction_gain_kwh), Cell::from(row.solar_transmitted_kwh), Cell::from(row.solar_absorbed_kwh)]);
     }
     table
 }
@@ -43,12 +43,11 @@ fn key_value(name: &str, rows: Vec<(&str, Cell)>) -> Table {
 
 /// 📚️ Every table of a finished run, the per-surface table first. `names` answers the authored name of a surface id.
 pub fn results_tables(results: &Results, names: &dyn Fn(u32) -> String) -> Vec<Table> {
-    let surfaces: Vec<SurfaceRow> = results
+    let surfaces = results
         .per_surface
         .iter()
-        .map(|row| SurfaceRow { id: row.id.0, name: names(row.id.0), conduction_loss_kwh: row.conduction_loss_kwh, conduction_gain_kwh: row.conduction_gain_kwh, solar_transmitted_kwh: row.solar_transmitted_kwh, solar_absorbed_kwh: row.solar_absorbed_kwh })
-        .collect();
-    let mut tables = vec![surface_table(&surfaces), summary_table("annualEnergy", &results.summaries.annual_energy)];
+        .map(|row| SurfaceRow { id: row.id.0, name: names(row.id.0), conduction_loss_kwh: row.conduction_loss_kwh, conduction_gain_kwh: row.conduction_gain_kwh, solar_transmitted_kwh: row.solar_transmitted_kwh, solar_absorbed_kwh: row.solar_absorbed_kwh });
+    let mut tables = vec![surface_table(surfaces), summary_table("annualEnergy", &results.summaries.annual_energy)];
     let mut monthly = Table::new("monthlyEnergy", ["month", "key", "value", "unit"]);
     for (month, rows) in &results.summaries.monthly_energy {
         for row in rows {

@@ -1,0 +1,5 @@
+# Local Draw upgrade fixture inventory
+
+The retained `🗑️generated/rdtest` is a distinct older preview suitable only for an isolated loopback fixture, subject to browser compatibility: its manifest SHA-256 is `c7e8e7b15651b5f8973a1ed97a91a87ee65b1ab2035e9fea9f787fdbc23a9c0c` and its version is `a73625e022250a32b3bb14d4f40191e8349f9a7085d8b0599a69325e252a695f`. Existing preview inventory inspection verified its worker/version binding and all 171 listed file bytes, including decoded core identities; receipt `20270101T132327639Z-59945-gss0af`. The launch-page structural gate passed, but the newer installation gate rejected its missing offline startup webmanifest (`20270101T132342624Z-67014-z1ad9u`). It is not a verified current production candidate, a source-fresh generation, or evidence that the actual user upgrade journey will succeed. It must not be promoted.
+
+The sibling `ug2` and `p4` previews failed the current worker identity check in the same inventory inspection and should not be used. No build, browser launch, promotion or watcher modification was performed.

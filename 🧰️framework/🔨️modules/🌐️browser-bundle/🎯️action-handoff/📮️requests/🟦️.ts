@@ -1,6 +1,6 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorPublicationReceiptV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput, type BrowserActorNaturalSourceStepV1 } from "../🟦️.ts";
+import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, isReplayableOriginalMediaCompleteV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorPublicationReceiptV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput, type BrowserActorNaturalSourceStepV1 } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
 import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
@@ -11,6 +11,7 @@ type QueuedActionV1 = {
   readonly resolve: (result: BrowserActorActionResultV1) => void;
   readonly reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout> | null;
+  replayTimer?: ReturnType<typeof setTimeout>;
   completions?: BrowserActorOperationCompletionV1[];
 };
 
@@ -188,6 +189,12 @@ export class BrowserActorActionMailboxV1 {
         });
         const request = live ? { ...next.request, commitWitness: { version: 1 as const } } : next.request;
         if (live) this.witnessSent.add(request.actionSequence);
+        if (this.timeoutMs > 1 && isReplayableOriginalMediaCompleteV1(request)) {
+          next.replayTimer = setTimeout(() => {
+            if (this.closed || this.inFlight !== next) return;
+            try { this.send(request); } catch { return; }
+          }, Math.min(1_500, Math.floor(this.timeoutMs / 2)));
+        }
         this.send(request);
         this.reservable = null;
         return;
@@ -214,6 +221,8 @@ export class BrowserActorActionMailboxV1 {
   private retire(entry: QueuedActionV1): void {
     if (this.inFlight === entry) this.inFlight = null;
     if (entry.timer !== null) clearTimeout(entry.timer);
+    if (entry.replayTimer !== undefined) clearTimeout(entry.replayTimer);
+    entry.replayTimer = undefined;
     entry.timer = null;
   }
 
@@ -345,8 +354,7 @@ export class BrowserActorActionMailboxV1 {
     const waiters = this.inFlight === null ? this.queue.splice(0) : [this.inFlight, ...this.queue.splice(0)];
     this.inFlight = null;
     for (const waiter of waiters) {
-      if (waiter.timer !== null) clearTimeout(waiter.timer);
-      waiter.timer = null;
+      this.retire(waiter);
       waiter.reject(new Error(reason));
     }
   }

@@ -65,7 +65,7 @@ pub fn window_measures(definition: &Block3dSnapshot, config: &Block3dConfig, win
 
 //#region 🔖️Render
 pub fn render(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels) -> UiAssemblyResult<BuiltNode> {
-    render_revision(definition, config, window_id, active_utility, brush_preview, marks, labels, None)
+    render_revision(definition, config, window_id, active_utility, brush_preview, marks, labels, None, None)
 }
 
 thread_local! {
@@ -74,12 +74,13 @@ thread_local! {
 
 /// ♻️ [`render`] of one committed document revision `(instance, content revision, provisional generation)`: the geometry lanes are kept while neither it nor the window's visibility changes.
 #[expect(clippy::too_many_arguments, reason = "The world window reads each of these from a different owner.")]
-pub fn render_revision(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels, revision: Option<(u32, [u8; 32], u64)>) -> UiAssemblyResult<BuiltNode> {
+pub fn render_revision(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels, revision: Option<(u32, [u8; 32], u64)>, committed_revision: Option<[u8; 32]>) -> UiAssemblyResult<BuiltNode> {
     let view = block3d_window_view(config, window_id);
     let visible = visible_representations(definition, &view);
     let key = revision.map(|(instance, revision, provisional)| Block3dGeometryKey::new(instance, revision, provisional, &view));
     let geometry = GEOMETRY.with(|cache| cache.borrow_mut().geometry(key, definition, &view));
     let mut scene = World3dScene::base(world_camera_json(definition, config), geometry.meshes_json.clone(), geometry.instances_json.clone(), world_selection_json(definition, &visible, marks, active_utility));
+    scene.set_committed_revision(committed_revision);
     let brush_preview = brush_preview.filter(|_| active_utility == crate::BLOCK3D_UTILITY_SURFACE_BRUSH);
     scene.vortices_json = Some(world_vortices_json(definition, config, &visible, &view, active_utility, brush_preview, marks));
     scene.interaction_json = Some(world_interaction_json(active_utility));

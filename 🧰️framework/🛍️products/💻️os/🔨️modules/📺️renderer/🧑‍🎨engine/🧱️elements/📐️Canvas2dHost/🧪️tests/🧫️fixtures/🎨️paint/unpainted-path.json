@@ -1,0 +1,45 @@
+{
+  "canvas": [
+    80,
+    80
+  ],
+  "duplicates": 2048,
+  "cases": [
+    {
+      "name": "no paint",
+      "kind": "none",
+      "paths": 0,
+      "visible": false
+    },
+    {
+      "name": "zero width",
+      "kind": "zero",
+      "paths": 0,
+      "visible": false
+    },
+    {
+      "name": "pending pattern",
+      "kind": "pending",
+      "paths": 0,
+      "visible": false
+    },
+    {
+      "name": "solid fill",
+      "kind": "solid",
+      "paths": 1,
+      "visible": true
+    },
+    {
+      "name": "pending fill with stroke",
+      "kind": "stroke",
+      "paths": 1,
+      "visible": true
+    },
+    {
+      "name": "clipped image",
+      "kind": "clipImage",
+      "paths": 1,
+      "visible": true
+    }
+  ]
+}

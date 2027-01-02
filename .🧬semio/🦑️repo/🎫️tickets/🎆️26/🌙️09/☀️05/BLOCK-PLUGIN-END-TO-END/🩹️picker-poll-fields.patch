@@ -1,0 +1,99 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+@@ -1,5 +1,6 @@
+ //! 🧾️ Source-bound storage for one paid picker poll receipt.
+ use super::{Ack, DecodedLoan, OriginalMediaLoan, Phase, PickerPublishedCommit, ResultCode, Transport};
++use super::picker_published_text::{PickerPublishedField, PickerPublishedText};
+ use semio_framework::kernel::OriginalMediaWireLoan;
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+ use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
+@@ -10,7 +11,7 @@
+ pub struct PickerPollReceipt { pub transport: Transport, pub phase: Phase, pub result: ResultCode, pub commit: Option<PickerPublishedCommit> }
+ 
+ /// 🧰️ Holds the exact paid wire loan and one fixed receipt until delivery or paid retirement.
+-pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, retirement: RetainedCloneClose, closing: bool }
++pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, work: Option<PickerPublishedText>, fields: ManuallyDrop<[Option<String>; 5]>, next_field: usize, field_retirement: RetainedCloneClose, retirement: RetainedCloneClose, closing: bool }
+ impl PickerPollHold {
+     /// 🎟️ Moves the already funded loan into an empty paid slot before polling.
+     pub fn admit(loan: &mut Option<OriginalMediaWireLoan>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+@@ -19,7 +20,7 @@
+         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>() + size_of::<Option<OriginalMediaWireLoan>>(), ..Default::default() };
+         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+         cx.consume_retained(progress)?; cx.consume_fuel(1);
+-        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, retirement: RetainedCloneClose::default(), closing: false });
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, work: None, fields: ManuallyDrop::new([None, None, None, None, None]), next_field: 0, field_retirement: RetainedCloneClose::default(), retirement: RetainedCloneClose::default(), closing: false });
+         Ok(true)
+     }
+     fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+@@ -47,6 +48,29 @@
+         self.receipt = Some(PickerPollReceipt { transport: ack.transport, phase: ack.phase, result: ack.result, commit: ack.commit.copied() });
+         Ok(())
+     }
++    /// 🧱️ Builds each destination String under this exact retained receipt.
++    pub fn build_fields(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll is closing").into()); }
++        let Some(commit) = self.receipt.as_ref().and_then(|receipt| receipt.commit) else { return Ok(false); };
++        let count = if commit.replacement.is_some() { 5 } else { 3 };
++        if self.next_field == count { return Ok(true); }
++        if self.work.is_none() {
++            let field = match self.next_field {
++                0 => PickerPublishedField::Operation, 1 => PickerPublishedField::Generation, 2 => PickerPublishedField::Revision,
++                3 => PickerPublishedField::Incarnation, _ => PickerPublishedField::Representation,
++            };
++            if !PickerPublishedText::admit(commit, field, &mut self.work, cx)? { return Ok(false); }
++        }
++        let work = self.work.as_mut().expect("paid field work");
++        if !work.step(&mut self.fields[self.next_field], cx)? { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPublishedText>>() + size_of::<usize>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.work.take(); self.next_field += 1;
++        Ok(self.next_field == count)
++    }
++    #[cfg(test)]
++    pub fn field(&self, index: usize) -> Option<&str> { self.fields.get(index).and_then(|field| field.as_deref()) }
+     /// ♻️ Requests paid closure without dropping the owned loan.
+     pub fn begin_close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         self.validate(cx)?;
+@@ -63,6 +87,30 @@
+     pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         self.validate(cx)?;
+         if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if let Some(work) = self.work.as_mut() {
++            let before = cx.retained_progress();
++            let closed = work.cancel_step(cx)?;
++            let after = cx.retained_progress();
++            let progress = RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes };
++            if !closed { return Ok(InteractiveJobCloseStep::Pending { progress }); }
++            let drop_progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPublishedText>>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !drop_progress.fits(cx.retained_grant()) { return Ok(InteractiveJobCloseStep::Pending { progress }); }
++            cx.consume_retained(drop_progress)?; cx.consume_fuel(1); self.work.take();
++            return Ok(InteractiveJobCloseStep::Pending { progress: progress.checked_add(drop_progress)? });
++        }
++        if self.fields.iter().any(Option::is_some) || !self.field_retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let index = self.fields.iter().position(Option::is_some);
++            let demand = self.field_retirement.next_owner_demands::<String>(index.is_some(), &None, body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.field_retirement.is_empty() {
++                    let slot = &mut self.fields[index.expect("field owner")];
++                    let turn = self.field_retirement.begin_granted(slot, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.field_retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
+         if self.loan.is_some() || !self.retirement.is_empty() {
+             let body = cx.retained_grant().maximum_copy_bytes;
+             let demand = self.close_demand(body)?;
+@@ -83,8 +131,8 @@
+         Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
+     }
+     /// ✅️ The held receipt and all loan allocations have retired.
+-    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.retirement.is_empty() }
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.field_retirement.is_empty() && self.retirement.is_empty() }
+ }
+ impl Drop for PickerPollHold {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.work.is_none() && self.fields.iter().all(Option::is_none) && self.field_retirement.is_empty() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
+ }

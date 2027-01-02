@@ -51,7 +51,7 @@ export function useBoardOutline(core: BoardCore5) {
       core.setLocalSelectionJson(json);
       core.scheduleRender();
       const payload = { ids, exitHighlightIds: [], ...(args.merge === "invertive" ? { anchorIds, gestureMergeMode: args.merge } : {}) };
-      core.dispatch("applyBoardEvents", { eventsJson: JSON.stringify([{ name: "select", payload }]) });
+      core.dispatch("applyBoardEvents", { ...(core.windowInstanceId == null ? {} : { windowId: core.windowInstanceId }), eventsJson: JSON.stringify([{ name: "select", payload }]) });
     } catch { return; }
   };
   return { outline, onAction, findTarget, readOnly, onLeave: () => core.canvasRef.current?.focus({ preventScroll: true }) };

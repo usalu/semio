@@ -85,13 +85,13 @@ class StagedActionRun<Lease extends StagedActionLease> {
   finally{--this.#queries;if(this.#query===controller){this.#query=null;this.publish();}this.retired();}
  }
  async execute():Promise<void>{
-  const request=this.session.request(),args=this.session.executionArgs();
+  const request=this.session.request(),args=this.session.executionArgs(this.source.revision());
   if(!request||!args||!this.presentation().ready)return;
   let settle!:()=>void;this.#operation=new Promise(resolve=>{settle=resolve;});const controller=new AbortController();this.#operationAbort=controller;
   this.#executing=true;this.#query?.abort();this.#query=null;this.publish();
   try{
    if(controller.signal.aborted)throw controller.signal.reason??new Error("staging.cancelled");
-   if(!this.current()||!this.#lease?.current())throw new Error("staging.owner");
+   if(!this.current()||!this.#lease?.current()||this.session.request()?.token!==request.token||this.session.executionArgs(this.source.revision())!==args)throw new Error("staging.owner");
    await this.source.execute(args,request.token.revision,controller.signal);
    this.#executing=false;await this.close("executed");
   }catch(error){this.#executing=false;this.#initial=false;if(controller.signal.aborted)await this.close("cancelled");else{this.#failure=error instanceof Error?error.message:String(error);this.changed();this.publish();}}

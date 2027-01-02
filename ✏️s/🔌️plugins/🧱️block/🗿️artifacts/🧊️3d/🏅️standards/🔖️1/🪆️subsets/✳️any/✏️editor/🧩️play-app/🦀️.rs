@@ -85,15 +85,14 @@ impl ArtifactEditor for Block3dPlayApp {
     fn original_picker_replacement_id<'a>(tool: &str, mutation: &'a Block3dMutation) -> Option<&'a str> {
         if tool != "openImportBrep" { return None; }
         let Block3dMutation::CreateRepresentation(create) = mutation else { return None };
+        if create.index.is_some() { return None; }
         let row = &create.representation;
         if row.mesh_url.as_deref().is_none_or(str::is_empty) { return None; }
         Some(row.id.as_str())
     }
 
-    fn original_picker_replacement_row(snapshot: &Block3dSnapshot, row: usize, id: &str) -> Option<Option<bool>> {
-        let representation = snapshot.representations.get(row)?;
-        if representation.id != id { return Some(None); }
-        Some(Some(representation.mesh_url.as_deref().is_some_and(|url| !url.is_empty())))
+    fn original_picker_replacement_present(snapshot: &Block3dSnapshot, id: &str) -> bool {
+        snapshot.representations.last().is_some_and(|row| row.id == id && row.mesh_url.as_deref().is_some_and(|url| !url.is_empty()))
     }
 
     fn document_query(snapshot: &Block3dSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
@@ -425,7 +424,7 @@ impl ArtifactEditor for Block3dPlayApp {
         let labels = block3d_labels(view_state);
         let active_representation_id = cfg.snapshot.active_representation_id.as_deref();
         let node = match body_key {
-            world::BLOCK3D_BODY_WORLD => world::render(
+            world::BLOCK3D_BODY_WORLD => world::render_revision(
                 doc.snapshot,
                 cfg.snapshot,
                 block3d_render_window_id(view_state),
@@ -433,6 +432,8 @@ impl ArtifactEditor for Block3dPlayApp {
                 None,
                 &Default::default(),
                 labels,
+                None,
+                doc.committed_render_operation().map(|operation| operation.canonical_base_revision),
             )?,
             document_panel::BLOCK3D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK3D_BODY_ARTIFACT))?,
             inspection_panel::BLOCK3D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, active_representation_id, &[], labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK3D_BODY_INSPECTOR))?,
@@ -463,6 +464,7 @@ impl ArtifactEditor for Block3dPlayApp {
                 &block3d_marks(interaction),
                 block3d_labels(view_state),
                 doc.render_operation().map(|operation| (operation.app_instance_id, operation.canonical_base_revision, doc.provisional_generation())),
+                doc.committed_render_operation().map(|operation| operation.canonical_base_revision),
             )?;
             return Ok(semio_plugin::built_to_component_tree(root));
         }

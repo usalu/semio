@@ -207,3 +207,38 @@ fn retained_text_action_preserves_the_addressed_input_receipt() {
     while !input.close_step_with_receipt(|receipt| closed.push(receipt)).unwrap() {}
     assert_eq!(closed, [receipt]);
 }
+
+#[test]
+fn detached_retained_claim_is_owned_cancelable_and_not_drivable_until_published() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎯️retained-selection/🔣️.json")).unwrap();
+    let mut input = InputState::<ActionDescriptor>::default();
+    let descriptor = || ActionDescriptor { controller_id: fixture["controller"].as_str().unwrap().into(), action: fixture["action"].as_str().unwrap().into(), args: None };
+    let argument = fixture["argument"].as_str().unwrap();
+    let large = "x".repeat(fixture["firstBytes"].as_u64().unwrap() as usize);
+    let first = input.claim_retained_string_action_owned(descriptor(), argument.into(), large.clone()).unwrap();
+    assert!(!input.retained_action_pending());
+    assert!(input.retained_action_slot_busy());
+    assert!(input.drive_retained_action_step().unwrap().is_none());
+    assert!(input.begin_retained_string_action_owned(descriptor(), argument.into(), "other".into()).is_err());
+    assert!(input.claim_retained_string_action_owned(descriptor(), argument.into(), "other".into()).is_err());
+    first.cancel();
+    assert!(!input.retained_action_slot_busy());
+    let later_text = fixture["secondText"].as_str().unwrap();
+    let later = input.claim_retained_string_action_owned(descriptor(), argument.into(), later_text.into()).unwrap();
+    assert!(input.publish_retained_string_action_claim(first).is_err());
+    assert!(!input.retained_action_pending());
+    assert!(input.publish_retained_string_action_claim(later).is_ok());
+    let action = input.drive_retained_action_step().unwrap().unwrap();
+    assert_eq!(action.descriptor.args.as_ref().and_then(|args| args.get(argument)).and_then(|value| value.as_str()), Some(later_text));
+    let published = input.claim_retained_string_action_owned(descriptor(), argument.into(), large.clone()).unwrap();
+    assert!(input.publish_retained_string_action_claim(published).is_ok());
+    for _ in 1..fixture["largePages"].as_u64().unwrap() { assert!(input.drive_retained_action_step().unwrap().is_none()); }
+    let action = input.drive_retained_action_step().unwrap().unwrap();
+    assert_eq!(action.descriptor.args.as_ref().and_then(|args| args.get(argument)).and_then(|value| value.as_str()), Some(large.as_str()));
+    let abandoned = input.claim_retained_string_action_owned(descriptor(), argument.into(), large).unwrap();
+    drop(abandoned);
+    let closing = input.claim_retained_string_action_owned(descriptor(), argument.into(), "closing".into()).unwrap();
+    while !input.close_step().unwrap() {}
+    assert!(input.terminal_is_empty());
+    assert!(input.publish_retained_string_action_claim(closing).is_err());
+}

@@ -149,5 +149,9 @@
     "current": "current.glb",
     "instance": "solid",
     "mesh": "main"
-  }
+  },
+  "committedRevisions": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ]
 }

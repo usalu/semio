@@ -1,0 +1,44 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -141,6 +141,15 @@
+         item_count: cursor.item_count,
+         metadata: cursor.metadata,
+     }
++}
++
++fn valid_picker_published(value: &wit_reactor::OriginalMediaPublished, phase: &wit_reactor::OriginalMediaPhase, result: &wit_reactor::OriginalMediaResult) -> bool {
++    matches!(phase, wit_reactor::OriginalMediaPhase::Complete)
++        && matches!(result, wit_reactor::OriginalMediaResult::Accepted)
++        && value.revision.len() == 32
++        && value.replacement.as_ref().is_none_or(|replacement| {
++            !replacement.id.is_empty() && replacement.id.len() <= 64 && replacement.id.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
++        })
+ }
+ 
+ pub fn wit_command_ingress_to_kernel(status: wit_reactor::CommandIngressStatus) -> semio_framework::kernel::CommandIngressStatus {
+@@ -548,6 +557,25 @@
+ #[cfg(test)]
+ mod original_media_receipt_tests {
+     use super::*;
++    #[test]
++    fn picker_published_rejects_bad_width_identity_and_terminal_state() {
++        let mut published = wit_reactor::OriginalMediaPublished { operation: u64::MAX, generation: 1, revision: vec![0xab; 32], replacement: Some(wit_reactor::OriginalMediaReplacement { incarnation: u64::MAX, id: "representation-1".into() }) };
++        let complete = wit_reactor::OriginalMediaPhase::Complete;
++        let accepted = wit_reactor::OriginalMediaResult::Accepted;
++        assert!(valid_picker_published(&published, &complete, &accepted));
++        assert!(!valid_picker_published(&published, &complete, &wit_reactor::OriginalMediaResult::Refused));
++        assert!(!valid_picker_published(&published, &wit_reactor::OriginalMediaPhase::Begin, &accepted));
++        published.revision.pop();
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.revision.push(0xab);
++        published.replacement.as_mut().unwrap().id = "é".into();
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.replacement.as_mut().unwrap().id = "x".repeat(65);
++        assert!(!valid_picker_published(&published, &complete, &accepted));
++        published.replacement = None;
++        assert!(valid_picker_published(&published, &complete, &accepted));
++    }
++
+ 
+     #[test]
+     fn commit_receipt_survives_wit_conversion() {

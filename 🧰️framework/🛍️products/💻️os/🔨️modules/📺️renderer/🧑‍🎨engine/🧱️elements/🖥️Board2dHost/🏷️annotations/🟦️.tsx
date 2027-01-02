@@ -1,19 +1,18 @@
-/** 🏷️ Paints the board engine’s per-frame annotation projection without intercepting input. */
-export function BoardAnnotations({ frame }: { frame: string }) {
-  type Annotation = { id: string; text: string; x: number; y: number };
-  const valid = (row: unknown): row is Annotation => {
-    if (typeof row !== "object" || row === null || !("id" in row) || !("text" in row) || !("x" in row) || !("y" in row)) return false;
-    return typeof row.id === "string" && typeof row.text === "string" && typeof row.x === "number" && Number.isFinite(row.x) && typeof row.y === "number" && Number.isFinite(row.y);
-  };
-  let edges: Annotation[] = [], handles: Annotation[] = [];
+type Annotation = { id: string; text: string; x: number; y: number };
+
+function annotations(frame: string): Annotation[] {
   try {
     const value: unknown = JSON.parse(frame);
-    if (typeof value === "object" && value !== null) {
-      if ("edges" in value && Array.isArray(value.edges)) edges = value.edges.filter(valid);
-      if ("handles" in value && Array.isArray(value.handles)) handles = value.handles.filter(valid);
-    }
-  } catch {}
-  if (!edges.length && !handles.length) return null;
-  const label = (row: Annotation, kind: string) => <span key={kind + row.id} className="absolute max-w-96 overflow-hidden text-ellipsis whitespace-nowrap bg-background text-foreground text-xs" style={{ left: row.x, top: row.y, transform: kind === "handle" ? "translate(-50%, -130%)" : "translate(-50%, -50%)" }}>{row.text}</span>;
-  return <div className="semio-board-2d-annotations absolute inset-0 pointer-events-none overflow-hidden">{edges.map((row) => label(row, "edge"))}{handles.map((row) => label(row, "handle"))}</div>;
+    if (!value || typeof value !== "object") return [];
+    const source = value as { edges?: unknown; handles?: unknown };
+    return [source.edges, source.handles].flatMap((rows) => Array.isArray(rows) ? rows : []).slice(0, 128).filter((row): row is Annotation =>
+      row && typeof row.id === "string" && typeof row.text === "string" && typeof row.x === "number" && Number.isFinite(row.x) && typeof row.y === "number" && Number.isFinite(row.y));
+  } catch { return []; }
+}
+
+/** 🏷️ Renders the board's bounded screen-space edge and port labels. */
+export function BoardAnnotations({ frame }: { readonly frame: string }) {
+  const rows = annotations(frame);
+  return rows.length ? <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">{rows.map((row, index) =>
+    <span key={index} className="absolute whitespace-nowrap text-xs" style={{ left: row.x, top: row.y, transform: "translate(-50%, -50%)" }}>{row.text}</span>)}</div> : null;
 }

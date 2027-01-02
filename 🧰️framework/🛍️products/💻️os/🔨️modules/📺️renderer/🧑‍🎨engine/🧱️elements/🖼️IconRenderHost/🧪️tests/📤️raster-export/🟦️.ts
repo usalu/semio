@@ -59,7 +59,7 @@ describe("🖍️ Icon raster export", () => {
     for (const row of fixture.plans) {
       const plan = iconRasterPlan(row.request);
       expect([plan.surfaces, plan.surfaceOpacity, plan.background !== null, plan.ellipse], row.name).toEqual([row.surfaces, row.opacity, row.background !== null, row.ellipse]);
-      expect(plan.sections.includes("fills"), row.name).toBe(!row.surfaces);
+      expect(plan.sections.includes("fills"), row.name).toBe(row.vectorFill);
       expect(plan.sections).not.toContain("background");
     }
   });
@@ -84,8 +84,8 @@ describe("🖍️ Icon raster export", () => {
         const { data, info } = await sharp(Buffer.from(url.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         return { width: info.width, height: info.height, at: (x: number, y: number) => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)] };
       };
-      const shoot = (shot: { width: number; height: number; right?: number; light?: unknown; vector?: string; request?: unknown }) =>
-        page.evaluate(async ({ width, height, right, light, vector, request }: any) => {
+      const shoot = (shot: { width: number; height: number; right?: number; light?: unknown; vector?: string; request?: unknown; hidden?: boolean }) =>
+        page.evaluate(async ({ width, height, right, light, vector, request, hidden }: any) => {
           const harness = (globalThis as any).rasterHarness;
           const { THREE } = harness;
           const plan = harness.iconRasterPlan(request ?? (vector ? { drawing: { fill: false } } : {}));
@@ -94,27 +94,15 @@ describe("🖍️ Icon raster export", () => {
             const scene = new THREE.Scene();
             const left = -width / 4;
             const geometry = new THREE.PlaneGeometry(right - width / 2 - left, height / 2).translate((left + right - width / 2) / 2, 0, 0);
-            scene.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: light.color, emissive: light.emissive, emissiveIntensity: light.emissiveIntensity })));
+            const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: light.color, emissive: light.emissive, emissiveIntensity: light.emissiveIntensity }));
+            mesh.userData["semio.sourceLayer"] = "walls";
+            scene.add(mesh);
             const sun = new THREE.DirectionalLight("#ffffff", light.sunIntensity);
             sun.position.set(0, 0, 1);
             scene.add(new THREE.AmbientLight("#ffffff", light.ambientIntensity), sun);
             const camera = new THREE.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 100);
             camera.position.set(0, 0, 10);
-            const getContext = HTMLCanvasElement.prototype.getContext;
-            const contexts: WebGL2RenderingContext[] = [];
-            HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-              const context = Reflect.apply(getContext, this, args);
-              if (context instanceof WebGL2RenderingContext) contexts.push(context);
-              return context;
-            } as typeof getContext;
-            try {
-              surfaces = harness.renderIconSurfaces(scene, camera, width, height, false);
-            } finally {
-              HTMLCanvasElement.prototype.getContext = getContext;
-            }
-            if (!contexts.length || contexts.some((context) => !context.isContextLost())) {
-              throw new Error("The detached icon export left a WebGL context active");
-            }
+            surfaces = harness.renderIconSurfaces(scene, camera, width, height, false, undefined, undefined, hidden ? new Set(["walls"]) : undefined);
           }
           const empty = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`;
           return harness.composeIconRaster(plan, surfaces, vector ?? empty, width, height) as Promise<string>;
@@ -134,6 +122,8 @@ describe("🖍️ Icon raster export", () => {
         for (const [channel, expected] of row.rgba.entries()) expect(Math.abs(image.at(16, 10)[channel]! - expected), `${row.name} ${image.at(16, 10)}`).toBeLessThanOrEqual(1);
         expect(image.at(0, 0), "transparent export").toEqual([0, 0, 0, 0]);
       }
+      const hidden = await decode(await shoot({ width: 33, height: 21, right: 24, light: fixture.lit[0], hidden: true }));
+      expect(hidden.at(16, 10)).toEqual([0, 0, 0, 0]);
       const coverage: number[] = [];
       for (const fraction of fixture.silhouette.fractions) {
         const image = await decode(await shoot({ width: 32, height: 20, right: fixture.silhouette.column + fraction, light: fixture.lit[0] }));
@@ -144,6 +134,27 @@ describe("🖍️ Icon raster export", () => {
       const masked = await decode(await shoot({ width: 33, height: 21, request: { background: "#102030", shape: "ellipse" } }));
       expect(masked.at(0, 0)[3]).toBe(0);
       expect(masked.at(16, 10)).toEqual([16, 32, 48, 255]);
+
+      const retired = await page.evaluate(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        const harness = (globalThis as any).rasterHarness;
+        const { THREE } = harness;
+        const contexts: WebGL2RenderingContext[] = [];
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+          const context = Reflect.apply(getContext, this, args);
+          if (context instanceof WebGL2RenderingContext) contexts.push(context);
+          return context;
+        } as typeof getContext;
+        try {
+          harness.renderIconSurfaces(new THREE.Scene(), new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), 1, 1, false);
+        } finally {
+          HTMLCanvasElement.prototype.getContext = getContext;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return contexts.length > 0 && contexts.every((context) => context.isContextLost());
+      });
+      expect(retired).toBe(true);
 
       const cancelledDuringEncoding = await page.evaluate(async () => {
         const harness = (globalThis as any).rasterHarness;

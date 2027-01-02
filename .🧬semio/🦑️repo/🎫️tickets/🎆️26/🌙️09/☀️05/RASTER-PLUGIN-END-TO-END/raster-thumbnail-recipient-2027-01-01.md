@@ -247,3 +247,205 @@ The paired-cut contract fixture passed, including a changed renderer, a changed 
 Fleet telemetry listed one free machine, but the scheduler had no registration for that origin when the exact Raster package was submitted (`20270101T143558619Z-59830-g5iywr`). I recorded fleet blocker `g1-m18-1376` and continued the registered native compile. The standalone Rust retirement fixture's 3.5 GiB reservation never received admission and was cancelled. The prior Pages manifest and all 207 owned files still pass independent digest verification (`20270101T144019067Z-69155-uz7rym`); the replacement remains pending.
 
 At 14:48 UTC the actual frozen renderer overlay completed linkage across 2,369 modules with zero unresolved imports (`20270101T144256663Z-73246-lglvr8`). The sealed component and frontend also have identical recorded Raster, PSD, composition and variant source entries across all 1,761 selected rows (`20270101T144509457Z-76685-aj57b9`). The local native emitter had advanced to 411 compiler artifacts. The managed reclamation plan found only about 20 KiB of eligible cache records and no meaningful image compaction (`20270101T144625826Z-78203-h7in4r`). No cache collection was applied.
+
+The source parity pass also hashed 10,975 selected inputs inside the frozen renderer. All matched its recorded interface digest, and the stamp carried the separate managed component and frontend digests (`20270101T145736479Z-97274-cltjny`). The 15:02 descriptor check showed 483 local compiler artifacts and no compiler error records (`20270101T150220616Z-6718-fqr7nw`). The native release remains active.
+
+At 15:07 UTC the repository warden reported a hard disk threshold at 12,308,975,616 free bytes and guarded memory on the 16 GiB build host. The managed reclaim plan found no useful candidates. I reclaimed two detached, unreferenced private outputs from the old Raster experiment, the stranded `~/.l/raster-bundle/.cache/b/p-stranded-1798403228826` product directory and `~/.l/raster-trace-backup/dist-013738`. The two managed source cuts and the Pages target were outside both paths. The old source backups and attached images remain available (`20270101T150912551Z-19247-mujakj`).
+
+The second fleet attempt found a registered worker. Its local offline Cargo metadata query requested a 512 MiB reservation and never reached lock preparation during the bounded attempt. The fleet client cancelled at 360 seconds and released the reservation and claims (`20270101T151215688Z-26035-m2b8q0`). The managed native descriptor continued locally and had 538 compiler artifacts at 15:18 UTC (`20270101T151833153Z-39446-yuz680`).
+
+### 15:54 UTC — Wasm compilation admitted
+
+The native descriptor emitter finished all 628 compiler artifacts and published its sealed executable and compilation receipt. The binary and receipt are dated 15:49:46 and 15:50:00 UTC, and the managed prerequisite reported `result: built` (`20270101T155252576Z-36978-xap5ji`). The Raster guest admitted 1,101/1,101 compiler-source units, covering 8,346 files and 152,129,059 source bytes (`20270101T155332642Z-39086-zaocan`). The next admission check also completed, and `release-00-lean` entered the managed Cargo build for the selected guest (`20270101T155427503Z-41880-tj81gx`). The browser and Pages gate is waiting on this registered process.
+
+### 16:23 UTC — linked export compilation repair
+
+The exact guest build processed 792 compiler units before reporting an unresolved actor-host blob-port import in the extension-continuation crate. The same run also reported capacity admission refusals for other guest units. The earlier component cut cannot proceed to staging.
+
+Linked media export now uses the actor host's existing funded `LinkResolve` and inert receiver APIs. It keeps the original Source binding, advances exact actor-request cancellation, retires the receiver independently of the resolved Pack, and retains the 32 MiB reply limit. The ArtifactEditor adapter forwards the existing borrowed link hook to the single ArtifactApp declaration. Eight neutral cancellation and size cases passed the SQLite oracle (`20270101T162144815Z-49771-lgtdnj`). The replacement guest is in the local capacity queue. A standalone managed read hold keeps the previously verified frontend available until the paired watcher takes custody.
+
+### 16:30 UTC — build admitted after local pressure
+
+The first live closure found one shared picker publication crate 2,410 bytes beyond its source boundary. I shortened four documentation blocks, preserved their original notes in `raster-typed-publication-source-budget.md`, and verified that all non-documentation Rust lines were identical. The full closure then checked 1,308 compiler units without findings (`20270101T162604298Z-87578-4hcxvl`). The browser harness loads Playwright 1.64.1 and Sharp 0.34.5, and the Chromium, WebKit and Firefox executable paths are present (`20270101T163029668Z-46975-qxjk0h`). This preflight did not launch a browser.
+
+The only fleet worker currently reporting free has readiness deliberately off in its service configuration. The local descriptor has received admission and entered its compiler storage and source preparation phases. The separate Rust formatting probe timed out in the capacity queue before starting, so it provides no Rust compilation evidence. The existing real request-registry cancellation fixture now exercises funded link admission.
+
+### 16:39 UTC — updated renderer path
+
+The managed native cut `37abd619c52d713b706bfde293bdbeeddf4b245b20775cabdb598332fff7c46c` was captured with a refreshed Hub lock only inside the snapshot. Its linked export and funded request-registry test bytes match the checked live versions. The existing watcher holds it beside the earlier verified frontend while compilation proceeds.
+
+The newer renderer contains relevant WebP and canvas changes. The first live linkage check found four unresolved imports: the missing cooperative vector-PDF page function and three references to the missing generated-folder publication owner. I completed both existing interfaces. Four vector pages, alpha operators, byte parity, and cancellation passed with PDF.js (`20270101T163842630Z-60486-mfexml`). Eleven generated-folder authority and acknowledgement cases passed the implementation (`20270101T163842622Z-60484-7mw6cb`) and SQLite (`20270101T163842590Z-60485-ug49r6`). The live Raster React graph then linked 2,381 modules with zero unresolved inputs (`20270101T163842630Z-60487-a18nyr`). A newer frontend cut is being captured for exact overlay validation.
+
+### 16:50 UTC — verified frontend promoted to release selection
+
+The frontend cut `08c8d14bf303ce7491a4a3bd8d4d2dfd8e5627bfd02d041a420886df8bfe9799` retained the verified PDF and generated-folder source bytes. Its complete wire input roster matches the selected native cut (`20270101T164054400Z-64560-gd390l`). Source parity matched all 11,000 inputs (`20270101T164120927Z-65867-ggrgu9`). The managed frontend overlay linked 2,381 modules with zero missing inputs and printed the exact frozen source marker (`20270101T164054400Z-64558-82v4sm`).
+
+I cancelled the previous watcher while it was waiting for the descriptor, confirmed it and its child had exited, and started the paired release watcher with the newer verified frontend. The active native compile was left running and had processed 477 compiler units with no Rust errors reported at the cutover. The older frontend cut is eligible for scoped checkout collection. The Pages checkout still contains the prior release.
+
+The checkout collector verified only the superseded Raster frontend as eligible and retired it. The two selected cuts were preserved and the reported free-space increase was 1,806,225,408 bytes (`20270101T165030720Z-95821-gjbi1v`).
+
+### 17:01 UTC — new native descriptor receipt
+
+The managed compile produced all 628 host compiler artifacts without reported Rust errors. The fresh `semio-plugin-describe` (5,179,568 bytes) appeared at 17:00:59 UTC and its artifact receipt at 17:01:16 UTC (`20270101T170135535Z-38604-7hg6ng`). The selected guest is still pending.
+
+The frozen guest source gate admitted 1,101 of 1,101 units, covering 8,349 files and 152,310,474 source bytes (`20270101T170504177Z-52645-2bsva1`).
+
+### 17:17 UTC — guest source regression isolated before retry
+
+The guest compile exposed an obsolete actor-host import in the sealed source, despite the linked export implementation itself being current. A later source update had restored the import and the render call's older retirement signature before the cut was sealed. It also exposed undeclared editor child-receipt hooks and a missing live-parent authority declaration on both editor and app traits.
+
+The live sources now retain the funded link route and exact actor retirement signature. The editor and app declarations agree with every hook used by the adapter. The targeted source guard rejects the failed immutable cut on all six mismatches (`20270101T171731044Z-39225-phlj0g`) and accepts the live repair (`20270101T171731043Z-39222-x5930t`). The managed retry is queued. It will keep the newer frontend already verified at 16:50.
+
+### 17:28 UTC — verified backup native source
+
+The scoped capture settled the Hub lock with the existing managed Cargo registry and sealed `e6f2de91e7c326db2d1f769468e8670cb49c14e42ca3926bd097d7f5ff17e191` (`20270101T172545182Z-41606-o5jhmf`). The structural guard passed against the physical sealed cut (`20270101T172738519Z-84431-eqen5d`) and its wire roster matches the selected frontend (`20270101T172800023Z-93328-pyg1ue`). A managed read hold keeps the backup available. The emitter audit found nine independently changed shared source files since its previous native receipt, so this source requires a fresh native emitter or a newly valid cache proof.
+
+The frozen backup also passed source-boundary checks across all 1,308 observed compiler roots (`20270101T172924563Z-27505-s52u1v`). I resubmitted the still-waiting Raster build with that explicit immutable cut and its recorded queue arrival time. The new watcher selects the previously verified frontend.
+
+### 18:06 UTC — pinned compiler admitted
+
+The local compiler admitted the pinned browser descriptor and reported source `e6f2de91e7c326db2d1f769468e8670cb49c14e42ca3926bd097d7f5ff17e191` (`20270101T173132373Z-81072-arg0py`). The release watcher bound the native and frontend snapshots to the same acceptance run. The Pages checkout still contains the prior release.
+
+The redundant standby holder was consuming a full CPU core while waiting on a signal. After verifying the release watcher had acquired both managed holds, I stopped the redundant process and made its standby loop keep an idle timer. An eight-second registered Bun probe released on SIGINT and consumed 0.06 CPU seconds including its launcher (`20270101T180752987Z-5427-gsk4gz`).
+
+### 18:37 UTC — host compiler progress and Pages baseline
+
+The pinned host logged 501 compiler artifacts by 18:37 with no Rust errors reported (`20270101T183735672Z-61624-dnuqk0`). The sealed compiler volume had 4.72 GiB free and the host volume 11.42 GiB. I removed the obsolete JPEG draft compiler output and superseded release-entry bundles, reclaiming 188,035,072 bytes (`20270101T181845033Z-1060-xv2s4m`). The JPEG source and fixtures remain in the ticket.
+
+The installed Pages baseline independently verified 207 files and 73,871,626 owned bytes, with manifest SHA-256 `0f2414c33d07274a7bb36d866bc4d5fcb134a016b418fb16f0e22ee56d5d18d9` and Wasm SHA-256 `1b90843317371ed76902a5536314c2768ad466828cc8c88012db6d13e0d6897b` (`20270101T182407286Z-21521-jzhc9x`). This is the prior installed generation. The fleet still offered no ready executor on either idle host.
+
+### 19:01 UTC — native emitter verified
+
+The pinned native build finished all 628 host artifacts. The published `semio-plugin-describe` is 5,179,568 bytes with SHA-256 `c3abf7d1ba550185b5e94471b206fd350da46666b10225f132d186a30a5645f3`. Its fresh ownership receipt has SHA-256 `48b3509297bb88c96a650968dc0d8f1c9395be0447ff664059346018d0104375` (`20270101T190102066Z-27048-tql00u`). The guest remains pending.
+
+### 19:30 UTC — guest window-registry dependency repaired in the retry source
+
+The pinned guest admitted 1,101 compiler units and 8,354 source files (`20270101T190417243Z-94440-bk4qak`). It reached the Raster document runtime and reported Rust E0599 at the media-export call `WindowConfigOwnerRegistry::borrow_media_window`. The renderer call is identical between the failed cut and live. The live owner contains the missing borrow, rejects ambiguous ownership, and carries the shared four-case fixture. SQLite reproduced the lookup outcomes (`20270101T192547732Z-38927-3qwfvh)). The source guard now rejects the older cut on this exact missing method (`20270101T192547748Z-38929-4av903`).
+
+Snapshot `4e7f56c1e59b32a6f220636fa95a5d3e912bd6a0f0d8e96d3fed12eb5e435e93` includes the method and passes both the updated native source guard and the exact wire compatibility check with frontend `08c8d14bf303ce7491a4a3bd8d4d2dfd8e5627bfd02d041a420886df8bfe9799` (`20270101T192720480Z-48316-dvyqjv`, `20270101T192720501Z-48319-otkrn7`). The related compiler receipt checked 2,273 host inputs and found twenty updated source files and one changed manifest requiring a new host proof. The two snapshots are held for the queued retry.
+
+The repository command bootstrap also referenced a missing Norms release birth module, which stopped repeat invocations before admission. I connected the existing schema-backed Norms stage selection with the existing release Original factory. Three tests passed across the Norms package route and owner, including the independent Ajv and SQLite selection checks, typed usage refusal, and mismatched Original rejection (`20270101T193011672Z-58791-qk54fi`, `20270101T193011672Z-58792-8ei3hc`). The Raster command now reaches the local capacity queue again.
+
+The retry source also passed the source-boundary audit over 1,308 observed Rust compiler entries, with zero findings (`20270101T193308874Z-92117-qz6a8d`). After the first guest completed 748 independent compiler units, I cancelled that failed run to free capacity for the guarded retry. Its one recorded Rust failure was the missing media window lookup. The earlier acceptance watcher observed the failed descriptor and exited without writing to Pages.
+
+The scoped checkout collector retired only failed cut `e6f2de91e7c3`, preserving `4e7f56c1e59b` and `08c8d14bf303`. It returned 1,872,093,184 bytes to the host volume (`20270101T193441938Z-8530-khojyu`).
+
+### 19:38 UTC — guarded retry compiling
+
+The registered retry issued the expected `4e7f56c1e59b32a6f220636fa95a5d3e912bd6a0f0d8e96d3fed12eb5e435e93` source. The watcher is holding it alongside the verified frontend. The direct repository route obtained four compiler cores and the first 59 host artifacts were reported without error (`20270101T193853608Z-17025-lsn0ec`). The previous launch had one compiler core. The existing Pages generation remains in place.
+
+### 20:14 UTC — retry emitter has no stale inputs
+
+The corrected native cut again compiled all 628 host artifacts. The current native emitter receipt is `d0786e51df40f6a336ea742551838bcfbf412bcbd605d586a23407c6d000eb5a` and the executable is `a6f0210b64167d2b3702d4a455d4436b0c8e87929ef4902de63583218ad1bf44` (`20270101T201413580Z-5699-7yvata`). An independent reload checked its 2,277 compiler inputs and Cargo records against the corrected cut with no stale entries (`20270101T201417671Z-5799-5pwpqp`).
+
+### 20:29 UTC — completed the shared solver payload handoff
+
+The new guest admitted 1,101 compiler units and 8,359 source files. At 672 processed units it reported two missing methods in the captured JSON source, `capture_quote` and `capture`. The app context caller and missing projection implementation existed in both the pinned cut and live.
+
+The projection now quotes duplication and boxed ownership through the existing retained allocation effect. It checks the completed payload, exact tool run identity and exact publication before retaining the source. It reads through the original pages. The language-neutral fixture covers an exact match and six refusals for a different instance, run, generation, revision, publication, or missing publication. SQLite passed all seven cases (`20270101T202837795Z-36976-x6761h`). The updated source guard accepts live and rejects the previous cut on both missing methods (`20270101T202859235Z-37756-fretim`, `20270101T202859236Z-37755-f97vz8`). A new managed cut is capturing the repair.
+
+### 20:35 UTC — bounded source revision
+
+A full live capture refused to settle the Hub lock because the concurrent Nest manifest references an unpublished `semio-s-artifact-nest-2d-linear-publication` crate. The missing manifest was outside Raster's source edits. The live Hub lock was left intact.
+
+I added managed source revision to the checkout owner. It validates the held base, requires the previous digest of each replaced file, admits explicit additions only inside retained directories, calculates the exact expected canonical source digest, and holds the verified revision while its caller reads it. No unrelated live edits enter the revision. The test validates the digest independently with Noble SHA-256 and covers replacement, addition, stale authority, an existing target, path escape, and an absent directory (`20270101T203504782Z-49333-vroeyi`). The Raster cut revision applies only the projection source and its CSV verification fixture to the corrected window-registry base.
+
+### 20:38 UTC — exact two-file Raster revision running
+
+The managed cut `e126fedd1d9bba6bbb72a67702d2fd33a9901c85c991c8cd75c0d1b94727c8ab` adds the authored CSV fixture and replaces the JSON projection Rust file. The physical source ledger matches the two-file revision independently computed from the prior sealed ledger (`20270101T203730511Z-52352-n06k6p`). All 2,277 recorded host compiler inputs and the Cargo inputs remain current, so the existing host emitter can be reused (`20270101T203741563Z-52557-peb27f`). The sealed native hooks and exact browser wire parity both passed (`20270101T203741561Z-52556-6klhl8`, `20270101T203741562Z-52555-u73i2u`).
+
+The adjacent retained-projection test also exposed an idle pressure-collection path that could recreate a tampered candidate before verifying it. The exact projected digest now reaches the common capture gate before collection. Both managed revision and retained projection tests passed with 24 assertions (`20270101T203713062Z-51892-6gwl70`). The local Raster descriptor retry is queued, with the verified frontend still bound to the continued Pages gate.
+
+The two-file revision also passed the full 1,308-entry Rust source-boundary audit with zero findings (`20270101T203839090Z-53683-hvqcws`). The managed collector then retired only superseded `4e7f56c1e59b`, freeing 1,863,036,928 bytes while retaining both selected sources (`20270101T203809774Z-53177-zha48k`).
+
+### 20:52 UTC — corrected the payload quote composition
+
+The exact two-file revision reused the verified native emitter and admitted the full 1,101-unit guest graph. The projection compiled, and the next diagnostic was Rust E0308 in the command context: transposing a possibly absent captured run and a possibly absent completed payload produced a nested optional result. I flattened these two absence cases into the caller's single optional quote. The file delta against the held source is one line (`20270101T205221070Z-78190-18x27b`). The managed revision applies only that line.
+
+The one-line revised snapshot is `5126df64070cea7cf8b364e85142867d9213bff7ef510c62be51934c3d4bee75` (`20270101T205227055Z-78451-9ktflg`). Its physical ledger matched the independently computed digest (`20270101T205530361Z-83862-3ujejs`). It passes the exact browser interface check and the native hook check, with no stale emitter inputs (`20270101T205540663Z-84180-6ict98`, `20270101T205540659Z-84181-teuuuy`, `20270101T205540667Z-84179-myxbq9`). The earlier failed cut was retired under the managed collector for 1,836,204,032 bytes of host space. The release watcher bound the latest retry to the same independently tested frontend.
+
+### 21:19 UTC — media-transfer refusal type resolved
+
+The quote correction compiled. The guest progressed past 764 units and reached the mounted media transfer implementation. Its only reported Rust failure at that point was E0433, an unimported `ValueRefusalKind` on the media export refusal path. The correction imports the existing public framework enum directly. I checked the other unqualified uses in the instance source against their imports. The next managed revision changes only this media-transfer file.
+
+The next source is `67c6efa84e58c45086554fd57db2adda0873d20f20f06cba13cc6b86bc3689be`. The independent one-file revision digest matched its actual sealed ledger (`20270101T211914922Z-23886-waerl5`, `20270101T212118815Z-27315-3xkgq6`). The 1,308-entry Rust source-boundary audit, mounted browser interface check, and host emitter input verification passed (`20270101T212220870Z-28983-ly0liz`, `20270101T212128998Z-27603-6tx2bb`, `20270101T212128997Z-27604-oc59n6`). The managed collector retired only failed `5126df64070c`, returning 1,859,874,816 bytes to the host (`20270101T212204126Z-28515-7qiakq`). The new local compiler started with both selected sources held.
+
+### 21:32 UTC — canonical media resource initializers
+
+The media-transfer import compiled. The new guest reused 784 compiler units and reached the shared stdio window kit. Rust E0560 reported an obsolete `window_config_generation: None` in a `MediaResource` initializer. The resource already supplies its canonical document revision and generation. I removed the obsolete field from the production stdio initializer and four existing media-window test fixtures. An independent comparison confirmed that those five removals were the only changed bytes (`20270101T213221404Z-48803-o6xfmf`). The managed revision applies these exact five files.
+
+### 21:42 UTC — bounded WebP prefix construction
+
+The preceding candidate finished 891 guest compiler units, with 784 cache hits. Its WebP frontend imported two paid list types from an undeclared module and invoked missing construction quotes from the shared DEFLATE and VP8L prefix code. The WebP frontend now uses the framework's existing public types. The canonical prefix builder quotes both passes over the alphabet, both passes over lengths, the lookup initialization and writes, and the retained code and symbol writes. The two symbol/lookup arenas are already caller-owned. The new fixture covers single symbols, full and incomplete tables, long codes, empty codes, oversubscription, and invalid lengths. SQLite independently confirmed all eight expected validity and lookup-population outcomes (`20270101T213755597Z-58546-zbfe67`). The managed native Rust test was deferred so its separate Cargo reservation could not delay the owned release compiler.
+
+The sealed source `b8e5e85a01b733a73a1cd48c88339e7841baa43e0892710ebda77336794ea8b1` contains the preceding media initializer patch and the four exact WebP paths. The independently hashed source ledger and physical bytes match (`20270101T214026274Z-61507-yvez4t`). The verified frozen frontend matches the new browser wire contract (`20270101T214035904Z-61693-zguve3`). All 2,277 recorded host compiler inputs and the Cargo inputs remain current (`20270101T214035904Z-61692-xacul3`). Native release and browser evidence watchers now hold these exact sources.
+
+### 21:45 UTC — restored the graph identity export in shared snapshot capture
+
+Fleet launch diagnostics identified an import error preventing source promotion. The live snapshot entry store supplies path, fingerprint and content hash rows, while the graph owner exported only its packed-manifest and record-store forms. I restored the streaming capture-row export with the same graph file selection. The existing independent Python SHA-256 oracle reproduces the graph digest for fresh, unchanged, source-only-change and project-manifest-change captures. The test reproduced the missing export before the change (`20270101T214322719Z-66674-4yugb4`) and passed all four cases after it (`20270101T214346109Z-67545-8dr9bo`). This repair is in the shared build tooling, outside the held Raster source. The two idle machines still report separate operator-off and stale readiness states, so the exact Raster release continues with the local compiler.
+
+The current native unit plan supplied 927 local packages. The reconstructed source-boundary audit combined their manifests with the earlier host compiler roster and checked 1,300 entries. It found zero retired manifests and zero findings (`20270101T214643611Z-73244-oxermb`).
+
+### 22:02 UTC — WebP and media contract compiled
+
+The managed guest compiler produced actual artifacts for the shared prefix builder, WebP decoder and canonical stdio window contract from the exact selected revision. The compiler output stream reported no Rust errors at this checkpoint (`20270101T220208151Z-98077-65q0fw`). The capacity broker admitted several large shared editor dependencies after their earlier concurrent growth requests timed out. Downstream Raster linking and mounted browser acceptance remain in progress.
+
+### 22:33 UTC — application crates built, final WebAssembly link queued
+
+The managed compiler retained its completed outputs across capacity retries. The exact Raster raster-content, PSD import, clipboard, painting and mask crates compiled, followed by the viewer, editor and hub application libraries. The last compile request is the WebAssembly component link. Its first reservation requested 3,150 MB and timed out on the busy host (`20270101T223029621Z-52921-4olidj`). The managed compiler is retrying from 1,154 completed units and the release proof remains bound to the exact sources. The site switch is still downstream of a verified link and mounted browser acceptance.
+
+### 22:46 UTC — exact Raster WebAssembly linked
+
+The final link acquired its requested memory and finished. The native tool reported three linked cores, with 185,159,448 bytes and 550,160 functions in the main core. The component is staged for descriptor emission and transpilation (`20270101T224510008Z-77299-643hd7`, `20270101T224607964Z-78974-m8b2r5`). These are intermediate artifacts. Distribution acceptance still requires the optimized Wasm receipt and the mounted browser checks.
+
+### 23:06 UTC — optimized Wasm verified and private browser build started
+
+The successful native attempt linked, transpiled, and optimized the component with zero failures. The release module's receipt identifies Wasm `201382d97be650bcc81da4e15a74b7ba842086998136005d5152597dd1b13056` and says optimization was applied. An independent check bound all 23,543 source rows to the exact held revision (`20270101T230114711Z-4436-wjpdkf`). A fresh registered descriptor run verified the published artifacts and completed. The private site owner is now compiling the held frontend against this module.
+
+The earlier wrapper still reported an admission failure from the first Cargo attempt after the successful attempt had published. I changed the shared driver to carry a typed admission wait as a value through the issued compiler and input owner scopes, drain both input transactions, and surface the original retry signal after those scopes settle. Real compiler failures retain the normal failure path. The lifecycle and retry tests passed 14 cases with 47 assertions, including the SQLite event-order fixture (`20270101T230531982Z-11665-hzit3b`). The separate native driver fixture is running.
+
+### 23:19 UTC — corrected the live browser-support dependency
+
+The private browser site had verified the pinned Raster module and reached the separate live browser-support build. Rust identified a stale optional Source check in `LocalInteractionRootUpdate::close_step`. The update now always owns an issuing Source. Its close operation checks the same exact issuer as its row, candidate and update operations. The browser build restarted against the same verified Raster component and frozen frontend after this one-line support fix (`20270101T231805959Z-41895-4vonqb`).
+
+The 12 packaged keyboard and mandatory-browser fixtures passed 45 assertions, including independent SQLite history and Sharp pixels (`20270101T225626411Z-96195-yrfb0d`). The native driver fixture that tries to re-enter the same retained writer did not pass under the current issuance scope. A comparison from the sealed source was refused by the test's cache guard, and a fresh-driver stub attempt reached its Script deadline. The targeted 14 retry and custody tests passed, and the fresh real descriptor run accepted the published Raster output.
+
+### 23:44 UTC — Vite artifact worker retirement
+
+The surface and editor engines and shared fonts published successfully. Vite transformed 2,916 modules and reported build completion in 30.01 seconds. Its process exited but kept an output stream open for 2,206 milliseconds, so the build owner refused incomplete process settlement before publishing the bundle (`20270101T233845796Z-79058-blc22w`).
+
+The artifact adapter now starts a dedicated Vite child through the public builder API. It uses Vite's own installed esbuild instance and stops its service in the child before terminal settlement. The existing configuration loader, build mode, minification, source maps, output custody and publication checks still apply. The test exercised real Vite builds in both modes through the strict process runner, ran each generated JavaScript entry in the JavaScript VM, and checked source map behavior (`20270101T234058916Z-83306-iajf7o`). The full site build is queued again against the already verified Raster component.
+
+## Registered Pages candidate cache on January 2
+
+The frozen frontend compiled all 2,916 modules. The registered site process then rejected the resulting 299-entry physical candidate. Two renderer asset paths under the generic Vite output cache required 264 and 260 UTF-16 code units. The artifact reader correctly enforces 256. The release tree never reached browser acceptance in that run.
+
+The site stage now uses a dedicated `site/r/<variant>/<full receipt SHA-256>/candidate` cache path. It checks every complete materialization path before publishing. The exact receipt, payload-relative paths, registered writer, file inventory checks and public URLs retain their original semantics. The language-neutral fixture covers both renderer asset names, the inclusive boundary, overflow and invalid receipt identity against an Ajv oracle. Run `20270102T001131630Z-36005-djngoy` passed 1 test and 8 assertions. The registered retry holds and re-verifies the same native and frontend snapshots.
+
+A separate Python walk of all 297 payload files and directories confirmed the longest absolute path drops from 264 to 244 UTF-16 code units with the revised layout. Run `20270102T001230217Z-37351-jidxtf`.
+
+The static-site installation and recovery boundary, streamed body limit and split-file read tests passed with 17 tests and 88 assertions in run `20270102T001430929Z-40686-6wdy0x`.
+
+The frozen input parity, release command, PSD/PSB fixture, license source, and engine inventory checks passed 14 tests and 89 assertions in run `20270102T002021092Z-51714-6ayvpi`. The clipboard mock now declares its DOM environment and uses the platform Blob implementation for its standards-based asynchronous text and binary data. Scoped Vitest run `20270102T002124637Z-53489-rl98wp` passed. This is separate from the mounted clipboard acceptance.
+
+### January 2 Vite host pressure and mounted diagnostic
+
+The host warden cancelled the registered path retry while Vite was transforming the release. Its process tree peaked at 6,238 MiB during swap churn. That invocation never reached candidate staging. The owned build process now uses Bun's low-memory mode; the fixture still builds and executes both profiles, preserves the expected source-map behavior, and closes its streams. Run `20270102T002507328Z-59438-ke96wg` passed 1 test and 6 assertions. The registered retry retains the same source cuts.
+
+The first registered release had finished compiling and constructing its private candidate before hitting the physical path limit. An independent Python walk confirmed every byte against its exact promotion receipt `3e4d82760b681174dd4d4235de3f36f900519d14965aa9578794ca3dd0082050`: 207 files and 77,127,523 bytes. Run `20270102T002602497Z-60966-qy3rrn`. The diagnostic opens this tree locally for layer rename, sparse layer thumbnails and blend preview; the official Pages acceptance is still required.
+
+The extra three-scenario diagnostic was cancelled while still queued after nearly five minutes. It received no browser allocation or verdict. The registered release kept its existing grant. Candidate retention, release-gate ordering, paid archive stream, and peer handoff instrumentation passed 31 tests and 83 assertions in run `20270102T003047653Z-68249-shez0f`.
+
+### Recovering a complete publication after a path refusal
+
+A verified recovery route can carry the already-published private candidate through the same full Pages gate. It checks the failed registered owner, the exact frozen frontend event, and the digest from the candidate publication trace. It then verifies the artifact owner and roster, shortens only the physical cache location, and checks every copied byte against the pinned promotion receipt. The source parity, native receipt, license inventory, browser cases, and installed readback remain required.
+
+The recovery reader copied all 207 files in run `20270102T003641055Z-77828-uccsrn`. The repository's independent TypeScript promotion reader verified the short-path candidate and rejected a deliberate byte change in a disposable copy in run `20270102T003700124Z-78346-tu8whx`. The recovery acceptance works from a fresh copy.
+
+The recovered candidate passed exact frozen frontend parity, the optimized native receipt comparison and license inventory for both emitted engines. The inventory includes 129 crates and 44 embedded files. It entered the full Pages gate at 00:38 UTC. The parallel rebuilding attempt was cancelled while it was still copying its frozen source overlay, so one candidate owns the pending browser acceptance.
+
+### Preparing the exact Pages release
+
+The private promotion receipt describes an already-packed site. Release staging now copies and verifies each of its files against the pinned receipt, then adds the Pages metadata and license notices. This preserves the registered startup routing and compressed asset parts. The separate preparation mode runs all artifact and policy checks before yielding the candidate to mounted acceptance. The independent Pages verifier confirmed 210 files and 76,244,635 bytes in the prepared candidate in run `20270102T004556345Z-21461-86vfe5`.
+
+The browser gate now acquires memory phase by phase. Startup and clipboard each request 1,536 MiB. The Chromium suite requests 2,560 MiB. Settled tools, device coverage, Firefox and WebKit each request 1,792 MiB. The phase bounds follow the recorded browser peaks and account for the runner. Release sequencing, candidate retention, promotion receipt checks and admission mapping passed 22 tests and 54 assertions in run `20270102T004751168Z-40336-fr4dil`.

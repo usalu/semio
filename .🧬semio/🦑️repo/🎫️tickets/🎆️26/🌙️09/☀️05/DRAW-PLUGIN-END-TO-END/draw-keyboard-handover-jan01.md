@@ -1,0 +1,9 @@
+# Keyboard edit after Draw tab takeover
+
+The two-tab release journey exercises keyboard-only shape creation after the follower takes over. It checks keyboard focus, the Rectangle button's accessible pressed state, the editor's publication that the rectangle keyboard tool is ready, and the keyboard cursor's held and released states. The journey saves the second edit, reloads the same pinned release and checks that both layers are still present.
+
+The installed preview does not publish the current tool-readiness marker. Its JavaScript inventory and the browser probes confirmed that pressing R selected Rectangle and preserved drawing focus. Pressing the arrow immediately after the toolbar changed did not create a cursor in `20270101T133754124Z-26802-pmivxb`. In a preview-only diagnostic, a later arrow activated the cursor. The other keys then drew and saved the rectangle, and the authenticated reload retained both layers in `20270101T133908395Z-42139-oqsvwp`. The current release journey waits for the authored scene-readiness marker before issuing the first arrow. Its acceptance code has no delay or key retry.
+
+The updated orchestration assertions failed against the previous pointer-driven edit in `20270101T133739739Z-22944-ujy6i1`. Fifteen focused Node and browser tests then passed in `20270101T133951426Z-51248-tmcl80`, including Chromium and WebKit navigation-custody checks. The scoped diff check passed in `20270101T133958194Z-52503-7c6vae`.
+
+The queued native run moved from its outer admission to the 1,280 MB browser-description reservation. The Rust regression started compiling dependencies. At the final check (`20270101T133958194Z-52504-becbq9`), the release chain remained live and the Pages checkout still served its prior preview. The full signed keyboard journey still needs the fresh production candidate.

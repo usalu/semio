@@ -150,13 +150,27 @@ pub fn window_kind_actions<'a>(app: &'a AppDefinition, window: &'a WindowKindDef
     let claimed: std::collections::BTreeSet<&str> = app.window_kinds.iter().flat_map(|kind| kind.actions.iter().map(|action| action.id.as_str())).collect();
     let mut seen: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     let mut resolved: Vec<&'a ActionDefinition> = Vec::with_capacity(window.actions.len() + app.actions.len());
-    let selectable = window_kind_has_selection(window);
-    for action in window.actions.iter().chain(app.actions.iter().filter(|action| !claimed.contains(action.id.as_str()) && (selectable || semio_framework_manifest_actions::InteractionVerb::of_action(&action.id).is_none()))) {
+    for action in window.actions.iter().chain(app.actions.iter().filter(|action| !claimed.contains(action.id.as_str()) && window_accepts_app_action(window, &action.id))) {
         if seen.insert(action.id.as_str()) {
             resolved.push(action);
         }
     }
     resolved
+}
+
+/// 🧷 Resolves a single dispatchable action with the window roster's precedence and no allocation.
+pub fn window_kind_action<'a>(app: &'a AppDefinition, window: &'a WindowKindDefinition, id: &str) -> Option<&'a ActionDefinition> {
+    if let Some(action) = window.actions.iter().find(|action| action.id == id) {
+        return Some(action);
+    }
+    if !window_accepts_app_action(window, id) || app.window_kinds.iter().any(|kind| kind.actions.iter().any(|action| action.id == id)) {
+        return None;
+    }
+    app.actions.iter().find(|action| action.id == id)
+}
+
+fn window_accepts_app_action(window: &WindowKindDefinition, id: &str) -> bool {
+    window_kind_has_selection(window) || semio_framework_manifest_actions::InteractionVerb::of_action(id).is_none()
 }
 
 /// 📇️ Resolves the actions a window kind presents in its panel — [`window_kind_actions`]

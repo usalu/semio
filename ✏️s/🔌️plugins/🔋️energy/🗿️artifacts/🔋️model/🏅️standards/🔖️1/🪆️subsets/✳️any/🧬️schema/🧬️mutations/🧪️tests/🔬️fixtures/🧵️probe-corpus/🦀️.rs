@@ -119,7 +119,7 @@ fn wire_probes_part_1() -> Vec<EnergyModelMutation> {
         change_run_year(2027),
         replace_airflow_network(true, vec![1], vec![1], 0, vec![7]),
         add_output_variable("Zone Mean Air Temperature".to_string(), "ZONE ONE".to_string(), crate::model::OutputReportFrequency::Hourly, None),
-        remove_output_variable("Zone Mean Air Temperature".to_string(), "ZONE ONE".to_string()),
+        remove_output_variable("Zone Mean Air Temperature".to_string(), "ZONE ONE".to_string(), crate::model::OutputReportFrequency::Hourly),
         bind_weather_file(store::ArtifactLink { target: semio_framework_artifact_reference::ArtifactRef { artifact_id: "hannover".into(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "epw".into() } }, pin: store::LinkPin::Head, role: "weather".into() }),
         unbind_weather_file(),
         connect_referenced_model(store::ArtifactLink { target: semio_framework_artifact_reference::ArtifactRef { artifact_id: "doc-2".into(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "model".into() } }, pin: store::LinkPin::Head, role: "model".into() }),

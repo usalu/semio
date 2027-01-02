@@ -1,0 +1,82 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-published-text.rs
+@@ -0,0 +1,68 @@
++//! 🧾️ Paid, Source-bound construction of one exact published picker field.
++use crate::original_media::PickerPublishedCommit;
++use semio_framework_job::{FixedTextInput, InteractiveJobCloseStep, OriginalFixedText, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
++
++#[derive(Clone, Copy)]
++pub enum PickerPublishedField { Operation, Generation, Revision, Incarnation, Representation }
++
++/// 🧾️ The caller retains this work and its output until both are delivered or retired.
++pub struct PickerPublishedText { binding: OriginalSourceBinding, commit: PickerPublishedCommit, field: PickerPublishedField, text: Option<OriginalFixedText>, delivered: bool, cancelling: bool }
++impl PickerPublishedText {
++    /// 🎟️ Captures the already-paid fixed commit under its exact original Source.
++    pub fn admit(commit: PickerPublishedCommit, field: PickerPublishedField, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() { return Ok(false); }
++        if matches!(field, PickerPublishedField::Incarnation | PickerPublishedField::Representation) && commit.replacement.is_none() {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picker replacement is unavailable").into());
++        }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), commit, field, text: None, delivered: false, cancelling: false }); Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "picker text changed its original Source").into()); } Ok(())
++    }
++    /// 📤️ Advances the paid field and moves it once to the caller's empty output.
++    pub fn step(&mut self, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.cancelling { return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker text is cancelling").into()); }
++        if self.delivered { return Ok(true); }
++        if self.text.is_none() {
++            if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker text destination is occupied").into()); }
++            let source = match self.field {
++                PickerPublishedField::Operation => FixedTextInput::Decimal(self.commit.operation),
++                PickerPublishedField::Generation => FixedTextInput::Decimal(self.commit.generation),
++                PickerPublishedField::Revision => FixedTextInput::Revision(&self.commit.revision),
++                PickerPublishedField::Incarnation => FixedTextInput::Decimal(self.commit.replacement.as_ref().expect("admitted replacement").incarnation()),
++                PickerPublishedField::Representation => FixedTextInput::Ascii(self.commit.replacement.as_ref().expect("admitted replacement").id()),
++            };
++            if !OriginalFixedText::admit(source, &mut self.text, cx)? { return Ok(false); }
++        }
++        let text = self.text.as_mut().expect("admitted text");
++        if !text.taken() { if !text.take_step(output, cx)? { return Ok(false); } }
++        else if output.is_none() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker text destination changed").into()); }
++        if !text.begin_close(cx)? { return Ok(false); }
++        if !matches!(text.close_step(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalFixedText>>() + size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        self.text.take(); self.delivered = true; Ok(true)
++    }
++    /// ♻️ Closes a partial builder; a previously transferred output stays with its destination.
++    pub fn cancel_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.cancelling {
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1); self.cancelling = true;
++        }
++        let Some(text) = self.text.as_mut() else { return Ok(true) };
++        if !text.begin_close(cx)? || !matches!(text.close_step(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalFixedText>>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.text.take(); Ok(true)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+@@ -30,6 +30,8 @@
+ pub type RawMediaPicker = RawPicker<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaInput = OriginalGuestMediaInput<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaIntent = OriginalMediaPickerIntent<RawMediaTarget>;
++#[path = "picker-published-text.rs"]
++pub(crate) mod picker_published_text;
+ #[path = "🧭️runtime.rs"]
+ pub mod runtime;
+ #[path = "📨️issue.rs"]

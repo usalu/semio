@@ -7,7 +7,7 @@ const web = createRequire(resolve(process.argv[2], "package.json"))("web-ifc");
 const scenario = JSON.parse(await readFile(new URL("./ifc-prism-browser.json", import.meta.url), "utf8"));
 const api = new web.IfcAPI();
 await api.Init();
-const model = api.OpenModel(await readFile(new URL("./🗑️generated/ifc-authored-prism-browser.ifc", import.meta.url)));
+const model = api.OpenModel(await readFile(process.argv[3] ?? new URL("./🗑️generated/ifc-authored-prism-browser.ifc", import.meta.url)));
 try {
   assert.equal(api.GetModelSchema(model), scenario.schema);
   const containment = api.GetLine(model, scenario.containment);

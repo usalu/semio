@@ -1,0 +1,53 @@
+[
+  {
+    "id": "valid-wall",
+    "entity": "IFCWALL",
+    "name": "Wall",
+    "accepted": true
+  },
+  {
+    "id": "empty-name",
+    "entity": "IFCWALL",
+    "name": "",
+    "accepted": true
+  },
+  {
+    "id": "other-entity",
+    "entity": "IFCSLAB",
+    "name": "Slab",
+    "accepted": true
+  },
+  {
+    "id": "too-long",
+    "entity": "IFCWALL",
+    "unit": "x",
+    "repeat": 256,
+    "accepted": false
+  },
+  {
+    "id": "max-unicode",
+    "entity": "IFCWALL",
+    "unit": "😀",
+    "repeat": 255,
+    "accepted": true
+  },
+  {
+    "id": "unset",
+    "entity": "IFCWALL",
+    "name": null,
+    "accepted": true
+  },
+  {
+    "id": "wrong-identity",
+    "entity": "IFCWALL",
+    "entityId": 17,
+    "name": "Wall",
+    "accepted": false
+  },
+  {
+    "id": "unsupported-entity",
+    "entity": "IFCCARTESIANPOINT",
+    "name": "point",
+    "accepted": false
+  }
+]

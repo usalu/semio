@@ -1,0 +1,5 @@
+[
+  {"reason":"drawing.geometry.cancelled","current":null,"other":null,"replacement":null},
+  {"reason":"Painted scene cache count limit exceeded","current":"points","other":null,"replacement":null},
+  {"reason":"drawing segment limit exceeded","current":"segments","other":null,"replacement":null}
+]

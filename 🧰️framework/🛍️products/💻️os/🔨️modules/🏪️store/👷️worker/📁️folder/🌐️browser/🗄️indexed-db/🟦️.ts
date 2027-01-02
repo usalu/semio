@@ -51,13 +51,18 @@ export function indexedDbDocumentRecordsV1(factory: IDBFactory): BrowserDocument
   return {
     head: (key) => read<BrowserDocumentHeadV1 | undefined>(HEADS, (store) => store.get(key)),
     heads: () => read<BrowserDocumentHeadV1[]>(HEADS, (store) => store.getAll()),
-    headPage: async (after, limit) => {
+    headPage: async (prefix, after, limit) => {
+      const start = prefix + "\n";
+      const end = prefix + "0";
+      if (after !== null && after >= end) return [];
+      const resumed = after !== null && after >= start;
+      const keys = IDBKeyRange.bound(resumed ? after : start, end, resumed, true);
       const transaction = (await open()).transaction(HEADS, "readonly");
       return await new Promise<readonly BrowserDocumentHeadV1[]>((resolve, reject) => {
         const heads: BrowserDocumentHeadV1[] = [];
         transaction.oncomplete = () => resolve(heads);
         transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
-        const cursor = transaction.objectStore(HEADS).openCursor(after === null ? undefined : IDBKeyRange.lowerBound(after, true));
+        const cursor = transaction.objectStore(HEADS).openCursor(keys);
         cursor.onsuccess = () => {
           const row = cursor.result;
           if (!row) return;
@@ -100,7 +105,7 @@ export function indexedDbDocumentRecordsV1(factory: IDBFactory): BrowserDocument
           const head = lookup.result as BrowserDocumentHeadV1 | undefined;
           if (!head || head.generation !== generation || head.pendingPublication !== payload || head.publicationState !== state) return;
           if (state === "prepared") store.put({ ...head, publicationState: "pending" });
-          else { const { pendingPublication: _pending, publicationState: _state, ...completed } = head; store.put(completed); }
+          else { const { pendingPublication: _pending, ...completed } = head; store.put({ ...completed, publicationState: "published" }); }
           advanced = true;
         };
       });

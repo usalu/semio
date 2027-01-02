@@ -19,14 +19,15 @@ export type NaturalSourceLaneV1 = Readonly<{
 export type NaturalSourceRuntimePortsV1 = Readonly<{
   openInstance: (appId: string, declaration: ShardNaturalSourceDeclaration, extent: number) => Promise<number>;
   destroyInstance: (instanceId: number) => Promise<void>;
-  holdLane: <T>(instanceId: number, run: (lane: NaturalSourceLaneV1) => Promise<T>) => Promise<T>;
+  holdLane: <T>(instanceId: number, run: (lane: NaturalSourceLaneV1) => Promise<T>, signal: AbortSignal) => Promise<T>;
   yieldTurn: () => Promise<void>;
   now: () => number;
 }>;
 
 export function createNaturalSourceRuntimeV1(ports: NaturalSourceRuntimePortsV1) {
-  const transfer = (instanceId: number, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1, action?: NaturalSourceActionV1) =>
-    ports.holdLane(instanceId, async (lane) => {
+  const transfer = (instanceId: number, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1, action?: NaturalSourceActionV1) => {
+    control.signal.throwIfAborted();
+    return ports.holdLane(instanceId, async (lane) => {
       const turns: WireTurnResult[] = [];
       let acknowledgements: readonly ShardEventEnvelope[] = [];
       const settle = async (): Promise<void> => {
@@ -61,9 +62,10 @@ export function createNaturalSourceRuntimeV1(ports: NaturalSourceRuntimePortsV1)
         unwatch?.();
         await settle();
       }
-    });
+    }, control.signal);
+  };
   return {
-    /** 📚️ The new instance holding the file, or `null` when the guest does not admit a paged source. */
+    /** 📚️ The new instance holding the file, or `null` when a prepared instance refuses the transfer. */
     openNaturalSource: async (appId: string, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<number | null> => {
       control.signal.throwIfAborted();
       let instanceId: number;
@@ -71,8 +73,7 @@ export function createNaturalSourceRuntimeV1(ports: NaturalSourceRuntimePortsV1)
         instanceId = await ports.openInstance(appId, declaration, file.size);
       } catch (error) {
         control.signal.throwIfAborted();
-        console.warn("[natural-source] the guest did not open for a paged source", error);
-        return null;
+        throw error;
       }
       try {
         if ((await transfer(instanceId, declaration, file, control)) === "completed") return instanceId;

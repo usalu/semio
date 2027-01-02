@@ -1,1 +1,9 @@
-{"pageSize":128,"hint":{"en":"Use the arrow keys to browse. Press Space to change the selection.","de":"Mit den Pfeiltasten blättern. Mit der Leertaste die Auswahl ändern."}}
+{
+  "rows": [
+    {"id":"n", "granularity":"node", "label":"Alpha"},
+    {"id":"e", "granularity":"edge", "label":"Alpha"},
+    {"id":"h", "granularity":"handle", "label":"Beta"}
+  ],
+  "selection": ["e"],
+  "domain": "domain"
+}

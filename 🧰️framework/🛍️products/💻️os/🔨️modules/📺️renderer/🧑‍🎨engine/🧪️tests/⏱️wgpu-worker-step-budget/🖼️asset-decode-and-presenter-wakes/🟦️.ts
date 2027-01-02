@@ -112,7 +112,11 @@ export function registerAssetDecodeAndPresenterWakeTests(): void {
     const source = readFileSync(BROWSER_WORKER_RS, "utf8").replace(/\s+/gu, "");
     const start = source.indexOf("letcontinue_frame=");
     const continuation = source.slice(start, source.indexOf("letoutput=BrowserTickOutput{", start));
-    expect(continuation).toMatch(/^letcontinue_frame=host\.runtime\.has_pending_icon_svg_preview\(\)\|\|!host\.presenter\.awaiting_runtime\(\)&&\(host\.runtime\.has_pending_text_work\(\)\|\|/u);
+    const presenterGate = "||!host.presenter.awaiting_runtime()&&(";
+    const [always, presenter] = continuation.split(presenterGate);
+    expect(always).toBe("letcontinue_frame=!recovery_faulted&&(host.runtime.has_pending_icon_svg_preview()||host.runtime.has_pending_board_cache_retirement_work()||host.runtime.has_pending_board_receipt_work())");
+    expect(presenter).toContain("host.runtime.has_progressable_applies()||!recovery_faulted&&(");
+    expect(presenter).toContain("host.runtime.has_pending_text_work()");
     expect(continuation).toMatch(/\|\|host\.presenter\.has_pending_presentation\(\)\);$/u);
   });
   it("matches Chromium task delivery for parked presenter completion and reentrant wake", async () => {

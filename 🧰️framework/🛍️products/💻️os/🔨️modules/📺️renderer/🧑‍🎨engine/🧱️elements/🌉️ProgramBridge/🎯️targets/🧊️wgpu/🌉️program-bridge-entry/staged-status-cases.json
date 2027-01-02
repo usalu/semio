@@ -1,0 +1,253 @@
+{
+  "token": {
+    "action": "ifc.editSelectedName",
+    "generation": "7",
+    "revision": "r1",
+    "window": "ifc-inspector-1"
+  },
+  "cases": [
+    {
+      "id": "ready",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0"
+      },
+      "accept": true,
+      "ready": true
+    },
+    {
+      "id": "idle",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": false,
+        "commitArgs": null,
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0"
+      },
+      "accept": true,
+      "ready": false
+    },
+    {
+      "id": "foreign-window",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "other"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0"
+      },
+      "accept": false
+    },
+    {
+      "id": "foreign-revision",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r2",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0"
+      },
+      "accept": false
+    },
+    {
+      "id": "forged-ready",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": null,
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0"
+      },
+      "accept": false
+    },
+    {
+      "id": "unknown-field",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "0",
+        "extra": true
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-counter",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "01"
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-range",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [],
+        "diagnosticOffset": "1",
+        "diagnosticTotal": "0"
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-diagnostic",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": true,
+        "commitArgs": {
+          "entityId": "16",
+          "nameParts": [
+            "Name"
+          ]
+        },
+        "diagnostics": [
+          {
+            "path": [
+              ""
+            ],
+            "code": "invalid",
+            "label": {
+              "en": "Bad",
+              "de": "Fehler"
+            }
+          }
+        ],
+        "diagnosticOffset": "0",
+        "diagnosticTotal": "1"
+      },
+      "accept": false
+    },
+    {
+      "id": "diagnostic-page",
+      "status": {
+        "token": {
+          "action": "ifc.editSelectedName",
+          "generation": "7",
+          "revision": "r1",
+          "window": "ifc-inspector-1"
+        },
+        "ready": false,
+        "commitArgs": null,
+        "diagnostics": [
+          {
+            "path": [
+              "name"
+            ],
+            "code": "required",
+            "label": {
+              "en": "Required",
+              "de": "Erforderlich"
+            }
+          }
+        ],
+        "diagnosticOffset": "1",
+        "diagnosticTotal": "2"
+      },
+      "accept": true,
+      "ready": false
+    }
+  ],
+  "arena": [
+    {
+      "id": "value arena busy",
+      "busy": true,
+      "inspection": "staging.unavailable"
+    },
+    {
+      "id": "same document after release",
+      "busy": false,
+      "inspection": "ready"
+    }
+  ]
+}

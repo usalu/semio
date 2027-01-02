@@ -115,7 +115,7 @@ impl OpeningState {
     }
 }
 
-async fn pick_and_route(source: Option<BrowserPickedFile>, catalog: BrowserCatalog, cancel: CancelToken) -> Result<BrowserOpenRouting, String> {
+async fn pick_and_route(source: Option<BrowserPickedFile>, mut catalog: BrowserCatalog, cancel: CancelToken) -> Result<BrowserOpenRouting, String> {
     let file = match source {
         Some(file) => file,
         None => {
@@ -126,6 +126,23 @@ async fn pick_and_route(source: Option<BrowserPickedFile>, catalog: BrowserCatal
             }
         }
     };
+    if let Some(owner) = catalog.probe_owner(&file) {
+        let request = serde_json::json!({ "op": "probe-picked-file", "token": file.token, "kindId": &owner }).to_string();
+        let reply = semio_framework_async::select2(cancel.cancelled(), host_io_call(&request, None)).await;
+        let result = match reply {
+            semio_framework_async::Either::Left(()) => {
+                release_browser_picked_file(file.token).await;
+                return Ok(BrowserOpenRouting::Cancelled(Some(file.token)));
+            }
+            semio_framework_async::Either::Right(Ok(reply)) if reply.len() <= 1024 => serde_json::from_str::<Option<String>>(&reply).ok(),
+            semio_framework_async::Either::Right(_) => None,
+        };
+        let Some(kind) = result else {
+            release_browser_picked_file(file.token).await;
+            return Err("open-file.content-probe-unavailable".into());
+        };
+        catalog.settle_probe(owner, kind);
+    }
     let watched = cancel.clone();
     let cache = RangeCache::new(file.size, move || watched.is_cancelled_now());
     for _ in 0..BROWSER_SNIFF_ROUNDS {
@@ -138,7 +155,13 @@ async fn pick_and_route(source: Option<BrowserPickedFile>, catalog: BrowserCatal
             return Ok(routing);
         }
         for (start, end) in misses {
-            cache.insert(start, end, read_picked_range(file.token, start, end).await?);
+            match read_picked_range(file.token, start, end).await {
+                Ok(bytes) => cache.insert(start, end, bytes),
+                Err(error) => {
+                    release_browser_picked_file(file.token).await;
+                    return Err(error);
+                }
+            }
         }
     }
     release_browser_picked_file(file.token).await;

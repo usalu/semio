@@ -1,0 +1,436 @@
+{
+  "schema": "drawing.flatten-shared-operands/v1",
+  "layers": [
+    {
+      "id": "a",
+      "kind": "path",
+      "name": "a",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            40
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            40
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "kind": "path",
+      "name": "b",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            20,
+            20
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            60,
+            20
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            60,
+            60
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            20,
+            60
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "id": "inner",
+      "kind": "boolean",
+      "name": "inner",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "operation": "union",
+      "children": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "c",
+      "kind": "path",
+      "name": "c",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            40
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            40
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "id": "middle",
+      "kind": "boolean",
+      "name": "middle",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "operation": "union",
+      "children": [
+        "inner",
+        "c"
+      ]
+    },
+    {
+      "id": "d",
+      "kind": "path",
+      "name": "d",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            20,
+            20
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            60,
+            20
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            60,
+            60
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            20,
+            60
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "id": "target",
+      "kind": "boolean",
+      "name": "target",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "operation": "union",
+      "children": [
+        "middle",
+        "d"
+      ]
+    },
+    {
+      "id": "outside",
+      "kind": "path",
+      "name": "outside",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            40,
+            40
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            40
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "id": "external",
+      "kind": "boolean",
+      "name": "external",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "shear": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": null,
+        "stroke": null
+      },
+      "operation": "union",
+      "children": [
+        "middle",
+        "outside"
+      ]
+    }
+  ],
+  "selected": [
+    "target"
+  ],
+  "expectedPresent": [
+    "a",
+    "b",
+    "inner",
+    "c",
+    "middle",
+    "target",
+    "outside",
+    "external"
+  ],
+  "expectedAbsent": [
+    "d"
+  ],
+  "expectedExternal": {
+    "external": [
+      "middle",
+      "outside"
+    ],
+    "middle": [
+      "inner",
+      "c"
+    ],
+    "inner": [
+      "a",
+      "b"
+    ]
+  },
+  "replacement": {
+    "selected": [
+      "middle"
+    ],
+    "expectedPresent": [
+      "middle",
+      "d",
+      "target",
+      "outside",
+      "external"
+    ],
+    "expectedAbsent": [
+      "a",
+      "b",
+      "inner",
+      "c"
+    ]
+  }
+}

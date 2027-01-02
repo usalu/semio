@@ -1,0 +1,67 @@
+{
+  "front": {
+    "name": "Front grid",
+    "size": 4
+  },
+  "rear": {
+    "name": "Rear target",
+    "size": 1,
+    "depth": -1
+  },
+  "rayXY": [
+    0.117,
+    0.329
+  ],
+  "scenes": [
+    {
+      "name": "Small static grid",
+      "segments": 223,
+      "triangles": 99458,
+      "morph": false,
+      "surfaceWorker": false
+    },
+    {
+      "name": "Large static grid",
+      "segments": 240,
+      "triangles": 115200,
+      "morph": false,
+      "surfaceWorker": true
+    },
+    {
+      "name": "Large held morph",
+      "segments": 240,
+      "triangles": 115200,
+      "morph": true,
+      "surfaceWorker": false
+    }
+  ],
+  "views": [
+    {
+      "name": "Front pick camera",
+      "z": 5,
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "hits": [
+        "Front grid",
+        "Rear target"
+      ]
+    },
+    {
+      "name": "Back pick camera",
+      "z": -5,
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "hits": [
+        "Rear target"
+      ]
+    }
+  ]
+}

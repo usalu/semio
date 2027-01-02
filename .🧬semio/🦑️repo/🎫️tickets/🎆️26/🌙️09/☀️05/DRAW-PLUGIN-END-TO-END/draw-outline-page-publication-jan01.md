@@ -1,0 +1,9 @@
+# Draw outline page publication
+
+The outline keeps one paging request tied to the source view until the requested page is rendered and its command is accepted. Either event may arrive first. A replacement outline or Escape releases the local paging lock and ignores the earlier request's eventual reply. If an accepted command has no rendered page after three seconds, the user can retry. That grace period begins after command acceptance, so it does not cut short work still in progress.
+
+The restored outline suite reproduced four of the five paging schedules before the fix (`20270101T111755592Z-62846-1uab3y`). All 21 outline tests passed after the fix (`20270101T111837898Z-67031-zcw2s2`), including rejection, Escape, missing publication and source replacement. Chromium and WebKit each passed six existing focus transitions and the three real-keyboard paging schedules in `20270101T111934661Z-72963-6axfok`. The neutral paging fixture is shared by the mounted and browser checks. The missing outline type-ahead fixture was recreated with accented labels, repeated keys, a multikey prefix and a shortcut that must reach the surrounding application.
+
+[Picker preview eviction](picker-retention-eviction-stage-jan01.md) now has funded runtime eviction and close/reuse tests, with Rust compilation and signed browser execution pending. [SVG radial focal radius](svg-radial-focal-radius.md) passed 131 TypeScript importer cases with a Sharp comparison for the shared fixture; the native regression remains unrun. 
+
+The native producer process still had only its capacity runner and sentinel as children at `20270101T111957815Z-75712-2abv6g`. It had yet to start the build payload. The ordered frontend, signed browser acceptance and production Pages staging await that build. The current Pages checkout still contains the previous preview.

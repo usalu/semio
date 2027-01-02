@@ -5,7 +5,8 @@ import { takeOverSelectedDocumentV1 } from "../../../🪝️shell/🤝️takeove
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
-import { readFileSync } from "node:fs";
+import shell from "../../../🪝️shell/🟦️.tsx?raw";
+import helper from "../../../🪝️shell/🤝️takeover/🟦️.ts?raw";
 import { BrowserSaveStateV1, type BrowserSaveStatePropsV1 } from "../../../💾️save-state/🟦️.tsx";
 import { documentLibraryTextV1 } from "../../../🟦️.tsx";
 import { saveFailureTextV1 } from "../../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
@@ -97,13 +98,11 @@ it("allows takeover retry after a rejected request", async () => {
 });
 
 it("keeps the shell takeover pending through the editor reopen", () => {
-  const shell = readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx", "utf8");
   const start = shell.indexOf("const takeOver =");
   expect(start).toBeGreaterThan(-1);
   const action = shell.slice(start, shell.indexOf("async function presentFile", start));
   expect(action).toContain('takeOverSelectedDocumentV1');
   expect(action).toContain('reopenV1(id, "editor", current)');
-  const helper = readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🤝️takeover/🟦️.ts", "utf8");
   expect(helper).toContain('await tab.takeOver(id)');
   expect(helper).toContain('await ports.reopen(id,');
 });

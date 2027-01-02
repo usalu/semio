@@ -65,6 +65,11 @@ test("a refused hit is passed over for the next one behind it", () => {
   const ray = { origin: [0.2, 0.2, 5] as const, direction: [0, 0, -1] as const };
   expect(raycastWorldSurfaceIndexV1(index, ray)!.distance).toBeCloseTo(4, 12);
   expect(raycastWorldSurfaceIndexV1(index, ray, (distance) => distance > 4.5)!.distance).toBeCloseTo(5, 12);
+  const visited: number[] = [];
+  const selected = raycastWorldSurfaceIndexV1(index, ray, (_distance, triangle) => { visited.push(triangle); return triangle === 0; });
+  expect(selected?.triangle).toBe(0);
+  expect(visited).toContain(1);
+  expect(visited).toContain(0);
 });
 
 test("an empty surface is never met", () => {

@@ -31,19 +31,39 @@ fn say(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
 
 /// 📣️ One notice carrying every note of a transfer in the reader's language, or none when there is nothing to say.
 pub fn notice(title: &str, notes: &[String]) -> Option<Effect> {
-    (!notes.is_empty()).then(|| {
-        let shown = notes.iter().take(10).cloned().collect::<Vec<_>>().join("; ");
-        let more = notes.len().saturating_sub(10);
+    notice_limited(title, notes.len(), notes.iter().cloned())
+}
+
+fn notice_limited(title: &str, count: usize, notes: impl Iterator<Item = String>) -> Option<Effect> {
+    (count != 0).then(|| {
+        let shown = notes.take(10).collect::<Vec<_>>().join("; ");
+        let more = count.saturating_sub(10);
         let tail = if more == 0 { String::new() } else { format!(" (+{more})") };
         Effect::Notify { message: format!("{title}: {shown}{tail}") }
     })
 }
 
-/// 🗂️ Bounds and sanitizes a proposed export basename.
+/// 🗂️ Bounds a download basename and leaves room for the format suffix on supported file systems.
 pub fn file_stem(name: &str) -> String {
-    let stem: String = name.chars().take(128).map(|letter| if letter.is_alphanumeric() || letter == '-' || letter == '_' { letter } else { '-' }).collect();
+    let mut stem = String::new();
+    for letter in name.chars().take(128) {
+        let letter = if letter.is_alphanumeric() || matches!(letter, '-' | '_') { letter } else { '-' };
+        if stem.len() + letter.len_utf8() > 240 { break; }
+        stem.push(letter);
+    }
     let stem = stem.trim_matches('-');
-    if stem.is_empty() { "energy-model".to_string() } else { stem.to_string() }
+    if stem.is_empty() { return "energy-model".into(); }
+    let upper = stem.to_ascii_uppercase();
+    let port = upper.strip_prefix("COM").or_else(|| upper.strip_prefix("LPT"));
+    let reserved_port = port.is_some_and(|suffix| {
+        let mut digits = suffix.chars();
+        matches!((digits.next(), digits.next()), (Some('1'..='9' | '¹' | '²' | '³'), None))
+    });
+    if reserved_port || matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL") {
+        format!("energy-{stem}")
+    } else {
+        stem.to_owned()
+    }
 }
 
 fn text_download(filename: String, mime_type: &str, bytes: Vec<u8>) -> Result<Effect, Fault> {
@@ -56,13 +76,12 @@ fn binary_download(filename: String, mime_type: &str, bytes: &[u8]) -> Effect {
 }
 
 /// 📝️ Formats the notices emitted by the same codec that wrote the download.
-fn energyplus_notes(snapshot: &EnergyModelSnapshot, diagnostics: &[semio_framework_diagnostic::notice::Notice], locale: Option<Locale>) -> Vec<String> {
-    let Some(locale) = locale else { return Vec::new() };
-    let mut notes: Vec<String> = diagnostics.iter().map(|notice| export::report::line(notice, locale == Locale::De)).collect();
-    if snapshot.weather_link.get().is_some() {
-        notes.push(say(locale, "the weather link is not part of the file", "die Wetterverknüpfung ist nicht Teil der Datei").into());
-    }
-    notes
+fn energyplus_notice(snapshot: &EnergyModelSnapshot, diagnostics: &[semio_framework_diagnostic::notice::Notice], locale: Option<Locale>) -> Option<Effect> {
+    let locale = locale?;
+    let weather = snapshot.weather_link.get().is_some();
+    let notes = diagnostics.iter().map(|notice| export::report::line(notice, locale == Locale::De)).chain(
+        weather.then_some(()).into_iter().map(|_| say(locale, "the weather link is not part of the file", "die Wetterverknüpfung ist nicht Teil der Datei").to_owned()));
+    notice_limited(say(locale, "Not kept in the file", "Nicht in der Datei enthalten"), diagnostics.len() + usize::from(weather), notes)
 }
 
 const PREVIEW_MAX_RINGS: usize = 1024;
@@ -224,17 +243,17 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
     }
     let stem = file_stem(name);
     let written = |error: &dyn std::fmt::Display| refusal("energy.export.refused", format!("The model cannot be written as {format}: {error}"), format!("Das Modell kann nicht als {format} geschrieben werden: {error}")).with_param("format", format);
-    let mut notes = Vec::new();
+    let mut transfer_notice = None;
     let download = match format {
         "svg" => text_download(format!("{stem}.svg"), "image/svg+xml", model_preview(snapshot).map_err(|error| written(&error))?)?,
         "idf" => {
             let file = export::idf::serialize_noticed(snapshot).map_err(|error| written(&error))?;
-            notes = energyplus_notes(snapshot, &file.notices, locale);
+            transfer_notice = energyplus_notice(snapshot, &file.notices, locale);
             text_download(format!("{stem}.idf"), "text/plain", file.value.into_bytes())?
         }
         "epjson" => {
             let file = export::epjson::serialize_bytes_noticed(snapshot).map_err(|error| written(&error))?;
-            notes = energyplus_notes(snapshot, &file.notices, locale);
+            transfer_notice = energyplus_notice(snapshot, &file.notices, locale);
             text_download(format!("{stem}.epjson"), "application/json", file.value)?
         }
         "json" => text_download(format!("{stem}.json"), "application/json", export::json::serialize_bytes(snapshot).map_err(|error| written(&error))?)?,
@@ -252,7 +271,7 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
             let message = say(locale, "This export stores a link to the weather file. Select the file again when you open the model on another device.", "Dieser Export speichert eine Verknüpfung zur Wetterdatei. Wählen Sie die Datei erneut aus, wenn Sie das Modell auf einem anderen Gerät öffnen.");
             return Some(Effect::Notify { message: message.into() });
         }
-        notice(say(locale, "Not kept in the file", "Nicht in der Datei enthalten"), &notes)
+        transfer_notice
     });
     Ok(std::iter::once(download).chain(told).collect())
 }
@@ -260,23 +279,23 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
 /// 📤️ The effects that hand the per-surface results of the current run to the user as a file of `format`.
 pub fn export_results<S: EnergyResultSource>(results: Option<&IndexedEnergyResults<S>>, surface_name: &dyn Fn(u32) -> String, name: &str, format: &str, locale: Option<Locale>) -> Result<Vec<Effect>, Fault> {
     let results = results.ok_or_else(|| refusal("energy.export.no-run", "There are no simulation results yet. Run the simulation first.", "Es gibt noch keine Simulationsergebnisse. Zuerst die Simulation ausführen."))?;
-    let rows: Vec<export::results_tables::SurfaceRow> = results
-        .rows()
-        .map(|(id, [conduction_loss, conduction_gain, solar_transmitted, solar_absorbed])| export::results_tables::SurfaceRow {
-            id,
-            name: surface_name(id),
-            conduction_loss_kwh: f64::from(conduction_loss),
-            conduction_gain_kwh: f64::from(conduction_gain),
-            solar_transmitted_kwh: f64::from(solar_transmitted),
-            solar_absorbed_kwh: f64::from(solar_absorbed),
-        })
-        .collect();
-    let tables = [export::results_tables::surface_table(&rows)];
+    let tables = || {
+        [export::results_tables::surface_table(results.rows().map(|(id, [conduction_loss, conduction_gain, solar_transmitted, solar_absorbed])| {
+            export::results_tables::SurfaceRow {
+                id,
+                name: surface_name(id),
+                conduction_loss_kwh: f64::from(conduction_loss),
+                conduction_gain_kwh: f64::from(conduction_gain),
+                solar_transmitted_kwh: f64::from(solar_transmitted),
+                solar_absorbed_kwh: f64::from(solar_absorbed),
+            }
+        }))]
+    };
     let stem = file_stem(name);
     let written = |error: &dyn std::fmt::Display| refusal("energy.export.refused", format!("The results cannot be written as {format}: {error}"), format!("Die Ergebnisse können nicht als {format} geschrieben werden: {error}")).with_param("format", format);
     let download = match format {
-        "csv" => text_download(format!("{stem}-surfaces.csv"), "text/csv", export::csv_results::serialize_tables(&tables).map_err(|error| written(&error.message))?.bytes)?,
-        "xlsx" => binary_download(format!("{stem}-surfaces.xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &export::xlsx_results::serialize_tables(&tables).map_err(|error| written(&error.message))?.bytes),
+        "csv" => text_download(format!("{stem}-surfaces.csv"), "text/csv", export::csv_results::serialize_tables(&tables()).map_err(|error| written(&error.message))?.bytes)?,
+        "xlsx" => binary_download(format!("{stem}-surfaces.xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &export::xlsx_results::serialize_tables(&tables()).map_err(|error| written(&error.message))?.bytes),
         _ => return Err(refusal("energy.export.format", format!("Unknown result format '{format}'"), format!("Unbekanntes Ergebnisformat „{format}“")).with_param("format", format)),
     };
     let note = locale.map(|locale| Effect::Notify { message: say(locale, "The file holds the surface results of the current run only, not the zone, meter or time series tables", "Die Datei enthält nur die Flächenergebnisse des aktuellen Laufs, nicht die Zonen-, Zähler- oder Zeitreihentabellen").to_string() });

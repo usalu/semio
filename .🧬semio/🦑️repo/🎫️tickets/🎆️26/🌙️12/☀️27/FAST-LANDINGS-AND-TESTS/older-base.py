@@ -4,11 +4,11 @@ Also THE TO AND FRO (live-is-whole, 1 January 2027, 13:36): two Macs send one fi
 And THE STALE BASE, `stale`: a sending that says itself it was built on an older text goes over another Mac's newer one without a word (g1-m01's two lines put the snapshot code back by 110, 1 January 2027, 13:38:41); told with whether both join by themselves, so that we can lay the joined text. That one is a mend of live, no question to anybody.
 @see live-is-whole's to-and-fro.py, change-sets' built-on-older.py, whose judgement this is"""
 import collections,difflib,glob,hashlib,json,os,subprocess,sys,tempfile,time
-STORE="/Users/Shared/semio-store/v1/";SHARE=os.path.expanduser("~/.local/share/semio/");LEAST=8;WINDOW=6*3600e3
+STORE="/Users/Shared/semio-store/v1/";SHARE=os.path.expanduser("~/.local/share/semio/");LEAST=8;WINDOW=6*3600e3;LARGE=8<<20
 def lines(b):return None if b is None or b"\0" in b[:4000] else collections.Counter(l.strip() for l in b.split(b"\n") if len(l.strip())>3)
 def blob(s):
     try:
-        p=f"{STORE}blobs/{s[:2]}/{s}";return open(p,"rb").read() if os.path.getsize(p)<=1<<20 else None
+        p=f"{STORE}blobs/{s[:2]}/{s}";return open(p,"rb").read() if os.path.getsize(p)<=LARGE else None
     except(OSError,TypeError):return None
 def judge(V,e,read=blob):
     """⚖️ V: (ms, sum, machine) of the path so far, oldest first; e: the sending. The finding, or None."""
@@ -68,6 +68,14 @@ def stale(head,e,read=blob,parents={}):
     o=lines(B) if B is not None else None;gone=(n-o if o is not None else n)-x;A=ancestor(head[2],s,parents);j=join(read(A) if A else B,N,X);ms=int(e["hlc"][:13]);at=lambda y:time.strftime("%Y-%m-%d %H:%M:%S",time.localtime(y/1000));c=sum(gone.values())
     if j==X or not c and o is None:return None
     return {"kind":"stale","path":e["path"],"atMs":ms,"at":at(ms),"sender":who,"author":head[1],"authorAt":at(head[0]),"gone":c,"added":c,"base":b,"builtOn":head[2],"sent":s,"urgent":False,"joins":j is not None,"ancestor":A or b,"lines":[l.decode("utf8","replace")[:200] for l in gone][:40]}
+def blind(head,e,read=blob,before=None):
+    """🙈️ A sending "as new", without a base, over another Mac's text: no receiver can hold it back, since the fifteen-minute rule needs a base. Four of g1-m21 on 1 January 2027, 19:56 to 20:03; one shut every take-over of live as tools. The old sync does so by itself when an unsent own text clashes with an arriving one (`keep_local`, change-sets). Told when NEW lines of the text before, against the one it was built on (`before`), are not in it; all its lines where that is not known."""
+    s,who=e.get("sha256"),e["hlc"][21:]
+    if e.get("operation")!="put" or e.get("base") or not s or not head or head[1]==who or who=="g1-server" or head[2] in(None,s):return None
+    n,x=lines(read(head[2])),lines(read(s))
+    if n is None or x is None:return None
+    o=lines(read(before)) if before else None;gone=(n-o if o is not None else n)-x;c=sum(gone.values());ms=int(e["hlc"][:13]);at=lambda y:time.strftime("%Y-%m-%d %H:%M:%S",time.localtime(y/1000))
+    return {"kind":"stale","blind":True,"path":e["path"],"atMs":ms,"at":at(ms),"sender":who,"author":head[1],"authorAt":at(head[0]),"gone":c,"added":c,"base":None,"builtOn":head[2],"sent":s,"urgent":False,"joins":False,"ancestor":None,"lines":[l.decode("utf8","replace")[:200] for l in gone][:40]} if c else None
 def landed(path,ms):
     """🛬️ The landing of ours that wrote this path up to a quarter of an hour before the sending."""
     for x in os.listdir(SHARE):
@@ -88,6 +96,10 @@ def refused(r,root=os.path.expanduser("~/Documents/semio/"),read=blob):
     except OSError:return 0
     a,b,c=lines(read(r["sent"])),lines(read(r["base"])),lines(live)
     return 0 if r.get("kind")!="stale" or None in(a,b,c) or hashlib.sha256(live).hexdigest()==r["sent"] else sum(((a-b)-c).values())
+def big_lock(e,size=lambda s:os.path.getsize(f"{STORE}blobs/{s[:2]}/{s}")):
+    """🔒️ A lock above 1 MB, which Cargo writes anew and nobody reads line by line; every other large file is looked at, since just those cannot be secured on the Macs (`taxonomy.json`, 1 January 2027, 20:03: not rung at the old limit of 1 MB)."""
+    try:return e["path"].endswith("Cargo.lock") and bool(e.get("sha256")) and size(e["sha256"])>1<<20
+    except OSError:return True
 class Run:
     """🔁️ Keeps where each journal was read to, the texts of the last two days per path, and of everything older only short sums: which path had which text, and who sent its newest when."""
     def __init__(self,days=14):self.at,self.last,self.had,self.newest,self.names,self.parents,self.days={},collections.defaultdict(list),set(),{},[],collections.defaultdict(dict),days
@@ -124,7 +136,7 @@ class Run:
         """🔎️ The findings among what is new, sent at or after `since` (ms)."""
         found=[]
         for e in self.events():
-            V,W=self.last[e["path"]],self.parents[e["path"]];(W.setdefault(e["sha256"],e["base"]) if e["sha256"] and e["base"] and e["base"]!=e["sha256"] else None);r=(stale(self.head(e["path"]),e,parents=W) or again(self.head(e["path"]),hash((e["path"],e["sha256"])) in self.had,e) or judge(V,e) or turns(V,e)) if int(e["hlc"][:13])>=since else None
+            V,W=self.last[e["path"]],self.parents[e["path"]];(W.setdefault(e["sha256"],e["base"]) if e["sha256"] and e["base"] and e["base"]!=e["sha256"] else None);r=(blind(self.head(e["path"]),e,before=W.get((self.head(e["path"]) or (0,0,None))[2])) or stale(self.head(e["path"]),e,parents=W) or again(self.head(e["path"]),hash((e["path"],e["sha256"])) in self.had,e) or judge(V,e) or turns(V,e)) if int(e["hlc"][:13])>=since and not big_lock(e) else None
             if r and not(r["sender"]=="g1-server" and landed(r["path"],r["atMs"])):found.append({**r,"missingOnLive":absent(r),"refusedLines":refused(r)})
             V.append((int(e["hlc"][:13]),e["sha256"],e["hlc"][21:]));del V[:-12];self.keep(e)
         return found
@@ -137,9 +149,12 @@ def test():
     w=lambda s,m="g1-m07",ms=3000,**k:turns([(500,"o","g1-m21"),(1000,k.get("a","k"),"g1-m07"),(2000,"b2","g1-m16")],{**e(s,m,ms),**({"path":k["path"]} if "path" in k else {})},T.get);assert absent({"path":"/none","lines":["a"]},"/none")==-1;T["b2"]=T["k"]+b"\n"+b"\n".join(b"second %d"%i for i in range(9));assert w("k")["gone"]==9 and w("k")["kind"]=="turns" and w("b2") is None and w("k","g1-m16") is None and w("k",ms=3700000) is None and w("k",path="x/Cargo.lock") is None
     T.update(s0=b"a\nlong line b\nc\nd\ne\nf\nlong line g\n",s1=b"a\nlong line b2\nc\nd\ne\nf\nlong line g\n",s2=b"a\nlong line b\nc\nd\ne\nf\nlong line g2\n",s3=b"a\nlong line b3\nc\nd\ne\nf\nlong line g\n");z=lambda s,b="s0",m="g1-m01",tip="s1":stale((9,"g1-m07",tip),e(s,m,50,b),T.get)
     assert join(T["s0"],T["s1"],T["s2"])==b"a\nlong line b2\nc\nd\ne\nf\nlong line g2\n" and z("s2")["joins"] and z("s2")["gone"]==1 and not z("s3")["joins"] and z("s2",b="s1") is None and z("s2",m="g1-m07") is None and z("s1") is None and z("s2",m="g1-server") is None
+    q=lambda s,b=None,m="g1-m01",tip="s1":blind((9,"g1-m07",tip),e(s,m,50,b),T.get)
+    assert q("s2")["blind"] and q("s2")["gone"]==2 and q("s2",b="s0") is None and q("s1") is None and q("s2",m="g1-m07") is None and q("s2",m="g1-server") is None and blind(None,e("s2","g1-m01",50,None),T.get) is None and refused(q("s2"),"/",T.get)==0 and blind((9,"g1-m07","s1"),e("s2","g1-m01",50,None),T.get,"s0")["gone"]==1
     assert ancestor("m2","n2",{"m2":"m1","m1":"o","n2":"n1","n1":"o"})=="o" and ancestor("a","b",{"a":"x","b":"y"}) is None and ancestor("a","a1",{"a1":"a"})=="a" and ancestor("a","b",{"a":"a0","a0":"a","b":"a0"})=="a0"
     with tempfile.TemporaryDirectory() as d:
         open(d+"/p","wb").write(T["s1"]);r=z("s2");assert refused(r,d+"/",T.get)==1 and refused({**r,"kind":"turns"},d+"/",T.get)==0 and refused({**r,"sent":hashlib.sha256(T["s1"]).hexdigest()},d+"/",lambda s:T.get(s) or T["s1"])==0
+    assert big_lock({"path":"a/Cargo.lock","sha256":"x"},lambda s:2<<20) and not big_lock({"path":"a/Cargo.lock","sha256":"x"},lambda s:9) and not big_lock({"path":"a.json","sha256":"x"},lambda s:2<<20)
     R=Run();[R.keep(x) for x in(e("o","g1-m07",5000),e("b","g1-m16",4000))];assert R.head("p")==(5000,"g1-m07","o") and R.head("q") is None and len(R.had)==2;print("all good")
 if __name__=="__main__":
     if sys.argv[1:]==["test"]:test()

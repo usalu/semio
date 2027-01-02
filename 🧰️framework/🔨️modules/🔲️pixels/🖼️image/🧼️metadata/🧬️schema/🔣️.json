@@ -3,10 +3,21 @@
   "title": "Private picture metadata removal cases",
   "type": "object",
   "additionalProperties": false,
-  "required": ["traces", "cases"],
+  "required": ["traces", "cases", "animatedChunks"],
   "properties": {
     "comment": { "type": "string" },
     "traces": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/hex" } },
+    "animatedChunks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "repetitions", "stepBytes", "minimumTurns"],
+      "properties": {
+        "base": { "type": "string", "minLength": 1 },
+        "repetitions": { "type": "integer", "minimum": 1 },
+        "stepBytes": { "type": "integer", "minimum": 1 },
+        "minimumTurns": { "type": "integer", "minimum": 1 }
+      }
+    },
     "cases": {
       "type": "array",
       "minItems": 1,

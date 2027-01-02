@@ -14,7 +14,7 @@ fn editable_pages_keep_only_visible_selection_and_preserve_camera() {
         let mut view = semio_plugin::ViewModel::new(Locale::En, semio_plugin::Terminology::Native);
         view.window_id = fixture["window"].as_str().map(str::to_owned);
         view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: fixture["body"].as_str().unwrap().into(), node_key: fixture["window"].as_str().unwrap().into(), open: None, offset: row["index"].as_u64().unwrap() as u32, rows: 1 });
-        let canvas = Canvas { directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: selected.clone(), editable: true, domain: GRAPH_DOMAIN, ..Default::default() };
+        let canvas = Canvas { directed_edges: DirectedEdges::All, selection: selected.clone(), editable: true, domain: GRAPH_DOMAIN, ..Default::default() };
         let (body, visible) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, nodes.clone(), edges.clone(), (0.0, 0.0, 1.0), &saved, canvas, Locale::En, "Before", &view, fixture["body"].as_str().unwrap()).unwrap();
         let expected: Vec<String> = row["visible"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().into()).collect();
         assert_eq!(visible, expected);
@@ -36,7 +36,7 @@ fn editable_pages_keep_only_visible_selection_and_preserve_camera() {
     collision_nodes.push(NodeGraphNodeRecord { id: fixture["collision"]["offPageNode"].as_str().unwrap().into(), ..Default::default() });
     let mut view = semio_plugin::ViewModel::new(Locale::En, semio_plugin::Terminology::Native);
     view.window_id = fixture["window"].as_str().map(str::to_owned);
-    let canvas = Canvas { directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: vec![fixture["collision"]["offPageNode"].as_str().unwrap().into(), fixture["collision"]["visibleHandle"].as_str().unwrap().into()], editable: true, domain: GRAPH_DOMAIN, ..Default::default() };
+    let canvas = Canvas { directed_edges: DirectedEdges::All, selection: vec![fixture["collision"]["offPageNode"].as_str().unwrap().into(), fixture["collision"]["visibleHandle"].as_str().unwrap().into()], editable: true, domain: GRAPH_DOMAIN, ..Default::default() };
     let (_, visible) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, collision_nodes, edges, (0.0, 0.0, 1.0), &saved, canvas, Locale::En, "Before", &view, fixture["body"].as_str().unwrap()).unwrap();
     assert_eq!(visible, vec![fixture["collision"]["visibleHandle"].as_str().unwrap().to_owned()]);
 
@@ -116,4 +116,21 @@ fn clamped_scene_echoes_only_an_exact_generation() {
     assert_eq!(render(&view), Some(semio_ui_scene::BoardPageResolution { requested: 5, resolved: 0, generation: 7 }));
     view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: body.into(), node_key: "framework.board-page-generation.v1".into(), open: None, offset: 8, rows: 1 });
     assert_eq!(render(&view), None);
+}
+
+#[test]
+fn rule_creation_targets_visible_nodes_in_graph_order() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("before-pages.json")).unwrap();
+    for row in fixture["ruleAction"].as_array().unwrap() {
+        let nodes: Vec<String> = serde_json::from_value(row["nodes"].clone()).unwrap();
+        let visible: Vec<String> = serde_json::from_value(row["visible"].clone()).unwrap();
+        let count = row["selectedCount"].as_u64().unwrap() as usize;
+        let result = rule_selection_action(nodes.iter().map(String::as_str), &visible, count);
+        let actual = match result {
+            None => serde_json::json!({"mode": "disabled"}),
+            Some(VisibleRuleSelection::Current) => serde_json::json!({"mode": "current"}),
+            Some(VisibleRuleSelection::Page(ids)) => serde_json::json!({"mode": "page", "ids": serde_json::from_str::<Vec<String>>(&ids).unwrap()}),
+        };
+        assert_eq!(actual, row["expected"]);
+    }
 }

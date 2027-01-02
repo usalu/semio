@@ -25,6 +25,7 @@ pub struct JsonPaidGrammarReceiver<V: JsonParsedValue> {
     parser: JsonGrammarCursor<V>,
     source: usize,
     source_length: usize,
+    source_turn: Option<semio_framework_value::retained_clone::OriginalSourceTurnIdentity>,
 }
 
 impl<V: JsonParsedValue> JsonPaidGrammarReceiver<V> {
@@ -53,7 +54,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarReceiver<V> {
             if !effect.performed(work)? { return Err(ValueError::invariant("JSON receiver exceeded its initialization work")); }
             let mut parser = JsonGrammarCursor::new(policy);
             parser.limits = limits;
-            let receiver = Self { parser, source: source as *const S as *const () as usize, source_length: source.byte_len() };
+            let receiver = Self { parser, source: source as *const S as *const () as usize, source_length: source.byte_len(), source_turn: effect.work_source_turn() };
             Ok(Some((receiver, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
         })();
         match effect.performed_since(boundary) { Ok(work) => RetainedWorkOutcome { result, work }, Err(error) => RetainedWorkOutcome { result: Err(error), work: 0 } }
@@ -65,6 +66,12 @@ impl<V: JsonParsedValue> JsonPaidGrammarReceiver<V> {
         }
         Ok(())
     }
+
+    /// 🪪️ The original Source that funded this receiver, when present.
+    pub fn source_turn(&self)->Option<semio_framework_value::retained_clone::OriginalSourceTurnIdentity>{self.source_turn}
+
+    /// 🛂️ The duplicate-member policy of the original grammar.
+    pub fn member_policy(&self)->JsonMemberPolicy{self.parser.policy}
 
     /// 🔖️ The current real grammar phase.
     pub fn phase(&self) -> &'static str { self.parser.phase() }

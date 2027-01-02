@@ -121,7 +121,7 @@ pub fn flat_scene(document: &Puzzle2dSnapshot) -> semio_plugin::Board2dScene {
     semio_plugin::Board2dScene {
         snapshot_json: puzzle2d_board_snapshot_json(&snapshot), camera_json: camera,
         glyph_catalogs_json: board_kind_catalogs_json_or_inferred(&snapshot).unwrap_or_else(|| "{}".into()),
-        selection_json: "[]".into(), highlighted_ids_json: "[]".into(), interactive: false, browse: true, page_resolution: None, hovered_id: None, active_utility: None,
+        selection_json: "[]".into(), highlighted_ids_json: "[]".into(), interactive: false, browse: true, page_resolution: None, selection_action: None, hovered_id: None, active_utility: None,
         selection_method: "rectangle".into(), grid_visible: true, grid_snap_enabled: false, grid_factor: 1.0,
         selectable_nodes: false, selectable_edges: false, selectable_handles: false, suggestion_offset: 0.0,
         brush_weights_json: "{}".into(), placement_compatibility_json: "[]".into(), lod_mode: "automatic".into(),

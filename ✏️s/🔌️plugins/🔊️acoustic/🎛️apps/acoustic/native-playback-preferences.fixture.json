@@ -55,5 +55,31 @@
       },
       "ordinals": null
     }
+  ],
+  "variants": [
+    {
+      "source": 1,
+      "listener": 2,
+      "mode": "room",
+      "variant": 65538
+    },
+    {
+      "source": 1,
+      "listener": 2,
+      "mode": "direct",
+      "variant": 1073807362
+    },
+    {
+      "source": 1,
+      "listener": 2,
+      "mode": "dry",
+      "variant": 2147549186
+    },
+    {
+      "source": 16383,
+      "listener": 65535,
+      "mode": "dry",
+      "variant": 3221225471
+    }
   ]
 }

@@ -17,6 +17,12 @@ use source::SourceWalk;
 mod emit;
 #[path = "native-step-write.rs"]
 mod writing;
+#[path = "native-step-syntax-stream.rs"]
+mod syntax_stream;
+pub use syntax_stream::{NativeStepOutputFragment, NativeStepSyntaxStream};
+#[path = "native-step-export-preflight.rs"]
+mod export_preflight;
+pub use export_preflight::NativeStepExportPreflight;
 #[path = "step-native.rs"]
 mod native;
 pub use native::Ifc4x3IntoTxtNative;
@@ -24,7 +30,7 @@ pub use native::Ifc4x3IntoTxtNative;
 mod reading;
 #[path="native-step-import.rs"]
 mod importing;
-pub use reading::{read as receive_ifc4x3_step_txt,read_owned as receive_ifc4x3_step_owned,NativeStepReadError,OwnedStepUtf8,OwnedUtf8Borrow};
+pub use reading::{read_after_description_owned as receive_ifc4x3_step_after_description_owned,NativeStepDescriptionFailure,NativeStepFileDescription,NativeStepHeaderPreparation,read as receive_ifc4x3_step_txt,read_owned as receive_ifc4x3_step_owned,read_preflight_owned as receive_ifc4x3_step_preflight_owned,read_prepared_owned as receive_ifc4x3_step_prepared_owned,NativeStepDecodedText,NativeStepExchangeStart,NativeStepListExtent,NativeStepListExtents,NativeStepListTable,NativeStepPreflight,NativeStepPreflightCounts,NativeStepReadError,NativeStepReference,NativeStepReferenceCursor,NativeStepReferenceStep,NativeStepRecordCursor,NativeStepRecordLimits,NativeStepRecordRange,NativeStepRecordStep,OwnedStepUtf8,OwnedUtf8Borrow};
 pub use importing::TxtIntoIfc4x3Native;
 
 /// 🫴️ Publishes natural STEP inside the UTF-8 artifact envelope through the original encoder owner.
@@ -36,8 +42,6 @@ pub const IFC4X3_STEP_SCHEMA: &str = "IFC4X3_ADD2";
 const MAX_SOURCE_BYTES: usize = 256 * 1024 * 1024;
 const MAX_RECORD_BYTES: usize = 8 * 1024 * 1024;
 const MAX_DEPTH: usize = 64;
-const EMPTY_HEADER: &str = "ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4X3_ADD2'));ENDSEC;DATA;";
-const END: &str = "ENDSEC;END-ISO-10303-21;";
 
 /// 📍 Import refusals identify original UTF-8 bytes; export uses produced byte positions or zero before source exists.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -77,42 +81,50 @@ struct Records<'a> {
     max_record_bytes: usize,
 }
 impl<'a> Records<'a> {
-    fn next(&mut self, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<Option<&'a str>, IfcStepError> {
+    fn next(&mut self, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<Option<StepRecord<'a>>, IfcStepError> {
         let start = self.at;
         let mut source = SourceWalk::new(self.text, start, 0, self.text.len(), start.saturating_add(self.max_record_bytes));
         let mut depth = 0usize;
         source.trivia(control)?;
+        let head = source.at;
         while let Some(byte) = source.peek(control)? {
             match byte {
                 b'\'' | b'"' => source.quoted(byte, control)?,
                 b'(' => { depth += 1; if depth > MAX_DEPTH + 2 { return Err(refusal("step.depth", "STEP nesting exceeds the bounded source depth", source.at)); } source.at += 1; }
                 b')' => { depth = depth.checked_sub(1).ok_or_else(|| refusal("step.syntax", "Unbalanced closing parenthesis", source.at))?; source.at += 1; }
-                b';' if depth == 0 => { source.at += 1; self.at = source.at; return Ok(Some(&self.text[start..self.at])); }
+                b';' if depth == 0 => { source.at += 1; self.at = source.at; return Ok(Some(StepRecord { text: &self.text[start..self.at], start, head: head - start, total: self.text.len() })); }
                 _ => { if source.prefix(b"/*", control)?.is_some() || source.prefix(b"\\N\\", control)?.is_some() || source.prefix(b"\\F\\", control)?.is_some() { source.trivia(control)?; } else { source.at += 1; } }
             }
         }
         self.at = source.at;
-        if strip_trivia(&self.text[start..], control)?.is_empty() { Ok(None) } else { Err(refusal("step.syntax", "Missing STEP record terminator", start)) }
+        if head == self.text.len() { Ok(None) } else { Err(refusal("step.syntax", "Missing STEP record terminator", start)) }
     }
 }
 
-fn strip_trivia<'a>(record: &'a str, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<&'a str, IfcStepError> {
-    let mut source = SourceWalk::new(record, 0, 0, 0, record.len());
-    source.trivia(control)?;
-    Ok(&record[source.at..])
+struct StepRecord<'a> {
+    text: &'a str,
+    start: usize,
+    head: usize,
+    total: usize,
 }
-fn command(record: &str, expected: &str, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<bool, IfcStepError> {
-    let mut source = SourceWalk::new(record, 0, 0, 0, record.len());
-    source.trivia(control)?;
-    if !source.consume(expected.as_bytes(), control)? { return Ok(false); }
-    source.trivia(control)?;
-    Ok(source.peek(control)?.is_none())
-}
-fn keyword(record: &str, expected: &str, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<bool, IfcStepError> {
-    let mut source = SourceWalk::new(record, 0, 0, 0, record.len());
-    source.trivia(control)?;
-    if !source.consume(expected.as_bytes(), control)? { return Ok(false); }
-    Ok(!source.peek(control)?.is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'_'))
+
+impl<'a> StepRecord<'a> {
+    fn content(&self) -> &'a str { &self.text[self.head..] }
+
+    fn walk(&self) -> SourceWalk<'a> {
+        SourceWalk::new(self.text, self.head, self.start, self.total, self.text.len())
+    }
+
+    fn command(&self, expected: &str, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<bool, IfcStepError> {
+        let mut source = self.walk();
+        Ok(source.consume(expected.as_bytes(), control)? && source.at == self.text.len())
+    }
+
+    fn keyword(&self, expected: &str, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<bool, IfcStepError> {
+        let mut source = self.walk();
+        if !source.consume(expected.as_bytes(), control)? { return Ok(false); }
+        Ok(!source.peek(control)?.is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'_'))
+    }
 }
 
 fn validate_header(header: &Part21Header, origins: &[usize; 3]) -> Result<(), IfcStepError> {
@@ -144,47 +156,46 @@ struct SourceOrigins {
     headers: [usize; 3],
     instances: Vec<InstanceOrigin>,
 }
-struct SourceToken {
-    kind: u8,
-    offset: usize,
-}
-struct OriginCursor {
-    tokens: Vec<SourceToken>,
-    at: usize,
+struct OriginCursor<'source, 'control> {
+    source: SourceWalk<'source>,
+    base: usize,
+    control: &'control mut dyn FnMut(IfcStepProgress) -> bool,
 }
 
-impl OriginCursor {
-    fn new(record: &str, base: usize, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<Self, IfcStepError> {
-        let mut source = SourceWalk::new(record, 0, base, 0, record.len());
-        let mut tokens = Vec::new();
-        loop {
-            source.trivia(control)?;
-            let Some(byte) = source.peek(control)? else { break; };
-            let start = source.at;
-            let kind = match byte {
-                b'\'' | b'"' => { source.quoted(byte, control)?; byte }
-                b'#' => { source.at += 1; while source.peek(control)?.is_some_and(|byte| byte.is_ascii_digit()) { source.at += 1; } b'#' }
-                b'(' | b')' | b',' | b'=' | b';' | b'$' | b'*' => { source.at += 1; byte }
-                _ => {
-                    source.at += 1;
-                    while source.peek(control)?.is_some_and(|byte| byte != b' ' && !b"(),=;\"'#$*".contains(&byte)) {
-                        if source.prefix(b"/*", control)?.is_some() || source.prefix(b"\\N\\", control)?.is_some() || source.prefix(b"\\F\\", control)?.is_some() { break; }
-                        source.at += 1;
-                    }
-                    b'w'
-                }
-            };
-            tokens.push(SourceToken { kind, offset: base + start });
-        }
-        Ok(Self { tokens, at: 0 })
+impl<'source, 'control> OriginCursor<'source, 'control> {
+    fn new(record: &'source str, base: usize, total: usize, control: &'control mut dyn FnMut(IfcStepProgress) -> bool) -> Self {
+        Self { source: SourceWalk::new(record, 0, base, total, record.len()), base, control }
     }
-    fn take(&mut self, kind: u8) -> Result<usize, IfcStepError> {
-        let token = self.tokens.get(self.at).ok_or_else(|| refusal("step.origin", "Missing original source token", self.tokens.last().map_or(0, |token| token.offset)))?;
-        if token.kind != kind {
-            return Err(refusal("step.origin", "Shared grammar and source token spans differ", token.offset));
-        }
-        self.at += 1;
-        Ok(token.offset)
+
+    fn peek(&mut self) -> Result<Option<(usize, u8)>, IfcStepError> {
+        self.source.trivia(self.control)?;
+        let byte = self.source.peek(self.control)?;
+        Ok(byte.map(|byte| (self.base + self.source.at, byte)))
+    }
+
+    fn take(&mut self, expected: u8) -> Result<usize, IfcStepError> {
+        let (offset, start) = self.peek()?.ok_or_else(|| refusal("step.origin", "Missing original source token", self.base + self.source.at))?;
+        let source = &mut self.source;
+        let control = &mut *self.control;
+        let kind = match start {
+            b'\'' | b'"' => { source.quoted(start, control)?; start }
+            b'#' => {
+                source.at += 1;
+                while source.peek(control)?.is_some_and(|byte| byte.is_ascii_digit()) { source.at += 1; }
+                b'#'
+            }
+            b'(' | b')' | b',' | b'=' | b';' | b'$' | b'*' => { source.at += 1; start }
+            _ => {
+                source.at += 1;
+                while source.peek(control)?.is_some_and(|byte| byte != b' ' && !b"(),=;\"'#$*".contains(&byte)) {
+                    if source.prefix(b"/*", control)?.is_some() || source.prefix(b"\\N\\", control)?.is_some() || source.prefix(b"\\F\\", control)?.is_some() { break; }
+                    source.at += 1;
+                }
+                b'w'
+            }
+        };
+        if kind != expected { return Err(refusal("step.origin", "Shared grammar and source token spans differ", offset)); }
+        Ok(offset)
     }
     fn items(&mut self, values: &[Part21Value]) -> Result<Vec<ValueOrigin>, IfcStepError> {
         self.take(b'(')?;
@@ -200,7 +211,7 @@ impl OriginCursor {
     }
     fn value(&mut self, value: &Part21Value) -> Result<ValueOrigin, IfcStepError> {
         if let Part21Value::List(values) = value {
-            let offset = self.tokens.get(self.at).ok_or_else(|| refusal("step.origin", "Missing aggregate source token", self.tokens.last().map_or(0, |token| token.offset)))?.offset;
+            let (offset, _) = self.peek()?.ok_or_else(|| refusal("step.origin", "Missing aggregate source token", self.base + self.source.at))?;
             return Ok(ValueOrigin { offset, children: self.items(values)? });
         }
         let kind = match value {
@@ -218,7 +229,7 @@ impl OriginCursor {
     fn instance(&mut self, instance: &part21::Part21Instance) -> Result<InstanceOrigin, IfcStepError> {
         let id = self.take(b'#')?;
         self.take(b'=')?;
-        let complex = self.tokens.get(self.at).is_some_and(|token| token.kind == b'(');
+        let complex = self.peek()?.is_some_and(|(_, byte)| byte == b'(');
         if complex {
             self.take(b'(')?;
         }
@@ -234,7 +245,7 @@ impl OriginCursor {
     }
 }
 
-fn original_parse_offset(error: &part21::Part21Error, record: &str, base: usize, prefix_bytes: usize) -> usize {
+fn original_parse_offset(error: &part21::Part21Error, record: &str, base: usize) -> usize {
     let at = match error {
         part21::Part21Error::UnexpectedEof { at, .. }
         | part21::Part21Error::UnexpectedChar { at, .. }
@@ -242,7 +253,14 @@ fn original_parse_offset(error: &part21::Part21Error, record: &str, base: usize,
         | part21::Part21Error::InvalidNumber { at, .. }
         | part21::Part21Error::MissingLiteral { at, .. } => *at,
     };
-    base + at.saturating_sub(prefix_bytes).min(record.len())
+    base + at.min(record.len())
+}
+
+fn physical_parse_error(error: part21::ControlledPart21Error, code: &'static str, record: &str, base: usize) -> IfcStepError {
+    match error {
+        part21::ControlledPart21Error::Syntax(error) => refusal(code, error.to_string(), original_parse_offset(&error, record, base)),
+        part21::ControlledPart21Error::Cancelled { offset } => refusal("io.cancelled", "IFC exchange cancelled before publication", base + offset),
+    }
 }
 
 fn validate_value(value: &IfcValue, ids: &BTreeSet<u64>, depth: usize, visited: &mut usize, origin: Option<&ValueOrigin>, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<(), IfcStepError> {
@@ -337,64 +355,63 @@ pub fn parse_ifc4x3_step_controlled(text: &str, control: &mut dyn FnMut(IfcStepP
     let mut records = Records { text, at: 0, max_record_bytes: MAX_RECORD_BYTES };
     for expected in ["ISO-10303-21;", "HEADER;"] {
         let record = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing exchange header", records.at))?;
-        if !command(record, expected, control)? {
+        if !record.command(expected, control)? {
             return Err(refusal("step.syntax", format!("Expected {expected}"), records.at));
         }
     }
-    let mut header_source = String::from("ISO-10303-21;HEADER;");
     let mut origins = SourceOrigins::default();
-    let mut header_segments = Vec::new();
     for (index, expected) in ["FILE_DESCRIPTION", "FILE_NAME", "FILE_SCHEMA"].iter().enumerate() {
         let record = records.next(control)?.ok_or_else(|| refusal("step.header", "Missing mandatory HEADER record", records.at))?;
-        if !keyword(record, expected, control)? {
+        if !record.keyword(expected, control)? {
             return Err(refusal("step.header", format!("Expected exactly one {expected} in mandatory order"), records.at));
         }
-        let original_start = records.at - record.len();
-        origins.headers[index] = original_start + record.len() - strip_trivia(record, control)?.len();
-        header_segments.push((header_source.len(), original_start, record.len()));
-        header_source.push_str(record);
+        origins.headers[index] = record.start + record.head;
     }
-    for expected in ["ENDSEC;", "DATA;"] {
-        let record = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing DATA section", records.at))?;
-        if !command(record, expected, control)? {
-            return Err(refusal("step.header", format!("Expected {expected}"), records.at));
-        }
+    let header_end = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing HEADER ENDSEC", records.at))?;
+    if !header_end.command("ENDSEC;", control)? {
+        return Err(refusal("step.header", "Expected ENDSEC;", records.at));
     }
-    header_source.push_str("ENDSEC;DATA;ENDSEC;END-ISO-10303-21;");
-    let document = part21::parse_part21(&header_source).map_err(|error| {
-        let synthetic = original_parse_offset(&error, &header_source, 0, 0);
-        let original = header_segments.iter().find(|(start, _, length)| synthetic >= *start && synthetic < start + length).map_or(origins.headers[0], |(start, original, _)| original + synthetic - start);
-        refusal("step.header", error.to_string(), original)
-    })?;
-    validate_header(&document.header, &origins.headers)?;
-    let mut snapshot = snapshot::from_part21_document(snapshot::STDIO_IFC_DOCUMENT_SCHEMA, &document);
+    let header_source = &text[..records.at];
+    let data_start = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing DATA section", records.at))?;
+    if !data_start.command("DATA;", control)? {
+        return Err(refusal("step.header", "Expected DATA;", records.at));
+    }
+    let (header, _) = part21::parse_part21_header_controlled(header_source, &mut |offset| {
+        control(IfcStepProgress { phase: "parse-header", completed: offset, total: header_source.len() })
+    }).map_err(|error| physical_parse_error(error, "step.header", header_source, 0))?;
+    validate_header(&header, &origins.headers)?;
+    let mut snapshot = IfcSnapshot {
+        schema: snapshot::STDIO_IFC_DOCUMENT_SCHEMA.into(),
+        header: snapshot::into_ifc_header(header),
+        entities: Vec::new(),
+    };
     loop {
         let record = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing DATA ENDSEC", records.at))?;
-        if command(record, "ENDSEC;", control)? {
+        if record.command("ENDSEC;", control)? {
             break;
         }
-        if !strip_trivia(record, control)?.starts_with('#') {
+        if !record.content().starts_with('#') {
             return Err(refusal("step.syntax", "DATA requires an instance record", records.at));
         }
-        let isolated = format!("{EMPTY_HEADER}{record}{END}");
-        let record_start = records.at - record.len();
-        let parsed = part21::parse_part21(&isolated).map_err(|error| refusal("step.syntax", error.to_string(), original_parse_offset(&error, record, record_start, EMPTY_HEADER.len())))?;
-        if parsed.instances.len() != 1 || parsed.instances[0].entities.is_empty() {
+        let record_start = record.start + record.head;
+        let record = record.content();
+        let instance = part21::parse_part21_instance_record_controlled(record, &mut |offset| {
+            control(IfcStepProgress { phase: "parse", completed: record_start + offset, total: text.len() })
+        }).map_err(|error| physical_parse_error(error, "step.syntax", record, record_start))?;
+        if instance.entities.is_empty() {
             return Err(refusal("step.syntax", "Expected one complete STEP instance", records.at));
         }
-        let origin = OriginCursor::new(record, record_start, control)?.instance(&parsed.instances[0])?;
-        for instance in &parsed.instances {
-            for (index, (_, args)) in instance.entities.iter().enumerate() {
-                let component = origin.components.get(index).ok_or_else(|| refusal("step.origin", "Missing original component source", record_start))?;
-                validate_decimal_values(args, &component.1, 0)?;
-            }
+        let origin = OriginCursor::new(record, record_start, text.len(), control).instance(&instance)?;
+        for (index, (_, args)) in instance.entities.iter().enumerate() {
+            let component = origin.components.get(index).ok_or_else(|| refusal("step.origin", "Missing original component source", record_start))?;
+            validate_decimal_values(args, &component.1, 0)?;
         }
         origins.instances.push(origin);
-        snapshot.entities.extend(snapshot::from_part21_document(snapshot::STDIO_IFC_DOCUMENT_SCHEMA, &parsed).entities);
+        snapshot.entities.push(snapshot::into_ifc_entity(instance));
         checkpoint(control, "parse", records.at, text.len())?;
     }
     let terminator = records.next(control)?.ok_or_else(|| refusal("step.syntax", "Missing exchange terminator", records.at))?;
-    if !command(terminator, "END-ISO-10303-21;", control)? || records.next(control)?.is_some() {
+    if !terminator.command("END-ISO-10303-21;", control)? || records.next(control)?.is_some() {
         return Err(refusal("step.syntax", "Invalid or trailing exchange terminator", records.at));
     }
     validate_graph(&snapshot, Some(&origins), control)?;

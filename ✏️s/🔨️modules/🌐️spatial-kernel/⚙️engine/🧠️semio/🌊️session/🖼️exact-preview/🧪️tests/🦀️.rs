@@ -194,3 +194,58 @@ fn exact_sphere_preview_owns_faces_and_analytic_rim(){
     session.dispose_geometry(&handle).unwrap();assert!(job.sphere_rim(&session,&handle).is_err());assert!(job.face_source(&session,&handle,0).is_err());
     close(&mut job,&session);session.close();
 }
+
+
+#[test]
+fn exact_through_bore_chains_preserve_topology_volume_and_ordered_sources() {
+    let fixtures: Value = serde_json::from_str(include_str!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/🕳️multi-bore-boundary/cases.json")).unwrap();
+    let cases = fixtures.as_array().unwrap().iter().filter(|case| {
+        case["accepted"].as_bool() == Some(true) && case["profiles"].as_array().unwrap().len() > 1
+    });
+    for case in cases {
+        let session = Session::new();
+        let dimensions = |axis: usize| case["dimensions"][axis].as_f64().unwrap();
+        let mut handle = invoke(&session, "box", &serde_json::json!({"width": dimensions(0), "depth": dimensions(1), "height": dimensions(2)}));
+        let profiles = case["profiles"].as_array().unwrap();
+        for profile in profiles {
+            let x = profile[0].as_f64().unwrap();
+            let y = profile[1].as_f64().unwrap();
+            let cutter = invoke(&session, "cylinder", &serde_json::json!({"radius": profile[2], "height": dimensions(2) + 2.0}));
+            let mut slot = None;
+            paid(|effect| ExactSolidJob::admit_placement(&session, &cutter, [[1.,0.,0.,x],[0.,1.,0.,y],[0.,0.,1.,-1.]], &mut slot, effect));
+            let cutter = publish(&session, slot.take().unwrap());
+            paid(|effect| ExactSolidJob::admit(&session, &handle, &cutter, &mut slot, effect));
+            handle = publish(&session, slot.take().unwrap());
+        }
+        let volume = session.original_primitive_volume(&handle).unwrap().unwrap();
+        assert!((volume - case["volume"].as_f64().unwrap()).abs() < 1e-10);
+        {
+            let kernel = session.kernel().try_lock().unwrap();
+            let (id, count) = kernel.live_multi_bore_preview(&handle).unwrap();
+            assert_eq!(usize::from(count), profiles.len());
+            let body = kernel.tessellation_body();
+            let solid = body.solids.get(id).unwrap();
+            let shell = body.shells.get(solid.outer).unwrap();
+            assert_eq!(shell.faces.len(), 6 + profiles.len());
+            let faces: Vec<_> = shell.faces.iter().map(|&face| body.faces.get(face).unwrap()).collect();
+            for cap in &faces[..2] { assert_eq!(cap.inners.len(), profiles.len()); }
+            for (index, face) in faces.iter().enumerate() {
+                let expected = if index < 6 { 0 } else { (index - 5) as u8 };
+                assert_eq!(kernel.live_multi_bore_face_source(&handle, face.label.0), Some(expected));
+            }
+            let first_label = faces[0].label.0 - (20 + 5 * profiles.len()) as u64;
+            for (index, profile) in profiles.iter().enumerate() {
+                let actual = kernel.multi_bore_profile(id, first_label, profiles.len(), index).unwrap();
+                assert_eq!(actual, ([profile[0].as_f64().unwrap(), profile[1].as_f64().unwrap()], profile[2].as_f64().unwrap()));
+            }
+            let mut rims = vec![0; profiles.len()];
+            for (_, edge) in body.edges.iter() {
+                if let Some((source, true)) = kernel.live_multi_bore_edge_roles(&handle, edge.label.0) {
+                    if source != 0 { rims[usize::from(source - 1)] += 1; }
+                }
+            }
+            assert_eq!(rims, vec![2; profiles.len()]);
+        }
+        session.close();
+    }
+}

@@ -45,6 +45,19 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       if (node.component.type !== "extension") throw new Error("expected extension");
       const validate = new Ajv2020({ strict: true }).compile(schema);
       expect(validate(node.component.props), JSON.stringify(validate.errors)).toBe(true);
+      const labels = JSON.parse(await readFile(new URL("./🧬️contract/keep-label.fixture.json", source.url), "utf8"));
+      for (const { value, valid } of labels.cases) {
+        const candidate = { ...node.component.props, keepArtifact: value };
+        expect(validate(candidate)).toBe(valid);
+        if (valid) expect(parseMediaTransportProps(candidate).keepArtifact).toBe(value);
+        else expect(() => parseMediaTransportProps(candidate)).toThrow();
+      }
+      for (const value of ["a".repeat(128), "a".repeat(129)]) {
+        const candidate = { ...node.component.props, keepArtifact: value };
+        expect(validate(candidate)).toBe(value.length === 128);
+        if (value.length === 128) expect(parseMediaTransportProps(candidate).keepArtifact).toBe(value);
+        else expect(() => parseMediaTransportProps(candidate)).toThrow();
+      }
       for (const variant of [-1, 0.5, 4_294_967_296, "0"]) {
         const props = { ...node.component.props, resource: { ...view.resource, variant } };
         expect(validate(props)).toBe(false);

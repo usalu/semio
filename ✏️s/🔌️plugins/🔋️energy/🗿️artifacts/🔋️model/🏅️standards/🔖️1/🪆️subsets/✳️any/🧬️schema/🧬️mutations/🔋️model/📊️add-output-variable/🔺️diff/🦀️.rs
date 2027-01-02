@@ -10,7 +10,7 @@ pub fn diff(payload: &super::AddOutputVariable, base: &EnergyModelSnapshot) -> p
     if payload.name.trim().is_empty() {
         return protocol::MutationOutcome::fatal("mutation.invariant", "An output variable name must not be blank.", [payload.key.clone()]);
     }
-    if base.model.output_variables.iter().any(|spec| spec.name == payload.name && spec.key == payload.key) {
+    if base.model.output_variables.iter().any(|spec| spec.name == payload.name && spec.key == payload.key && spec.reporting_frequency == payload.reporting_frequency) {
         return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("Output variable \"{}\" is already registered for \"{}\".", payload.name, payload.key), [payload.name.clone(), payload.key.clone()]);
     }
     let position = payload.index.map_or(base.model.output_variables.len(), |index| index as usize);

@@ -650,7 +650,10 @@ fn paint_local_files(shell: &mut ShellState) -> Vec<HitTarget<ActionDescriptor>>
 }
 
 fn listed_ids(hits: &[HitTarget<ActionDescriptor>]) -> Vec<String> {
-    hits.iter().filter(|hit| hit.kind == semio_ui_wgpu_input::HitKind::Button).filter_map(|hit| hit.event.as_ref()?.args.as_ref()?.get("documentId")?.as_str().map(str::to_string)).collect()
+    hits.iter().filter(|hit| hit.kind == semio_ui_wgpu_input::HitKind::Button).filter_map(|hit| {
+        let event = hit.event.as_ref().filter(|event| event.action == semio_renderer_wgpu_shell_prefs::LOCAL_FILE_OPEN_ACTION)?;
+        event.args.as_ref()?.get("documentId")?.as_str().map(str::to_string)
+    }).collect()
 }
 
 /// ⚖️ LAW (React's `LocalFilesV1`): the page's facet snapshot and the native local catalog list the same documents in the same order: only those that name a surface, newest admitted first, the id breaking a tie; and a native admission or retirement moves the listing.
@@ -668,7 +671,7 @@ fn both_stores_list_the_documents_react_lists_in_react_s_order() {
     assert_eq!(shell.history.local_files.iter().map(|row| row.document_id.as_str()).collect::<Vec<_>>(), ["a", "b", "old"]);
 }
 
-/// ⚖️ LAW (React mounts `LocalFilesV1` only in host mode and lists every kept document): outside host mode nothing is painted or projected; in host mode every document is one button dispatching `openKeptFile` on the sync controller, in React's order and without a limit, while the section is named by its title in both locales; when rows do not fit above the footer the wheel's offset moves the first row and the largest first row is never passed.
+/// ⚖️ Host mode projects each kept document in catalog order, with address actions on desktop and a bounded scroll window.
 #[test]
 fn the_listing_is_host_mode_only_lists_every_document_and_scrolls_when_it_overflows() {
     let mut shell = booted_shell(None);
@@ -682,7 +685,15 @@ fn the_listing_is_host_mode_only_lists_every_document_and_scrolls_when_it_overfl
     shell.plugins.host_capability = host;
     let hits = paint_local_files(&mut shell);
     assert_eq!(listed_ids(&hits), ["d7", "d6", "d5", "d4", "d3", "d2", "d1", "d0"], "every document, newest first");
-    assert!(hits.iter().filter(|hit| hit.kind == semio_ui_wgpu_input::HitKind::Button).all(|hit| hit.event.as_ref().is_some_and(|event| event.controller_id == "framework.sync" && event.action == semio_renderer_wgpu_shell_prefs::LOCAL_FILE_OPEN_ACTION)));
+    assert!(hits.iter().filter(|hit| hit.kind == semio_ui_wgpu_input::HitKind::Button).all(|hit| hit.event.as_ref().is_some_and(|event| event.controller_id == "framework.sync")));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let copied: Vec<_> = hits.iter().filter_map(|hit| {
+            let event = hit.event.as_ref().filter(|event| event.action == semio_renderer_wgpu_shell_prefs::LOCAL_FILE_ADDRESS_ACTION)?;
+            event.args.as_ref()?.get("documentId")?.as_str()
+        }).collect();
+        assert_eq!(copied, ["d7", "d6", "d5", "d4", "d3", "d2", "d1", "d0"]);
+    }
     for (locale, title) in [("en", "Files on this device"), ("de", "Dateien auf diesem Gerät")] {
         shell.prefs.locale_id = locale.into();
         let nodes = PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(&[]);

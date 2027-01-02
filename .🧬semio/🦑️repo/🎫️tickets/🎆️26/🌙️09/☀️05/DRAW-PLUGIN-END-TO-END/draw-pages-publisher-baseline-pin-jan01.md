@@ -1,0 +1,9 @@
+# Draw Pages publisher baseline pin
+
+The local promotion watcher already supplied the SHA-256 of the previously installed `semio-release.json`. The real site CLI rejected its argument during parsing (run `20270101T123701130Z-60967-9878y6`).
+
+The site CLI now parses, validates and forwards the digest to the installer. Both dry run and installation verify it while holding the publication lock, after recovering an interrupted installation. A missing baseline or changed digest prevents promotion. The existing destination ownership check and unmanaged-file preservation still apply.
+
+The shared JSON fixture tests accepted and rejected digest arguments. A temporary checkout exercises an interrupted install, rollback, and promotion of the accepted bytes. The real CLI route rejects an incorrect digest and installs the candidate with the correct digest while preserving `CNAME`. Targeted CLI run `20270101T123815102Z-68971-cpk9op` passed. The same fixture also passed through the exact `repo <site script> promote` entry used by the watcher (`20270101T124138157Z-80376-pf3koq`). The full site publisher suite passed all 49 tests with an absolute scratch root (`20270101T124153808Z-81236-63lpf3`). Three tests failed with a relative scratch root (`20270101T124148802Z-80890-uf0bju`); the fixture now resolves that root before creating paths, and all 49 passed with a relative scratch root (`20270101T124217725Z-82415-ejm6nx`). The Draw promotion and acceptance-marker Python suites passed 8 and 2 tests (`20270101T123829018Z-69647-141k6i` and `20270101T123829015Z-69648-snip78`). The scoped diff whitespace check passed (`20270101T123829023Z-69646-86mh4z`).
+
+The existing watcher invokes the site CLI when the candidate passes browser acceptance, so it picks up this fix without restarting the release chain. The test only wrote to temporary checkouts.

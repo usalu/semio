@@ -52,7 +52,7 @@ import { type RuntimeMetricsSnapshot } from "@semio-tech/framework";
 import { type OperationTaskV1 } from "../🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { type SpawnedJobRowV1 } from "../🔌️PluginRuntime/💼️job-ledger/🟦️.ts";
 import { type VideoRenderJobRow } from "@semio-tech/framework";
-import { iconExportProgressText, iconExportTaskId, type IconExportRow } from "../🖼️IconRenderHost/📤️export/🟦️.ts";
+import { ICON_EXPORT_RENDER_SHARE, iconExportProgressText, iconExportTaskId, type IconExportRow } from "../🖼️IconRenderHost/📤️export/🟦️.ts";
 import { videoRenderExportTaskIdV1, videoRenderExportTextV1 } from "../🎥️VideoRenderHost/🟦️.ts";
 import { type AgentConversationEntry } from "../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -613,7 +613,7 @@ export function videoRenderExportTasksV1(rows: readonly VideoRenderJobRow[], loc
 export function iconRenderExportTasksV1(rows:readonly IconExportRow[],locale:string):readonly TaskManagerTaskV1[] {
   return rows.map(row=>({
     id:iconExportTaskId(row.job),lane:"export",title:row.label,owner:row.owner,startedAtMs:row.atMs,steps:null,
-    progress:{completed:row.completed,total:row.total,text:iconExportProgressText(row.completed,row.total,locale)},
+    progress:{completed:row.work * ICON_EXPORT_RENDER_SHARE,total:row.total,text:iconExportProgressText(row.completed,row.total,locale,row.stage,row.work)},
     suspendable:false,state:row.cancelling?"cancelling":"running",
   }));
 }

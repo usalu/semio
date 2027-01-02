@@ -89,6 +89,8 @@ pub enum Nest3dEditorCommand {
     LoadStep { step: String, value: u64 },
     #[dsl(key = "set-waiting-page")]
     SetWaitingPage { value: u64 },
+    #[dsl(key = "set-target-copy")]
+    SetTargetCopy { id: String, value: u64 },
     #[dsl(key = "import-document")]
     ImportDocument { format: String, content: String, id: String, quantity: u64, scale: f64 },
     #[dsl(key = "import-target")]
@@ -197,6 +199,7 @@ pub fn nest3d_command_id(command: &Nest3dEditorCommand) -> &'static str {
         C::LoadStep { step, .. } if step == "all" => "load-step-all",
         C::LoadStep { step, .. } if step == "set" => "set-load-step",
         C::SetWaitingPage { .. } => "set-waiting-page",
+        C::SetTargetCopy { .. } => "set-target-copy",
         C::ImportDocument { .. } => "import-document",
         C::ImportTarget { .. } => "import-target",
         C::ExportDocument { .. } => "export-document",
@@ -663,9 +666,9 @@ fn drive_drag(input: &ArtifactCommandInputs<'_, EditorApp<Nest3dEditor>>, sessio
     }
     let changes = match input.command {
         Nest3dEditorCommand::TranslateSelection { .. } => match (projected.as_ref(), geometry.as_ref()) {
-            (Some(bodies), _) => operations::drop_projected(session.document, &frozen, bodies.clone(), translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed, &crate::scene::ViewerChildMeshes::default(), problem.as_ref()),
-            (None, Some(children)) => operations::drop_from_with_children(session.document, &frozen, &keys, translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed, children, problem.as_ref()),
-            (None, None) => operations::drop_from(session.document, &frozen, &keys, translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed),
+            (Some(bodies), _) => operations::drop_projected(session.document, &frozen, bodies.clone(), translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed, &crate::scene::ViewerChildMeshes::default(), problem.as_ref(), Some(&session.config.target_reveal)),
+            (None, Some(children)) => operations::drop_from_with_children(session.document, &frozen, &keys, translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed, children, problem.as_ref(), Some(&session.config.target_reveal)),
+            (None, None) => operations::drop_from(session.document, &frozen, &keys, translation, commit && session.config.pin_on_drop, commit && session.config.snapping, &grabbed, Some(&session.config.target_reveal)),
         },
         Nest3dEditorCommand::RotateSelection { ax, ay, az, angle, .. } => axis_angle([*ax, *ay, *az], *angle).map_or_else(Vec::new, |by| match (projected.as_ref(), geometry.as_ref()) {
             (Some(bodies), _) => operations::turn_projected(bodies.clone(), by, true),
@@ -843,7 +846,7 @@ impl ArtifactCommandWork<EditorApp<Nest3dEditor>> for Nest3dCommandWork {
                 preview_run: preview.as_ref(),
                 nest_run,
             };
-            let outcome = if matches!(input.command, Nest3dEditorCommand::SetWaitingPage { .. }) && input.context.is_some_and(|context| context.gesture().open().is_some()) {
+            let outcome = if matches!(input.command, Nest3dEditorCommand::SetWaitingPage { .. } | Nest3dEditorCommand::SetTargetCopy { .. }) && input.context.is_some_and(|context| context.gesture().open().is_some()) {
                 Outcome::default()
             } else {
                 match drive_drag(input, &session)? { Some(outcome) => outcome, None => dispatch(input.command, &session)? }

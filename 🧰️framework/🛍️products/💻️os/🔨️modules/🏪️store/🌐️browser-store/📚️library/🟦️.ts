@@ -16,7 +16,7 @@ type BrowserLibraryListenerV1=Parameters<BrowserStoreV1["subscribe"]>[0];
 export type BrowserLibraryV1=Readonly<{
  list(options?:Readonly<{deleted?:boolean}>):Promise<readonly BrowserEntryV1[]>;
  create(name:string,schema:string,origin?:string):Promise<string>;
- keepLinkedArchive(name:string,schema:string,documentId:string,archive:Uint8Array,prepare:(id:string,custody:BrowserCustodyAuthorityV1)=>Promise<readonly string[]>,signal:AbortSignal):Promise<string>;
+ keepLinkedArchive(name:string,schema:string,documentId:string,archive:Uint8Array,prepare:(id:string,custody:BrowserCustodyAuthorityV1)=>Promise<readonly string[]>,signal:AbortSignal,verifyPublication?:()=>Promise<void>):Promise<string>;
  rename(id:string,name:string):Promise<void>;
  duplicate(id:string,name:string,signal?:AbortSignal):Promise<string>;
  copyVersion(id:string,name:string,selection:BrowserRecoverySelectionV1):Promise<string>;
@@ -95,7 +95,7 @@ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,ident
  return Object.freeze({
   list:options=>store.list(options),
   async create(name,kind,origin){const id=identity();return publish(id,async custody=>{await store.createReserved(id,name,kind,origin,custody.generation,custody.permit);return id;});},
-  async keepLinkedArchive(name,kind,documentId,archive,prepare,signal){
+  async keepLinkedArchive(name,kind,documentId,archive,prepare,signal,verifyPublication){
    const id=linkedBrowserDocumentKeyV1(documentId);
    if(id===null)throw new BrowserStoreErrorV1("failed");
    signal.throwIfAborted();
@@ -105,12 +105,26 @@ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,ident
     const references=await prepare(id,custody);
     signal.throwIfAborted();
     const expected=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(value=>value.toString(16).padStart(2,"0")).join("");
-    await store.openReserved(id,name,kind,bytes,references,custody,signal);
-    signal.throwIfAborted();
-    const saved=await store.savedSnapshot(id);
-    signal.throwIfAborted();
-    if(saved?.head.revision!==1||saved.head.sha256!==expected)throw new BrowserStoreErrorV1("failed");
-    return id;
+    try{
+     await store.openReserved(id,name,kind,bytes,references,custody,signal);
+     signal.throwIfAborted();
+     const saved=await store.savedSnapshot(id);
+     signal.throwIfAborted();
+     if(saved?.head.revision!==1||saved.head.sha256!==expected)throw new BrowserStoreErrorV1("failed");
+     await verifyPublication?.();
+     signal.throwIfAborted();
+     return id;
+    }catch(error){
+     try{
+      const current=await store.readCustody(id,custody.permit);
+      if(current?.generation===custody.generation&&current.state==="active"){
+       await store.remove(id);
+       await store.purgeReserved(id,custody);
+       await recoverBrowserCustodyV1(store,blobs,id,custody.permit);
+      }
+     }catch(cleanup){throw new AggregateError([error,cleanup],"browser linked archive: cleanup failed");}
+     throw error;
+    }
    },signal);
   },
   rename:(id,name)=>store.rename(id,name),

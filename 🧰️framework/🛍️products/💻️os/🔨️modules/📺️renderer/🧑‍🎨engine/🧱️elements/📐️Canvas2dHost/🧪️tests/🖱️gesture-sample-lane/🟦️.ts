@@ -398,3 +398,65 @@ describe("🖱️ Canvas2dHost gesture sample lane", () => {
     });
   });
 });
+
+import selectExcursion from "../🧫️fixtures/select-excursion.json";
+import selectExcursionSchema from "../🧫️fixtures/select-excursion.schema.json";
+import Ajv2020 from "ajv/dist/2020";
+import { Vector2 } from "three";
+
+describe("🏃️ selection excursion", () => {
+  it("uses a valid language-neutral fixture", () => {
+    expect(new Ajv2020().validate(selectExcursionSchema, selectExcursion)).toBe(true);
+  });
+  for (const row of selectExcursion) it(row.name, async () => {
+    const receiver = manualReceiver();
+    const live = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: row.utility }]), { x: 0, y: 0, zoom: 1 }, () => undefined, receiver.dispatch);
+    live.setSize(640, 480, 1);
+    live.pointerDown(0, 0, 0, false);
+    live.pointerMove(row.peak, 0);
+    for (let i = 0; i < row.returns; i++) live.pointerMove(1, 0);
+    live.pointerUp(1, 0);
+    await receiver.settleAll();
+    const moves = receiver.sent.filter(entry => entry.action === "canvasPointerMove");
+    const delivered = moves.flatMap(entry => (entry.args.samples as readonly (readonly [number, number])[]).slice(-8));
+    expect(new Vector2(row.peak, 0).length() > 4 && row.utility === "select").toBe(row.witness);
+    expect(delivered.some(([x, y]) => new Vector2(x, y).length() > 4)).toBe(row.witness);
+    expect(receiver.sent.at(-1)?.action).toBe("canvasPointerUp");
+    expect(moves.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("🔐️ selection excursion ownership", () => {
+  it("rearms on the next press and delivers cancellation in order", async () => {
+    const receiver = manualReceiver();
+    const live = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: "select" }]), { x: 0, y: 0, zoom: 2 }, () => undefined, receiver.dispatch);
+    live.setSize(640, 480, 1);
+    live.pointerDown(0, 0, 0, false);
+    live.pointerMove(4, 0);
+    live.pointerMove(5, 0, { shift: true, ctrl: false, meta: false, alt: false });
+    live.pointerCancel();
+    live.pointerDown(0, 0, 0, false);
+    live.pointerMove(7, 0);
+    live.pointerUp(0, 0);
+    await receiver.settleAll();
+    const events = receiver.sent;
+    expect(events.map(e => e.action)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerMove", "canvasPointerUp", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
+    expect(events[2]!.args).toMatchObject({ x: 5, shift: true });
+    expect(events[3]!.args.cancelled).toBe(true);
+    expect(events[5]!.args.x).toBe(7);
+  });
+  it("does not add a threshold barrier to a secondary press", async () => {
+    const receiver = manualReceiver();
+    const live = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: "select", secondaryPresses: true }]), { x: 0, y: 0, zoom: 1 }, () => undefined, receiver.dispatch);
+    live.setSize(640, 480, 1);
+    live.pointerDown(0, 0, 2, false);
+    live.pointerMove(10, 0);
+    for (let i = 0; i < 20; i++) live.pointerMove(1, 0);
+    live.pointerUp(1, 0);
+    await receiver.settleAll();
+    expect(receiver.sent[0]!.args.button).toBe(2);
+    const moves = receiver.sent.filter(e => e.action === "canvasPointerMove");
+    expect(moves).toHaveLength(1);
+    expect(moves[0]!.args.samples).toHaveLength(21);
+  });
+});

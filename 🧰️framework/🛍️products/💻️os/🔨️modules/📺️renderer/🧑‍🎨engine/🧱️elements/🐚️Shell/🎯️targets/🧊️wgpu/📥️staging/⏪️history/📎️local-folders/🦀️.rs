@@ -214,6 +214,65 @@ pub struct LocalFileRow {
     pub admitted_at_ms: u64,
 }
 
+/// 📄️ One bounded page of kept artifacts in catalog order.
+pub struct KeptArtifactPage<'a> {
+    pub rows: Vec<&'a LocalFileRow>,
+    pub page: usize,
+    pub total: usize,
+}
+
+fn kept_dialect(coordinate: &str) -> Option<semio_framework_artifact_reference::ArtifactDialect> {
+    use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText;
+    use semio_framework_artifact_reference::ArtifactDialect;
+    if coordinate.is_empty() || coordinate.len() > 1024
+        || coordinate.chars().any(|c| matches!(c, '#' | '!' | ';') || c.is_control() || c.is_whitespace())
+        || coordinate.bytes().filter(|byte| *byte == b'@').count() != 1 { return None; }
+    ArtifactDialect::parse_coordinate(coordinate).ok()
+}
+
+/// 🪪️ Projects one well-formed kept row without asserting its catalog identity is unique.
+pub fn kept_artifact_ref(row: &LocalFileRow) -> Option<semio_framework_artifact_reference::ArtifactRef> {
+    use semio_framework_artifact_reference::ArtifactRef;
+    let id = &row.document_id;
+    if id.is_empty() || id.len() > 1024 || id.chars().any(|c| c == '!' || c.is_control() || c.is_whitespace())
+        || row.schema.is_empty() || row.schema.len() > 1024 || row.target.is_empty() || row.target.len() > 4096
+        || row.name.len() > 1024 || row.plugin_id.is_empty() || row.plugin_id.len() > 256 || row.app_id.len() > 1024 { return None; }
+    let dialect = kept_dialect(row.app_id.strip_suffix("#editor")?)?;
+    Some(ArtifactRef { artifact_id: id.clone(), dialect })
+}
+
+/// 🔗️ Returns the canonical address only when the document ID names exactly one valid kept row.
+pub fn kept_artifact_address(rows: &[LocalFileRow], document_id: &str) -> Option<String> {
+    use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
+    let mut matching = rows.iter().filter(|row| row.document_id == document_id);
+    let row = matching.next()?;
+    if matching.next().is_some() { return None; }
+    Some(kept_artifact_ref(row)?.to_uri())
+}
+
+/// 🔎️ Filters unique kept editor rows by exact dialect and case-insensitive name or ID.
+pub fn kept_artifact_page<'a>(rows: &'a [LocalFileRow], coordinate: &str, query: &str, page: usize, page_size: usize) -> KeptArtifactPage<'a> {
+    let empty = || KeptArtifactPage { rows: Vec::new(), page: 0, total: 0 };
+    let Some(dialect) = kept_dialect(coordinate) else { return empty() };
+    if query.len() > 256 { return empty(); }
+    let query = query.to_lowercase();
+    let mut counts = std::collections::HashMap::new();
+    for row in rows { *counts.entry(row.document_id.as_str()).or_insert(0usize) += 1; }
+    let matches: Vec<_> = rows.iter().filter(|row| {
+        counts.get(row.document_id.as_str()) == Some(&1)
+            && kept_artifact_ref(row).is_some_and(|reference| reference.dialect == dialect)
+            && (row.name.to_lowercase().contains(&query) || row.document_id.to_lowercase().contains(&query))
+    }).collect();
+    let total = matches.len();
+    let size = page_size.clamp(1, 100);
+    let page = page.min(total.saturating_sub(1) / size);
+    KeptArtifactPage { rows: matches.into_iter().skip(page * size).take(size).collect(), page, total }
+}
+
+#[cfg(test)]
+#[path = "kept-artifact.test.rs"]
+mod kept_artifact_tests;
+
 /// 🗂️ React's `LocalFilesV1` ordering: newest admitted first, the document id breaking a tie.
 fn sorted_local_file_rows(mut rows: Vec<LocalFileRow>) -> Vec<LocalFileRow> {
     rows.sort_by(|left, right| right.admitted_at_ms.cmp(&left.admitted_at_ms).then_with(|| left.document_id.cmp(&right.document_id)));

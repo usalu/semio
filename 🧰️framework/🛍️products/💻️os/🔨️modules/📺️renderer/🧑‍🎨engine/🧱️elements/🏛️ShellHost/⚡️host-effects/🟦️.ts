@@ -253,7 +253,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("iconRenderExport" in effect) {
-          void applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, current: () => isCurrentEffectOwner(passOwner) });
+          void applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, openWithPrompts: core.openWithPrompts, current: () => isCurrentEffectOwner(passOwner) });
           continue;
         }
         if ("requestFileOpen" in effect) {

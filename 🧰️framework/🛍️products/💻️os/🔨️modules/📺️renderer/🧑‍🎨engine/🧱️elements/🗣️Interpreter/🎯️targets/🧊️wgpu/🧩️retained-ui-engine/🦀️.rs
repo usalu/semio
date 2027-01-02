@@ -3,7 +3,7 @@
 //! The per-worker retained UI engine cell, the document close queue, the scene intent queue and pointer owners,
 //! the retained hit registry, event dispatch, command application, input receipts and the clipboard io pump.
 
-use semio_renderer_wgpu_ui_engine_dump::chrome_ledger::accessibility_window_is_visible;
+use semio_renderer_wgpu_ui_engine_dump::chrome_ledger::{accessibility_surface_access, AccessibilitySurfaceAccess};
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "testkit")))]
 use semio_renderer_wgpu_ui_engine_dump::chrome_ledger::{acknowledge_presented_input, begin_accessibility_visible_documents, note_accessibility_visible_document, publish_accessibility_visible_documents, published_accessibility_nodes_for_test, seal_presented_input_candidate};
 #[cfg(not(target_arch = "wasm32"))]

@@ -1,0 +1,5 @@
+# Mounted child receipt owner
+
+The frozen cut reported an unresolved `mounted_child_receipt` module. The live path `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🧾️child-receipt/🦀️.rs` now exists and is mounted by the app root. It defines a copyable, equality-comparable receipt containing instance id, operation id, captured parent authority, generation, revision and optional incarnation. The typed child-turn consumer constructs exactly those fields only for an enabled live-parent acknowledgement, retries when the app declines and sets its acknowledgement only after acceptance. The editor app forwards the hook; the existing toy app hook records and compares retry identity.
+
+An independent tree-sitter-rust parse accepted both the live receipt owner and child-turn consumer (20270101T162355763Z-80459-gplvc0). The source was already present when inspected and was not edited here. The toy hook alone is not an executed mounted publication test; no Rust compile or native test was run.

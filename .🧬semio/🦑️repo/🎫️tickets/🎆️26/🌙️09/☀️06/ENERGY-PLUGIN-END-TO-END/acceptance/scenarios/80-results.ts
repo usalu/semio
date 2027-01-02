@@ -48,17 +48,29 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
       await context.page.waitForTimeout(800);
       return selected;
     };
-    const entered = await selectAxis(0, /^Building rotation$/u) && await enter(context, "parametric.0.values", "0;90") &&
+    const sparseError = await selectAxis(2, /^Building rotation$/u) &&
+      await enter(context, "parametric.2.values", "east") &&
+      await shows(context, /^Input 3: A value is not a number\.$/u);
+    const cleared = await selectAxis(2, /^Not varied$/u);
+    const entered = cleared && await selectAxis(0, /^Building rotation$/u) && await enter(context, "parametric.0.values", "0;90") &&
       await selectAxis(1, /^Layer thickness$/u) && await target(1) && await enter(context, "parametric.1.values", "0.05;0.1") &&
       await selectAxis(2, /^Conductivity$/u) && await target(2) && await enter(context, "parametric.2.values", "0.04;0.08");
     context.check("three-axis known-material plan counts baseline", entered && await shows(context, /Runs in this plan, including baseline: 9/u));
-    context.check("variation input validation", await enter(context, "parametric.0.values", "east") && await shows(context, /Input 1: A value is not a number\./u));
+    context.check("variation preview lists baseline and ordered settings", entered &&
+      await shows(context, /^Baseline$/u) &&
+      await shows(context, /^Building rotation 0 ° · Layer thickness Floor Insulation 0\.05 m · Conductivity Floor Insulation 0\.04 W\/\(m·K\)$/u) &&
+      await shows(context, /^Building rotation 90 ° · Layer thickness Floor Insulation 0\.1 m · Conductivity Floor Insulation 0\.08 W\/\(m·K\)$/u));
+    context.check("variation input validation removes rows", sparseError && await enter(context, "parametric.0.values", "east") &&
+      await shows(context, /Input 1: A value is not a number\./u) &&
+      await context.page.getByText(/^Baseline$/u).count() === 0);
     await enter(context, "parametric.0.values", "0;90");
     const german = await language(context, "de") && await results(context);
     context.check("variation preview is German and retains the plan", german &&
       await shows(context, /Nur Planvorschau\. Es wurden keine Simulationen gestartet\./u) &&
       await shows(context, /Größe 1/u) && await shows(context, /Werte 1/u) &&
-      await shows(context, /Läufe in diesem Plan einschließlich Ausgangsvariante: 9/u));
+      await shows(context, /Läufe in diesem Plan einschließlich Ausgangsvariante: 9/u) &&
+      await shows(context, /^Ausgangsvariante$/u) &&
+      await shows(context, /^Gebäudedrehung 0 ° · Schichtdicke Floor Insulation 0,05 m · Wärmeleitfähigkeit Floor Insulation 0,04 W\/\(m·K\)$/u));
     if (!context.check("restore English after variation preview", await language(context, "en") && await results(context))) return;
   }
   if (!context.check("annual run", await annualFromWindow(context))) return;

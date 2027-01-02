@@ -60,6 +60,7 @@ import { BrowserDocumentOpeningV1, useBrowserDocumentStateV1 } from "./🗃️br
 import { browserDocumentActionNoticeV1 } from "./🗃️browser-documents/production-actions.ts";
 import { BrowserDocumentsWithActionsV1, useBrowserDocumentActionsV1 } from "./🗃️browser-documents/production-view.tsx";
 import { localCatalogBindingV1 } from "./🗂️local-catalog/🟦️.ts";
+import { KeptArtifactFieldV1, keptArtifactChoicesV1, sameKeptArtifactChoiceV1, type KeptArtifactChoiceV1 } from "./🗂️local-catalog/🗿️kept-artifact/🟦️.tsx";
 import { CreationProgressBand } from "./⏳️creation-progress/🟦️.tsx";
 import { programOwnsDocumentV1 } from "./🪟️spawned-program/document-owner.ts";
 import { browserDocumentAttachmentV1, browserOnlyShellV1, browserShownStateV1, browserStorageUsableV1, browserWouldLoseV1 } from "./🗃️browser-documents/🟦️.ts";
@@ -237,7 +238,7 @@ function FrameworkOsShellMounted(props: FrameworkOsShellProps & { readonly initi
   );
 }
 function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
-  const { supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialogs, ownedDialogApp, mountedWindowOwnersRef, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, programInteractions, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, documentExportBandSource, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
+  const { localCatalogRef, loadedPluginsRef, pluginOpInFlightRef, supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialogs, ownedDialogApp, mountedWindowOwnersRef, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, programInteractions, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, documentExportBandSource, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
   const shellScope = useShellScope();
   useLayoutEffect(() => {
     const retire = () => {
@@ -260,6 +261,8 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
     panel: toolRunPanelNode,
   });
   const interruptedRun = interruptedRuns.offer;
+  const keptArtifactSelections = useRef(new Map<number, KeptArtifactChoiceV1>());
+  useEffect(() => { const live = new Set(overlayDialogs.map((dialog) => dialog.openingId)); for (const id of keptArtifactSelections.current.keys()) if (!live.has(id)) keptArtifactSelections.current.delete(id); }, [overlayDialogs]);
   const keptAny = localCatalog.documents.some((entry) => entry.surface !== undefined);
   const surfaceStarts = React.useMemo(() => ({ examples: exampleOptions, loadExample: (exampleId: string) => void dispatchActiveExample(exampleId), ...(keptAny || documentLibraryModeV1(localDataDir) ? { openRecent: { label: localizedLabelTextV1(LOCAL_DOCUMENT_COMMANDS_V1.recent.label, uiLocale), run: () => documentTransferRef.current.showDocuments() } } : {}) }), [exampleOptions, dispatchActiveExample, keptAny, uiLocale, setDocumentsView]);
   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
@@ -675,6 +678,9 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
             const dialog = ownedDialogApp(overlayDialog)?.dialogs?.find(entry => entry.id === overlayDialog.dialogId);
             if (!dialog) return null;
             const resolved = resolveDialogDefinition(dialog, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
+            const keptDef = resolved.args.length === 1 && resolved.args[0]?.schema.kind === "string" && resolved.args[0].schema.format?.kind === "artifactRef" && resolved.args[0].schema.optionSource?.kind === "keptArtifact" ? resolved.args[0] : undefined;
+            const coordinate = keptDef?.schema.kind === "string" && keptDef.schema.optionSource?.kind === "keptArtifact" ? keptDef.schema.optionSource.coordinate : undefined;
+            const keptChoices = coordinate === undefined ? [] : keptArtifactChoicesV1(localCatalog.documents, loadedPlugins, pluginOpInFlightRef.current, coordinate);
             const artifactKindArgIds = resolved.args.filter((def) => def.schema.kind === "string" && def.schema.format?.kind === "artifactKind").map((def) => def.id);
             const creationCatalog = artifactKindArgIds.length > 0 ? selectedSpaceArtifactCreationCatalog : null;
             const choiceRevisions = creationCatalog === null ? undefined : Object.fromEntries(artifactKindArgIds.map((id) => [id, creationCatalog.choiceRevision]));
@@ -684,18 +690,26 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
                 owner={overlayDialog}
                 active={index === overlayDialogs.length - 1}
                 dialog={resolved}
-                renderField={(def, value, onChange, field) => renderStagedArgControl(def, value, onChange, false, field, { selection: (domain) => interactionSelectionIdsV1(programInteractions.forProgram(dialogProgram).get(), domain) })}
+                renderField={(def, value, onChange, field) => def.id === keptDef?.id ? <KeptArtifactFieldV1 choices={keptChoices} locale={uiLocale} value={value} field={field} onChange={(selected) => { const choice = keptChoices.find((entry) => entry.value === selected); if (choice) { keptArtifactSelections.current.set(overlayDialog.openingId, choice); onChange(selected); } }} /> : renderStagedArgControl(def, value, onChange, false, field, { selection: (domain) => interactionSelectionIdsV1(programInteractions.forProgram(dialogProgram).get(), domain) })}
                 notice={creationCatalog === null ? undefined : <ArtifactCreationCatalogNotice status={creationCatalog} locale={uiLocale} hasChoices={creationCatalog.kinds.length > 0} />}
                 choiceRevisions={choiceRevisions}
                 isCurrent={current}
                 close={closeOwnedDialog}
-                dispatch={(action, origin, args) => onAction({
+                dispatch={(action, origin, args) => {
+                  if (action === resolved.submitAction && keptDef && coordinate) {
+                    const witness = keptArtifactSelections.current.get(overlayDialog.openingId);
+                    const fresh = keptArtifactChoicesV1(localCatalogRef.current.documents, loadedPluginsRef.current, pluginOpInFlightRef.current, coordinate).find((entry) => entry.value === args?.[keptDef.id]);
+                    keptArtifactSelections.current.delete(overlayDialog.openingId);
+                    if (!witness || !fresh || !sameKeptArtifactChoiceV1(witness, fresh)) return;
+                  }
+                  onAction({
                   controllerId: dialogSource.controllerId,
                   action,
                   args,
                   targetProgram: dialogProgram,
                   shortcutWindow: overlayDialog.window ?? { id: null, mount: null },
-                }, origin, false, { isCurrent: current, started: () => {} })}
+                }, origin, false, { isCurrent: current, started: () => {} });
+                }}
               />
             );
           })}

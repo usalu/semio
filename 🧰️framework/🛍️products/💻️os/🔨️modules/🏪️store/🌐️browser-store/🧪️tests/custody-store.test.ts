@@ -50,3 +50,20 @@ test("version change refuses custody reads as outdated",async()=>{
  const records=memoryRecordStoreV1(),store=await createBrowserStoreV1(records);
  await withBrowserCustodyV1(locks,"doc",async permit=>{await store.reserveCustody("doc",permit);records.outdate();await expect(store.readCustody("doc",permit)).rejects.toMatchObject({reason:"outdated"});});
 });
+
+test("linked archive cancellation after activation retires the admitted generation",async()=>{
+ const store=await createBrowserStoreV1(memoryRecordStoreV1()),controller=new AbortController();
+ const wrapped={...store,savedSnapshot:async(id:string)=>{controller.abort();return store.savedSnapshot(id);}};
+ const shelf=browserLibraryV1(wrapped,{get:async()=>undefined,pin:async()=>{},hold:async()=>[],acknowledge:async()=>({released:0,retained:0})},undefined,locks);
+ await expect(shelf.keepLinkedArchive("Output","s.draw","new",Uint8Array.of(1),async()=>[],controller.signal)).rejects.toThrow();
+ expect(await store.list({deleted:true})).toEqual([]);
+ await withBrowserCustodyV1(locks,"artifact:new",async permit=>expect(await store.readCustody("artifact:new",permit)).toBeNull());
+});
+
+test("linked archive source refusal compensates while holding its custody",async()=>{
+ const store=await createBrowserStoreV1(memoryRecordStoreV1());
+ const shelf=browserLibraryV1(store,{get:async()=>undefined,pin:async()=>{},hold:async()=>[],acknowledge:async()=>({released:0,retained:0})},undefined,locks);
+ await expect(shelf.keepLinkedArchive("Output","s.draw","new",Uint8Array.of(1),async()=>[],new AbortController().signal,async()=>{throw new Error("source changed");})).rejects.toThrow("source changed");
+ expect(await store.list({deleted:true})).toEqual([]);
+ await withBrowserCustodyV1(locks,"artifact:new",async permit=>expect(await store.readCustody("artifact:new",permit)).toBeNull());
+});

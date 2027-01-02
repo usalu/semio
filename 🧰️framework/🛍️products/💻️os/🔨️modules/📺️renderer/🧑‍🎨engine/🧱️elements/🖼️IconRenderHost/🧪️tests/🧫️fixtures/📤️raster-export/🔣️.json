@@ -122,7 +122,7 @@
       "vectorFill": true
     },
     {
-      "name": "a hidden layer stays vector",
+      "name": "a hidden layer keeps GPU shading",
       "request": {
         "format": "png",
         "drawing": {
@@ -134,8 +134,17 @@
           ]
         }
       },
-      "surfaces": false,
+      "surfaces": true,
       "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": false
+    },
+    {
+      "name": "a translucent layer stays vector",
+      "request": { "format": "png", "drawing": { "layerMappings": [{ "source": "walls", "opacity": 0.3 }] } },
+      "surfaces": false,
+      "opacity": 1,
       "background": null,
       "ellipse": false,
       "vectorFill": true

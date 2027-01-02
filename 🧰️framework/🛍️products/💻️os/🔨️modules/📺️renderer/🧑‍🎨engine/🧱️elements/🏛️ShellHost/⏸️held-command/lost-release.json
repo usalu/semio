@@ -1,0 +1,22 @@
+{
+  "repeatAfterMs": 1200,
+  "quietBeforeMs": 2199,
+  "remainingMs": 1,
+  "held": {
+    "hold": "step",
+    "times": 1
+  },
+  "after": [
+    {
+      "hold": "step",
+      "times": 1
+    },
+    {
+      "hold": "step",
+      "times": 1
+    },
+    {
+      "hold": "commit"
+    }
+  ]
+}

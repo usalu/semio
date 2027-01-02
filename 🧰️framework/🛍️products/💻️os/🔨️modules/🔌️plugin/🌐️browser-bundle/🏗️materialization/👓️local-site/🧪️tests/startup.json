@@ -1,0 +1,6 @@
+{
+  "bridge": "export {};",
+  "binding": "import { x } from '@bytecodealliance/preview2-shim/io'; export function instantiate(getCoreModule, imports, instantiateCore, options){return getCoreModule('component.core.wasm')}",
+  "publishedBinding": "import { x } from '../vendor/io.js'; export function instantiate(getCoreModule, imports, instantiateCore, options){return getCoreModule('component.core.wasm.gz.bin')}",
+  "paths": ["plugins/component/component.js", "plugins/component/🌉️bridge.js"]
+}

@@ -4,5 +4,5 @@ extension nest2d
 start line
 
 line = keyword [SP arguments]
-keyword = "create-part" / "delete-part" / "change-part" / "set-part-quantity" / "create-stock" / "delete-stock" / "change-stock" / "set-stock-quantity" / "change-rules" / "change-linear" / "set-linear-group-quantity" / "begin-linear-result" / "append-linear-result" / "seal-linear-result" / "clear-linear-stage" / "truncate-linear-stage" / "unseal-linear-result" / "resize-stock" / "move-stock-anchor" / "change-placement" / "change-placements" / "change-copy-states" / "move-placements" / "set-placements" / "pin-placements" / "unpin-placements" / "unplace-placements" / "replace-content"
+keyword = "create-part" / "delete-part" / "change-part" / "set-part-quantity" / "create-stock" / "delete-stock" / "change-stock" / "set-stock-quantity" / "change-rules" / "change-linear" / "set-linear-group-quantity" / "set-linear-pins" / "set-linear-curve" / "set-linear-settings" / "set-linear-group-geometry" / "begin-linear-result" / "append-linear-result" / "seal-linear-result" / "clear-linear-stage" / "truncate-linear-stage" / "unseal-linear-result" / "resize-stock" / "move-stock-anchor" / "change-placement" / "change-placements" / "change-copy-states" / "move-placements" / "set-placements" / "pin-placements" / "unpin-placements" / "unplace-placements" / "replace-content"
 arguments = OCTET+

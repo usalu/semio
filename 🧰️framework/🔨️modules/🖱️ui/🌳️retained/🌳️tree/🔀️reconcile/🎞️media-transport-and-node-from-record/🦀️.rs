@@ -76,7 +76,10 @@ fn media_transport_value_valid(value: &serde_json::Value) -> bool {
     let resource_valid = match root.get("resource") {
         Some(serde_json::Value::Null) => true,
         Some(serde_json::Value::Object(resource)) => {
-            json_object_has_exact_keys(resource, &["kind", "controllerId", "appInstanceId", "parentDocumentId", "outputPort", "revision", "generation", "variant"])
+            let keys = ["kind", "controllerId", "appInstanceId", "parentDocumentId", "outputPort", "revision", "generation", "variant"];
+            let scope = resource.get("windowConfigGeneration");
+            resource.len() == keys.len() + usize::from(scope.is_some()) && keys.iter().all(|key| resource.contains_key(*key))
+                && (scope.is_none() || media_transport_revision(scope))
                 && resource.get("kind").and_then(serde_json::Value::as_str) == Some("artifact-media-export")
                 && json_string_length(resource.get("controllerId"), 1, 256)
                 && resource.get("appInstanceId").and_then(serde_json::Value::as_u64).is_some_and(|value| value <= u32::MAX as u64)

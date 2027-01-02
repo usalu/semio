@@ -92,7 +92,7 @@
         let transient = Nest2dTransient::default();
         let edit = |document: &Nest2dSnapshot, value: String| dispatch(
             &Nest2dEditorCommand::ChangePart { id: id.into(), field: "allowedStockIds".into(), value, expected_value: None },
-            &Session { document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None },
+            &Session { document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None },
         );
         let value = fixture["configured"].to_string();
         let mut outcome = edit(&document, value.clone()).unwrap();
@@ -133,10 +133,10 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let selection = vec!["stock:sheet".into()];
-        let inspector = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
+        let inspector = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
         let outcome = dispatch(&Nest2dEditorCommand::ChangeStock { id: "sheet".into(), field: "width".into(), value: "120".into(), expected_value: None }, &inspector).unwrap();
         assert!(matches!(outcome.emit.artifact_mutations.as_slice(), [Nest2dMutation::ResizeStock(_)]));
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
         let projection = session.projection();
         let origin = [width, height];
         let pressed = pressed(&session, &projection, projection.fit.canvas(origin), false, false);
@@ -183,7 +183,7 @@
         let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: points("curve"), elements: Vec::new(), gap: 0. };
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default(); let transient = Nest2dTransient::default(); let selection = vec!["linear:target".into()];
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let delta = &fixture["delta"];
         let edits = move_linear(&session, &selection, [delta[0].as_f64().unwrap(), delta[1].as_f64().unwrap()]);
         let [Nest2dMutation::ChangeLinear(change)] = edits.as_slice() else { panic!("expected target edit") };
@@ -193,6 +193,13 @@
         assert_eq!(change.replacement.curve[0], [plan.curve[0][0] + operations::NUDGE_MM[0], plan.curve[0][1]]);
         assert!(move_linear(&session, &selection, [f64::INFINITY, 0.]).is_empty());
         assert!(move_linear(&session, &["linear:target".into(), "linear:copy:beam#0".into()], [1., 0.]).is_empty());
+        let active = Session { nest_run: Some(tools::nest::RunKind::Nest), ..session };
+        let points_text = operations::linear::curve_points_text;
+        let command = |expected| Nest2dEditorCommand::ChangeRules { field: "linearCurve".into(), value: points_text(&points("expected")), expected_value: Some(expected) };
+        let edit = dispatch(&command(points_text(&plan.curve)), &active).unwrap();
+        let [Nest2dMutation::SetLinearCurve(edit)] = edit.emit.artifact_mutations.as_slice() else { panic!("expected a compact target edit") };
+        assert_eq!(edit.plan_after(&plan).unwrap().curve, points("expected"));
+        assert!(dispatch(&command("0,0;1,0".into()), &active).is_err());
     }
 
     #[test]
@@ -207,7 +214,7 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let selection = vec!["linear:target".into()];
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let projection = session.projection();
         let vertex = fixture["vertex"].as_u64().unwrap() as usize;
         let origin = curve[vertex];
@@ -259,7 +266,7 @@
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
         let projection = session.projection();
         let first = point(&original["curve"][0]);
         let [x, y] = projection.fit.canvas(first);
@@ -302,7 +309,7 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
-            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::SheetFill), window_id: Some("window"), locale: Some(locale) };
+            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::SheetFill), window_id: Some("window"), locale: Some(locale) };
             let fault = match dispatch(&Nest2dEditorCommand::FillRemaining, &session) { Err(fault) => fault, Ok(_) => panic!("an already running fill must be reported") };
             assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap());
             assert_eq!(fault.message, fixture[key].as_str().unwrap());
@@ -320,7 +327,7 @@
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         for case in fixture["runCases"].as_array().unwrap() {
             let nest_run = match case["run"].as_str().unwrap() { "idle" => None, "nest" => Some(tools::nest::RunKind::Nest), "curve-fill" => Some(tools::nest::RunKind::CurveFill), _ => panic!("unknown run") };
             for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
@@ -361,11 +368,11 @@
     #[test]
     fn curve_quantity_dispatch_emits_compact_guarded_mutation() {
         let mut rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
-        rules = changed_rules(rules, "linearNewGroup", "beam").unwrap();
+        rules = changed_rules(rules, "linearElements", "beam,0,0,0,100,0").unwrap();
         rules = changed_rules(rules, "linearGroupQuantity:beam", "3").unwrap();
         let document = Nest2dSnapshot { rules, ..Default::default() };
         let config = Nest2dConfig::default(); let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None };
         let command = |value: &str, expected: &str| Nest2dEditorCommand::ChangeRules { field: "linearGroupQuantity:beam".into(), value: value.into(), expected_value: Some(expected.into()) };
         let outcome = dispatch(&command("4", "3"), &session).unwrap();
         let [Nest2dMutation::SetLinearGroupQuantity(edit)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a compact quantity event") };
@@ -376,19 +383,38 @@
     }
 
     #[test]
+    fn add_curve_group_uses_the_compact_command_while_nesting() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-inventory.json")).unwrap();
+        let document = Nest2dSnapshot { rules: changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap(), ..Default::default() };
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: true, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
+        let add = |value: &str| Nest2dEditorCommand::ChangeRules { field: "linearNewGroup".into(), value: value.into(), expected_value: None };
+        let outcome = dispatch(&add(""), &session).unwrap();
+        let [operation @ Nest2dMutation::SetLinearGroupQuantity(edit)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a compact event"); };
+        let expected = fixture["automaticGroup"].as_str().unwrap();
+        assert_eq!((edit.id.as_str(), edit.expected, edit.quantity), (expected, 0, 1));
+        assert_eq!(outcome.emit.effects.len(), 1);
+        let next = protocol::apply_mutation(&document, operation).unwrap().0;
+        let session = Session { document: &next, ..session };
+        assert!(dispatch(&add(expected), &session).is_err());
+        assert!(dispatch(&add(fixture["group"].as_str().unwrap()), &session).is_ok());
+    }
+
+    #[test]
     fn linear_inventory_group_edits_are_guarded_and_keep_unplaced_selectable() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-inventory.json")).unwrap();
         let group = fixture["group"].as_str().unwrap();
         let rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
         let rules = changed_rules(rules, "linearCurve", &format!("0,0;{},0", fixture["targetLength"])).unwrap();
-        let rules = changed_rules(rules, "linearNewGroup", group).unwrap();
+        let rules = changed_rules(rules, "linearElements", &format!("{group},0,0,0,100,0")).unwrap();
         let rules = changed_rules(rules, &format!("linearGroupQuantity:{group}"), &fixture["quantity"].to_string()).unwrap();
         let document = Nest2dSnapshot { rules, ..Default::default() };
         let plan = document.rules.linear.as_ref().unwrap();
         assert_eq!(crate::inferences::linear::preview(plan).unwrap().placements.len(), fixture["placed"].as_u64().unwrap() as usize);
         let id = fixture["unplaced"].as_str().unwrap().to_string();
         assert!(panels::artifact::interaction_topology(&document).domains[DOMAIN].ordered.iter().any(|node| node.id == id));
-        assert_eq!(panels::inspection::inspected(&document, std::slice::from_ref(&id)), panels::inspection::Inspected::Linear(group.into()));
+        assert_eq!(panels::inspection::inspected(&document, std::slice::from_ref(&id)), panels::inspection::Inspected::Linear { index: 2, quantity: 3 });
         let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         for locale in [Locale::En, Locale::De] {
             let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
@@ -446,7 +472,7 @@
         let transient = Nest2dTransient::default();
         let mut document = crate::examples::curved_rails::document();
         document.rules.linear.as_mut().unwrap().priority = Nest2dLinearPriority::Input;
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
         let command = |value: &str| Nest2dEditorCommand::ChangeRules { field: "linearPriority".into(), value: value.into(), expected_value: None };
         let result = dispatch(&command("ShortestFirst"), &session).unwrap();
         let [Nest2dMutation::ChangeLinear(change)] = result.emit.artifact_mutations.as_slice() else { panic!("expected exactly one guarded Curve edit") };
@@ -466,7 +492,7 @@
         let config = Nest2dConfig::default();
         let empty = Nest2dTransient::default();
         let selection = vec!["linear:copy:beam#0".to_string(), "linear:copy:beam#1".to_string()];
-        let session = Session { document: &document, config: &config, transient: &empty, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &empty, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let fit = session.projection().fit;
         let press = pressed(&session, &session.projection(), fit.canvas([1.0, 0.0]), false, false);
         assert_eq!(press.presence, vec![Nest2dPresenceMutation::SetHeld { keys: selection.clone() }]);
@@ -546,7 +572,7 @@
         let newer = Nest2dLinearResult { placements: vec![row(number("newerDistance"))], unplaced: Vec::new() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: Some(&frame), linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: Some(&frame), linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let projection = session.projection();
         assert_eq!(scene::linear_hit(&document, Some(&frame), point("invisibleHit"), 0.1).as_deref(), Some("linear:target"));
         let keys = vec![scene::interaction::linear_id(part_id, copy)];
@@ -566,10 +592,10 @@
         assert!(staged_tolerance(&grab.drag_linear_distances).is_some());
         let held = Nest2dTransient { drag_keys: grab.drag_keys.clone(), drag_linear_base: grab.drag_linear_base.clone(), drag_linear_distances: grab.drag_linear_distances.clone(), drag_from: grab.drag_from.clone(), ..Default::default() };
         let outcome = released(&Session { transient: &held, ..before_ready }, current_projection.fit.canvas(drop_point), false).unwrap();
-        let [Nest2dMutation::ChangeLinear(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a drop on the current curve"); };
-        let actual = change.replacement.elements[0].pinned_distance.unwrap();
+        let [Nest2dMutation::SetLinearPins(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a drop on the current curve"); };
+        let actual = change.changes[0].replacement.unwrap();
         assert!((actual - retarget["expectedDistance"].as_f64().unwrap()).abs() < 1e-9);
-        assert_eq!(&change.expected, retargeted.rules.linear.as_ref().unwrap());
+        assert_eq!(change.changes[0].expected, retargeted.rules.linear.as_ref().unwrap().elements[0]);
         assert!(dispatch(&Nest2dEditorCommand::Pin { keys: keys.clone() }, &before_ready).unwrap().emit.artifact_mutations.is_empty());
         let mut pinned_document = retargeted.clone();
         pinned_document.rules.linear.as_mut().unwrap().elements[0].pinned_distance = Some(actual);
@@ -580,11 +606,21 @@
         let run = tools::nest::Nest2dRunView { retained_linear: Some(frame.clone()), linear_provisional: true, phase: "preparing".into(), ..Default::default() };
         let pin_tool = Session { linear: linear_command_preview(&run, &pointer_up), ..pin_tool };
         let outcome = released(&pin_tool, pinned_projection.fit.canvas([number("publishedDistance"), 0.0]), false).unwrap();
-        let [Nest2dMutation::ChangeLinear(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected to unpin the displayed copy"); };
-        assert_eq!(change.replacement.elements[0].pinned_distance, None);
+        let [Nest2dMutation::SetLinearPins(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected to unpin the displayed copy"); };
+        assert_eq!((change.changes[0].expected.copy, change.changes[0].replacement), (copy, None));
+        let mut staged_document = pinned_document.clone();
+        staged_document.rules.linear.as_mut().unwrap().elements[1].pinned_distance = Some(actual + length);
+        let staged_tool = Session { document: &staged_document, ..pin_tool };
+        let staged_point: [f64; 2] = serde_json::from_value(retarget["waitingMarker"].clone()).unwrap();
+        let point = staged_tool.projection().fit.canvas(staged_point);
+        let outcome = released(&staged_tool, point, false).unwrap();
+        let [Nest2dMutation::SetLinearPins(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected to unpin the staged copy"); };
+        assert_eq!(change.changes.len(), 1);
+        assert_eq!((change.changes[0].expected.copy, change.changes[0].replacement), (waiting, None));
+        assert!(released(&staged_tool, point, true).unwrap().emit.artifact_mutations.is_empty());
         let pinned = dispatch(&Nest2dEditorCommand::Pin { keys: keys.clone() }, &session).unwrap();
-        let [Nest2dMutation::ChangeLinear(pin)] = pinned.emit.artifact_mutations.as_slice() else { panic!("expected a linear pin"); };
-        assert_eq!(pin.replacement.elements[0].pinned_distance, Some(number("publishedDistance")));
+        let [Nest2dMutation::SetLinearPins(pin)] = pinned.emit.artifact_mutations.as_slice() else { panic!("expected a linear pin"); };
+        assert_eq!((pin.changes[0].expected.copy, pin.changes[0].replacement), (copy, Some(number("publishedDistance"))));
         let press = pressed(&session, &projection, projection.fit.canvas([number("publishedDistance"), 0.0]), false, false);
         let [Nest2dTransientMutation::SetGesture(grab), ..] = press.transient.as_slice() else { panic!("expected a grab"); };
         assert_eq!(grab.drag_keys, keys);
@@ -592,8 +628,8 @@
         let transient = Nest2dTransient { drag_keys: grab.drag_keys.clone(), drag_linear_base: grab.drag_linear_base.clone(), drag_linear_distances: grab.drag_linear_distances.clone(), drag_from: grab.drag_from.clone(), ..Default::default() };
         let session = Session { transient: &transient, linear: Some(&newer), ..session };
         let outcome = released(&session, projection.fit.canvas(point("dragTo")), false).unwrap();
-        let [Nest2dMutation::ChangeLinear(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a linear move"); };
-        let plan = &change.replacement;
+        let [Nest2dMutation::SetLinearPins(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a linear move"); };
+        let plan = change.plan_after(document.rules.linear.as_ref().unwrap()).unwrap();
         assert_eq!(plan.elements[0].pinned_distance, Some(number("expectedDistance")));
         let prepared = semio_s_plugin_nest_engine::linear::PreparedCurve::new(plan.curve.iter().map(|&[x, y]| semio_s_plugin_nest_engine::linear::Point { x, y }).collect()).unwrap();
         let expected = row(number("expectedDistance"));
@@ -611,7 +647,7 @@
         let frame = Nest2dLinearResult::default();
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: Some(&frame), linear_provisional: true, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: Some(&frame), linear_provisional: true, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let projection = session.projection();
         let marks = scene::staging::markers(document.rules.linear.as_ref().unwrap(), Some(&frame), &selection.iter().cloned().collect(), None);
         let press = pressed(&session, &projection, projection.fit.canvas(marks[0].center), false, false);
@@ -622,8 +658,8 @@
         let session = Session { transient: &held, ..session };
         let at = projection.fit.canvas([50.0, 1.0]);
         let result = released(&session, at, false).unwrap();
-        let [Nest2dMutation::ChangeLinear(change)] = result.emit.artifact_mutations.as_slice() else { panic!("expected drop") };
-        assert_eq!(change.replacement.elements[0].pinned_distance, Some(50.0));
+        let [Nest2dMutation::SetLinearPins(change)] = result.emit.artifact_mutations.as_slice() else { panic!("expected drop") };
+        assert_eq!(change.changes[0].replacement, Some(50.0));
         assert!(released(&session, at, true).unwrap().emit.artifact_mutations.is_empty());
         let mut peer = document.clone();
         peer.rules.linear.as_mut().unwrap().elements[0].end[0] = 3.0;
@@ -684,7 +720,7 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let selection = vec![scene::interaction::linear_id("beam", 1)];
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let action = |value: &str| {
             let target = scene::interaction::linear_id("beam", fixture["authoredCopy"].as_u64().unwrap() as u32);
             let mut args = Some(DslValue::Object(vec![
@@ -707,8 +743,8 @@
         let pinned_session = Session { document: &pinned, ..session };
         assert!(dispatch(&action(&fixture["distance"].to_string()), &pinned_session).is_err());
         let unpinned = dispatch(&Nest2dEditorCommand::Unpin { keys: Vec::new() }, &pinned_session).unwrap();
-        let [Nest2dMutation::ChangeLinear(unpin)] = unpinned.emit.artifact_mutations.as_slice() else { panic!("expected unpin") };
-        assert_eq!(unpin.replacement.elements[1].pinned_distance, None);
+        let [Nest2dMutation::SetLinearPins(unpin)] = unpinned.emit.artifact_mutations.as_slice() else { panic!("expected unpin") };
+        assert_eq!((unpin.changes[0].expected.copy, unpin.changes[0].replacement), (1, None));
     }
 
     #[test]
@@ -729,7 +765,7 @@
                 action_args.push(("expectedValue".into(), DslValue::String(expected.into())));
             }
             let command = Nest2dEditor::command_from_action("change-rules", &mut Some(DslValue::Object(action_args)), &mut None).unwrap();
-            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
+            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
             let outcome = dispatch(&command, &session);
             if let Some(expected) = case["result"].as_str() {
                 let edits = outcome.unwrap().emit.artifact_mutations;
@@ -757,7 +793,7 @@
         let delta = fixture["delta"].as_f64().unwrap();
         for (row, is_preview) in [(document.placements[0].clone(), false), (preview.clone(), true)] {
             let selection = vec![operations::instance_target(&row.key())];
-            let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+            let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
             let command = Nest2dEditorCommand::MovePlacements { keys: Vec::new(), dx: delta, dy: 0.0 };
             let result = dispatch(&command, &session).unwrap();
             let [Nest2dMutation::ChangeCopyStates(batch)] = result.emit.artifact_mutations.as_slice() else { panic!("expected guarded placement") };
@@ -782,7 +818,7 @@
         preview.copy = fixture["previewCopy"].as_u64().unwrap() as u32;
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let action = |copy: Option<String>| Nest2dEditorCommand::PlacePart { id: id.into(), stock: fixture["stock"].as_str().unwrap().into(), sheet: "1".into(), copy, x: Some("5".into()), y: Some("5".into()) };
         assert!(dispatch(&action(Some((preview.copy + 1).to_string())), &session).is_err());
         let result = dispatch(&action(None), &session).unwrap();
@@ -812,7 +848,7 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let selection = vec![scene::interaction::copy_id("a", 0), scene::interaction::copy_id("a", preview.copy)];
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: std::slice::from_ref(&preview), linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         let result = dispatch(&Nest2dEditorCommand::Align { edge: "left".into() }, &session).unwrap();
         let [Nest2dMutation::ChangeCopyStates(batch)] = result.emit.artifact_mutations.as_slice() else { panic!("expected guarded preview alignment") };
         let change = test_placement_change(&batch.changes[0]);
@@ -840,7 +876,7 @@
         let rules = changed_rules(rules, "linearCurve", fixture["curve"].as_str().unwrap()).unwrap();
         let document = Nest2dSnapshot { rules, ..Default::default() };
         let keys = vec![format!("linear:vertex:{}", fixture["vertex"].as_u64().unwrap())];
-        let base = linear_base(&document);
+        let base = linear_base(&document, &keys);
         assert!(linear_drag_leaf(&document, &keys, &base, &[], point("origin"), point("first")).is_some());
         assert!(linear_drag_leaf(&document, &keys, &base, &[], point("origin"), point("invalid")).is_none());
         assert!(linear_drag_base(&document, &keys, &base).is_some());
@@ -863,7 +899,7 @@
         document.waiting_reservations.clear();
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
         for case in fixture["cases"].as_array().unwrap() {
             let value = fixture[case["quantity"].as_str().unwrap()].to_string();
             let command = if case["owner"] == "part" {
@@ -932,7 +968,7 @@
             }
             let command = Nest2dEditor::command_from_action(action, &mut Some(DslValue::Object(args)), &mut None).unwrap();
             for locale in [Locale::En, Locale::De] {
-                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
                 let result = dispatch(&command, &session);
                 let Some(expected) = case["result"].as_u64() else {
                     assert!(result.is_err(), "{case}");
@@ -975,7 +1011,7 @@
             let args = ["field", "expectedValue", "value"].into_iter().zip([field, expected, draft]).map(|(key, value)| (key.into(), DslValue::String(value.into()))).collect();
             let command = Nest2dEditor::command_from_action("change-rules", &mut Some(DslValue::Object(args)), &mut None).unwrap();
             for locale in [Locale::En, Locale::De] {
-                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
                 assert!(dispatch(&command, &session).is_err(), "{field}");
             }
         }
@@ -996,7 +1032,7 @@
             let selection = [if action == "delete-part" { "part:b".to_string() } else { "stock:b".to_string() }];
             let args = || Some(DslValue::Object(vec![("id".into(), DslValue::String("a".into()))]));
             let command = Nest2dEditor::command_from_action(action, &mut args(), &mut None).unwrap();
-            let dispatch_delete = |document: &Nest2dSnapshot| dispatch(&command, &Session { document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) });
+            let dispatch_delete = |document: &Nest2dSnapshot| dispatch(&command, &Session { document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) });
             let outcome = dispatch_delete(&document).unwrap();
             let [mutation] = outcome.emit.artifact_mutations.as_slice() else { panic!("one delete") };
             let next = protocol::apply_mutation(&document, mutation).unwrap().0;
@@ -1032,7 +1068,7 @@
         let document = Nest2dSnapshot::default();
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
-        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None };
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None };
         let outcome = dispatch(&Nest2dEditorCommand::CanvasPointerLeave, &session).unwrap();
         assert!(matches!(outcome.presence.as_slice(), [Nest2dPresenceMutation::SetPointer { hovered, cursor }] if hovered.is_empty() && cursor.is_empty()));
         assert!(matches!(outcome.emit.effects.as_slice(), [semio_framework::kernel::Effect::DispatchAction { action, .. }] if action == semio_plugin::INTERACTION_HOVER_ACTION_ID));
@@ -1053,7 +1089,7 @@
             let document = Nest2dSnapshot { parts: vec![part.part.clone()], stock: vec![create.stock.clone(), other.stock.clone()], placements: vec![placement], ..Default::default() };
             let selection = vec!["stock:sheet".into()];
             for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
-                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(locale) };
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(locale) };
                 let id = if case["selected"].as_bool().unwrap() { "" } else { "sheet" };
                 let command = Nest2dEditorCommand::ChangeStock { id: id.into(), field: "quantity".into(), value: case["quantity"].to_string(), expected_value: Some("3".into()) };
                 match dispatch(&command, &session) {
@@ -1081,7 +1117,7 @@
             let document = Nest2dSnapshot { parts: vec![part.part.clone()], stock: stocks.clone(), placements: vec![row], ..Default::default() };
             let selection = vec!["stock:sheet".into()];
             for (locale, key) in [(Locale::En, "deleteEn"), (Locale::De, "deleteDe")] {
-                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
                 let id = if case["selected"].as_bool().unwrap() { "" } else { "sheet" };
                 match dispatch(&Nest2dEditorCommand::DeleteStock { id: id.into() }, &session) {
                     Err(fault) => { assert!(case["blocked"].as_bool().unwrap(), "{}", case["name"]); assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap()); assert_eq!(fault.message, fixture[key].as_str().unwrap()); }
@@ -1093,4 +1129,75 @@
                 assert_eq!(crate::schema::mutations::resize_stock::successor(change, &document).unwrap().placements, document.placements);
             }
         }
+    }
+
+    #[test]
+    fn removing_sheet_parts_keeps_pins_and_reservations_during_run() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stock-quantity-pins.json")).unwrap();
+        let parts: Vec<_> = ["part", "other"].into_iter().map(|id| {
+            let Nest2dMutation::CreatePart(create) = new_part(id.into(), None, 10.0, 10.0, 3).unwrap() else { panic!("part") };
+            create.part
+        }).collect();
+        let Nest2dMutation::CreateStock(stock) = new_stock("sheet".into(), None, 100.0, 100.0, 1, 0.0).unwrap() else { panic!("stock") };
+        let (config, transient) = (Nest2dConfig::default(), Nest2dTransient::default());
+        for case in fixture["partCases"].as_array().unwrap() {
+            let mut document = Nest2dSnapshot { parts: parts.clone(), stock: vec![stock.stock.clone()], ..Default::default() };
+            let id = case["owner"].as_str().unwrap().to_string();
+            let copy = case["copy"].as_u64().unwrap() as u32;
+            match case["state"].as_str().unwrap() {
+                "reserved" => document.waiting_reservations.push(Nest2dInstanceKey { part_id: id, copy }),
+                state => document.placements.push(Nest2dPlacement { part_id: id, copy, stock_id: "sheet".into(), stock_copy: 0, pose: Nest2dPose::default(), pinned: state == "pinned" }),
+            }
+            for (locale, key) in [(Locale::En, "partEn"), (Locale::De, "partDe")] {
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], held_reservations: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let command = if case["action"] == "delete" { Nest2dEditorCommand::DeletePart { id: "part".into() } } else { Nest2dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: "2".into(), expected_value: Some("3".into()) } };
+                match dispatch(&command, &session) {
+                    Err(fault) => { assert!(case["blocked"].as_bool().unwrap(), "{case}"); assert_eq!(fault.code.as_str(), fixture["partCode"].as_str().unwrap()); assert_eq!(fault.message, fixture[key].as_str().unwrap()); }
+                    Ok(outcome) => { assert!(!case["blocked"].as_bool().unwrap(), "{case}"); assert_eq!(outcome.emit.artifact_mutations.len(), 1); }
+                }
+                let selection = vec!["copy:part#0".into()];
+                let selected = Session { selection: &selection, ..session };
+                let selected_command = if case["action"] == "delete" { Nest2dEditorCommand::DeletePart { id: String::new() } } else { Nest2dEditorCommand::ChangePart { id: String::new(), field: "quantity".into(), value: "2".into(), expected_value: None } };
+                assert_eq!(dispatch(&selected_command, &selected).is_err(), case["blocked"].as_bool().unwrap());
+                let stale = Nest2dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: "2".into(), expected_value: Some("4".into()) };
+                let fault = match dispatch(&stale, &session) { Err(fault) => fault, Ok(_) => panic!("stale draft") };
+                assert_eq!(fault.code.as_str(), "nest2d.document.invalid");
+            }
+        }
+    }
+
+    #[test]
+    fn held_reserved_preview_is_selectable_without_adopting_its_pose() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/held-reservation-hit.json")).unwrap();
+        let part_id = fixture["part"].as_str().unwrap();
+        let stock_id = fixture["stock"].as_str().unwrap();
+        let copy = fixture["copy"].as_u64().unwrap() as u32;
+        let Nest2dMutation::CreatePart(part) = new_part(part_id.into(), None, 20.0, 20.0, 3).unwrap() else { panic!("part") };
+        let Nest2dMutation::CreateStock(stock) = new_stock(stock_id.into(), None, 100.0, 100.0, 2, 0.0).unwrap() else { panic!("stock") };
+        let key = Nest2dInstanceKey { part_id: part_id.into(), copy };
+        let document = Nest2dSnapshot { parts: vec![part.part], stock: vec![stock.stock], waiting_reservations: vec![key.clone()], ..Default::default() };
+        let preview = [Nest2dPlacement { part_id: part_id.into(), copy, stock_id: stock_id.into(), stock_copy: fixture["sheetCopy"].as_u64().unwrap() as u32, pose: Nest2dPose { x: fixture["position"][0].as_f64().unwrap(), y: fixture["position"][1].as_f64().unwrap(), ..Default::default() }, pinned: false }];
+        let held = [key.clone()];
+        let (config, transient) = (Nest2dConfig::default(), Nest2dTransient::default());
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &preview, held_reservations: &held, linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
+        assert!(session.displayed_rows().is_empty(), "the temporary pose is never an editable row");
+        assert_eq!(session.pick_rows().as_ref()[0].key(), key);
+        let projection = session.projection();
+        let sheet = projection.sheets.iter().find(|sheet| sheet.copy == preview[0].stock_copy).expect("held target is projected");
+        let local = [fixture["point"][0].as_f64().unwrap(), fixture["point"][1].as_f64().unwrap()];
+        let screen = projection.fit.canvas([sheet.offset[0] + local[0], sheet.offset[1] + local[1]]);
+        let hovered = moved(&session, screen);
+        let id = fixture["expectedId"].as_str().unwrap();
+        assert!(hovered.presence.iter().any(|entry| matches!(entry, Nest2dPresenceMutation::SetPointer { hovered, .. } if hovered == id)));
+        let picked = pressed(&session, &projection, screen, false, false);
+        assert!(picked.emit.artifact_mutations.is_empty());
+        assert!(picked.presence.is_empty(), "selecting a held copy starts no competing drag");
+        assert!(format!("{:?}", picked.emit.effects).contains(id));
+        let stale = Session { held_reservations: &[], ..session };
+        assert!(stale.pick_rows().is_empty(), "a preview without the held authority stays hidden");
+        let rows = session.pick_rows();
+        let topology = panels::artifact::interaction_topology_with_placements(&document, &rows);
+        assert_eq!(topology.domains[DOMAIN].ordered.iter().filter(|node| node.id == id).count(), 1);
+        let displayed = scene::with_preview_reserved(&document, &preview, &Default::default(), &held.iter().cloned().collect());
+        assert!(displayed.placements.iter().any(|row| row.key() == key && row.pinned));
     }

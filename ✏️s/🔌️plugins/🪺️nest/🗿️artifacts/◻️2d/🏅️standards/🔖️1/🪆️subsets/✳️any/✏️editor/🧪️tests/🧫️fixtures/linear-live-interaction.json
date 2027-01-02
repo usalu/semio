@@ -39,6 +39,7 @@
       16,
       4
     ],
+    "waitingMarker": [9, 1.3],
     "expectedDistance": 16
   }
 }

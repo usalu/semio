@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "input": "image/png",
+      "expected": "image/png"
+    },
+    {
+      "input": "image/jpeg",
+      "expected": "image/jpeg"
+    },
+    {
+      "input": "image/webp",
+      "expected": "image/webp"
+    },
+    {
+      "input": "image/gif",
+      "expected": "application/octet-stream"
+    },
+    {
+      "input": "",
+      "expected": "application/octet-stream"
+    }
+  ]
+}

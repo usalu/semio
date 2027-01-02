@@ -3,7 +3,9 @@ import { expect, test } from "bun:test";
 import { type Mesh, MeshStandardMaterial, Texture } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { lightWorldMetalsV1, worldGltfMaterialUnauthoredV1, worldMetalMaterialsV1, worldNeutralGltfMaterialV1 } from "../../🧩️glb-surface/🎨️material/🟦️.ts";
-import { cloneWorldGlbSurface, disposeWorldGlbSurface } from "../../🧩️glb-surface/🟦️.tsx";
+import { cloneWorldGlbSurface, disposeWorldGlbSurface, markWorldGlbOpaqueAlpha } from "../../🧩️glb-surface/🟦️.tsx";
+import alphaModes from "../🧫️fixtures/🌫️gltf-alpha-mode.json";
+import { worldHasMaskAlpha, worldHasUniformOpaqueFade } from "../../🎨️mesh-render/🌫️instance-opacity/opaque-alpha.ts";
 import opacityCases from "../🧫️fixtures/🌫️instance-opacity.json";
 import { worldInstanceOpacityV1, applyWorldMaterialOpacityV1 } from "../../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 import fixture from "../🧫️fixtures/🎨️gltf-material.json";
@@ -25,6 +27,7 @@ async function read(material?: object, vertexColors = false) {
     buffers: [{ byteLength: bytes.length, uri: `data:application/octet-stream;base64,${bytes.toString("base64")}` }],
   };
   const gltf = await new GLTFLoader().parseAsync(JSON.stringify(json), "");
+  markWorldGlbOpaqueAlpha(gltf);
   return { scene: gltf.scene, material: (gltf.scene.getObjectByProperty("isMesh", true) as Mesh).material as MeshStandardMaterial };
 }
 
@@ -86,4 +89,24 @@ test("unpainted GLB uses instance alpha exactly once", async () => {
     expect(material.opacity).toBeCloseTo(0.35); expect(material.transparent).toBe(true); expect(material.depthWrite).toBe(false);
     disposeWorldGlbSurface(copy);
   }
+});
+
+for (const entry of alphaModes) test(`loader alpha provenance: ${entry.name}`, async () => {
+  const {scene, material: source} = await read(entry.material);
+  const copy = cloneWorldGlbSurface(scene, "neutral", {meshColor:"#808080", emissiveIntensity:0, opacity:0.35});
+  const material = (copy.getObjectByProperty("isMesh", true) as Mesh<never, MeshStandardMaterial>).material;
+  const mask = "alphaMode" in entry.material && entry.material.alphaMode === "MASK";
+  expect(worldHasUniformOpaqueFade(material)).toBe(entry.opaque || (mask && source.alphaTest === 0));
+  expect(worldHasMaskAlpha(source)).toBe(mask);
+  expect(worldHasMaskAlpha(material)).toBe(mask);
+  expect(material.customProgramCacheKey().includes("world-mask-alpha-fade")).toBe(mask);
+  expect(material.alphaTest).toBe(source.alphaTest);
+  expect(material.transparent).toBe(true);
+  expect(material.opacity).toBeCloseTo(entry.opaque || mask ? 0.35 : 0.35 * entry.material.pbrMetallicRoughness.baseColorFactor[3]!);
+  if (mask) {
+    const shader = { uniforms: {}, vertexShader: "", fragmentShader: "#include <map_fragment>\n#include <alphatest_fragment>" };
+    material.onBeforeCompile(shader as never, {} as never);
+    expect((shader.uniforms as Record<string, {value: number}>).worldMaskAuthoredOpacity?.value).toBeCloseTo(source.opacity);
+  }
+  disposeWorldGlbSurface(copy);
 });

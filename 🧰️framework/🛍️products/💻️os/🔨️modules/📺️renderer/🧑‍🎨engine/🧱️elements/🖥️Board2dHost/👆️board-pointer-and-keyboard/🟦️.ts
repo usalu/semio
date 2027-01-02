@@ -17,7 +17,7 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 /** 👆️ Wires the canvas pointer gestures, presence and keyboard of the board. */
 export function useBoardPointerAndKeyboard(core: BoardCore3) {
   useBoardBrowseCamera(core);
-  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, readUtility, syncUtility, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
+  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, readUtility, syncUtility, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
   //#region Pointer
 
   const presencePublishAtRef = useRef(0);
@@ -64,9 +64,8 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
         if (canvas.hasPointerCapture?.(tracked.pointerId)) canvas.releasePointerCapture(tracked.pointerId);
       }
       endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-      const flushed = settleGestureEnd(session);
-      dispatchBufferedEvents();
-      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
+      const settlement = settleGestureEnd(session);
+      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, settlement);
       scheduleRender();
     };
 
@@ -127,10 +126,9 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       session.pointerUpScreen(point.x, point.y, event.shiftKey, selectionToggleModifierV1(event), event.altKey);
       if (!hoverActiveRef.current) session.pointerLeaveScreen?.(event.altKey);
       endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-      const flushed = settleGestureEnd(session);
+      const settlement = settleGestureEnd(session);
       scheduleRender();
-      dispatchBufferedEvents();
-      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
+      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, settlement);
     };
 
     const onPointerCancel = (event: Pick<PointerEvent, "pointerId">): void => {
@@ -150,7 +148,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       applyPendingSelectionIfReady(session);
       publishBoardVitals();
       scheduleRender();
-      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, false);
+      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, null);
     };
     const onLostPointerCapture = (event: PointerEvent): void => {
       if (!gestureRecognizer.latched) onPointerCancel(event);
@@ -168,10 +166,9 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       if (!session) return;
       session.pointerLeaveScreen?.(event.altKey);
       endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-      const flushed = settleGestureEnd(session);
+      const settlement = settleGestureEnd(session);
       scheduleRender();
-      dispatchBufferedEvents();
-      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
+      notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, settlement);
     };
 
     /** 🐁️ Wheel-zoom stays instant locally (WASM renders every tick via `scheduleRender`); only the React-visible camera echo and event flush are deferred until the gesture settles via `beginCameraInteraction`'s timeout. */
@@ -216,7 +213,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       window.removeEventListener("pointercancel", onPointerCancel);
       container.removeEventListener("wheel", onWheel);
     };
-  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, requestContextMenu, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView, syncUtility]);
+  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, requestContextMenu, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView, syncUtility]);
   //#endregion Pointer
 
   //#region Keyboard
@@ -229,12 +226,11 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       if (result === "pass") return;
       if (result === "cancel") {
         endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-        const flushed = settleGestureEnd(session);
+        const settlement = settleGestureEnd(session);
         try {
           session.renderFrame();
         } catch {}
-        dispatchBufferedEvents();
-        notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
+        notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, settlement);
         return;
       }
       try {
@@ -244,7 +240,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canvasRef, dispatchBufferedEvents, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, readUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
+  }, [canvasRef, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, readUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
   //#endregion Keyboard
   return { localPresenceActor, presenceWindowId };
 }

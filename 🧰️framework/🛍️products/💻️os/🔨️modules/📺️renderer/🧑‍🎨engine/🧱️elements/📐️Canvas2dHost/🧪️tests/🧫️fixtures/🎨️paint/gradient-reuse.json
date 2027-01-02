@@ -1,0 +1,59 @@
+{
+  "size": [
+    16,
+    12
+  ],
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        2,
+        2
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        14,
+        2
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        14,
+        10
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        2,
+        10
+      ]
+    },
+    {
+      "kind": "close"
+    }
+  ],
+  "cases": [
+    {
+      "name": "matching",
+      "strokeX2": 12,
+      "strokeBlue": 1,
+      "expected": 1
+    },
+    {
+      "name": "different-geometry",
+      "strokeX2": 9,
+      "strokeBlue": 1,
+      "expected": 2
+    },
+    {
+      "name": "different-stops",
+      "strokeX2": 12,
+      "strokeBlue": 0.5,
+      "expected": 2
+    }
+  ]
+}

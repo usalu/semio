@@ -325,6 +325,13 @@ export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorAc
 
 }
 
+/** 🔁️ Allows the browser to repeat one exact Picker Complete without starting another actor turn. */
+export function isReplayableOriginalMediaCompleteV1(request: BrowserActorActionRequestV1): boolean {
+  return request.payload.kind === "original-media" && request.payload.frame.phase === "complete" &&
+    request.commitWitness === undefined && request.windowSelectionReceipt === undefined &&
+    request.operationCompletion === undefined && request.publicationReceipt === undefined;
+}
+
 /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
 export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
   const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started", "originalMediaReceipt", "mountedDownloadReceipt", "windowSelectionReceipt", "naturalSourceReceipt", "pickerCustody"]);

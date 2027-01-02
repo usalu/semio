@@ -1,0 +1,91 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
+@@ -25,7 +25,7 @@
+ export type SignedOriginalMediaFrame =
+   | { readonly phase: "begin"; readonly extent: number; readonly name: string; readonly mediaType: string }
+   | { readonly phase: "page"; readonly index: number; readonly bytes: readonly number[] }
+-  | { readonly phase: "complete"; readonly preview?: true }
++  | { readonly phase: "complete"; readonly preview?: true; readonly published?: true }
+   | { readonly phase: "cancel" };
+ 
+ export type SignedOriginalMediaInput = Readonly<{
+@@ -71,8 +71,8 @@
+       }
+     }
+   }
+-  if (frame?.phase === "complete" && frame.preview === true && exact(frame, ["phase", "preview"])) {
+-    return { kind: "original-media", issued, frame: { phase: "complete", preview: true } };
++  if (frame?.phase === "complete" && (frame.preview === undefined || frame.preview === true) && (frame.published === undefined || frame.published === true) && exact(frame, ["phase", ...(frame.preview === true ? ["preview"] : []), ...(frame.published === true ? ["published"] : [])])) {
++    return { kind: "original-media", issued, frame: { phase: "complete", ...(frame.preview === true ? { preview: true } : {}), ...(frame.published === true ? { published: true } : {}) } };
+   }
+   if ((frame?.phase === "complete" || frame?.phase === "cancel") && exact(frame, ["phase"])) {
+     return { kind: "original-media", issued, frame: { phase: frame.phase } };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
+@@ -8,7 +8,7 @@
+ 
+ type Crossing = Readonly<{ events: BrowserActorChildValue[]; page?: ShardCommandIngressPage }>;
+ type Pending = { frame: SignedOriginalMediaFrame; identity: SignedOriginalMediaAckIdentity; offer: boolean; previous?: SignedOriginalMediaAckIdentity };
+-type Transfer = { extent: number; nextPage: number; begun: boolean; pending?: Pending };
++type Transfer = { extent: number; nextPage: number; begun: boolean; pending?: Pending; publishedRequested?: boolean };
+ type Completion = Readonly<{ receipt: SignedOriginalMediaReceipt; commit: BrowserActorActionCommitReceiptV1 | null }>;
+ type Step = (crossing: Crossing | undefined, observe: (ingress: unknown) => boolean) => Promise<void>;
+ const TURN_LIMIT = 16;
+@@ -16,7 +16,7 @@
+ function sameFrame(a: SignedOriginalMediaFrame, b: SignedOriginalMediaFrame): boolean {
+   if (a.phase === "begin" && b.phase === "begin") return a.extent === b.extent && a.name === b.name && a.mediaType === b.mediaType;
+   if (a.phase === "page" && b.phase === "page") return a.index === b.index && a.bytes.length === b.bytes.length && a.bytes.every((byte, index) => byte === b.bytes[index]);
+-  if (a.phase === "complete" && b.phase === "complete") return a.preview === b.preview;
++  if (a.phase === "complete" && b.phase === "complete") return a.preview === b.preview && a.published === b.published;
+   return a.phase === "cancel" && b.phase === "cancel";
+ }
+ 
+@@ -30,7 +30,7 @@
+       bytes,
+     } };
+   }
+-  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : frame.phase === "complete" ? { tag: frame.phase, val: { preview: frame.preview === true } } : { tag: frame.phase };
++  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : frame.phase === "complete" ? { tag: frame.phase, val: { preview: frame.preview === true, published: frame.published === true } } : { tag: frame.phase };
+   return { events: [{ tag: "original-media-control", val: { loan, owner, seq, kind, extent, control } }] };
+ }
+ 
+@@ -49,7 +49,7 @@
+     const previous = this.transfer?.pending;
+     if (previous && sameFrame(previous.frame, frame)) return { transfer: this.transfer!, pending: previous };
+     if (previous?.frame.phase === "complete" && previous.frame.preview === true &&
+-        frame.phase === "complete" && frame.preview === undefined) {
++        frame.phase === "complete" && frame.preview === undefined && frame.published === previous.frame.published) {
+       previous.frame = frame;
+       previous.offer = true;
+       return { transfer: this.transfer!, pending: previous };
+@@ -69,6 +69,12 @@
+         if (frame.index !== transfer.nextPage || remaining <= 0 ||
+             frame.bytes.length !== Math.min(ACTOR_BYTE_PAGE_BYTES, remaining)) throw new Error("signed-original-media.page-order");
+       } else if (transfer.nextPage !== Math.ceil(transfer.extent / ACTOR_BYTE_PAGE_BYTES)) throw new Error("signed-original-media.incomplete");
++    }
++    if (frame.phase === "complete") {
++      const requested = frame.published === true;
++      if (requested && !lease.publishedAvailable) throw new Error("signed-original-media.published-not-negotiated");
++      if (transfer.publishedRequested !== undefined && transfer.publishedRequested !== requested) throw new Error("signed-original-media.published-changed");
++      transfer.publishedRequested = requested;
+     }
+     const identity = {
+       loan: lease.issued.loan, owner: BigInt(lease.issued.loan.instanceId), seq: BigInt(lease.actionSequence), kind: lease.issued.kind,
+@@ -98,6 +104,7 @@
+               readSignedOriginalMediaAck(ingress, pending.previous) === undefined) throw failure;
+           return false;
+         }
++        if (ack?.published !== undefined && (frame.phase !== "complete" || frame.published !== true || !this.owner.verify(input.issued).publishedAvailable)) throw new Error("signed-original-media.published-not-negotiated");
+         if (ack?.preview !== undefined && (frame.phase !== "complete" || frame.preview !== true)) throw new Error("signed-original-media.preview-not-negotiated");
+         if (ack !== undefined) observation.ack = ack;
+         return ack?.preview !== undefined;
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
+@@ -248,6 +248,7 @@
+       if (payload.kind === "original-media") {
+         if (media === undefined || media.operationId !== payload.issued.loan.operationId || media.phase !== payload.frame.phase || (payload.frame.phase === "page" ? media.pageIndex !== payload.frame.index : media.pageIndex !== undefined)) return false;
+         if (media.preview !== undefined && (payload.frame.phase !== "complete" || payload.frame.preview !== true)) return false;
++        if (media.published !== undefined && (payload.frame.phase !== "complete" || payload.frame.published !== true)) return false;
+       } else if (media !== undefined) return false;
+       if ((payload.kind === "natural-source") !== (result.naturalSourceReceipt !== undefined)) return false;
+     }

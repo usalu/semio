@@ -261,13 +261,13 @@ let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
 if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || ndc.z > 1.0) {
     return 1.0;
 }
-let radius = 1.0 / f32(textureDimensions(shadow_map).x);
+let radius = globals.light_dir.w / f32(textureDimensions(shadow_map).x);
 let rotation = world3d_interleaved_gradient_noise(fragment_position) * 6.28318530718;
 var visibility = 0.0;
 for (var index = 0u; index < 5u; index = index + 1u) {
     visibility = visibility + textureSampleCompareLevel(shadow_map, shadow_sampler, uv + world3d_vogel_disk_sample(index, 5u, rotation) * radius, ndc.z);
 }
-return visibility * 0.2;
+return mix(1.0, visibility * 0.2, globals.shadow.z);
 }
 
 fn world3d_lighting(n: vec3<f32>, v: vec3<f32>, base_color: vec3<f32>, metalness: f32, roughness: f32, shadow_visibility: f32) -> vec3<f32> {
@@ -291,6 +291,9 @@ return (u32(flags) & 32u) != 0u && dot(world_position, globals.clip_plane.xyz) +
 
 @fragment
 fn fs_main(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
+let face_dx = dpdx(in.world_position);
+let face_dy = dpdy(in.world_position);
+let normal_derivative = max(abs(dpdx(in.normal)), abs(dpdy(in.normal)));
 if (world3d_section_clipped(in.flags.x, in.world_position)) {
     discard;
 }
@@ -299,13 +302,14 @@ if (in.emissive_cutoff.w >= 0.0 && in.color.a < in.emissive_cutoff.w) {
 }
 let n = normalize(in.normal);
 let v = normalize(globals.camera_position.xyz - in.world_position);
-let face_dx = dpdx(in.world_position);
-let face_dy = dpdy(in.world_position);
 if (globals.shadow.y > 0.5 && !front_facing) {
     discard;
 }
+if ((u32(in.flags.x) & 64u) != 0u) {
+    let side = select(vec3<f32>(0.6376, 0.0497, 0.0497), vec3<f32>(0.0497, 0.1589, 0.6376), front_facing);
+    return vec4<f32>(world3d_svg_attachment_output(side), in.color.a);
+}
 let metalness = clamp(in.flags.z, 0.0, 1.0);
-let normal_derivative = max(abs(dpdx(in.normal)), abs(dpdy(in.normal)));
 let geometry_roughness = max(max(normal_derivative.x, normal_derivative.y), normal_derivative.z);
 let roughness = min(max(in.flags.w, 0.0525) + geometry_roughness, 1.0);
 let emissive = globals.material_emissive.rgb * globals.material.z + in.color.rgb * max(in.flags.y, 0.0) + in.emissive_cutoff.rgb;

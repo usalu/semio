@@ -257,7 +257,7 @@ fn every_variant_must_have_safe_settings_before_the_baseline_can_start() {
     for row in fixture["variantSettings"].as_array().unwrap() {
         let settings = row["settings"].as_array().unwrap().iter().map(|setting| Setting {
             parameter: Parameter::from_id(setting["parameter"].as_str().unwrap()).unwrap(),
-            target: setting["target"].as_u64().map(crate::model::EntityId),
+            target: setting["target"].as_u64().map(|id| crate::model::EntityId(u32::try_from(id).expect("fixture entity ID"))),
             value: setting["value"].as_f64().unwrap(),
         }).collect();
         let plan = vec![Vec::new(), fixture_settings(1), settings];

@@ -4,6 +4,42 @@
   ],
   "cases": [
     {
+      "id": "unset-optional-name",
+      "edit": {
+        "source": "fixed",
+        "edit": {
+          "kind": "set",
+          "path": [
+            "name"
+          ],
+          "value": null
+        }
+      },
+      "kind": "set",
+      "path": [
+        "name"
+      ],
+      "value": null
+    },
+    {
+      "id": "assign-empty-name",
+      "edit": {
+        "source": "fixed",
+        "edit": {
+          "kind": "set",
+          "path": [
+            "name"
+          ],
+          "value": ""
+        }
+      },
+      "kind": "set",
+      "path": [
+        "name"
+      ],
+      "value": ""
+    },
+    {
       "id": "partial-text",
       "edit": {"source": "text", "path": ["count"]},
       "input": "-",

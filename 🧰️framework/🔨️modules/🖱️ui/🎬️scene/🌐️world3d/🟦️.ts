@@ -49,6 +49,7 @@ export function parseWorld3dPresentation(json: string | null | undefined): World
 }
 
 export type World3dScene = {
+  readonly committedRevision?: string | null;
   readonly cameraJson: string;
   readonly meshesJson: string;
   /** 🧊️ Host-side only: the parsed mesh data of every `content` reference `meshesJson` names, filled by the surface view. */
@@ -118,6 +119,12 @@ export type World3dScene = {
    * and the Rust `World3dScene::lanes` doc. Absent on an assembled scene built by hand. */
   readonly lanes?: readonly SceneLaneRef[];
 };
+
+/** 🪪️ Reads canonical full revision text without treating it as authorization. */
+export function world3dCommittedRevisionV1(scene: World3dScene): string | undefined {
+  const value = scene.committedRevision;
+  return typeof value === "string" && value.length === 64 && /^[0-9a-f]{64}$/u.test(value) ? value : undefined;
+}
 
 /** 🌍️ An English/German pair carried by a producer that has no default language. */
 export type World3dComputeLabelV1 = { readonly en: string; readonly de: string };

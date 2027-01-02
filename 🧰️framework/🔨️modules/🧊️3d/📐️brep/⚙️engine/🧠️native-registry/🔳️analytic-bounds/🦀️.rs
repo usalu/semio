@@ -61,6 +61,7 @@ impl BrepRegistry {
         Ok(match self.original_query_entity(handle)? {
             Entity::Solid(id, Some(provenance)) if self.body.solids.contains(*id) => match provenance {
                 SolidProvenance::Primitive(source) => Some(source.primitive.axis_aligned_bounds()),
+                SolidProvenance::MultiBore { stock, .. } => Some(stock.axis_aligned_bounds()),
                 SolidProvenance::RoundedBox(source,_) => Some(source.bounds().map(pnt)),
                 SolidProvenance::ClippedBox(source) => source.bounds(),
                 SolidProvenance::Bore(source) => {

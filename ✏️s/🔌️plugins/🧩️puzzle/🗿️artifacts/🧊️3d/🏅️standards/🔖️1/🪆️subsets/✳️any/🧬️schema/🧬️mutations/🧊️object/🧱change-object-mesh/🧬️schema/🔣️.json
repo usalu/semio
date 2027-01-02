@@ -53,6 +53,12 @@
         "group": "source",
         "order": 20
       }
+    },
+    "newRepresentationId": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }

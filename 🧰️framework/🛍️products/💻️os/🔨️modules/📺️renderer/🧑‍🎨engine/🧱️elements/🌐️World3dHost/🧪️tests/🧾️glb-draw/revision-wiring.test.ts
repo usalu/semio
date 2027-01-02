@@ -22,3 +22,23 @@ test("the mounted World and instance layer use the same local geometry revision"
   visit(source);
   expect(matches).toEqual({ host: [fixture.revisionExpression], layer: [fixture.revisionExpression] });
 });
+
+
+test("committed revision follows the World instance into its draw owner", () => {
+  const paths = ["../../🟦️.tsx", "../../🧱️instance-layers/🟦️.tsx"];
+  const tags = ["WorldInstancesLayer", "WorldInstanceNode"];
+  for (let i = 0; i < paths.length; i++) {
+    const source = ts.createSourceFile("world.tsx", readFileSync(new URL(paths[i]!, import.meta.url), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const matches: string[] = [];
+    const visit = (node: ts.Node) => {
+      if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(source) === tags[i]) {
+        for (const property of node.attributes.properties) if (ts.isJsxAttribute(property) && property.name.getText(source) === "committedRevision" && property.initializer && ts.isJsxExpression(property.initializer)) matches.push(property.initializer.expression?.getText(source) ?? "");
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    expect(matches).toEqual(["committedRevision"]);
+  }
+  const lanes = readFileSync(new URL("../../🌍️scene-lanes/🟦️.ts", import.meta.url), "utf8");
+  expect(lanes).toContain("geometryRevisionRef.current.committedRevision !== committedRevision");
+});

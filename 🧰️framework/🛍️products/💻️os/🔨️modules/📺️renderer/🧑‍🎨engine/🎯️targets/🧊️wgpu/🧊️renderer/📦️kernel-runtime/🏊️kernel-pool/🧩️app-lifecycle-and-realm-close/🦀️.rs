@@ -3,6 +3,16 @@
 use super::*;
 use semio_renderer_wgpu_kernel_protocol::ExtensionActivation;
 
+fn take_close_slot<T>(instances: &mut std::collections::HashMap<u32, ActorId>, slots: &[Option<T>], instance: u32) -> Result<Option<(ActorId, usize)>, ()> {
+    if !instances.contains_key(&instance) { return Ok(None); }
+    let index = slots.iter().position(Option::is_none).ok_or(())?;
+    Ok(instances.remove(&instance).map(|actor| (actor, index)))
+}
+
+#[cfg(test)]
+#[path = "close-slot-tests.rs"]
+mod close_slot_tests;
+
 //#region 🎠️KernelRuntime
 //#region 🔖️KernelPoolState
 impl KernelPoolState {
@@ -139,10 +149,10 @@ impl KernelPoolState {
 
     pub(super) async fn create_app(
         &mut self, owner: CreateAppRequestOwner, purpose: semio_framework::kernel::ActorInstanceOpenPurpose, component_sha256: Option<[u8; 32]>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
-    ) -> Result<u32, ProgramFault> {
+        close_preparation: Option<semio_renderer_wgpu_kernel_protocol::KernelClosePreparation>,
+    ) -> Result<(u32, Option<semio_renderer_wgpu_kernel_protocol::KernelPreparedClose>), ProgramFault> {
         let (wasm_path,plugin_id,app_id,artifact_schema)=(owner.path(),owner.plugin(),owner.app(),owner.schema());
         if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
-        let replay_route_index = self.replay_routes.iter().position(Option::is_none).ok_or_else(|| "kernel: fixed replay route registry is full".to_string())?;
         let component = read_native_component(&wasm_path).await.map_err(|error|error.to_string())?;
         let bytes = component.bytes();
         if component_sha256.is_some_and(|expected| semio_framework_hash::Sha256::digest(bytes) != expected) {
@@ -160,8 +170,10 @@ impl KernelPoolState {
             let codec = semio_plugin_host::OwnedComponentDocumentCodec::try_new(self.guest_runtime.clone(), compiled.clone(), artifact_schema.to_owned()).map_err(|error| error.to_string())?;
             semio_os_kernel::os_store::codec_registry::register_component_document_codec(Arc::new(codec)).map_err(|error| error.to_string())?;
         }
+        let replay_route_index = self.replay_routes.iter().position(Option::is_none).ok_or_else(|| "kernel: fixed replay route registry is full".to_string())?;
         let instance_id = self.next_instance_id;
         let open_request = super::activation_generation::mounted_open_request(instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted activation generation exhausted"))?;
+        let close = close_preparation.map(|preparation| preparation.bind(instance_id).map_err(|_| ProgramFault::from("kernel: temporary close slot unavailable"))).transpose()?;
         super::activation_generation::take_mounted_instance(&mut self.next_instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted instance identity exhausted"))?;
         let plugin_ordinal = self.plugin_ordinal(&plugin_id);
         let actor = self
@@ -180,7 +192,8 @@ impl KernelPoolState {
             .await
             .map_err(|refusal| refusal.reason)?;
         if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) {
-            self.runtime.unregister(actor).await.map_err(|error| error.to_string())?;
+            if close.is_some() { self.instances.insert(instance_id, actor); }
+            else { self.runtime.unregister(actor).await.map_err(|error| error.to_string())?; }
             return Err("kernel: native generation authority unavailable".into());
         }
         self.replay_routes[replay_route_index] = Some(MountedReplayRouteSeed { actor, plugin: plugin_digest, package: hash.0, window: u64::from(instance_id), artifact: artifact_digest });
@@ -200,10 +213,10 @@ impl KernelPoolState {
         first_turn.extend(semio_plugin_host::activation::activation_turn_event(&app_id));
         first_turn.push(open);
         self.run_turn(actor, instance_id, first_turn).await?;
-        if let Some(modules_root) = wasm_path.parent().and_then(|dir| dir.parent()) {
+        if let Some(modules_root) = wasm_path.parent().and_then(|dir| dir.parent()).filter(|_| close.is_none()) {
             self.activate_extensions_of(&owner, &plugin_id, actor, modules_root, generation.as_ref()).await;
         }
-        Ok(instance_id)
+        Ok((instance_id, close))
     }
 
     /// 🧩️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (terra-extension-activation): for every
@@ -391,7 +404,11 @@ impl KernelPoolState {
         let close_index = match close_index {
             Some(index) => index,
             None => {
-                let Some(actor) = self.instances.remove(&instance) else { return true };
+                let (actor, index) = match take_close_slot(&mut self.instances, &self.closing_apps, instance) {
+                    Ok(Some(value)) => value,
+                    Ok(None) => return true,
+                    Err(()) => return false,
+                };
                 self.live_extensions.retain(|_, live| *live != instance);
                 let removed = self.runtime.kernel_mut().deactivate(actor).await.unwrap_or_else(|_| vec![actor]);
                 self.instances.retain(|_, live| !removed.contains(live));
@@ -406,10 +423,6 @@ impl KernelPoolState {
                     let _ = self.job_progress.begin_close_all();
                     return false;
                 }
-                let Some(index) = self.closing_apps.iter().position(Option::is_none) else {
-                    let _ = self.job_progress.begin_close_all();
-                    return false;
-                };
                 let mut actors = [ActorId(0); JOB_PROGRESS_ACTIVE_CAPACITY];
                 let actor_count = removed.len();
                 actors[..actor_count].copy_from_slice(&removed);

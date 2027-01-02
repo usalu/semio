@@ -612,6 +612,13 @@ impl<S: Clone + AsRef<str>> SceneContent<S> {
     }
 }
 
+#[path="native-scene-lane.rs"]
+mod native_scene_lane;
+pub use semio_ui_contract::window_resource::WindowResource;
+pub use semio_framework_job_native_decode::OriginalNativeDecodeOutcome;
+pub use semio_framework_pack_json_output_receiving::{OriginalJsonOutputClose,OriginalJsonOutputOutcome};
+pub use native_scene_lane::{OriginalSceneLaneDigest,OriginalSceneResourceCursor,OriginalSceneRecordGrammar,OriginalSceneGrammarStep,OriginalSceneGrammarClose,OriginalSceneLane,OriginalSceneLaneRead,OriginalSceneRecord,OriginalSceneRecordMeshMatch,OriginalSceneInstanceRecordReceipt,OriginalSceneInstanceLaneProof,OriginalSceneInstanceLaneWitness,OriginalSceneInstanceProofStep,OriginalSceneRecordFrames,OriginalSceneRecordSpan,OriginalSceneRecordStep};
+
 /// 🧊️ One scene split for one window: the lane-free spine, every lane and the exact resource segment of each, derived once so consecutive page requests of one scene pay for the requested page only (the split clones, serialises and hashes the whole lane, seconds for a 6.7 MB document).
 pub struct PreparedScenePages<T: semio_ui_scene::SceneDoc, S = std::sync::Arc<str>> {
     id: String,

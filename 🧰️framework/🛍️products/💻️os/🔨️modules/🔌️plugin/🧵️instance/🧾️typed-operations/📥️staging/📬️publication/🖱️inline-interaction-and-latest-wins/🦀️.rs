@@ -3,21 +3,8 @@
 use super::*;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
-    /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C — the typed-operation twin of
-    /// `dispatch_emit`'s inline interaction fold, for the ladder every app command
-    /// (`dispatch_typed_command_inner`) and retained tool publishes through and that never enters
-    /// `dispatch_emit`. Peels every interaction verb out of the retained emit's effect list as ONE
-    /// unit (the same one-transition-per-domain reasoning as the `InteractionWrite` unit above),
-    /// applies each through `apply_interaction_verb`, and widens the emit's `ui_scope` with the
-    /// verbs' app-declared refresh scopes so the `Ui` page and the completion witness — published
-    /// later in this same ladder — already carry them. No result page is queued: the host has
-    /// nothing to acknowledge, because the verb it used to be asked to replay never leaves the
-    /// reactor, and the ladder simply continues with the remaining effects next pump.
-    ///
-    /// 🩹 A verb that could not be applied is reported on the runtime's `[TRACE]` diagnostics line
-    /// and dropped — the typed ladder has no `InvocationResult.diagnostics` lane (its only fault
-    /// lane is terminal), and failing the carrying command for a pick that already happened is
-    /// exactly what `fold_inline_interaction_verbs` exists to prevent.
+    /// 🔀️ Folds interaction verbs into one UI refresh before the completion witness is published.
+    /// Logs individual verb failures and continues the carrying command.
     pub(super) async fn publish_mounted_typed_inline_interaction_unit(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         let Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) = mounted.publication.as_mut() else {
             return Err(plugin_sdk_fault("typed-operation inline interaction publication lost its emit owner"));

@@ -1,0 +1,7 @@
+{
+  "document": "scene.gltf",
+  "buffer": "geometry.bin",
+  "image": "colour.ktx2",
+  "imageMime": "image/ktx2",
+  "extension": "KHR_texture_basisu"
+}

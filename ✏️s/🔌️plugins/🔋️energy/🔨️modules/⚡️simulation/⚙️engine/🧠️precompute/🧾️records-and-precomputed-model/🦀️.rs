@@ -8,6 +8,7 @@ use super::*;
 pub struct ZoneGeometry {
     pub floor_area_m2: f64,
     pub exterior_area_m2: f64,
+    pub exterior_wall_area_m2: f64,
     pub roof_area_m2: f64,
 }
 
@@ -166,11 +167,20 @@ impl PrecomputedModel {
     /// 🧮️ Builds precomputed data from model and timestep settings in one blocking call — the incremental
     /// [`PrecomputeBuilder`] driven to completion, for laws and offline tools that need the whole result at once.
     pub fn build(model: &Model, zone_timestep_minutes: u32, system_timestep_minutes: u32) -> Result<Self, model::ModelRefusal> {
-        let mut builder = PrecomputeBuilder::new(zone_timestep_minutes, system_timestep_minutes);
-        while !builder.is_complete() {
+        Self::build_with_builder(model, PrecomputeBuilder::new(zone_timestep_minutes, system_timestep_minutes))
+    }
+
+    /// 🛑️ Drives a precompute builder to completion only while its retained backing is valid.
+    pub(super) fn build_with_builder(model: &Model, mut builder: PrecomputeBuilder) -> Result<Self, model::ModelRefusal> {
+        loop {
+            if builder.backing_rejected() {
+                return Err(model::ModelRefusal { rule: model::ModelRule::CapacityExceeded, entity: 0 });
+            }
+            if builder.is_complete() {
+                return Ok(builder.finish());
+            }
             builder.step(model)?;
         }
-        Ok(builder.finish())
     }
 
     /// 🧱️ The next globally ordered opaque state and its own construction-node count.

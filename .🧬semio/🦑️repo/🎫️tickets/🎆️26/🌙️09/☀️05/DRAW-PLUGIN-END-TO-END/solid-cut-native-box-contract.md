@@ -1,0 +1,7 @@
+# Solid-cut native-box preview contract
+
+Three existing native-box tests failed because their synthetic worker response still used `triangleRoles` and omitted `certificate.cutterCount`, `triangleSources`, `edgeSources`, and `edgeFeatures`. The actual `box-difference.ts` snapshot and exact-worker identity validator reject that stale response, so `prepareCutModels` correctly selected mesh fallback. This caused the apparent transform and missing-linework failures.
+
+Updated only the synthetic response and its malformed-source mutation in `🔪️solid-cut/🧩️placed/🧪️tests/native-box.test.ts` to the live worker contract: the two triangles retain stock/cutter source ownership, the authored edge retains stock ownership and is marked a visible feature, and the certificate records one cutter. The fake geometry and all existing positive and negative assertions remain unchanged; no production source changed. Peer g1-m21 independently has the same field values in its newer test version (inspection 20270101T100143029Z-62704-3ktmxx), but its unrelated newer edits were not copied. The fixture is a synthetic contract test, not a geometric proof of a real worker result.
+
+Reproduced red 5 passed / 3 failed: 20270101T100129227Z-43940-470usp. Native-box test green 8/8: 20270101T100207422Z-94572-dean4l. Native-box and full placed suite together green 35/35: 20270101T100219385Z-10467-w57r06. The negative result cases exercise rejection against the now structurally valid synthetic baseline.

@@ -1,0 +1,32 @@
+{
+  "files": {
+    "index.html": "<title>IFC site</title>",
+    "asset.js": "export const origin = 'site';",
+    "404.html": "Missing candidate asset"
+  },
+  "unlisted": {
+    "unlisted.txt": "do not serve"
+  },
+  "requests": [
+    {
+      "path": "/",
+      "status": 200,
+      "file": "index.html"
+    },
+    {
+      "path": "/asset.js",
+      "status": 200,
+      "file": "asset.js"
+    },
+    {
+      "path": "/Asset.js",
+      "status": 404,
+      "file": "404.html"
+    },
+    {
+      "path": "/unlisted.txt",
+      "status": 404,
+      "file": "404.html"
+    }
+  ]
+}

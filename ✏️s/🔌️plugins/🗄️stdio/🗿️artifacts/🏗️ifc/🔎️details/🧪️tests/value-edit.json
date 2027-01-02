@@ -1,6 +1,31 @@
 {
   "schema": "stdio.ifc.retained-value-edit/1",
   "cases": [
+    {
+      "name": "assign an unset optional Name and restore the unset argument",
+      "before": {
+        "kind": "unset"
+      },
+      "event": {
+        "kind": "set",
+        "path": "",
+        "value": {
+          "kind": "string",
+          "value": "Geänderte Wand"
+        }
+      },
+      "after": {
+        "kind": "string",
+        "value": "Geänderte Wand"
+      },
+      "inverse": {
+        "kind": "set",
+        "path": "",
+        "value": {
+          "kind": "unset"
+        }
+      }
+    },
     {"name":"nested text payload","before":{"kind":"aggregate","value":[{"kind":"string","value":"before"}]},"event":{"kind":"set","path":"/value/0/value","value":"after"},"after":{"kind":"aggregate","value":[{"kind":"string","value":"after"}]}},
     {"name":"typed name","before":{"kind":"typedValue","value":{"name":"IFCLABEL","items":[{"kind":"string","value":"x"}]}},"event":{"kind":"set","path":"/value/name","value":"IFCTEXT"},"after":{"kind":"typedValue","value":{"name":"IFCTEXT","items":[{"kind":"string","value":"x"}]}}},
     {"name":"insert","before":{"kind":"aggregate","value":[{"kind":"integer","value":1},{"kind":"integer","value":3}]},"event":{"kind":"insert","path":"/value/1","value":{"kind":"integer","value":2}},"after":{"kind":"aggregate","value":[{"kind":"integer","value":1},{"kind":"integer","value":2},{"kind":"integer","value":3}]}},

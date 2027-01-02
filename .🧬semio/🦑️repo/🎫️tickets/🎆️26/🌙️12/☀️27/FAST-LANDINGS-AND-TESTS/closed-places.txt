@@ -1,11 +1,22 @@
-🏗️build/📸️snapshot/ | g1-m07 and g1-m16 are rebuilding it, asked who goes on (g1-server-4306, 4308) | since 1 January 2027, 13:37
-🧱️elements/🖥️Board2dHost/ | g1-m07 and g1-m21 build the same board, 37 unsent files, asked (g1-server-4312) | since 1 January 2027, 13:42
-🌐️World3dHost/🛑️pick-gate | g1-m10 and g1-m21, asked (4299) | since 1 January 2027, 13:56
-🧊️instance-node/👷️surface-pick-binding.ts | g1-m10 and g1-m21, asked (4299) | since 1 January 2027, 13:56
-📜️declaration/🧩️app/🎛️artifact-app-trait/ | g1-m01, g1-m21 and g1-m18 send over each other since 14:29 | since 1 January 2027, 14:38
-📜️declaration/🪟️surface/✏️artifact-editor-trait/ | g1-m01 and g1-m21 send over each other since 14:29 | since 1 January 2027, 14:38
-🔨️modules/🔌️plugin/📜️declaration/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
-🔨️modules/🔌️plugin/🧵️instance/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
-🔨️modules/🔌️plugin/🧵️retained-command/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
-🔨️modules/🔌️plugin/🎮️command/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
-🔨️modules/🔌️plugin/⏯️tool-run/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🏗️build/📸️snapshot/ | g1-m07 and g1-m16 are rebuilding it, asked who goes on (g1-server-4306, 4308) | since 1 January 2027, 13:37
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🧱️elements/🖥️Board2dHost/ | g1-m07 and g1-m21 build the same board, 37 unsent files, asked (g1-server-4312) | since 1 January 2027, 13:42
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🌐️World3dHost/🛑️pick-gate | g1-m10 and g1-m21, asked (4299) | since 1 January 2027, 13:56
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🧊️instance-node/👷️surface-pick-binding.ts | g1-m10 and g1-m21, asked (4299) | since 1 January 2027, 13:56
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 📜️declaration/🧩️app/🎛️artifact-app-trait/ | g1-m01, g1-m21 and g1-m18 send over each other since 14:29 | since 1 January 2027, 14:38
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 📜️declaration/🪟️surface/✏️artifact-editor-trait/ | g1-m01 and g1-m21 send over each other since 14:29 | since 1 January 2027, 14:38
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🔨️modules/🔌️plugin/📜️declaration/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🔨️modules/🔌️plugin/🧵️instance/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🔨️modules/🔌️plugin/🧵️retained-command/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🔨️modules/🔌️plugin/🎮️command/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+# open since 2 January 2027, 01:55, coordinating session, under the rule readAndJoined: 🔨️modules/🔌️plugin/⏯️tool-run/ | g1-m01, g1-m18 and g1-m21 at work, live does not compile there (live-is-whole, 14:40) | since 1 January 2027, 14:45
+🏛️ShellHost/🗂️local-catalog/ | g1-m21 and g1-m10 wrote the same new file, both asked | since 1 January 2027, 16:47
+🧊️wgpu/🗂️local-catalog/ | g1-m21 and g1-m10 wrote the same new file, both asked | since 1 January 2027, 16:47
+🤝️shared-worktree/🔁️replica/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+🤝️shared-worktree/📒️journal/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+🤝️shared-worktree/🗜️compaction/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/📣️replica-conflict-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/🗜️replica-store-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55

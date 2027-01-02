@@ -175,7 +175,9 @@ export async function registerOwnedSceneTests(vitest: TypedWireVitest, dependenc
         const cursor = prepared(vector); expect(finish(cursor), vector.kind).toBe("ready"); const document = cursor.takeResult()!; close(cursor); expect(document.kind).toBe(vector.kind); expect(document.schema).toBe(vector.schema);
         const reader = document.beginRecord(); retire(document.beginClose()); let fields: readonly { readonly name: string; readonly source: number | null }[] = [];
         for (;;) { const current = reader.advance(grant); if (current.kind === "value") fields = current.value.fields; if (current.kind === "complete") break; }
-        expect(fields.length).toBeGreaterThan(0); expect(fields.length).toBeLessThanOrEqual(32); retire(reader.beginClose());
+        expect(fields.length).toBeGreaterThan(0); expect(fields.length).toBeLessThanOrEqual(32);
+        if (vector.kind === "world-3d") expect(fields.find(field => field.name === "committedRevision")?.source).toEqual(expect.any(Number));
+        retire(reader.beginClose());
       }
       for (const vector of fixture.hostile) { const cursor = prepared(vector); expect(finish(cursor), `${vector.kind}/${vector.schema}`).toBe("rejected"); expect(cursor.failure).not.toBeNull(); expect(cursor.takeResult()).toBeNull(); close(cursor); }
     });

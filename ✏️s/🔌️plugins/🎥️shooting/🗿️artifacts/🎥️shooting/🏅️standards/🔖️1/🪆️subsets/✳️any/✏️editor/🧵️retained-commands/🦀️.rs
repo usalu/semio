@@ -20,6 +20,8 @@ pub const SHOOTING_BOUNDED_TOOL_IDS: &[&str] = &[
     "setAmbientIntensity",
     "setMaterialRoughness",
     "setShadowEnabled",
+    "setShadowSoftness",
+    "setShadowOpacity",
     "toggleSun",
     "setActiveShotLabel",
     "setActiveShotFormat",
@@ -70,6 +72,11 @@ pub const SHOOTING_BOUNDED_TOOL_IDS: &[&str] = &[
 /// 📂️ The commands that carry one whole picked file, reassembled by the framework's import staging before they run.
 pub const SHOOTING_FILE_IMPORT_TOOL_IDS: &[&str] = &["importSnapshotJson", "importAsset", "replaceAsset"];
 
+pub const SHOOTING_BREP_PICKER_TOOL_IDS: &[&str] = &["openBrepPicker"];
+pub const SHOOTING_BREP_PICKER_RAW_BYTES: usize = 4096;
+pub const SHOOTING_BREP_PICKER_EXTENSION: &str = ".sbrep";
+pub const SHOOTING_BREP_PICKER_FILE_BYTES: u32 = semio_s_stdio_brep_preview::brep::INLINE_CARRIER_MAX_BYTES as u32;
+
 const SHOOTING_RETAINED_PAYLOAD_SCHEMA: &str = "shooting.shooting.tool-command.v1";
 
 pub const SHOOTING_BOUNDED_RAW_BYTES: usize = 65_536;
@@ -92,7 +99,14 @@ pub fn shooting_file_import_contract() -> ToolExecutionContract {
 }
 
 /// 📐️ The wire ceiling of one owned tool, `None` for a tool this editor does not own.
+pub fn shooting_brep_picker_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(SHOOTING_BREP_PICKER_RAW_BYTES, 1, semio_plugin::original_media::RawMediaIntent::ISSUE_WORK + 5, 4096, 7_500, 1, 1)
+}
+
 pub fn shooting_tool_raw_bytes(tool_id: &str) -> Option<usize> {
+    if SHOOTING_BREP_PICKER_TOOL_IDS.contains(&tool_id) {
+        return Some(SHOOTING_BREP_PICKER_RAW_BYTES);
+    }
     if SHOOTING_FILE_IMPORT_TOOL_IDS.contains(&tool_id) {
         return Some(SHOOTING_FILE_IMPORT_RAW_BYTES);
     }
@@ -202,6 +216,56 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<ShootingPlayA
     }
 }
 
+/// 📂️ Keeps the revision-pinned asset selection across funded picker turns.
+#[derive(Default)]
+pub struct ShootingBrepPickerWork {
+    next_asset: usize,
+    target: Option<semio_plugin::original_media::RawMediaTarget>,
+}
+
+impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<ShootingPlayApp>> for ShootingBrepPickerWork {
+    fn tool_id(&self) -> &'static str { "openBrepPicker" }
+
+    fn extent(&self, command: &ShootingCommand, _: &ShootingSnapshot, _: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<ShootingPlayApp>>>) -> Option<usize> {
+        matches!(command, ShootingCommand::OpenBrepPicker(_)).then_some(1)
+    }
+
+    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
+    fn reports_progress(&self) -> bool { false }
+
+    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<ShootingPlayApp>>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<ShootingPlayApp>>, semio_plugin::__job::OriginalTurnFailure> {
+        use semio_plugin::original_media::{OriginalMediaLoan, issue::issue_file_picker};
+        use semio_plugin::retained_command::ArtifactCommandWorkStep;
+        let ShootingCommand::OpenBrepPicker(command) = input.command else { return Err(Fault::from("shooting-brep-picker-route-mismatch").into()); };
+        if self.target.is_none() {
+            match command.asset_id.as_deref() {
+                None => self.target = Some([1, 0, 0, 0, 0, 0, 0, 0]),
+                Some(asset_id) => {
+                    while let Some(asset) = input.snapshot.assets.get(self.next_asset) {
+                        if cx.should_yield() || cx.is_cancelled() || !cx.charge_work_unit() {
+                            return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-target", preview: b"" });
+                        }
+                        let index = self.next_asset;
+                        self.next_asset += 1;
+                        if asset.id == asset_id {
+                            let index = u64::try_from(index).map_err(|_| Fault::from("shooting-brep-picker-target-extent"))?;
+                            self.target = Some([2, index, 0, 0, 0, 0, 0, 0]);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        let target = self.target.ok_or_else(|| Fault::from("shooting-brep-picker-target-missing"))?;
+        let operation = input.operation;
+        let loan = OriginalMediaLoan { operation_id: operation.operation_id, generation: operation.generation, instance_id: operation.app_instance_id, document_id: &operation.parent_document_id, base_revision: &operation.canonical_base_revision };
+        let Some(effect) = issue_file_picker(loan, target, semio_plugin::RequestId(110), SHOOTING_BREP_PICKER_EXTENSION, SHOOTING_BREP_PICKER_FILE_BYTES as usize, cx)? else {
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" });
+        };
+        Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)))
+    }
+}
+
 macro_rules! shooting_job_factory {
     ($factory:ident, $tools:ident, $contract:ident, $maximum:ident) => {
         pub struct $factory {
@@ -240,6 +304,17 @@ macro_rules! shooting_job_factory {
 }
 shooting_job_factory!(ShootingCommandJobFactory, SHOOTING_BOUNDED_TOOL_IDS, shooting_bounded_contract, SHOOTING_BOUNDED_RAW_BYTES);
 shooting_job_factory!(ShootingFileImportJobFactory, SHOOTING_FILE_IMPORT_TOOL_IDS, shooting_file_import_contract, SHOOTING_FILE_IMPORT_RAW_BYTES);
+shooting_job_factory!(ShootingBrepPickerJobFactory, SHOOTING_BREP_PICKER_TOOL_IDS, shooting_brep_picker_contract, SHOOTING_BREP_PICKER_RAW_BYTES);
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingBrepPickerJobFactory {
+    type Owner = EditorApp<ShootingPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = SHOOTING_BREP_PICKER_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = SHOOTING_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "openBrepPicker", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ];
+}
+
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingFileImportJobFactory {
     type Owner = EditorApp<ShootingPlayApp>;
@@ -268,6 +343,8 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "setAmbientIntensity", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setMaterialRoughness", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setShadowEnabled", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "setShadowSoftness", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "setShadowOpacity", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "toggleSun", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setActiveShotLabel", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setActiveShotFormat", lanes: &[ArtifactToolPublicationLane::Artifact] },

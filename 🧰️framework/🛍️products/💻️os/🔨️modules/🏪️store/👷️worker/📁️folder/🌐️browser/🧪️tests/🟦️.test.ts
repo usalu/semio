@@ -15,7 +15,7 @@ function memory() {
   const records: BrowserDocumentRecordsV1 = {
     head: async (key) => heads.get(key),
     heads: async () => [...heads.values()],
-    headPage: async (after, limit) => [...heads.values()].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0).filter(head => after === null || head.key > after).slice(0, limit),
+    headPage: async (prefix, after, limit) => [...heads.values()].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0).filter(head => head.key >= prefix + "\n" && head.key < prefix + "0" && (after === null || head.key > after)).slice(0, limit),
     archive: async (key) => archives.get(key),
     commit: async (head, archive) => {
       if (fault.full) throw new DOMException("full", "QuotaExceededError");
@@ -34,7 +34,7 @@ function memory() {
       const head = heads.get(key);
       if (!head || head.generation !== generation || head.pendingPublication !== payload || head.publicationState !== state) return false;
       if (state === "prepared") heads.set(key, { ...head, publicationState: "pending" });
-      else { const { pendingPublication: _pending, publicationState: _state, ...completed } = head; heads.set(key, completed); }
+      else { const { pendingPublication: _pending, ...completed } = head; heads.set(key, { ...completed, publicationState: "published" }); }
       return true;
     },
     remove: async (event) => void (heads.delete(event.key), archives.delete(event.key), events.push(event)),
@@ -238,15 +238,19 @@ test("pending fresh publication survives until its exact generation is completed
   expect(receipt).not.toBeNull();
   const prepared = { ...receipt!.head, key: browserDocumentKeyV1(PATH, "prepared"), documentId: "prepared", generation: "prepared-generation", publicationState: "prepared" as const };
   await store.records.commit(prepared, Uint8Array.of(3));
-  expect(await folder.pendingPublications(BROWSER_DATA_DIR + "/os")).toEqual([receipt!.head]);
+  expect(await Array.fromAsync(folder.pendingPublications(BROWSER_DATA_DIR + "/os"))).toEqual([receipt!.head]);
+  expect(await folder.pendingPublication(PATH, "pending")).toEqual(receipt!.head);
+  expect(await folder.pendingPublication(PATH, "prepared")).toBeNull();
+  expect(await folder.pendingPublication(PATH + "/other", "pending")).toBeNull();
   expect((await folder.request(url("prepared"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(423);
   expect((await folder.request(url("pending"), undefined, "client")).status).toBe(423);
   expect((await folder.request(url("pending"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(423);
   folder.release(receipt!.head.key);
   expect(await folder.completePublication({ head: { ...receipt!.head, generation: "other" } })).toBe(false);
-  expect(await folder.pendingPublications(PATH)).toEqual([receipt!.head]);
+  expect(await Array.fromAsync(folder.pendingPublications(PATH))).toEqual([receipt!.head]);
   expect(await folder.completePublication(receipt!)).toBe(true);
-  expect(await folder.pendingPublications(PATH)).toEqual([]);
+  expect(await Array.fromAsync(folder.pendingPublications(PATH))).toEqual([]);
+  expect(await folder.pendingPublication(PATH, "pending")).toBeNull();
   expect((await folder.request(url("pending"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(200);
   folder.release(receipt!.head.key);
 });
@@ -262,7 +266,7 @@ test("pending publication wins over cancellation during its committed transition
   const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("commit"), now: () => 1 });
   const receipt = await folder.admitFresh(PATH, "commit", Uint8Array.of(1), cancelled.signal, async () => {}, "catalog");
   expect(receipt?.head.publicationState).toBe("pending");
-  expect(await folder.pendingPublications(PATH)).toEqual([receipt!.head]);
+  expect(await Array.fromAsync(folder.pendingPublications(PATH))).toEqual([receipt!.head]);
 });
 
 
@@ -298,11 +302,15 @@ test("prepared cleanup refuses a generation changed after enumeration", async ()
   const store = memory(), shared = origin();
   const old = { key: browserDocumentKeyV1(PATH, "replaced"), path: PATH, documentId: "replaced", format: BROWSER_DOCUMENT_FORMAT, bytes: 1, savedAtMs: 1, generation: "first", pendingPublication: "catalog", publicationState: "prepared" as const };
   await store.records.commit(old, Uint8Array.of(1));
-  const records = { ...store.records, headPage: async (after: string | null, limit: number) => {
-    const page = await store.records.headPage!(after, limit);
-    await store.records.commit({ ...old, generation: "second" }, Uint8Array.of(1));
-    return page;
-  } };
+  const records = {
+    ...store.records,
+    headPage: async (prefix: string, after: string | null, limit: number) => {
+      const page = await store.records.headPage!(prefix, after, limit);
+      await store.records.commit({ ...old, generation: "second" }, Uint8Array.of(1));
+      return page;
+    },
+    archive: async () => { throw new Error("A replaced generation must not be read"); },
+  };
   const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("replace"), now: () => 1 });
   const result = await folder.cleanupPrepared(PATH, null, 8, new AbortController().signal);
   expect(result.removed).toBe(0);
@@ -319,4 +327,88 @@ test("a pending marker appearing during a claim does not retain the refused clie
   const reader = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("reader"), now: () => 1 });
   expect((await reader.request(url("claim-race"), undefined, "refused")).status).toBe(423);
   expect(await reader.completePublication(receipt!)).toBe(true);
+});
+
+test("recovery scans bounded pages in folder order and can stop between heads", async () => {
+  const store = memory(), shared = origin();
+  let examined = 0;
+  let pages = 0;
+  const records = {
+    ...store.records,
+    heads: async () => { throw new Error("Recovery must not read all document heads"); },
+    headPage: async (prefix: string, after: string | null, limit: number) => {
+      const page = await store.records.headPage!(prefix, after, limit);
+      expect(limit).toBeLessThanOrEqual(32);
+      examined += page.length;
+      pages++;
+      return page;
+    },
+  };
+  const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("scope"), now: () => 1 });
+  for (let index = 0; index < 75; index++) {
+    const path = index < 65 ? PATH + "/scope" : index < 70 ? PATH + "-sibling" : BROWSER_DATA_DIR + "/unrelated";
+    const documentId = String(index).padStart(2, "0");
+    const head = { path, documentId, key: browserDocumentKeyV1(path, documentId), format: BROWSER_DOCUMENT_FORMAT, savedAtMs: 1, bytes: 1 };
+    const pending = index === 0 || index === 32 || index === 64 || index >= 65;
+    await records.commit(pending ? { ...head, generation: documentId, pendingPublication: "catalog", publicationState: "pending" } : head, Uint8Array.of(1));
+  }
+  expect((await Array.fromAsync(folder.pendingPublications(PATH))).map(head => head.documentId)).toEqual(["00", "32", "64"]);
+  expect(examined).toBe(70);
+  expect(pages).toBe(3);
+  const controller = new AbortController();
+  const iterator = folder.pendingPublications(PATH, controller.signal);
+  expect((await iterator.next()).value).toMatchObject({ documentId: "00" });
+  controller.abort();
+  await expect(iterator.next()).rejects.toThrow("abort");
+  expect(pages).toBe(4);
+});
+
+
+test("publication serializes concurrent callers and replays its exact completed generation", async () => {
+  const store = memory(), shared = origin();
+  const first = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("publisher-a"), now: () => 1 });
+  const second = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("publisher-b"), now: () => 1 });
+  const receipt = (await first.admitFresh(PATH, "published", Uint8Array.of(1), new AbortController().signal, async () => {}, "catalog"))!;
+  expect(await first.removeFresh(receipt)).toBe(false);
+  expect(await first.remove(receipt.head.key)).toBe(false);
+  let release!: () => void, entered!: () => void, calls = 0;
+  const started = new Promise<void>(resolve => { entered = resolve; }), gate = new Promise<void>(resolve => { release = resolve; });
+  const publish = async () => { calls++; entered(); await gate; return true; };
+  const a = first.publishPending(PATH, "published", receipt.head.generation!, publish);
+  await started;
+  const b = second.publishPending(PATH, "published", receipt.head.generation!, publish);
+  const controller = new AbortController();
+  const cancelled = second.publishPending(PATH, "published", receipt.head.generation!, publish, controller.signal);
+  controller.abort();
+  expect(await cancelled).toBe(false);
+  release();
+  expect(await a).toBe(true); expect(await b).toBe(true); expect(calls).toBe(1);
+  expect((await store.records.head(receipt.head.key))?.publicationState).toBe("published");
+  expect(await first.publishPending(PATH, "published", "foreign", publish)).toBe(false);
+  expect((await first.request(url("published"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(200);
+  first.release(receipt.head.key);
+  expect(await second.publishPending(PATH, "published", receipt.head.generation!, publish)).toBe(true);
+  expect(calls).toBe(1);
+});
+
+test("publication rejects a generic generation and does not complete an unacknowledged callback", async () => {
+  const store = memory(), shared = origin();
+  const folder = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("publisher"), now: () => 1 });
+  const generic = { key: browserDocumentKeyV1(PATH, "generic"), path: PATH, documentId: "generic", format: BROWSER_DOCUMENT_FORMAT, bytes: 1, savedAtMs: 1, generation: "g" };
+  await store.records.commit(generic, Uint8Array.of(1));
+  expect(await folder.publishPending(PATH, "generic", "g", async () => { throw new Error("must not publish"); })).toBe(false);
+  await store.records.commit({ ...generic, format: BROWSER_DOCUMENT_FORMAT + 1, publicationState: "published" }, Uint8Array.of(1));
+  expect(await folder.publishPending(PATH, "generic", "g", async () => { throw new Error("must not publish"); })).toBe(false);
+  const receipt = (await folder.admitFresh(PATH, "pending-false", Uint8Array.of(1), new AbortController().signal, async () => {}, "catalog"))!;
+  expect(await folder.publishPending(PATH, "pending-false", receipt.head.generation!, async () => false)).toBe(false);
+  expect((await store.records.head(receipt.head.key))?.publicationState).toBe("pending");
+});
+
+
+test("publication recognizes an exact completion that wins during its callback", async () => {
+  const store = memory(), shared = origin();
+  const a = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("a"), now: () => 1 });
+  const b = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("b"), now: () => 1 });
+  const receipt = (await a.admitFresh(PATH, "completed-elsewhere", Uint8Array.of(1), new AbortController().signal, async () => {}, "catalog"))!;
+  expect(await a.publishPending(PATH, "completed-elsewhere", receipt.head.generation!, async () => b.completePublication(receipt))).toBe(true);
 });

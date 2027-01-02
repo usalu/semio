@@ -1070,8 +1070,7 @@ export function world3dMarkerInteractionTarget(layer: World3dMarkerLayer, id: st
 /** ⌨️ Whether a key chord is the keyboard route to the suggestions menu: the context-menu key or Shift+F10. */
 export { editorMenuKey as world3dSuggestionsKeyChord } from "../../⌨️editor-input/menu.ts";
 
-/** 👆️ The hold that asks a marker for suggestions; one value with the Rust `WORLD3D_SUGGESTIONS_HOLD_MS`, both checked against `🌪️vortex-suggestions.json`. */
-export const WORLD3D_SUGGESTIONS_LONG_PRESS_V1 = { holdMs: 500, slopPx: 10 } as const;
+export { EDITOR_TOUCH_MENU_PRESS_V1 as WORLD3D_SUGGESTIONS_LONG_PRESS_V1 } from "../../👆️long-press/🟦️.ts";
 
 /** 🗣️ Labels of the touch and keyboard routes to suggestions, authored in both languages. */
 export const WORLD3D_SUGGESTIONS_LABELS_V1 = {

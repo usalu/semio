@@ -3,6 +3,12 @@ use semio_renderer_wgpu_shell_frame_pumps::ActionsBoot;
 use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-frame-owner.rs"]
+mod staged_frame_owner;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_frame_owner::NativeFrameStagedDonor;
+
 //#region 📮️RuntimeMailbox
 #[cfg(not(target_arch = "wasm32"))]
 pub struct FrameMaintenanceOwner {
@@ -36,12 +42,15 @@ pub struct FrameDeferredExecutionOwner {
     pub cursor: Option<FrameDeferredCursor>,
     pub work: Option<FrameDeferredWork>,
     pub workspace_paste_resume: Option<semio_renderer_wgpu_shell_pointer::WorkspacePasteRequest>,
+    pub staged_refusal: Option<&'static str>,
+    pub staged_observed: bool,
+    pub staged_sealed: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl FrameDeferredExecutionOwner {
     pub fn new(interaction: AppInteractionState, cursor: FrameDeferredCursor, work: FrameDeferredWork) -> Self {
-        Self { interaction: Some(interaction), cursor: Some(cursor), work: Some(work), workspace_paste_resume: None }
+        Self { interaction: Some(interaction), cursor: Some(cursor), work: Some(work), workspace_paste_resume: None, staged_refusal: None, staged_observed: false, staged_sealed: false }
     }
 
     pub fn generation(&self) -> Option<u64> {
@@ -231,6 +240,19 @@ fn drive_clipboard_dispatch(interaction: &mut AppInteractionState, cx: &mut semi
 }
 
 impl RuntimeApply {
+    /// 🚦️ Holds remaining input until a Board selection authority and its guest receipt settle.
+    pub fn waits_for_board_authority(&self, board_pending: bool, cancellable: bool, recovering: bool) -> bool {
+        if recovering && matches!(self, Self::ResumeFrameDeferred { interaction: None, cursor: Some(_) }) { return true; }
+        if !board_pending { return false; }
+        match self {
+            Self::DispatchEvents(Some(cursor)) | Self::ResumeDispatch { interaction: None, cursor: Some(cursor) } => cursor.has_remaining_events() && !(cancellable && cursor.next_cancels_board()),
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::MediaAction(Some(_)) | Self::NativeGeneration(Some(_)) | Self::PluginReload(Some(_)) => true,
+            _ => false,
+        }
+    }
+
+
     pub fn close_returned_interaction_step<R: MailboxRuntime>(&mut self, runtime: &mut R, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         match self {
             Self::Applied => Ok(true),
@@ -239,6 +261,25 @@ impl RuntimeApply {
             #[cfg(not(target_arch = "wasm32"))]
             Self::MediaAction(_) => Ok(true),
             Self::ResumeFrameDeferred { interaction, cursor } => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if cursor.as_ref().is_some_and(|owner| owner.has_staged_authority()) {
+                    if let (Some(returned), Some(owner)) = (interaction.as_mut(), cursor.as_mut()) {
+                        owner.validate_original_retirement(cx)?;
+                        if !semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut returned.shell).close_fixed_staged_window(&mut owner.staged_window, &mut owner.staged_frontier, cx)? { return Ok(false); }
+                        owner.staged_window_retiring = false;
+                        return Ok(false);
+                    }
+                    let Some(mut returned) = runtime.check_out_interaction("frame-deferred-action") else { return Ok(false) };
+                    let owner = cursor.as_mut().expect("scope cursor retained");
+                    let result = (|| {
+                        owner.validate_original_retirement(cx)?;
+                        semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut returned.shell).close_fixed_staged_window(&mut owner.staged_window, &mut owner.staged_frontier, cx)
+                    })();
+                    runtime.return_interaction(returned);
+                    if !result? { return Ok(false); }
+                    owner.staged_window_retiring = false;
+                    return Ok(false);
+                }
                 if let Some(returned) = interaction.as_mut() {
                     if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) {
                         if owner.returning_original { owner.validate_original_retirement(cx)?; } else { owner.validate_original(cx)?; }
@@ -287,6 +328,8 @@ impl RuntimeApply {
                 cursor.is_none()
             }
             Self::ResumeFrameDeferred { interaction, cursor } => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if cursor.as_ref().is_some_and(|owner| owner.has_staged_authority()) { return false; }
                 let Some(returned) = interaction.take() else { return cursor.is_none() };
                 runtime.return_interaction(returned);
                 cursor.is_none()
@@ -339,6 +382,18 @@ impl RuntimeApply {
     pub fn start_frame_deferred<R: MailboxRuntime>(cursor: &mut Option<FrameDeferredCursor>, runtime: &mut R, handle: &RuntimeHandle<R>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if let Some(owner) = cursor.as_mut() { if !owner.actions.close_retained_action_step(cx)? { return Ok(false); } }
         if cursor.as_ref().is_some_and(|owner| owner.closing) {
+            #[cfg(not(target_arch = "wasm32"))]
+            if cursor.as_ref().is_some_and(|owner| owner.has_staged_authority()) {
+                let Some(mut interaction) = runtime.check_out_interaction("frame-deferred-action") else { return Ok(false) };
+                let owner = cursor.as_mut().expect("closing cursor retained");
+                let result = (|| {
+                    owner.validate_original_retirement(cx)?;
+                    semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).close_fixed_staged_window(&mut owner.staged_window, &mut owner.staged_frontier, cx)
+                })();
+                runtime.return_interaction(interaction);
+                if !result? { return Ok(false); }
+                owner.staged_window_retiring = false;
+            }
             if let Some(owner) = cursor.as_mut() { if !owner.close_step(cx)? { return Ok(false); } }
             if !frame_action_metadata(cx)? { return Ok(false); }
             cursor.take();
@@ -354,9 +409,25 @@ impl RuntimeApply {
             cursor.take();
             return Ok(true);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if cursor_value.returning_original && !cursor_value.staged_window_retiring {
+            if !cursor_value.close_original_step(cx)? { return Ok(false); }
+            return Ok(false);
+        }
         let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return Ok(false) };
         let checkout_site = cursor_value.checkout_site();
         let Some(mut interaction) = runtime.check_out_interaction(checkout_site) else { return Ok(false) };
+        #[cfg(not(target_arch = "wasm32"))]
+        if cursor_value.staged_window_retiring {
+            let result = (|| {
+                cursor_value.validate_original_retirement(cx)?;
+                semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).close_fixed_staged_window(&mut cursor_value.staged_window, &mut cursor_value.staged_frontier, cx)
+            })();
+            runtime.return_interaction(interaction);
+            if !result? { return Ok(false); }
+            cursor_value.staged_window_retiring = false;
+            return Ok(false);
+        }
         if !mailbox.reserve_interaction_future() {
             runtime.return_interaction(interaction);
             return Ok(false);
@@ -377,11 +448,41 @@ impl RuntimeApply {
                 }
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if checkout_site == "frame-deferred-action" {
+            if let Some(action) = cursor_value.actions.front().filter(|action| !action.cancelled) {
+                let pointer = semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell);
+                if pointer.is_fixed_staged_action(&action.descriptor) {
+                    let result = pointer.advance_fixed_staged_window(&action.descriptor, &mut cursor_value.staged_window, &mut cursor_value.staged_frontier, cx);
+                    match result {
+                        Ok(true) => {},
+                        other => {
+                            if other.is_err() && cursor_value.has_staged_authority() { cursor_value.closing = true; }
+                            let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
+                            runtime.return_interaction(interaction);
+                            return other;
+                        }
+                    }
+                }
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let admission = if cursor_value.deferred_action_receipt.is_some() { Ok(false) } else { frame_action_metadata(cx) };
+            match admission {
+                Ok(true) => {}
+                other => {
+                    let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
+                    runtime.return_interaction(interaction);
+                    return other;
+                }
+            }
+        }
         let Some(mut cursor_value) = cursor.take() else {
             runtime.return_interaction(interaction);
             return Ok(false);
         };
-        let Some(work) = cursor_value.take_next() else {
+        let Some(mut work) = cursor_value.take_next() else {
             let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
             runtime.return_interaction(interaction);
             if !cursor_value.terminal_is_empty() {
@@ -391,6 +492,16 @@ impl RuntimeApply {
             }
             return Ok(true);
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        if let FrameDeferredWork::Action(action) = &mut work {
+            if !action.cancelled {
+                if let Err(mut receipt) = cursor_value.park_deferred_action_receipt(FrameActionReceiptOwner { receipt: action.receipt.take() }) {
+                    action.receipt = receipt.receipt.take();
+                    action.cancelled = true;
+                    mailbox.record_frame_fault("frame deferred action receipt slot was occupied");
+                }
+            }
+        }
         if matches!(work, FrameDeferredWork::ShellMaintenance) {
             if interaction.shell.surfaces.world3d_retirement_pending() {
                 if let Err(error) = interaction.shell.surfaces.advance_world3d_retirement_step_in(cx) {
@@ -435,6 +546,10 @@ impl RuntimeApply {
                 Err(mut owner) => {
                     let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
                     owner.cancel_current();
+                    if let Some(cursor) = owner.cursor.as_mut() {
+                        cursor.staged_window_retiring = cursor.has_staged_authority();
+                        cursor.returning_original = cursor.original.is_some();
+                    }
                     let Some((interaction, cursor_value)) = owner.take_pair() else { return Ok(false) };
                     runtime.return_interaction(interaction);
                     *cursor = Some(cursor_value);
@@ -514,6 +629,15 @@ impl RuntimeApply {
                 return Self::start_dispatch(cursor, runtime, handle, cx);
             }
             Self::ResumeFrameDeferred { interaction, cursor } => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if let (Some(returned), Some(owner)) = (interaction.as_mut(), cursor.as_mut()) {
+                    if owner.has_staged_authority() {
+                        owner.validate_original_retirement(cx)?;
+                        if !semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut returned.shell).close_fixed_staged_window(&mut owner.staged_window, &mut owner.staged_frontier, cx)? { return Ok(false); }
+                        owner.staged_window_retiring = false;
+                        return Ok(false);
+                    }
+                }
                 if let Some(returned) = interaction.as_mut() {
                     let returning = cursor.as_ref().is_some_and(|owner| owner.returning_original);
                     if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) {

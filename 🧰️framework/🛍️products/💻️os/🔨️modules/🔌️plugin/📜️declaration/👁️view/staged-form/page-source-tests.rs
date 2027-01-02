@@ -13,6 +13,7 @@ fn value(source:&impl StagedPayloadSource,path:&mut Vec<usize>)->serde_json::Val
  assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
  match node.unwrap().value{
   StagedPayloadKind::Null=>serde_json::Value::Null,StagedPayloadKind::Bool(value)=>value.into(),StagedPayloadKind::Number(value)=>serde_json::json!(value),StagedPayloadKind::Text(value)=>value.into(),
+  StagedPayloadKind::NumberWord(_)=>panic!("ordinary page payload cannot contain a typed commit word"),
   StagedPayloadKind::List(len)=>serde_json::Value::Array((0..len).map(|index|{path.push(index);let output=value(source,path);path.pop();output}).collect()),
   StagedPayloadKind::Map(len)=>serde_json::Value::Object((0..len).map(|index|{path.push(index);let key=source.node(path).unwrap().key.unwrap().to_string();let output=value(source,path);path.pop();(key,output)}).collect()),
  }

@@ -562,10 +562,16 @@ export function buildUiRefreshRequest(
   return { viewState, windows, panels, engagements, measures, tools, catalogue, labels };
 }
 
+type TreeWindowRefreshFields = Pick<PluginViewState, "treeWindows" | "treeViewportRows">;
+
+function treeWindowsForBody(fields: TreeWindowRefreshFields, bodyKey: string): PluginViewState["treeWindows"] {
+  return fields.treeWindows?.map(entry => ({ ...entry, bodyKey }));
+}
+
 /** 🌳️ Each rendered surface receives only its own measured tree windows. */
 export function treeRefreshRequestsForOwnersV1(
   request: PluginUiRefreshRequest,
-  fieldsFor: (owner: string) => Pick<PluginViewState, "treeWindows" | "treeViewportRows">,
+  fieldsFor: (owner: string) => TreeWindowRefreshFields,
   windowOwner: (id: string) => string,
   panelOwner: (bodyKey: string) => string,
 ): PluginUiRefreshRequest[] {
@@ -581,23 +587,32 @@ export function treeRefreshRequestsForOwnersV1(
   const isolated = measured.filter(({ fields }) => fields.treeWindows !== undefined || fields.treeViewportRows !== undefined);
   const requests: PluginUiRefreshRequest[] = ordinary.length ? [{ ...sections, viewState: base, windows: ordinary.filter(target => target.kind === "window").map(({ target }) => target), panels: ordinary.filter(target => target.kind === "panel").map(({ target }) => target) }] : [];
   requests.push(...isolated.map(({ target, kind, fields }, index) => {
-    const treeWindows = fields.treeWindows?.map(entry => ({ ...entry, bodyKey: target.bodyKey ?? target.key }));
+    const treeWindows = treeWindowsForBody(fields, target.bodyKey ?? target.key);
     return { ...(ordinary.length === 0 && index === 0 ? sections : {}), viewState: { ...base, ...fields, ...(treeWindows === undefined ? {} : { treeWindows }) }, ...(kind === "window" ? { windows: [target] } : { panels: [target] }) };
   }));
   return requests;
 }
 
-/** 🪟️ Holds a superseded window page while retaining the other refresh results. */
-export function filterSupersededWindowPagesV1(request: PluginUiRefreshRequest, response: PluginUiRefreshResponse, current: (windowId: string) => Pick<PluginViewState, "treeWindows" | "treeViewportRows">): PluginUiRefreshResponse {
-  const page = (fields: Pick<PluginViewState, "treeWindows" | "treeViewportRows">, id: string): number => fields.treeWindows?.find(row => row.nodeKey === id && row.open === undefined && row.rows === 1)?.offset ?? 0;
-  const generation = (fields: Pick<PluginViewState, "treeWindows" | "treeViewportRows">): number => fields.treeWindows?.find(row => row.nodeKey === "framework.board-page-generation.v1" && row.open === undefined && row.rows === 1)?.offset ?? 0;
-  const superseded = new Set((request.windows ?? []).filter(target => {
-    const latest = current(target.key), before = page(request.viewState, target.key), after = page(latest, target.key);
-    const captured = before > 0 || request.windows?.length === 1 ? generation(request.viewState) : 0;
-    return before !== after || captured !== generation(latest) || (before > 0 && captured === 0);
-  }).map(target => target.key));
-  if (!superseded.size || !response.windows?.some(entry => superseded.has(entry.key))) return response;
-  return { ...response, windows: response.windows.filter(entry => !superseded.has(entry.key)) };
+/** 🪟️ Keeps a guest page publishable while the same window still requests its captured tree range. */
+export function filterSupersededWindowPagesV1(
+  request: PluginUiRefreshRequest,
+  response: PluginUiRefreshResponse,
+  currentFields: (windowId: string) => TreeWindowRefreshFields,
+): PluginUiRefreshResponse {
+  if (!request.windows?.length || !response.windows?.length) return response;
+  const bodies = new Map(request.windows.map(target => [target.key, target.bodyKey ?? target.key]));
+  const windows = response.windows.filter(entry => {
+    const body = bodies.get(entry.key);
+    if (body === undefined) return true;
+    const requested = request.viewState.treeWindows ?? [];
+    const pagedBoard = requested.some(row => row.bodyKey === body && row.nodeKey === entry.key && row.open === undefined && row.rows === 1 && row.offset > 0);
+    const qualified = requested.some(row => row.bodyKey === body && row.nodeKey === "framework.board-page-generation.v1" && row.open === undefined && row.rows === 1 && row.offset > 0);
+    if (pagedBoard && !qualified) return false;
+    const current = currentFields(entry.key);
+    return request.viewState.treeViewportRows === current.treeViewportRows &&
+      uiJsonDeepEqual(requested, treeWindowsForBody(current, body) ?? []);
+  });
+  return windows.length === response.windows.length ? response : { ...response, windows };
 }
 
 /** 📬️ Collects independent surface replies without dropping effects or section results. */

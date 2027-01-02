@@ -1,0 +1,7 @@
+# Picture admission ownership prerequisite
+
+`AdmissionJob::new` consumes a source Vec and drops it on probe failure. The staged native test `picture-admission-owner-test.patch` requires a refusal `(PictureFault, Vec<u8>)` and verifies the same pointer, capacity, and contents are returned. The existing helper is adapted to the proposed result. This is a focused first step, not a complete admission redesign. It has not been applied or run.
+
+`MetadataRemovalJob` owns `parts: Vec<ImagePart>`; `finish_image(self)` transfers it to `CleanImage` on success but drops it on incomplete refusal. `ImagePart::Written` owns nested Vec bytes. `CleanImage::len` and `read_at` each walk all parts; repeated reads can scan the entire prefix and are not bounded by the nominal byte turn. `MetadataRemovalJob::new` calls orientation and JPEG density scans before progress begins. Consequently bounded source custody requires incremental initialization and part cursor traversal as well as controlled retirement of both the vector and its nested byte owners. An owner-returning constructor is independently verifiable but does not confer retirement authority on `AdmissionJob` or make its output allocation funded.
+
+Before integration, run the staged test as a red native test in the isolated model, implement refusal returning the original Vec and adapt every caller to retain or retire the returned owner, then run it green. Design chunked funded output and resumable part retirement separately; do not claim a per-turn bound for a reallocating contiguous Vec.

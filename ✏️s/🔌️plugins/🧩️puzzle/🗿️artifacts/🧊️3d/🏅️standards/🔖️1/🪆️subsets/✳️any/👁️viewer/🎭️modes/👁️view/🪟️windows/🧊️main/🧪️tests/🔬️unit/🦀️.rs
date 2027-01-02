@@ -17,7 +17,7 @@ fn render_produces_a_scene_node_for_the_default_document() {
 #[test]
 fn instances_json_carries_one_entry_per_object() {
     let mut document = Puzzle3dSnapshot::default();
-    document.objects.push(Puzzle3dObject {
+    document.objects.push(Puzzle3dObject { representation_id: None,
         id: "o1".into(),
         label: None,
         object_kind: None,

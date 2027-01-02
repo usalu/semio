@@ -3,6 +3,8 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️direct-reduce/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🌬️air-design/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/📦️packages/🦀️rust",
@@ -776,3 +778,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️m
 
 [workspace.dependencies.semio-s-artifact-energy-model-editor-window-results]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-energy-model-editor-air-design]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🌬️air-design/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-energy-model-editor-direct-reduce]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️direct-reduce/📦️packages/🦀️rust"

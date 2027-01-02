@@ -34,10 +34,11 @@ for case in fixture["cases"]:
     )
 
 driver = r'''
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap,BTreeSet};
 
 #[derive(Clone, Debug, PartialEq)]
 struct Element { part_id: String, copy: u32, pinned_distance: Option<f64> }
+type Nest2dLinearElement = Element;
 #[derive(Clone, Debug, PartialEq)]
 struct Nest2dLinearSnapshot { curve: Vec<[f64; 2]>, gap: f64, elements: Vec<Element> }
 struct Rules { linear: Option<Nest2dLinearSnapshot> }
@@ -50,15 +51,16 @@ fn validate_linear(plan: &Nest2dLinearSnapshot) -> Result<(), ()> {
 fn linear_key(_: &str) -> Option<(&str, u32)> { None }
 
 mod semio_framework_pack_json {
-    use super::Nest2dLinearSnapshot;
-    std::thread_local! { static CAPTURE: std::cell::RefCell<Option<Nest2dLinearSnapshot>> = const { std::cell::RefCell::new(None) }; }
+    use super::LinearDragOrigin;
+    std::thread_local! { static CAPTURE: std::cell::RefCell<Option<LinearDragOrigin>> = const { std::cell::RefCell::new(None) }; }
     pub enum JsonMemberPolicy { Reject }
-    pub fn from_json_str(encoded: &str, _: JsonMemberPolicy) -> Result<Nest2dLinearSnapshot, ()> {
+    pub fn from_json_str(encoded: &str, _: JsonMemberPolicy) -> Result<LinearDragOrigin, ()> {
         if encoded != "captured" { return Err(()); }
         CAPTURE.with_borrow(Clone::clone).ok_or(())
     }
-    pub fn retain(original: &Nest2dLinearSnapshot) {
+    pub fn to_json_string(original: &LinearDragOrigin) -> String {
         CAPTURE.with_borrow_mut(|slot| *slot = Some(original.clone()));
+        "captured".into()
     }
 }
 
@@ -72,10 +74,11 @@ fn plan(curve: Vec<[f64; 2]>, gap: f64, pins: [Option<f64>; 2]) -> Nest2dLinearS
 }
 
 fn test_case(name: &str, original: &Nest2dLinearSnapshot, current: Nest2dLinearSnapshot, key: &str, from: [f64; 2], to: [f64; 2], expected: Option<Vec<[f64; 2]>>) {
-    semio_framework_pack_json::retain(original);
+    let original_doc = Nest2dSnapshot { rules: Rules { linear: Some(original.clone()) } };
     let doc = Nest2dSnapshot { rules: Rules { linear: Some(current.clone()) } };
     let keys = [key.into()];
-    let actual = linear_drag_base(&doc, &keys, &["captured".into()])
+    let base = linear_base(&original_doc, &keys);
+    let actual = linear_drag_base(&doc, &keys, &base)
         .and_then(|base| linear_drag(base, &keys, &[], from, to));
     assert_eq!(actual.as_ref().map(|plan| plan.curve.len()), expected.as_ref().map(Vec::len), "{name}");
     if let Some(result) = actual {
@@ -96,7 +99,9 @@ fn main() {
     assert!(linear_drag(&original, &["linear:target".into(), "linear:copy:beam#0".into()], &[], [0., 0.], [1., 1.]).is_none());
 }
 '''
-driver = driver.replace("SOURCE", "\n".join(map(function, ("staged_tolerance", "translate_target", "linear_drag", "linear_drag_base"))))
+state = re.search(r"^enum LinearDragOrigin \{.*?^\}", source, re.M | re.S).group()
+functions = ("staged_tolerance", "selected_elements", "capture_drag_origin", "linear_base", "translate_target", "linear_drag", "linear_drag_base")
+driver = driver.replace("SOURCE", "#[derive(Clone)]\n" + state + "\n" + "\n".join(map(function, functions)))
 driver = driver.replace("ORIGINAL", plan(fixture["original"])).replace("CASES", "\n    ".join(cases))
 generated = Path(__file__).parent / "🗑️generated"
 generated.mkdir(exist_ok=True)

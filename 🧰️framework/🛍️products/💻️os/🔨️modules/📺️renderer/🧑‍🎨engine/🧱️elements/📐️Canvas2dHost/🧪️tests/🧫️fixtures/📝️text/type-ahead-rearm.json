@@ -1,0 +1,17 @@
+{
+  "typed": "Retained draft",
+  "cases": [
+    {
+      "name": "later canvas press cannot reuse a retained draft",
+      "retry": false,
+      "retained": "Retained draft",
+      "transferred": null
+    },
+    {
+      "name": "explicit retry can reuse a retained draft",
+      "retry": true,
+      "retained": "",
+      "transferred": "Retained draft"
+    }
+  ]
+}

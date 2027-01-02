@@ -1,0 +1,261 @@
+{
+  "viewport": {
+    "width": 320,
+    "height": 240
+  },
+  "cases": [
+    {
+      "name": "accepted touch tap arms typing",
+      "release": true,
+      "events": [
+        [
+          "pointerdown",
+          1,
+          10,
+          40,
+          40
+        ],
+        [
+          "pointerup",
+          1,
+          30,
+          40,
+          40
+        ]
+      ],
+      "expected": "release"
+    },
+    {
+      "name": "accepted touch drag arms typing",
+      "release": true,
+      "events": [
+        [
+          "pointerdown",
+          1,
+          10,
+          40,
+          40
+        ],
+        [
+          "pointermove",
+          1,
+          20,
+          120,
+          110
+        ],
+        [
+          "pointerup",
+          1,
+          30,
+          120,
+          110
+        ]
+      ],
+      "expected": "release"
+    },
+    {
+      "name": "two-finger pinch leaves typing dormant",
+      "release": true,
+      "events": [
+        [
+          "pointerdown",
+          1,
+          10,
+          40,
+          40
+        ],
+        [
+          "pointerdown",
+          2,
+          20,
+          120,
+          100
+        ],
+        [
+          "pointermove",
+          2,
+          30,
+          155,
+          145
+        ],
+        [
+          "pointerup",
+          1,
+          40,
+          40,
+          40
+        ],
+        [
+          "pointerup",
+          2,
+          50,
+          155,
+          145
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "late release of a cancelled touch stays dormant",
+      "release": true,
+      "events": [
+        [
+          "pointerdown",
+          1,
+          10,
+          40,
+          40
+        ],
+        [
+          "pointercancel",
+          1,
+          20,
+          40,
+          40
+        ],
+        [
+          "pointerup",
+          1,
+          30,
+          40,
+          40
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "recognizer double tap on text arms typing",
+      "release": false,
+      "events": [
+        [
+          "pointerdown",
+          1,
+          10,
+          40,
+          40
+        ],
+        [
+          "pointerup",
+          1,
+          20,
+          40,
+          40
+        ],
+        [
+          "pointerdown",
+          2,
+          30,
+          40,
+          40
+        ],
+        [
+          "pointerup",
+          2,
+          40,
+          40,
+          40
+        ]
+      ],
+      "expected": "double"
+    },
+    {
+      "name": "uncoupled pointer release stays dormant",
+      "release": true,
+      "events": [
+        [
+          "pointerup",
+          1,
+          30,
+          40,
+          40
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "Space pan leaves typing dormant after releasing Space first",
+      "release": true,
+      "events": [
+        [
+          "keydown",
+          0,
+          5,
+          0,
+          0
+        ],
+        [
+          "pointerdown",
+          1,
+          10,
+          10,
+          10
+        ],
+        [
+          "pointermove",
+          1,
+          20,
+          70,
+          50
+        ],
+        [
+          "keyup",
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          "pointerup",
+          1,
+          40,
+          70,
+          50
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "Space pan leaves typing dormant before releasing Space",
+      "release": true,
+      "events": [
+        [
+          "keydown",
+          0,
+          5,
+          0,
+          0
+        ],
+        [
+          "pointerdown",
+          1,
+          10,
+          10,
+          10
+        ],
+        [
+          "pointermove",
+          1,
+          20,
+          70,
+          50
+        ],
+        [
+          "pointerup",
+          1,
+          40,
+          70,
+          50
+        ],
+        [
+          "keyup",
+          0,
+          50,
+          0,
+          0
+        ]
+      ],
+      "expected": null
+    }
+  ],
+  "panKey": " "
+}

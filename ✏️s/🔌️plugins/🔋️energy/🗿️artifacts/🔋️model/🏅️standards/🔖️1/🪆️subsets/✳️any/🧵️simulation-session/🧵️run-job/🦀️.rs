@@ -178,6 +178,7 @@ pub struct EnergySimulationRunJob {
     record_due: bool,
     /// 🎛️ The settings a parametric run writes into its private copy of the model, at most one per axis.
     variation: [Option<crate::variation::Setting>; crate::variation::MAXIMUM_AXES],
+    variation_cursor: crate::variation::CaptureSettingCursor,
     variant: Option<crate::run_queue::VariantTag>,
     held_back: bool,
     linked_weather: Option<super::weather::LinkedWeather>,
@@ -224,6 +225,7 @@ impl EnergySimulationRunJob {
             weather_source:None,
             record_due:false,
             variation:[None;crate::variation::MAXIMUM_AXES],
+            variation_cursor:Default::default(),
             variant:None,
             held_back:false,
             linked_weather:None,
@@ -373,7 +375,17 @@ impl EnergySimulationRunJob {
     }
 
     fn admit(&mut self,cx:&mut StepContext<'_>)->Result<EnergyRunGrant,semio_framework_job::OriginalTurnFailure>{
-        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{if self.variation.iter().flatten().any(|setting|!variation_preserves_air_design(setting.parameter)){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"variation changes the air-design validation authority"));}let mut model=self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish();for setting in self.variation.iter().flatten(){crate::variation::apply(&mut model,std::slice::from_ref(setting));}self.admission_model=Some(model);self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{if self.variation.iter().flatten().any(|setting|!variation_preserves_air_design(setting.parameter)){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"variation changes the air-design validation authority"));}self.admission_model=Some(self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish());self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==1 && self.variation_cursor.pending(&self.variation) {
+            let copied = 2 * size_of::<crate::variation::CaptureSettingCursor>() + 2 * size_of::<crate::variation::Setting>();
+            let demand = RetirementDemand { copy_bytes:copied, depth:1, ..Default::default() };
+            if cx.should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(EnergyRunGrant::Continue); }
+            let model = self.admission_model.as_mut().ok_or_else(|| ValueError::invariant("captured Energy model is absent"))?;
+            let applied = self.variation_cursor.step(model, &self.variation);
+            cx.consume_retained(RetainedCloneProgress { copied_items:1, copied_bytes:copied, ..Default::default() })?;
+            cx.consume_fuel(1);
+            return Ok(if applied.is_ok() { EnergyRunGrant::Continue } else { self.refuse(EnergySimulationRunReason::AdmissionRejected, &[]) });
+        }
         if self.admission_stage==1 && self.air_design_index<self.admission_model.as_ref().ok_or_else(||ValueError::invariant("captured Energy model is absent"))?.air_system_designs.len(){
             let model=self.admission_model.as_ref().unwrap();let design=&model.air_system_designs[self.air_design_index];let id=design.id.0;
             if self.air_design_prior<self.air_design_index {

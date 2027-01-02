@@ -1,0 +1,7 @@
+# Transparent pattern decode priority
+
+The Canvas2D session prioritized every on-screen pattern tile even when its authored paint opacity was zero. In the shared fixture, four transparent fill/stroke tiles entered all active decode slots before a visible tile, delaying its first preview until another decode completed.
+
+Viewport priority now excludes only pattern paints whose opacity is exactly zero. Their sources remain in the existing background prefetch and custody queues. A source also referenced by a visible paint remains urgent, and changing a muted stroke to visible updates priority and preempts a background decode. Other asset loading, cache retention and incomplete-paint affordances are unchanged.
+
+The actual `JsonLayersCanvasSession` regression first reproduced the four-muted-before-visible order (`20270101T144253833Z-51117-hsrzo4`); after the change the complete startup suite passed 6 tests (`20270101T144500730Z-89266-v43qzq`), including background completion, shared-source priority and the live zero-to-one transition. Three older canvas fakes in that suite were updated with `closest()` to match the current host detach contract. Independent Chrome Canvas2D confirmed that the shared fixture opacity values produce transparent and opaque pattern pixels (`20270101T144420540Z-77431-15yyfn`). `repo limits` reported no findings. The scheduling result is deterministic ordering under controlled decodes, not a measured browser latency or signed-editor run.

@@ -91,7 +91,7 @@ fn ready_audio_slot_exposes_the_overlay_control_set() {
     presenter.provide_bytes("a", &encode_wav_pcm16(&ramp(2500)));
     let kind_name = |kind: ControlKind| match kind {
         ControlKind::Root => "root", ControlKind::PlayPause => "playPause", ControlKind::Seek => "seek", ControlKind::Position => "position", ControlKind::Duration => "duration",
-        ControlKind::SelectionStart => "selectionStart", ControlKind::SelectionEnd => "selectionEnd", ControlKind::Cut => "cut", ControlKind::Status => "status", ControlKind::Progress => "progress", ControlKind::CancelLoad => "cancel",
+        ControlKind::SelectionStart => "selectionStart", ControlKind::SelectionEnd => "selectionEnd", ControlKind::Cut => "cut", ControlKind::KeepArtifact => "keepArtifact", ControlKind::Status => "status", ControlKind::Progress => "progress", ControlKind::CancelLoad => "cancel", ControlKind::Retry => "retry",
     };
     let role_name = |role: ControlRole| match role {
         ControlRole::Group => "group", ControlRole::Button => "button", ControlRole::Slider => "slider", ControlRole::Output => "output", ControlRole::Text => "text", ControlRole::Alert => "alert", ControlRole::Status => "status", ControlRole::ProgressBar => "progressbar",
@@ -132,7 +132,7 @@ fn invalid_unsupported_loading_and_cancelled_states_read_like_the_overlay() {
     presenter.transfer_progress("busy", 5, 10, "");
     let loading = presenter.controls("busy");
     assert_eq!(loading.iter().map(|control| control.kind).collect::<Vec<_>>(), vec![ControlKind::Status, ControlKind::Progress, ControlKind::CancelLoad]);
-    assert_eq!((loading[1].value, loading[1].max, loading[1].label.as_str(), loading[0].text.as_str()), (Some(5), 10, "Loading progress", "Loading media…"));
+    assert_eq!((loading[1].value, loading[1].max, loading[1].label.as_str(), loading[0].text.as_str()), (Some(5), 10, "Loading progress", "Loading media… · 50%"));
     let flag = presenter.cancel_flag("busy").expect("flag");
     presenter.activate("busy", ControlKind::CancelLoad);
     assert!(flag.load(std::sync::atomic::Ordering::Relaxed));

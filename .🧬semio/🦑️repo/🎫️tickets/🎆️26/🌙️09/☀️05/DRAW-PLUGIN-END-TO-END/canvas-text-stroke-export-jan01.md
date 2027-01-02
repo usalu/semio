@@ -1,0 +1,5 @@
+# Canvas text stroke extent export
+
+The authored text framing module imported `canvasStrokeExtentV1` from Canvas2dHost paint, but paint did not export it. The focused text-framing suite failed to load with that exact missing export (`20270101T185950458Z-47738-u4mpxh`). No existing implementation of that symbol was found in the renderer source. The paint module now supplies conservative local stroke padding: absent or invalid/nonpositive stroke gives zero, non-miter joins use half width, and miter joins use half width times the valid miter limit (Canvas default 10). The existing miter fixture establishes the expected padding.
+
+The language-neutral fixture now also covers round joins, default width and miter limit, and invalid width. Its schema and focused tests passed 10 cases and 33 assertions (`20270101T190015595Z-49091-xnz5q9`), including the pre-existing Three.js transform comparison. This is a focused module test; the full Draw linkage and browser-rendered text stroke remain separate checks.

@@ -1,0 +1,19 @@
+{
+  "native": {
+    "index.html": "<script src=\"r/native/app.js\"></script>\n",
+    "r/native/app.js": "export const site = 'native';\n",
+    "404.html": "<h1>Native editor fallback</h1>\n",
+    ".nojekyll": ""
+  },
+  "prototype": {
+    "index.html": "<script src=\"prototype.js\"></script>\n",
+    "prototype.js": "export const site = 'prototype';\n",
+    "CNAME": "ifc.semio-tech.com\n",
+    "404.html": "<h1>Prototype fallback</h1>\n",
+    ".nojekyll": ""
+  },
+  "unowned": {
+    "README.md": "Existing checkout documentation\n"
+  },
+  "damaged": "unexpected content after index installation\n"
+}

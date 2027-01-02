@@ -2,8 +2,7 @@ import { Matrix4, Quaternion, Vector3, type ThreePlane } from "@semio-tech/ui-re
 import { raycastWorldSurfaceIndexV1, raycastWorldTrianglesV1, worldAffineLocalRayV1, worldRayMeetsBoundsV1, worldSurfaceIndexV1, worldTriangleCountV1, type WorldRayV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 import { WORLD_BVH_TRIANGLES } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
 import { worldInstancePoint, type WorldInstanceRecord, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
-
-export const SECTION_CUT_TOLERANCE = 1e-6;
+import { SECTION_CUT_TOLERANCE } from "./✂️cut-tolerance.ts";
 
 /** 📍️ Transforms a mesh-local point into its instance world position. */
 export function instancePlacer(instance: WorldInstanceRecord, fallback: readonly [number, number, number] = [0, 0, 0]): (point: readonly [number, number, number]) => Vector3 {

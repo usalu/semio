@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "format",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "object",
+      "required": [
+        "formatKind",
+        "extension",
+        "mediaType",
+        "binary"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "formatKind": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "binary": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "formatKind": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "openMediaType": {
+            "type": "string"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "importable": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

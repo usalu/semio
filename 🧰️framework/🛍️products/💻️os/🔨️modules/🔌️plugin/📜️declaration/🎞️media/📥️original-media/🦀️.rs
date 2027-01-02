@@ -23,7 +23,7 @@ pub(crate) mod raw_picker_pack;
 pub use command_owner::OriginalMediaFormatInput;
 pub use guest::{OriginalGuestMediaInput, OriginalMediaPickerIntent, PickerPagedRead};
 pub use ingress::{OriginalMediaLoan, ORIGINAL_MEDIA_PAGE_BYTES};
-pub use raw_picker::{Ack, Control, FormatReceipt, FormatResult, Phase, RawPicker, ResultCode, Transport};
+pub use raw_picker::{Ack, Control, FormatReceipt, FormatResult, Phase, PickerPublishedCommit, PickerPublishedReplacement, RawPicker, ResultCode, Transport};
 pub use raw_picker_pack::{DecodedLoan, picker_args};
 pub const RAW_MEDIA_BYTES: usize = semio_framework_replication_command_ingress::COMMAND_MAXIMUM_BYTES;
 pub type RawMediaTarget = [u64; 8];

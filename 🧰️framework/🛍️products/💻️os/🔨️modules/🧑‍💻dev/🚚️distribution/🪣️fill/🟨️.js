@@ -14,16 +14,16 @@ class ReleaseAliasFailure extends Error {}
  */
 /**
  * 🛫️ One transfer shared by its current subscribers.
- * @typedef {{ path: string, abort: AbortController, listeners: Set<{ progress(bytes: number): void, available(factory: FreshResponse): void }>, promise: Promise<FreshResponse | void> | null, available?: FreshResponse }} FillFlight
+ * @typedef {{ path: string, abort: AbortController, priority: string, run: (signal: AbortSignal) => Promise<FreshResponse | void>, listeners: Set<{ progress(bytes: number): void, available(factory: FreshResponse): void }>, promise: Promise<FreshResponse | void> | null, available?: FreshResponse }} FillFlight
  */
 
 /** 📍️ Addresses the bytes actually verified, in the cache shared by release generations. */
 const releaseBodyKeyV1 = (base, representation) => new URL(`__semio/${representation.sha256}/${representation.bytes}`, base).href;
 
 /** 📚️ Finds only a cached representation explicitly admitted by this release file. */
-const matchReleaseBodyV1 = (store, base, file) => {
+const matchReleaseBodyV1 = (store, base, file, signal) => {
   const primary = store.match(releaseBodyKeyV1(base, file));
-  return file.content ? primary.then(response => response ?? store.match(releaseBodyKeyV1(base, file.content))) : primary;
+  return file.content ? primary.then(response => response ?? (signal?.aborted ? undefined : store.match(releaseBodyKeyV1(base, file.content)))) : primary;
 };
 
 /**
@@ -72,7 +72,7 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
         signal.addEventListener("abort", cancel, { once: true });
         checkAbort(signal);
         Promise.resolve(open()).then(response => {
-          if (signal.aborted) void response.body?.cancel().catch(() => undefined);
+          if (signal.aborted) void response?.body?.cancel().catch(() => undefined);
           else resolve(response);
         }, reject);
       });
@@ -141,7 +141,7 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
   };
   const download = async (file, stop, report, available) => {
     checkAbort(stop);
-    const cached = await matchReleaseBodyV1(store, base, file);
+    const cached = await waitForResponse(() => matchReleaseBodyV1(store, base, file, stop), stop);
     void cached?.body?.cancel().catch(() => undefined);
     checkAbort(stop);
     if (cached) return report(file, file.bytes);
@@ -176,16 +176,30 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
         if (candidate.available) { entry = candidate; break; }
       }
     }
+    const run = owned => signal => download(file, signal, (_file, bytes) => {
+      for (const listener of [...owned.listeners]) listener.progress(bytes);
+    }, factory => {
+      owned.available = factory;
+      for (const listener of [...owned.listeners]) listener.available(factory);
+    });
     if (!entry) {
-      entry = { path: file.path, abort: new AbortController(), listeners: new Set(), promise: null, available: undefined };
+      entry = { path: file.path, abort: new AbortController(), priority, run: undefined, listeners: new Set(), promise: null, available: undefined };
       const owned = entry;
+      owned.run = run(owned);
       group.set(file.path, owned);
-      owned.promise = Promise.resolve().then(() => download(file, owned.abort.signal, (_file, bytes) => {
-        for (const listener of [...owned.listeners]) listener.progress(bytes);
-      }, factory => {
-        owned.available = factory;
-        for (const listener of [...owned.listeners]) listener.available(factory);
-      })).finally(() => forget(owned));
+      owned.promise = Promise.resolve().then(async () => {
+        for (;;) {
+          const controller = owned.abort, transfer = owned.run;
+          try { return await transfer(controller.signal); }
+          catch (error) { if (controller === owned.abort) throw error; }
+        }
+      }).finally(() => forget(owned));
+    } else if (entry.path === file.path && !entry.available && entry.priority === "low" && priority !== "low") {
+      const previous = entry.abort;
+      entry.abort = new AbortController();
+      entry.priority = priority;
+      entry.run = run(entry);
+      previous.abort();
     }
     const owned = entry;
     return new Promise((resolve, reject) => {

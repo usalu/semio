@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
+import { JSDOM } from "jsdom";
 import { keepShownProgramV1 } from "../../🧱️elements/📚️DocumentLibrary/📥️imported/🟦️.ts";
 import commitFixture from "./🧫️fixtures/🔣️.json";
 import { openPickedFileV1, readPickedFileHeadV1, type PickedFileFlowPortV1, type PickedFileOutcomeV1 } from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
@@ -154,7 +155,48 @@ describe("durable picked-file commit", () => {
   });
 });
 
+describe("picked-file task lifecycle", () => {
+  for (const row of commitFixture.taskLifecycle) it(`releases Open file after a ${row.phase} failure`, async () => {
+    const report = vi.fn();
+    const importInto = vi.fn(async () => 7);
+    const h = harness({report, importInto});
+    const failure = new Error(`fixture ${row.phase}`);
+    let first = true;
+    const port: typeof h.port = {...h.port, track: name => {
+      if (!first) return h.port.track(name);
+      first = false;
+      if (row.phase === "track") throw failure;
+      return {...h.port.track(name), finish: () => { throw failure; }};
+    }};
+    await openPickedFileV1(port);
+    expect(h.slot()).toBe(false);
+    await openPickedFileV1(port);
+    expect(h.slot()).toBe(false);
+    expect(h.outcomes.map(outcome => outcome.kind)).toEqual([row.first, row.second]);
+    expect(importInto).toHaveBeenCalledTimes(row.imports);
+    expect(report).toHaveBeenCalledWith(expect.any(String), failure);
+  });
+});
+
 describe("readPickedFileHeadV1", () => {
+  it("aborts the actual browser reader rather than just giving up on file routing", async () => {
+    const {window} = new JSDOM("");
+    const controller = new AbortController();
+    const reason = new DOMException("cancelled file inspection", "AbortError");
+    let interrupts = 0;
+    class ObservedReader extends window.FileReader {
+      override abort() { interrupts++; super.abort(); }
+    }
+    vi.stubGlobal("Blob", window.Blob);
+    vi.stubGlobal("FileReader", ObservedReader);
+    try {
+      const file = new window.Blob(["Version,25.2;"]);
+      const pending = readPickedFileHeadV1(file, 8, controller.signal);
+      controller.abort(reason);
+      await expect(pending).rejects.toBe(reason);
+      expect(interrupts).toBe(1);
+    } finally { vi.unstubAllGlobals(); window.close(); }
+  });
   it("reads the leading bytes", async () => {
     const bytes = Uint8Array.from([1, 2, 3, 4]);
     const blob = { slice: (start: number, end: number) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer }) } as unknown as Blob;

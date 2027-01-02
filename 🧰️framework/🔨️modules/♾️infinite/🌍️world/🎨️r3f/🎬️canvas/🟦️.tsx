@@ -645,7 +645,7 @@ export interface WorldCanvasProps {
   readonly dpr?: number | [number, number];
   readonly shadows?: boolean | "basic" | "percentage" | "soft" | "variance";
   readonly gl?: React.ComponentProps<typeof Canvas>["gl"];
-  readonly onCanvasReady?: (binding: { readonly camera: Camera; readonly domElement: HTMLCanvasElement }) => void;
+  readonly onCanvasReady?: (binding: { readonly camera: Camera; readonly domElement: HTMLCanvasElement; readonly requestFrame: () => void }) => void;
   readonly onPointerDown?: (event: PointerEvent) => void;
   readonly onPointerMove?: (event: PointerEvent) => void;
   readonly onPointerUp?: (event: PointerEvent) => void;
@@ -758,8 +758,8 @@ export function WorldCanvas(props: WorldCanvasProps): ReactElement {
           onDoubleClick={(event) => propsRef.current.onDoubleClick?.(event.nativeEvent)}
           onLostPointerCapture={(event) => propsRef.current.onLostPointerCapture?.(event.nativeEvent)}
           onPointerMissed={(event) => propsRef.current.onPointerMissed?.(event)}
-          onCreated={({ camera, gl: renderer }) => {
-            propsRef.current.onCanvasReady?.({ camera, domElement: renderer.domElement });
+          onCreated={({ camera, gl: renderer, invalidate }) => {
+            propsRef.current.onCanvasReady?.({ camera, domElement: renderer.domElement, requestFrame: invalidate });
           }}
         >
           {frameloop === "demand" ? <DemandFrameloopKick /> : null}

@@ -1,0 +1,101 @@
+[
+  {
+    "name": "replace",
+    "layers": [
+      {
+        "id": "p",
+        "kind": "path"
+      },
+      {
+        "id": "q",
+        "kind": "path"
+      },
+      {
+        "id": "b",
+        "kind": "boolean",
+        "children": [
+          "p"
+        ]
+      }
+    ],
+    "mutation": {
+      "layerId": "b",
+      "operands": [
+        "q",
+        "p"
+      ]
+    },
+    "valid": true
+  },
+  {
+    "name": "missing",
+    "layers": [
+      {
+        "id": "b",
+        "kind": "boolean",
+        "children": []
+      }
+    ],
+    "mutation": {
+      "layerId": "b",
+      "operands": [
+        "missing"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "self cycle",
+    "layers": [
+      {
+        "id": "b",
+        "kind": "boolean",
+        "children": []
+      }
+    ],
+    "mutation": {
+      "layerId": "b",
+      "operands": [
+        "b"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "group cycle",
+    "layers": [
+      {
+        "id": "g",
+        "kind": "group",
+        "children": [
+          {
+            "id": "b",
+            "kind": "boolean",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "mutation": {
+      "layerId": "b",
+      "operands": [
+        "g"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong target",
+    "layers": [
+      {
+        "id": "p",
+        "kind": "path"
+      }
+    ],
+    "mutation": {
+      "layerId": "p",
+      "operands": []
+    },
+    "valid": false
+  }
+]

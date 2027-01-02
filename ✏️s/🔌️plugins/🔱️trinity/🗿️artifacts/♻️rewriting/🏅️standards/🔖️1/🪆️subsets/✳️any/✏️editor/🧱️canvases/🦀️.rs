@@ -1,13 +1,13 @@
 //! 🧱️ The four graph windows: the two rule canvases with their role controls and the Before and After canvases over the
 //! preview. Render reads the retained preview result and does no engine work.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::editor::rewriting::ids::*;
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::outcome;
 use crate::editor::rewriting::preview::{PreviewStore, PreviewResult};
-use crate::editor::rewriting::rule_views::{rule_view, RuleSide};
+use crate::editor::rewriting::rule_views::{rule_view, DirectedEdges, RuleSide};
 use crate::editor::rewriting::ui::{button, choice, graph_surface, line, stack, Canvas};
 use crate::editor::rewriting::window_config::RewritingWindowConfig;
 use crate::standards::v1::subsets::any::schema::rule::RuleRole;
@@ -15,7 +15,9 @@ use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_ui_scene::{NodeGraphMark, NodeGraphMarkTone};
 use semio_plugin::{BuiltNode, Locale, NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGraphPortRecord, UiAssemblyResult};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{SemioGraphPortKind, SemioGraphSnapshot};
-use semio_s_trinity_port_graph_rewriting::{Effect, Explanation, Port, PortDirection, Step, Target, Value};
+use semio_s_trinity_port_graph_rewriting::{Effect, Explanation, Port, PortDirection, SharedStep, Target, Value};
+#[cfg(test)]
+use semio_s_trinity_port_graph_rewriting::Step;
 
 /// 🧾️ What a rule canvas is drawn from.
 pub struct RuleCanvas<'a> {
@@ -187,13 +189,21 @@ fn property_summary(target: &Target, label: Option<&str>, property: &str, value:
     format!("{prefix} = {value}")
 }
 
+fn record_positions<'a, T>(
+    index: &'a mut Option<HashMap<String, usize>>,
+    records: &[T],
+    id: impl Fn(&T) -> &str,
+) -> &'a mut HashMap<String, usize> {
+    index.get_or_insert_with(|| records.iter().enumerate().map(|(index, record)| (id(record).to_owned(), index)).collect())
+}
+
 /// ⏩️ Applies recorded steps to scene records and marks what they added and changed.
-pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeRecord>, steps: &[std::sync::Arc<Step>], locale: Locale) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>, Vec<NodeGraphMark>, Vec<String>) {
+pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeRecord>, steps: &[SharedStep], locale: Locale) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>, Vec<NodeGraphMark>, Vec<String>) {
     if steps.is_empty() {
         return (nodes, edges, Vec::new(), Vec::new());
     }
-    let mut node_at: BTreeMap<String, usize> = nodes.iter().enumerate().map(|(index, node)| (node.id.clone(), index)).collect();
-    let mut edge_at: BTreeMap<String, usize> = edges.iter().enumerate().map(|(index, edge)| (edge.id.clone(), index)).collect();
+    let mut node_index = None;
+    let mut edge_index = None;
     let mut gone_nodes = BTreeSet::new();
     let mut gone_edges = BTreeSet::new();
     let mut added = BTreeSet::new();
@@ -203,10 +213,12 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
     for effect in steps.iter().flat_map(|step| &step.effects) {
         if let Effect::SetProperty { target, property, value } = effect {
             if summaries.len() < PROPERTY_SUMMARIES {
+                let node_at = record_positions(&mut node_index, &nodes, |node| &node.id);
                 let node_label = |id: &str| node_at.get(id).and_then(|index| nodes[*index].label.as_deref()).filter(|label| !label.is_empty());
                 let summary = match target {
                     Target::Node(id) => property_summary(target, node_label(id), property, value.as_ref(), locale),
                     Target::Edge(id) => {
+                        let edge_at = record_positions(&mut edge_index, &edges, |edge| &edge.id);
                         let label = edge_at.get(id).map(|index| {
                             let edge = &edges[*index];
                             let source = node_label(&edge.source_node_id).unwrap_or(&edge.source_node_id);
@@ -227,6 +239,7 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
                 gone_nodes.remove(&node.id);
                 added.insert(node.id.clone());
                 let record = NodeGraphNodeRecord { id: node.id.clone(), label: Some(if node.name.is_empty() { node.id.clone() } else { node.name.clone() }), x: node.x, y: node.y, width: extent(node.width, 120.0), height: extent(node.height, 48.0), inputs: engine_ports(&node.id, &node.ports, true), outputs: engine_ports(&node.id, &node.ports, false), ..Default::default() };
+                let node_at = record_positions(&mut node_index, &nodes, |node| &node.id);
                 if let Some(index) = node_at.get(&node.id) { nodes[*index] = record; } else { node_at.insert(node.id.clone(), nodes.len()); nodes.push(record); }
             }
             Effect::DeleteNode(id) => {
@@ -237,6 +250,7 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
                 added.insert(edge.id.clone());
                 let mut record = edge_record(&edge.id, (&edge.source.node, edge.source.port.as_deref()), (&edge.target.node, edge.target.port.as_deref()));
                 record.label = (!edge.label.is_empty()).then(|| edge.label.clone());
+                let edge_at = record_positions(&mut edge_index, &edges, |edge| &edge.id);
                 if let Some(index) = edge_at.get(&edge.id) { edges[*index] = record; } else { edge_at.insert(edge.id.clone(), edges.len()); edges.push(record); }
             }
             Effect::DeleteEdge(id) => {
@@ -246,7 +260,7 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
                 changed.insert(id.clone());
             }
             Effect::SetPorts { node, ports } => {
-                if let Some(index) = node_at.get(node) {
+                if let Some(index) = record_positions(&mut node_index, &nodes, |node| &node.id).get(node) {
                     nodes[*index].inputs = engine_ports(node, ports, true);
                     nodes[*index].outputs = engine_ports(node, ports, false);
                 }
@@ -256,19 +270,19 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
                 changed.insert(id.clone());
             }
             Effect::Rename { node, name } => {
-                if let Some(index) = node_at.get(node) {
+                if let Some(index) = record_positions(&mut node_index, &nodes, |node| &node.id).get(node) {
                     nodes[*index].label = Some(name.clone());
                 }
                 changed.insert(node.clone());
             }
             Effect::Move { node, x, y } => {
-                if let Some(index) = node_at.get(node) {
+                if let Some(index) = record_positions(&mut node_index, &nodes, |node| &node.id).get(node) {
                     (nodes[*index].x, nodes[*index].y) = (*x, *y);
                 }
                 changed.insert(node.clone());
             }
             Effect::Resize { node, width, height } => {
-                if let Some(index) = node_at.get(node) {
+                if let Some(index) = record_positions(&mut node_index, &nodes, |node| &node.id).get(node) {
                     (nodes[*index].width, nodes[*index].height) = (*width, *height);
                 }
                 changed.insert(node.clone());
@@ -279,10 +293,39 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
     let marks = added.iter().filter(|id| !gone_nodes.contains(*id) && !gone_edges.contains(*id)).map(|id| mark(id, NodeGraphMarkTone::Added, Message::AddedMark))
         .chain(changed.iter().filter(|id| !added.contains(*id) && !gone_nodes.contains(*id) && !gone_edges.contains(*id)).map(|id| mark(id, NodeGraphMarkTone::Matched, Message::ChangedMark)))
         .collect();
-    nodes.retain(|node| !gone_nodes.contains(&node.id));
-    edges.retain(|edge| !gone_edges.contains(&edge.id) && !gone_nodes.contains(&edge.source_node_id) && !gone_nodes.contains(&edge.target_node_id));
+    if !gone_nodes.is_empty() {
+        nodes.retain(|node| !gone_nodes.contains(&node.id));
+    }
+    if !gone_edges.is_empty() || !gone_nodes.is_empty() {
+        edges.retain(|edge| !gone_edges.contains(&edge.id) && !gone_nodes.contains(&edge.source_node_id) && !gone_nodes.contains(&edge.target_node_id));
+    }
     if omitted > 0 { summaries.push(Message::PropertyMore.fill(locale, &[&omitted.to_string()])); }
     (nodes, edges, marks, summaries)
+}
+
+enum VisibleRuleSelection {
+    Current,
+    Page(String),
+}
+
+fn rule_selection_action<'a>(node_ids: impl Iterator<Item = &'a str>, visible: &[String], selection_count: usize) -> Option<VisibleRuleSelection> {
+    if visible.is_empty() {
+        return None;
+    }
+    let selected: BTreeSet<&str> = visible.iter().map(String::as_str).collect();
+    let mut matched = node_ids.filter(|id| selected.contains(id));
+    let first = matched.next()?;
+    if visible.len() == selection_count {
+        return Some(VisibleRuleSelection::Current);
+    }
+    let ids: Vec<_> = std::iter::once(first).chain(matched).collect();
+    let encoded = semio_framework_pack_json::to_json_string(&ids);
+    semio_plugin::UiText::try_from_str(&encoded)?;
+    Some(VisibleRuleSelection::Page(encoded))
+}
+
+pub(crate) fn every_match_enabled(current: bool, count: usize, selected: Option<usize>) -> bool {
+    current && count > 0 && selected.is_some()
 }
 
 /// 🖼️ The working graph with its matches under the match controls.
@@ -294,22 +337,20 @@ pub fn before_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode>
     let count = shown.map_or(0, |shown| shown.matches.len());
     let (nodes, edges) = working_records(context.graph);
     let marks = shown.map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
-    let canvas = Canvas { marks, directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN };
+    let canvas = Canvas { marks, directed_edges: DirectedEdges::All, selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN };
     let (surface, visible) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, locale, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"), context.view, context.body_key)?;
-    let selected: BTreeSet<&str> = visible.iter().map(String::as_str).collect();
-    let node_ids: Vec<&str> = context.graph.nodes.iter().map(|node| node.id.value.as_str()).filter(|id| selected.contains(id)).collect();
-    let encoded = semio_framework_pack_json::to_json_string(&node_ids);
-    let fully_visible = visible.len() == context.selection.len();
-    let admitted = fully_visible || semio_plugin::UiText::try_from_str(&encoded).is_some();
-    let ids = if admitted { encoded.as_str() } else { "[]" };
-    let explicit = [("ids", ids)];
-    let args = if fully_visible { &[][..] } else { &explicit[..] };
+    let action = rule_selection_action(context.graph.nodes.iter().map(|node| node.id.value.as_str()), &visible, context.selection.len());
+    let explicit = match &action {
+        Some(VisibleRuleSelection::Page(ids)) => Some([("ids", ids.as_str())]),
+        _ => None,
+    };
+    let args = explicit.as_ref().map_or(&[][..], |args| &args[..]);
     let toolbar = stack(&format!("{body}.tools"), true, false, [
         line(&format!("{body}.matches"), &if current || context.preview.shown().is_none() { outcome::match_words(context.preview, locale) } else { Message::Outdated.text(locale).to_owned() })?,
         button(&format!("{body}.previous"), Message::PreviousMatch.text(locale), "chevron-left", count > 0, "selectMatch", &[("to", "previous")])?,
         button(&format!("{body}.next"), Message::NextMatch.text(locale), "chevron-right", count > 0, "selectMatch", &[("to", "next")])?,
-        button(&format!("{body}.all"), Message::EveryMatch.text(locale), "layers", current && context.preview.selected.is_some(), "selectMatch", &[("to", "all")])?,
-        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", admitted && !node_ids.is_empty(), "ruleFromSelection", args)?,
+        button(&format!("{body}.all"), Message::EveryMatch.text(locale), "layers", every_match_enabled(current, count, context.preview.selected), "selectMatch", &[("to", "all")])?,
+        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", action.is_some(), "ruleFromSelection", args)?,
     ])?;
     let empty = context.graph.nodes.is_empty().then(|| line(&format!("{body}.part"), Message::EmptyGraph.text(locale))).transpose()?;
     stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(empty).chain([surface]))
@@ -357,7 +398,7 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
     let (nodes, edges, marks, summaries) = replay(nodes, edges, if current { preview.displayed_steps() } else { &[] }, locale);
     let words = if current || preview.shown().is_none() { outcome::status_words(preview, locale) } else { Message::Outdated.text(locale).to_owned() };
     let status = preview_status(body, &words)?;
-    let canvas = Canvas { marks, directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN };
+    let canvas = Canvas { marks, directed_edges: DirectedEdges::All, selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN };
     let (surface, _visible_selection) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, locale, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"), context.view, context.body_key)?;
     let changes = summaries.iter().enumerate().map(|(index, summary)| line(&format!("{body}.property.{index}"), summary)).collect::<UiAssemblyResult<Vec<_>>>()?;
     stack(&format!("{body}.body"), false, true, [toolbar, status].into_iter().chain(changes).chain([surface]))

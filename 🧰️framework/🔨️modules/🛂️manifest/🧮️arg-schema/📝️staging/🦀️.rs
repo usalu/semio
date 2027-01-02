@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 #[path="limits.rs"]
 mod limits;
 pub use limits::*;
+#[path="text-parts.rs"]
+mod text_parts;
+pub use text_parts::*;
 #[path="request.rs"]
 mod request;
 pub use request::*;
@@ -13,7 +16,7 @@ pub use page::*;
 #[path="page-request.rs"]
 mod page_request;
 pub const STAGED_FORM_BODY_KEY: &str = "framework.action.form";
-pub const STAGED_FORM_STATUS_EXTENSION: &str = "framework.stagedFormStatus";
+pub use semio_ui_contract::STAGED_FORM_STATUS_EXTENSION;
 pub const STAGED_FORM_EVENT_ACTION: &str = "framework.stageActionForm";
 pub const STAGED_FORM_STATUS_DIAGNOSTICS: usize = 16;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
@@ -188,6 +191,14 @@ pub struct StagedFormStatus {
     pub diagnostic_total: String,
 }
 impl StagedFormStatus {
+    /// 🔒️ Borrows the ready arguments at the independently observed current document revision.
+    pub fn ready_commit(&self, token: &StagedFormToken, current_revision: &str) -> Option<&DslValue> {
+        if &self.token != token || token.revision != current_revision || !self.admitted() {
+            return None;
+        }
+        self.commit_args.as_ref()
+    }
+
     /// 🚦️ Execution readiness requires an exact source-owned argument object.
     pub fn admitted(&self)->bool {
         let counter=|value:&str|StagedFormTextFormat::DecimalU64.admits(value).then(||value.parse::<u64>().ok()).flatten();
@@ -231,9 +242,16 @@ pub enum StagedFormBindingEdit {
     Choice { kind:StagedFormChoiceEditKind, path:Vec<String>, options:Vec<StagedFormBindingOption> },
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[serde(deny_unknown_fields)]
-#[value(deny_unknown_fields)]
-pub struct StagedFormBinding { pub token:StagedFormToken, pub layout:StagedFormLayout, pub edits:Vec<StagedFormBindingEdit> }
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StagedFormBinding {
+    pub token:StagedFormToken,
+    pub layout:StagedFormLayout,
+    pub edits:Vec<StagedFormBindingEdit>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    #[value(skip_serializing_if="Option::is_none")]
+    pub text_prefill:Option<Vec<String>>,
+}
 pub enum StagedFormBorrowedEdit<'a> {
     Set { path:&'a[String], value:&'a DslValue },
     Append { path:&'a[String], value:&'a DslValue },
@@ -245,6 +263,7 @@ impl StagedFormBinding {
     pub fn plan<'a>(&'a self,status:&StagedFormStatus,input:Option<&'a DslValue>)->Result<StagedFormBindingPlan<'a>,semio_framework_value::ValueError>{
         use semio_framework_value::{ValueError,ValueRefusalKind};
         let invalid=||ValueError::literal(ValueRefusalKind::InvalidValue,"staged form binding or original input is invalid");
+        if self.text_prefill.as_deref().is_some_and(|parts|self.layout!=StagedFormLayout::Preserve||StagedTextParts::from_parts(parts).is_none()){return Err(invalid());}
         if !self.token.admitted()||!status.token.admitted()||self.token!=status.token{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"staging.stale"));}
         if self.edits.is_empty()||self.edits.len()>8{return Err(invalid());}
         if self.layout==StagedFormLayout::Preserve&&(self.edits.len()!=1||!matches!(&self.edits[0],StagedFormBindingEdit::Text{..})){return Err(invalid());}
@@ -343,4 +362,38 @@ pub struct StagedValueReference{pub source:StagedValueOrigin,pub slot:String,pub
 impl StagedValueReference{
  pub fn admitted(&self)->bool{self.source.admitted()&&StagedFormTextFormat::DecimalU64.admits(&self.slot)}
  pub fn matches(&self,other:&Self)->bool{self.admitted()&&other.admitted()&&self==other}
+}
+
+/// 🧮️ Signed integer tag in a published staged commit cell.
+pub const STAGED_COMMIT_INT: &str = "int";
+/// 🔢️ Unsigned integer tag in a published staged commit cell.
+pub const STAGED_COMMIT_UINT: &str = "uint";
+/// 🔬️ Finite binary64 tag in a published staged commit cell.
+pub const STAGED_COMMIT_FLOAT: &str = "float";
+/// 🧺️ Collection tag disambiguating lists from typed numbers.
+pub const STAGED_COMMIT_LIST: &str = "list";
+
+/// 🪪️ Names the numeric variant retained by a published commit cell.
+pub fn staged_commit_number_tag(number: semio_framework_value::Number) -> Option<&'static str> {
+    use semio_framework_value::Number;
+    match number {
+        Number::Int(_) => Some(STAGED_COMMIT_INT),
+        Number::UInt(_) => Some(STAGED_COMMIT_UINT),
+        Number::Float(value) if value.is_finite() => Some(STAGED_COMMIT_FLOAT),
+        Number::Float(_) => None,
+    }
+}
+
+/// 🔎️ Parses one canonical numeric cell without narrowing the original variant.
+pub fn parse_staged_commit_number(tag: &str, text: &str) -> Option<semio_framework_value::Number> {
+    use semio_framework_value::Number;
+    match tag {
+        STAGED_COMMIT_INT if text.len() <= 20 && canonical_integer(text) => text.parse().ok().map(Number::Int),
+        STAGED_COMMIT_UINT if text.len() <= 20 && canonical_integer(text) => text.parse().ok().map(Number::UInt),
+        STAGED_COMMIT_FLOAT if text.len() == 16 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) => {
+            let value = f64::from_bits(u64::from_str_radix(text, 16).ok()?);
+            value.is_finite().then_some(Number::Float(value))
+        }
+        _ => None,
+    }
 }

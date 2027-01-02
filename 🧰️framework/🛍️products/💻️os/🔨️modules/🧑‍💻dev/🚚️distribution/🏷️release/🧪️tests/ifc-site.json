@@ -1,0 +1,9 @@
+{
+  "variant": "stdio-ifc-4x3",
+  "host": "ifc.semio-tech.com",
+  "components": [
+    "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "languages": ["en", "de"]
+}

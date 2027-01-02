@@ -143,15 +143,52 @@ macro_rules! owner {
 }
 owner!(LhsSelectionOwner, TRINITY_REWRITING_PLAY_WINDOW_LHS);
 owner!(RhsSelectionOwner, TRINITY_REWRITING_PLAY_WINDOW_RHS);
+owner!(BeforeSelectionOwner, TRINITY_REWRITING_PLAY_WINDOW_BEFORE);
 
 pub fn register(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
     registry.register::<LhsSelectionOwner>()?;
-    registry.register::<RhsSelectionOwner>()
+    registry.register::<RhsSelectionOwner>()?;
+    registry.register::<BeforeSelectionOwner>()
 }
 
 pub fn read(snapshot: Option<&WindowTransientSnapshot>) -> Option<&BoardWindowSelection> {
     let snapshot = snapshot?;
-    snapshot.get::<LhsSelectionOwner>().or_else(|| snapshot.get::<RhsSelectionOwner>())
+    snapshot.get::<LhsSelectionOwner>().or_else(|| snapshot.get::<RhsSelectionOwner>()).or_else(|| snapshot.get::<BeforeSelectionOwner>())
+}
+
+/// 🪟️ Resolves the mounted owner of a toolbar action with an implicit selection.
+pub(crate) fn toolbar_selection_target<'a>(
+    command: &crate::editor::rewriting::TrinityRewritingCommand,
+    view: Option<&'a semio_plugin::ViewModel>,
+) -> Result<Option<(&'a str, &'static str)>, Fault> {
+    use crate::editor::rewriting::TrinityRewritingCommand as Command;
+    let before = matches!(command, Command::RuleFromSelection { ids } if ids.is_empty());
+    let side = match command {
+        Command::DeleteElements { side, ids } | Command::AddConnected { side, ids, .. } | Command::ConnectSelected { side, ids } if ids.is_empty() => Some(side.as_str()),
+        Command::SetRole { ids, .. } if ids.is_empty() => None,
+        _ if before => None,
+        _ => return Ok(None),
+    };
+    let Some(view) = view else { return Ok(None) };
+    let Some(id) = view.window_id.as_deref() else { return Ok(None) };
+    let window = view.window_instances.iter().find(|window| window.id == id).ok_or_else(|| Fault::from("rule toolbar window no longer exists"))?;
+    if before {
+        return Ok((window.window_kind_id == TRINITY_REWRITING_PLAY_WINDOW_BEFORE).then_some((id, TRINITY_REWRITING_PLAY_WINDOW_BEFORE)));
+    }
+    let kind = match window.window_kind_id.as_str() {
+        TRINITY_REWRITING_PLAY_WINDOW_LHS => TRINITY_REWRITING_PLAY_WINDOW_LHS,
+        TRINITY_REWRITING_PLAY_WINDOW_RHS => TRINITY_REWRITING_PLAY_WINDOW_RHS,
+        _ => return Ok(None),
+    };
+    if let Some(side) = side {
+        let expected = match side {
+            "" | "left" => TRINITY_REWRITING_PLAY_WINDOW_LHS,
+            "right" => TRINITY_REWRITING_PLAY_WINDOW_RHS,
+            _ => return Err(Fault::from("rule toolbar side is invalid")),
+        };
+        if kind != expected { return Err(Fault::from("rule toolbar side does not match its window")); }
+    }
+    Ok(Some((id, kind)))
 }
 
 pub fn addressed(window_id: &str, kind: &str, ids: Vec<String>) -> Result<WindowTransientMutation, Fault> {
@@ -159,6 +196,7 @@ pub fn addressed(window_id: &str, kind: &str, ids: Vec<String>) -> Result<Window
     match kind {
         TRINITY_REWRITING_PLAY_WINDOW_LHS => Ok(WindowTransientMutation::of::<LhsSelectionOwner>(window_id, mutation)),
         TRINITY_REWRITING_PLAY_WINDOW_RHS => Ok(WindowTransientMutation::of::<RhsSelectionOwner>(window_id, mutation)),
+        TRINITY_REWRITING_PLAY_WINDOW_BEFORE => Ok(WindowTransientMutation::of::<BeforeSelectionOwner>(window_id, mutation)),
         _ => Err(Fault::from("Rewriting selection requires a graph window")),
     }
 }

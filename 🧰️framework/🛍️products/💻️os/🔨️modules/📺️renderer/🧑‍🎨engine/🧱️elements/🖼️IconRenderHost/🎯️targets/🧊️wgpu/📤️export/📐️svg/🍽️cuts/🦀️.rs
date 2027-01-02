@@ -11,6 +11,7 @@ pub(super) struct CutFace {
     pub target: u32,
     pub ink: [u8; 3],
     pub opacity: f32,
+    pub ink_visible: bool,
     pub members: Vec<u32>,
 }
 
@@ -32,13 +33,15 @@ impl Uniting {
             let Some((route, section)) = settings.layers.route(primitive.layer).zip(settings.section.as_ref()) else { continue };
             let surface = settings.shading.material.unwrap_or(primitive.surface);
             let ink = section.ink.unwrap_or_else(|| encode(settings.shading.albedo(&surface, route.fill)).map(|channel| channel >> 1));
-            let opacity = surface.opacity([1.0; 4]) * route.opacity * primitive.opacity;
-            let look = (route.target, ink, opacity.to_bits());
+            let base_opacity = surface.opacity([1.0; 4]) * route.opacity * primitive.opacity;
+            let opacity = base_opacity * section.opacity;
+            let ink_visible = base_opacity > 0.0;
+            let look = (route.target, ink, opacity.to_bits(), ink_visible);
             let key = looks.iter().position(|known| *known == look).unwrap_or_else(|| {
                 looks.push(look);
                 looks.len() - 1
             });
-            bodies.push((key as u32, CutFace { target: route.target, ink, opacity, members: vec![index as u32] }));
+            bodies.push((key as u32, CutFace { target: route.target, ink, opacity, ink_visible, members: vec![index as u32] }));
         }
         let touching = Touching::new(&cut.plane, cut.tolerance, bodies.iter().map(|(key, face)| (&cut.bodies[face.members[0] as usize], *key)));
         Self { bodies: bodies.into_iter().map(|(_, face)| face).collect(), touching: Some(touching), faces: Vec::new(), at: 0, union: None }

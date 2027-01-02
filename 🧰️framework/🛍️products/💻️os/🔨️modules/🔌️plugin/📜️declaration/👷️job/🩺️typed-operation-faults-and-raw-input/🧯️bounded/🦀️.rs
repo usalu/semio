@@ -13,7 +13,14 @@ pub const TYPED_OPERATION_FAULT_PAGE_BYTES: usize = TYPED_OPERATION_FAULT_BYTES;
 
 /// 🧾️ Decodes the canonical bounded Fault carried by one typed-operation result page.
 pub fn decode_typed_operation_fault_page(bytes: &[u8]) -> Fault {
-    semio_framework_diagnostic::try_decode_fault_bytes(bytes).unwrap_or_else(|| Fault::new(FaultOrigin::Framework, "interactive-job.app-owned-output", String::from_utf8_lossy(bytes)))
+    semio_framework_diagnostic::try_decode_fault_bytes(bytes).unwrap_or_else(|| {
+        if let Ok(code) = std::str::from_utf8(bytes) {
+            if code.starts_with("file-import.") && code.len() <= 96 && code.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')) {
+                return Fault::new(FaultOrigin::App, FaultCode::new(code), code);
+            }
+        }
+        Fault::new(FaultOrigin::Framework, "interactive-job.app-owned-output", String::from_utf8_lossy(bytes))
+    })
 }
 
 #[derive(Clone,Copy)]
@@ -43,7 +50,7 @@ impl ArtifactBoundedToolFault {
     /// 🧾️ Recovers the canonical reducer refusal before retaining its bounded publication frame.
     fn from_retained_fault(detail: &semio_framework_job_payload::RetainedJobPayload) -> Self {
         let payload = Self::from_payload(detail);
-        let fault = reducer_fault_of_detail(payload.as_bytes()).unwrap_or_else(|| Fault::new(FaultOrigin::Framework, "interactive-job.app-owned-output", String::from_utf8_lossy(payload.as_bytes())));
+        let fault = reducer_fault_of_detail(payload.as_bytes()).unwrap_or_else(|| decode_typed_operation_fault_page(payload.as_bytes()));
         Self::from_fault(&fault)
     }
 
@@ -154,3 +161,21 @@ impl ArtifactToolRawInput {
     }
 }
 
+
+#[cfg(test)]
+mod natural_file_fault_tests {
+    use super::*;
+
+    #[test]
+    fn only_reserved_natural_file_codes_become_structured_faults() {
+        let code = "file-import.ifc4x3.invalid-utf8";
+        let tagged = decode_typed_operation_fault_page(code.as_bytes());
+        assert_eq!(tagged.code.0, code);
+        assert_eq!(tagged.message, code);
+        for detail in ["bad utf-8 near byte 42", "file-import.bad text", "other.code"] {
+            let fault = decode_typed_operation_fault_page(detail.as_bytes());
+            assert_eq!(fault.code.0, "interactive-job.app-owned-output");
+            assert_eq!(fault.message, detail);
+        }
+    }
+}

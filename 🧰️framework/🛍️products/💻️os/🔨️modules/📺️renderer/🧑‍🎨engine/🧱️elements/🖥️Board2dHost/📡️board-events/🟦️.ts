@@ -49,7 +49,7 @@ function board2dRowCamera(row: BoardEventRow): BoardCamera | null {
  * `applyBoardEvents`, so a pan is never a command row. The shared corpus
  * `🧪️tests/🧫️fixtures/🧫️board-event-coalescing/🔣️.json` pins this and the wgpu twin `coalesce_owned_board_events`.
  */
-export function coalesceBoard2dEvents(rows: readonly BoardEventRow[]): { readonly flushNow: boolean; readonly eventsJson: string; readonly camera: BoardCamera | null } {
+export function coalesceBoard2dEventRows(rows: readonly BoardEventRow[]): { readonly flushNow: boolean; readonly rows: readonly BoardEventRow[]; readonly camera: BoardCamera | null } {
   const recorded = new Set(rows.filter((row) => row.name === "gesture").map(board2dGestureId));
   let flushNow = false;
   let camera: BoardCamera | null = null;
@@ -64,7 +64,108 @@ export function coalesceBoard2dEvents(rows: readonly BoardEventRow[]): { readonl
     if (BOARD_FLUSH_NOW_EVENT_NAMES.has(row.name) && (gestureId === undefined || recorded.has(gestureId))) flushNow = true;
     rest.push(row);
   }
-  return { flushNow, eventsJson: JSON.stringify(rest), camera };
+  return { flushNow, rows: rest, camera };
+}
+
+/** 📨️ Serializes the coalesced document batch for callers that need its wire representation. */
+export function coalesceBoard2dEvents(rows: readonly BoardEventRow[]): { readonly flushNow: boolean; readonly eventsJson: string; readonly camera: BoardCamera | null } {
+  const batch = coalesceBoard2dEventRows(rows);
+  return { flushNow: batch.flushNow, eventsJson: JSON.stringify(batch.rows), camera: batch.camera };
+}
+
+/** 🧾️ A complete Board selection action, with the old page members that disappeared. */
+export type BoardSelectionAction = { readonly mode: "replace"; readonly ids: string[] } | { readonly mode: "delta"; readonly ids: string[]; readonly removedIds: string[]; readonly anchorOrdinals: number[] };
+
+/** 🧮️ Converts a complete native selection to the owning app's typed action. */
+export function boardSelectionAction(value: unknown): BoardSelectionAction | null {
+  if (!value || typeof value !== "object") return null;
+  const payload = value as Record<string, unknown>;
+  const validIds = (ids: unknown): ids is string[] => Array.isArray(ids) && ids.every((id) => typeof id === "string" && id.length > 0);
+  if (!validIds(payload.ids)) return null;
+  const ids = payload.ids;
+  if (["additive", "subtractive", "invertive"].includes(payload.gestureMergeMode as string) && validIds(payload.anchorIds)) {
+    const next = new Set(ids);
+    const anchor = new Set(payload.anchorIds);
+    const anchorOrdinals = ids.flatMap((id, index) => anchor.has(id) ? [index] : []);
+    return { mode: "delta", ids, removedIds: payload.anchorIds.filter((id) => !next.has(id)), anchorOrdinals };
+  }
+  return { mode: "replace", ids };
+}
+
+const BOARD_INLINE_SELECTION_BYTES = 16 * 1024;
+
+/** 📬️ Partitions oversized selection actions without reordering adjacent document rows. */
+export function partitionBoardEventActions(rows: readonly BoardEventRow[], selectionAction?: string): { action: string; args: Record<string, unknown> }[] {
+  const result: { action: string; args: Record<string, unknown> }[] = [];
+  let pending: BoardEventRow[] = [];
+  const flush = () => {
+    if (pending.length) result.push({ action: "applyBoardEvents", args: { eventsJson: JSON.stringify(pending) } });
+    pending = [];
+  };
+  for (const row of rows) {
+    let selection: BoardSelectionAction | null = null;
+    if (selectionAction && row.name === "select") {
+      const json = JSON.stringify(row);
+      if (json.length > BOARD_INLINE_SELECTION_BYTES || (json.length * 3 > BOARD_INLINE_SELECTION_BYTES && new TextEncoder().encode(json).length > BOARD_INLINE_SELECTION_BYTES)) {
+        selection = boardSelectionAction(row.payload);
+      }
+    }
+    if (selection && selectionAction) {
+      flush();
+      result.push({ action: selectionAction, args: selection });
+    } else pending.push(row);
+  }
+  flush();
+  return result;
+}
+
+/** 🚦️ Dispatches consecutive Board document batches only after the previous action settles. */
+export function createBoardEventActionLane(send: (action: string, args: Record<string, unknown>) => PromiseLike<unknown>) {
+  type PendingAction = { task: () => unknown; resolve: (accepted: boolean) => void; independent: boolean; next: PendingAction | null };
+  let head: PendingAction | null = null;
+  let tail: PendingAction | null = null;
+  let active = false;
+  function advance() {
+    const entry = head;
+    if (!entry) {
+      active = false;
+      return;
+    }
+    head = entry.next;
+    entry.next = null;
+    if (!head) tail = null;
+    active = true;
+    const finish = (accepted: boolean) => {
+      entry.resolve(accepted);
+      if (!accepted) {
+        while (head && !head.independent) {
+          const dependent = head;
+          head = dependent.next;
+          dependent.resolve(false);
+        }
+        if (!head) tail = null;
+      }
+      advance();
+    };
+    try {
+      Promise.resolve(entry.task()).then(value => {
+        const outcome = value && typeof value === "object" ? (value as { kind?: unknown }).kind : undefined;
+        finish(outcome !== "refused" && outcome !== "superseded");
+      }, () => finish(false));
+    } catch { finish(false); }
+  }
+  const run = (task: () => unknown, independent = false): Promise<boolean> => new Promise(resolve => {
+    const entry = { task, resolve, independent, next: null };
+    if (tail) tail.next = entry;
+    else head = entry;
+    tail = entry;
+    if (!active) advance();
+  });
+  const enqueue = (actions: readonly { action: string; args: Record<string, unknown> }[]) => {
+    for (const action of actions) void run(() => send(action.action, action.args));
+  };
+  enqueue.run = run;
+  return enqueue;
 }
 
 /** 🐢️ Live cross-pane mirror payload extracted from a batch of freshly-drained rows — positions/selection/preselect only, everything else (camera, brush/link chrome, hover) stays pane-local. */

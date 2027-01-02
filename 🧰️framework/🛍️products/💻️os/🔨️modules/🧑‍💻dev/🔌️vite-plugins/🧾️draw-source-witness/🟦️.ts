@@ -36,14 +36,14 @@ type StartupEvidence = Readonly<{ html: string; entry: "index.html" | "🌐️.h
 export const DRAW_VITE_WITNESS_INPUT_LIMIT = 4096;
 export const DRAW_VITE_WITNESS_BYTE_LIMIT = 4_194_304;
 
-function isWorkspacePath(path: string): boolean {
+export function isDrawViteInputPath(path: string): boolean {
   return !isAbsolute(path) && !/[\\:?\u0000#]/u.test(path)
     && !path.split("/").some(part => !part || part.startsWith(".") || part === "node_modules");
 }
 
 /** 🧭️ Recognizes authored code, JSON, stylesheets, and entry HTML coordinates in the workspace source graph. */
 export function isDrawViteSourcePath(path: string): boolean {
-  return isWorkspacePath(path) && /\.(?:[cm]?[jt]sx?|css|html|json)$/u.test(path);
+  return isDrawViteInputPath(path) && /\.(?:[cm]?[jt]sx?|css|html|json)$/u.test(path);
 }
 
 /** 🪡️ Tracks the actual bytes Vite consumes from workspace code and raw text modules. */
@@ -51,7 +51,7 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
   const root = resolve(workspace), required = new Map<string, Row>();
   const count = owner === "os-dev:draw:react" ? DRAW_VITE_WITNESS_INPUTS.length : owner === block.owner ? block.inputs.length : undefined;
   if ((count === undefined ? (owner !== GLTF_VITE_WITNESS_OWNER && owner !== IFC_VITE_WITNESS_OWNER) || inputs.length === 0 : inputs.length !== count) || new Set(inputs).size !== inputs.length || inputs.some(path => !isDrawViteSourcePath(path))) throw Error("The complete set of repository-relative Pages inputs is required");
-  const consumed = new Map<string, Row>(), watched = new Set<string>();
+  const consumed = new Map<string, Row>(), watched = new Set<string>(), eligible = new Set<string>();
   let startedAt = 0;
   const observe = (path: string) => distributionFileWitness(join(root, path), path);
   const same = (left: Row, right: Row) => left.bytes === right.bytes && left.sha256 === right.sha256;
@@ -62,19 +62,21 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
     if (!consumed.has(row.path) && consumed.size >= DRAW_VITE_WITNESS_INPUT_LIMIT) throw Error("Draw Vite source limit exceeded");
     consumed.set(row.path, row);
   };
-  const observeStylesheet = async (path: string) => {
-    const absolute = join(root, path);
-    const before = await lstat(absolute);
-    if (!before.isFile() || Math.floor(before.ctimeMs) > startedAt) throw Error("Draw Vite stylesheet changed during compilation: " + path);
+  const observeWatchedInput = async (path: string) => {
+    const absolute = join(root, path), kind = path.endsWith(".css") ? "stylesheet" : "asset";
+    const [before, canonical, canonicalRoot] = await Promise.all([lstat(absolute), realpath(absolute), realpath(root)]);
+    if (!isDrawViteInputPath(relative(canonicalRoot, canonical).split(sep).join("/"))) throw Error("Draw Vite input is not a regular workspace file: " + path);
+    if (!before.isFile() || Math.floor(before.ctimeMs) > startedAt) throw Error("Draw Vite " + kind + " changed during compilation: " + path);
     const row = await observe(path);
     const after = await lstat(absolute);
-    if (!after.isFile() || before.ino !== after.ino || before.dev !== after.dev || before.ctimeMs !== after.ctimeMs || before.size !== row.bytes || after.size !== row.bytes) throw Error("Draw Vite stylesheet changed during compilation: " + path);
+    if (!after.isFile() || before.ino !== after.ino || before.dev !== after.dev || before.ctimeMs !== after.ctimeMs || before.size !== row.bytes || after.size !== row.bytes) throw Error("Draw Vite " + kind + " changed during compilation: " + path);
     return row;
   };
   return {
     async start() {
       startedAt = Date.now();
       watched.clear();
+      eligible.clear();
       required.clear();
       consumed.clear();
       for (const row of await Promise.all(inputs.map(observe))) required.set(row.path, row);
@@ -84,10 +86,10 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
       const raw = query >= 0 && /(?:\?|&)raw(?:&|$)/u.test(id.slice(query));
       const source = raw ? id.slice(0, query) : id;
       const path = localPath(source);
-      if (raw ? !isWorkspacePath(path) : !isDrawViteSourcePath(path)) return null;
+      if (raw ? !isDrawViteInputPath(path) : !isDrawViteSourcePath(path)) return null;
       if (raw) {
         const [file, canonical, canonicalRoot] = await Promise.all([lstat(source), realpath(source), realpath(root)]);
-        if (!file.isFile() || !isWorkspacePath(relative(canonicalRoot, canonical).split(sep).join("/"))) throw Error("Draw Vite raw source is not a regular workspace file: " + path);
+        if (!file.isFile() || !isDrawViteInputPath(relative(canonicalRoot, canonical).split(sep).join("/"))) throw Error("Draw Vite raw source is not a regular workspace file: " + path);
       }
       const bytes = await readFile(source);
       const row = { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
@@ -95,19 +97,34 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
       const expected = raw ? `export default ${JSON.stringify(text)}` : text.replace(/^\uFEFF/u, "");
       if (expected !== code.replace(/^\uFEFF/u, "")) throw Error("Draw Vite input changed or was replaced before transformation: " + path);
       record(row);
+      eligible.add(path);
+      return null;
+    },
+    async loadAsset(id: string): Promise<null> {
+      const query = id.indexOf("?");
+      const source = query < 0 ? id : id.slice(0, query);
+      const path = localPath(source);
+      const url = query >= 0 && /(?:\?|&)url(?:&|$)/u.test(id.slice(query));
+      if (!isDrawViteInputPath(path) || (!url && isDrawViteSourcePath(path))) return null;
+      if (watched.has(path)) { if (url) eligible.add(path); return null; }
+      record(await observeWatchedInput(path));
+      if (url) eligible.add(path);
+      watched.add(path);
       return null;
     },
     async rememberWatchedStyles(ids: readonly string[]) {
       for (const id of ids) {
         const path = localPath(id);
-        if (!path.endsWith(".css") || !isDrawViteSourcePath(path) || /[*{}]/u.test(path) || watched.has(path)) continue;
-        record(await observeStylesheet(path));
+        if (!isDrawViteInputPath(path) || /[*{}]/u.test(path) || watched.has(path)) continue;
+        if ((await lstat(resolve(root, path))).isDirectory()) continue;
+        record(await observeWatchedInput(path));
+        if (path.endsWith(".css")) eligible.add(path);
         watched.add(path);
       }
     },
     async finish(outDir: string, evidence: StartupEvidence | undefined) {
       if (!evidence || !evidence.startup.length) throw Error("Draw Vite startup evidence missing");
-      if (required.size !== inputs.length || inputs.some(path => !consumed.has(path))) throw Error("Draw Vite did not consume every required input");
+      if (required.size !== inputs.length || inputs.some(path => !eligible.has(path))) throw Error("Draw Vite did not consume every required input");
       const output = resolve(outDir), rows: Row[] = [];
       const visit = async (directory: string, depth: number): Promise<void> => {
         if (depth > 16) throw Error("Draw Vite asset depth exceeded");
@@ -125,7 +142,7 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
       await visit(join(output, "assets"), 0);
       if (rows.length === 0) throw Error("Draw Vite has no assets");
       const captured = [...consumed.values()].sort((a, b) => distributionPathOrder(a.path, b.path));
-      for (const row of captured) if (!same(row, await (watched.has(row.path) ? observeStylesheet(row.path) : observe(row.path)))) throw Error("Draw Vite input changed: " + row.path);
+      for (const row of captured) if (!same(row, await (watched.has(row.path) ? observeWatchedInput(row.path) : observe(row.path)))) throw Error("Draw Vite input changed: " + row.path);
       rows.sort((a, b) => distributionPathOrder(a.path, b.path));
       const entryFiles = evidence.entry === "index.html" ? [evidence.entry] : [evidence.entry, "index.html", "404.html"];
       for (const name of entryFiles) {
@@ -149,7 +166,7 @@ export function drawSourceWitnessPluginsV2(workspace: string, inputs: readonly s
   type WatchFiles = { getWatchFiles(): string[] };
   type Observer = OwnedBuildPlugin & { transform(code: string, id: string): Promise<null>; buildEnd(this: WatchFiles, error?: Error): Promise<void> };
   const observer = (name: string): Observer => ({
-    name, enforce: "pre", apply: "build", transform: witness.transform,
+    name, enforce: "pre", apply: "build", load: witness.loadAsset, transform: witness.transform,
     async buildEnd(this: WatchFiles, error?: Error) { if (!error) await witness.rememberWatchedStyles(this.getWatchFiles()); },
   });
   let output = "", failed = false, writes = true, evidence: StartupEvidence | undefined, bundle: Parameters<typeof deriveDrawStartupV1>[1] | undefined;

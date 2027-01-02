@@ -1,0 +1,7 @@
+# SVG XLink attribute namespaces
+
+Both importers previously recognized only the literal attribute name `xlink:href`, ignoring a valid alias bound to the XLink namespace and incorrectly accepting that literal prefix when rebound to a different namespace. They now resolve XLink references by namespace, including local and ancestor bindings and prefix shadowing, while keeping unqualified `href` precedence. The Rust importer records the matching attribute index rather than duplicating its possibly large image payload.
+
+The shared `🪪️namespace.json` fixture now includes alias-based `<use>`, gradient and embedded image references, `href` precedence, and foreign or shadowed prefix bindings. Before the fix the TypeScript importer failed on alias-based `<use>` (`20270101T120608206Z-64549-taeqlb`). Chrome rendered all 11 namespace sources pixel-identically to their canonical references (`20270101T120730135Z-73063-n7hjlr`); the imported scenes were also exported and matched Sharp's rendering of those references. The full TypeScript SVG importer suite passed 135 tests (`20270101T120825409Z-78530-465zsy`). The existing native stream regression now shares these fixtures and checks actual image and gradient results, but remains uncompiled and unrun because native build admission is constrained. Scoped limits found no over rows; the Draw read test unit was near its byte limit at 256846 / 262144.
+
+Namespace validation of IDs used as references remains separate work.

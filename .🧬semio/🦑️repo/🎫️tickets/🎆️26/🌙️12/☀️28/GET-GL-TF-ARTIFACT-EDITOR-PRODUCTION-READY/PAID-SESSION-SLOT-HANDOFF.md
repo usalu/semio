@@ -1,0 +1,5 @@
+# Paid JSON session slot handoff
+
+The live paid grammar session now exposes the source identity check, a slot-specific funding quote, and direct handoff into an empty output slot required by the typed receiving path. The quote covers both `Option<V>` slots and the phase, with two work units. An occupied destination is refused before work; insufficient work or a canceled checkpoint cannot move the value. The retained receiver checks the same original source identity, including at the ready phase. The existing original-returning `take_output` is unchanged.
+
+The existing neutral long-number fixture and independent serde_json expectation now additionally exercise original versus different source, denied work, occupied output, canceled checkpoint and successful paid slot publication before session retirement. Both changed Rust files passed the ticket's tree-sitter parser (20270101T163049713Z-11224-9pirg7). The Rust tests and actual typed receiving integration have not been compiled or run. Stable rustfmt was unavailable, and a separate queued formatter request was canceled; no Cargo build was started. The staged-source owner remains a separate peer-owned change.

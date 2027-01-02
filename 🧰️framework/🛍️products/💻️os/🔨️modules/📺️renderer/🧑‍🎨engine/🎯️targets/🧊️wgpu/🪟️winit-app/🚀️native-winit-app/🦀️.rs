@@ -4,7 +4,7 @@ use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) mod native {
-    use super::{advance_frame_generation, collect_scheduler_redraw, ime_event_from_winit, invalidate_scheduler_redraw, DispatchEvent, EventModifiers, InvalidationReason, OsHost, PointerButton, WindowDelegate, WindowMetrics};
+    use super::{collect_scheduler_redraw, ime_event_from_winit, invalidate_scheduler_redraw, DispatchEvent, EventModifiers, InvalidationReason, OsHost, PointerButton, WindowDelegate, WindowMetrics};
                                                                                                                                                                                                                                                                 use crate::os_host::OsHostRetirement;
         use semio_renderer_wgpu_app_runtime::AppMailbox;
     use std::sync::Arc;
@@ -72,6 +72,7 @@ pub(super) mod native {
         last_pointer_pos: (f32, f32),
         held_pointer: Option<PointerInfo>,
         pending_reason: Option<InvalidationReason>,
+        pending_worker_refresh: bool,
     }
 
     impl WinitApp {
@@ -114,6 +115,7 @@ pub(super) mod native {
                 last_pointer_pos: (0.0, 0.0),
                 held_pointer: None,
                 pending_reason: None,
+                pending_worker_refresh: false,
             }
         }
     }
@@ -490,10 +492,7 @@ pub(super) mod native {
                 }
                 HostUserEvent::Wake => {
                     if let Some(host) = self.host.as_mut() {
-                        if !advance_frame_generation(&mut host.frame_generation) {
-                            host.present_fault = Some("frame generation exhausted".to_string());
-                        }
-                        host.scheduler.invalidate(InvalidationReason::RESOURCE_READY);
+                        host.note_worker_wake(&mut self.pending_worker_refresh);
                     }
                 }
             }
@@ -603,6 +602,7 @@ pub(super) mod native {
                             match call {
                                 Ok(original) => match &original.result {
                                     Ok(_outcome) => {
+                                        host.flush_worker_wake(&mut self.pending_worker_refresh);
                                         #[cfg(not(target_arch = "wasm32"))]
                                         if let Some(directive) = _outcome.ime {
                                             ui_host::apply_ime_directive(&window, directive);

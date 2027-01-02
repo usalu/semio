@@ -1,0 +1,155 @@
+[
+  {
+    "name": "canonical intent carries exact guest arguments",
+    "items": [
+      {
+        "id": "lookalike",
+        "label": "Delete",
+        "action": "eraseAll",
+        "destructive": true
+      },
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "deleteWorkingSelection",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        }
+      }
+    ],
+    "selected": 1
+  },
+  {
+    "name": "disabled intent cannot run",
+    "items": [
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "deleteWorkingSelection",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        },
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "name": "separator intent cannot run",
+    "items": [
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "deleteWorkingSelection",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        },
+        "separator": true
+      }
+    ]
+  },
+  {
+    "name": "unmarked destructive intent cannot run",
+    "items": [
+      {
+        "id": "delete-selection",
+        "label": "Delete",
+        "action": "deleteSelection",
+        "destructive": true
+      }
+    ]
+  },
+  {
+    "name": "nested alternative cannot run",
+    "items": [
+      {
+        "id": "other",
+        "children": [
+          {
+            "id": "primary",
+            "label": "Auswahl löschen",
+            "intent": "delete",
+            "action": "deleteWorkingSelection",
+            "args": {
+              "ids": [
+                "owned"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "nonleaf intent cannot run",
+    "items": [
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "deleteWorkingSelection",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        },
+        "children": [
+          {
+            "id": "detail"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "missing action cannot run",
+    "items": [
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "ambiguous choices cannot run",
+    "items": [
+      {
+        "id": "primary",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "deleteWorkingSelection",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        }
+      },
+      {
+        "id": "other",
+        "label": "Auswahl löschen",
+        "intent": "delete",
+        "action": "eraseAll",
+        "args": {
+          "ids": [
+            "owned"
+          ]
+        }
+      }
+    ]
+  }
+]

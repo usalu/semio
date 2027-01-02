@@ -1,0 +1,12 @@
+{
+  "en": {
+    "retry": "Retry",
+    "failed": "Could not play this media.",
+    "cancelling": "Cancelling…"
+  },
+  "de": {
+    "retry": "Erneut versuchen",
+    "failed": "Dieses Medium konnte nicht wiedergegeben werden.",
+    "cancelling": "Wird abgebrochen…"
+  }
+}

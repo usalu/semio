@@ -375,3 +375,55 @@ fn the_open_file_notice_names_each_entry_with_its_reason_in_both_languages() {
     assert_eq!((param("count"), param("objects.en"), param("objects.de")), (Some("1"), Some("Boiler:HotWater \"Main Boiler\": skipped"), Some("Boiler:HotWater \"Main Boiler\": übersprungen")));
     assert!(crate::natural_file::report_notice(&[]).is_none());
 }
+
+#[test]
+fn export_notice_formats_only_the_visible_notes_and_preserves_the_total() {
+    use std::cell::Cell;
+    for count in [0, 1, 9, 10, 11, 1000] {
+        let calls = Cell::new(0);
+        let actual = notice_limited("Notice", count, (0..count).map(|index| { calls.set(calls.get() + 1); format!("item-{index}") }));
+        assert_eq!(calls.get(), count.min(10));
+        if count == 0 { assert!(actual.is_none()); continue; }
+        let shown = (0..count.min(10)).map(|index| format!("item-{index}")).collect::<Vec<_>>().join("; ");
+        let suffix = if count > 10 { format!(" (+{})", count - 10) } else { String::new() };
+        assert!(matches!(actual, Some(Effect::Notify { message }) if message == format!("Notice: {shown}{suffix}")));
+    }
+}
+
+#[test]
+fn energyplus_notice_matches_full_formatting_for_weather_and_both_languages() {
+    use crate::session::EnergyWeatherSource;
+    let base = bestest();
+    for weather in [false, true] {
+        let mut document: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&base)).unwrap();
+        let link = weather.then(|| EnergyWeatherSource::DenverTmy3.link().unwrap());
+        document["weatherLink"] = serde_json::from_str(&semio_framework_pack_json::to_json_string(&link)).unwrap();
+        let snapshot: EnergyModelSnapshot = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for count in [0, 1, 9, 10, 11] {
+            let diagnostics: Vec<_> = (0..count).map(|index| export::report::notice("idf.object.unknown-type", "Boiler:HotWater", &format!("item-{index}"), "skipped", "übersprungen")).collect();
+            for locale in [Locale::En, Locale::De] {
+                let mut all: Vec<_> = diagnostics.iter().map(|item| export::report::line(item, locale == Locale::De)).collect();
+                if weather { all.push(say(locale, "the weather link is not part of the file", "die Wetterverknüpfung ist nicht Teil der Datei").into()); }
+                let expected = notice(say(locale, "Not kept in the file", "Nicht in der Datei enthalten"), &all);
+                let actual = energyplus_notice(&snapshot, &diagnostics, Some(locale));
+                let message = |effect: Option<Effect>| effect.map(|effect| match effect { Effect::Notify { message } => message, _ => panic!("expected a notice") });
+                assert_eq!(message(actual), message(expected));
+            }
+            assert!(energyplus_notice(&snapshot, &diagnostics, None).is_none());
+        }
+    }
+}
+
+#[test]
+fn export_stems_reserve_space_for_the_extension_and_avoid_platform_devices() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/export-name.json")).unwrap();
+    let suffix = law["largestSuffix"].as_str().unwrap();
+    let maximum = law["maximumFilenameBytes"].as_u64().unwrap() as usize;
+    for row in law["rows"].as_array().unwrap() {
+        let input = row["source"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap() as usize);
+        let expected = row["stem"].as_str().unwrap().repeat(row["expectedRepeat"].as_u64().unwrap() as usize);
+        let stem = file_stem(&input);
+        assert_eq!(stem, expected);
+        assert!(stem.len() + suffix.len() <= maximum);
+    }
+}

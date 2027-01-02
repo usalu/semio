@@ -1,3 +1,4 @@
+import type {PackedTableV1} from "../🗜️packed-table/🟦️.ts";
 import {snapshotDigestRowsV1} from "../🧮️digest/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -24,5 +25,15 @@ export const snapshotGraphQuietV1=(moved:Iterable<string>):boolean=>{for(const p
 /** 📇️ The graph rows of a materialized manifest: path and content hash. */
 export function* graphRowsOfEntriesV1(entries:Readonly<Record<string,readonly [string,string|null]>>):Generator<readonly [string,string|null]>{for(const path in entries)yield [path,entries[path]![1]];}
 
+/** 🧺️ The graph rows of an active capture, independent of how its entry store is backed. */
+export function* graphRowsOfCaptureV1(rows:Iterable<readonly [path:string,fingerprint:string,hash:string|null]>):Generator<readonly [string,string|null]>{
+ for(const [path,,hash] of rows)if(snapshotGraphPathV1(path))yield [path,hash];
+}
+
 /** 🗜️ The graph rows of a packed manifest: path and content hash. */
-export function* graphRowsOfPackedV1(table:Readonly<{size:number;keyAt(index:number):string;valueAt(index:number,column:0|1):string|null}>):Generator<readonly [string,string|null]>{for(let index=0;index<table.size;index++){const path=table.keyAt(index);if(snapshotGraphPathV1(path))yield [path,table.valueAt(index,1)];}}
+export function* graphRowsOfPackedV1(table:Pick<PackedTableV1,"size"|"keyAt"|"valueAt">):Generator<readonly [string,string|null]>{
+ for(let index=0;index<table.size;index++){
+  const path=table.keyAt(index);
+  if(snapshotGraphPathV1(path))yield [path,table.valueAt(index,1)];
+ }
+}

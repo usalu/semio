@@ -1,0 +1,147 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
+@@ -84,6 +84,7 @@
+ export type BrowserActorPickerCustodyV1 = Readonly<{
+   effectIndex: number;
+   issued: SignedOriginalMediaLoan;
++  publishedAvailable: boolean;
+   origin: Readonly<{ activationGeneration: string; actionSequence: number; instanceId: number; documentId: string; surfaceId: string; appId: string; windowKindId: string; windowId: string; actionId: string }>;
+ }>;
+ 
+@@ -347,13 +348,14 @@
+   let pickerCustody: BrowserActorPickerCustodyV1[] | undefined;
+   if (source.pickerCustody !== undefined) {
+     if (!Array.isArray(source.pickerCustody) || source.pickerCustody.length !== 1 || source.outcome !== "guest-applied") throw new Error("browserActorActionResult.pickerCustody: invalid");
+-    const entry = object(source.pickerCustody[0], "pickerCustody", ["effectIndex", "issued", "origin"]);
++    const entry = object(source.pickerCustody[0], "pickerCustody", ["effectIndex", "issued", "origin", "publishedAvailable"]);
+     const effectIndex = natural(entry.effectIndex, "pickerCustody.effectIndex", 0, hostEffects.length - 1);
+     const raw = object(entry.origin, "pickerCustody.origin", ["activationGeneration", "actionSequence", "instanceId", "documentId", "surfaceId", "appId", "windowKindId", "windowId", "actionId"]);
+     const origin = { activationGeneration: generation(raw.activationGeneration), actionSequence: natural(raw.actionSequence, "pickerCustody.actionSequence", 1, actionOwner.actionSequence), instanceId: natural(raw.instanceId, "pickerCustody.instanceId", 0), documentId: text(raw.documentId, "pickerCustody.documentId"), surfaceId: text(raw.surfaceId, "pickerCustody.surfaceId"), appId: text(raw.appId, "pickerCustody.appId"), windowKindId: text(raw.windowKindId, "pickerCustody.windowKindId"), windowId: text(raw.windowId, "pickerCustody.windowId"), actionId: text(raw.actionId, "pickerCustody.actionId") };
+     const issued = parseSignedOriginalMediaLoan(entry.issued, actionOwner.scope.documentId);
+     if (origin.activationGeneration !== actionOwner.activationGeneration || origin.instanceId !== actionOwner.instanceId || origin.instanceId !== issued.loan.instanceId || origin.documentId !== actionOwner.scope.documentId || origin.surfaceId !== actionOwner.verifiedSurfaceId) throw new Error("browserActorActionResult.pickerCustody: foreign owner");
+-    pickerCustody = [{ effectIndex, issued, origin }];
++    if (typeof entry.publishedAvailable !== "boolean") throw new Error("browserActorActionResult.pickerCustody: invalid capability");
++    pickerCustody = [{ effectIndex, issued, origin, publishedAvailable: entry.publishedAvailable }];
+   }
+   const historyPatches = parseBrowserActorHistoryPatchBytesV1(source.historyPatches);
+   if (source.outcome === "rejected" && historyPatches.length !== 0) throw new Error("browserActorActionResult.historyPatches: rejected publication");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -367,7 +367,7 @@
+             const action = await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
+             registeredPicker.current=true;
+             const {sequence, activationGeneration, ...rest} = action;
+-            pickerCustody.push({effectIndex, issued:parseSignedOriginalMediaLoan(args.originalMedia,fields.scope.documentId), origin:{...rest,activationGeneration:String(activationGeneration),actionSequence:sequence}});
++            pickerCustody.push({effectIndex, issued:parseSignedOriginalMediaLoan(args.originalMedia,fields.scope.documentId), publishedAvailable:this.session.originalMedia.verify(args.originalMedia).publishedAvailable, origin:{...rest,activationGeneration:String(activationGeneration),actionSequence:sequence}});
+           }
+         }
+         if (publication.frames !== 1) throw new Error("action-publication-mismatch");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
+@@ -229,7 +229,9 @@
+                 "payload": {
+                   "type": "object",
+                   "properties": {
+-                    "kind": { "const": "app-command" }
++                    "kind": {
++                      "const": "app-command"
++                    }
+                   }
+                 }
+               }
+@@ -532,7 +534,8 @@
+                 "required": [
+                   "effectIndex",
+                   "issued",
+-                  "origin"
++                  "origin",
++                  "publishedAvailable"
+                 ],
+                 "properties": {
+                   "effectIndex": {
+@@ -599,6 +602,9 @@
+                         "maxLength": 256
+                       }
+                     }
++                  },
++                  "publishedAvailable": {
++                    "type": "boolean"
+                   }
+                 }
+               }
+@@ -1339,19 +1345,40 @@
+         "started"
+       ],
+       "properties": {
+-        "scope": { "$ref": "#/definitions/owner/properties/scope" },
+-        "verifiedSurfaceId": { "$ref": "#/definitions/owner/properties/verifiedSurfaceId" },
+-        "appChannelVersion": { "$ref": "#/definitions/owner/properties/appChannelVersion" },
+-        "activationGeneration": { "$ref": "#/definitions/owner/properties/activationGeneration" },
+-        "instanceId": { "$ref": "#/definitions/owner/properties/instanceId" },
+-        "surfaceRevision": { "$ref": "#/definitions/owner/properties/surfaceRevision" },
+-        "actionSequence": { "$ref": "#/definitions/owner/properties/actionSequence" },
+-        "kind": { "const": "browser-actor-operation-completion" },
++        "scope": {
++          "$ref": "#/definitions/owner/properties/scope"
++        },
++        "verifiedSurfaceId": {
++          "$ref": "#/definitions/owner/properties/verifiedSurfaceId"
++        },
++        "appChannelVersion": {
++          "$ref": "#/definitions/owner/properties/appChannelVersion"
++        },
++        "activationGeneration": {
++          "$ref": "#/definitions/owner/properties/activationGeneration"
++        },
++        "instanceId": {
++          "$ref": "#/definitions/owner/properties/instanceId"
++        },
++        "surfaceRevision": {
++          "$ref": "#/definitions/owner/properties/surfaceRevision"
++        },
++        "actionSequence": {
++          "$ref": "#/definitions/owner/properties/actionSequence"
++        },
++        "kind": {
++          "const": "browser-actor-operation-completion"
++        },
+         "started": {
+           "$ref": "#/definitions/claimedDownloadOffer/allOf/1/properties/started"
+         },
+-        "fault": { "type": "string", "maxLength": 4096 },
+-        "artifactPublished": { "const": true }
++        "fault": {
++          "type": "string",
++          "maxLength": 4096
++        },
++        "artifactPublished": {
++          "const": true
++        }
+       }
+     },
+     "claimedDownloadOffer": {
+@@ -1377,12 +1404,20 @@
+           ],
+           "oneOf": [
+             {
+-              "required": ["maximumBytes"],
+-              "properties": { "maximumBytes": true }
++              "required": [
++                "maximumBytes"
++              ],
++              "properties": {
++                "maximumBytes": true
++              }
+             },
+             {
+-              "required": ["retainedByteRangePlan"],
+-              "properties": { "retainedByteRangePlan": true }
++              "required": [
++                "retainedByteRangePlan"
++              ],
++              "properties": {
++                "retainedByteRangePlan": true
++              }
+             }
+           ],
+           "properties": {

@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import {binary64} from '@semio-tech/framework/value/ieee754';
 import fixture from '../✅️validation/🧪️.json';
 import law from './🧪️.json';
+import media from './picture-media.json';
 import {parseDrawingArtifact} from '../🟦️.ts';
-import {DRAWING_VECTOR_SOURCE} from './🟦️.ts';
+import {DRAWING_VECTOR_SOURCE,pictureMediaType} from './🟦️.ts';
 import type {VectorGraphSourceV1} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts';
 function words(value:unknown,assets=false):unknown{if(typeof value==='number')return assets?value:binary64(value);if(Array.isArray(value))return value.map(v=>words(v,assets));if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,v])=>[key,words(v,assets||key==='assets')]));return value}
 /** 🧪️ An independent owned projection and external affine library verify the original graph facade. */
 export function testDrawingVectorSource(oracle:{equal:(a:unknown,b:unknown)=>boolean;affine:(t:{x:number;y:number;scaleX:number;scaleY:number;shear:number;rotation:number})=>readonly number[]}){
+ for(const {input,expected} of media.cases)assert.equal(pictureMediaType(input),expected);
  const raw=structuredClone(fixture.base),owned=parseDrawingArtifact(words(raw)),source={value:owned,identity:{},projection:{}},g={maximumItems:8,maximumCopyBytes:8192,maximumCapacityBytes:0,maximumReleaseBytes:0,maximumDepth:4};
  for(const key of ['maximumItems','maximumCopyBytes','maximumDepth']as const){const denied=DRAWING_VECTOR_SOURCE.read({get value(){throw Error('denied source observed')},identity:{},projection:{}},{...g,[key]:0});assert.equal(denied.done,false);assert.equal(denied.progress.copiedItems,0)}
  const step=DRAWING_VECTOR_SOURCE.read(source,g),graph=step.graph!;assert.ok(step.done);assert.equal(step.progress.retainedCapacityBytes,0);assert.equal(step.progress.copiedBytes,DRAWING_VECTOR_SOURCE.readDemand().copyBytes);assert.equal(graph.schema(),raw.schema);assert.equal(graph.id(),raw.id);assert.ok(oracle.equal(graph.canvas(),{...raw.artboard,background:null}),JSON.stringify([graph.canvas(),{...raw.artboard,background:null}]));

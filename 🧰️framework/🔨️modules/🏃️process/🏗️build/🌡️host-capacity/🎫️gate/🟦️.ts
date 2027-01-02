@@ -35,6 +35,7 @@ import {decideLaneAdmissionV1,hostLaneRowV1} from "../🛤️lanes/🚪️admiss
 import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,formatHostWardenHoldersV1,hostWardenHoldsV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
 import {currentHostOrphanWatchV1} from "./👻️orphan/🟦️.ts";
+import type {HostQueuePortV1} from "./🚶️outside/🟦️.ts";
 import {absentV1,alive,holderStartV1,requesterOfV1,currentSample,hostBootAtV1,hostGrantBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1,hostGrantBootFactsV1} from "./📖️status/🟦️.ts";
 export {hostBootAtV1,hostCapacityDirectoryV1,readHostCapacityStatusV1,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
 
@@ -102,6 +103,15 @@ export function readLiveHostCapacityReservationV1(environment:Readonly<Record<st
 
 const ladderPath=(directory:string,id:string)=>join(directory,"grants",`${id}${protocol.ladderSuffix}`);
 const grantPath=(directory:string,id:string)=>join(directory,"grants",`${id}.json`);
+/** 📄️ The file of one grant, for the process that offers it to its own replacement. */
+export const hostGrantFileV1=grantPath;
+/** 🔎️ The file of the grant a handover names; a name that is none leads to no file. */
+const offeredPath=(directory:string,offered:string):string=>grantPath(directory,offered.slice(0,offered.indexOf(".")).replace(/[^A-Za-z0-9_-]/gu,""));
+/** 🔌️ The port a command that may wait outside has hung up in this process, if any. Only its type is imported: this module runs on every start, also on a machine the folder `🚶️outside` has not reached yet, and without a port it works as if that folder did not exist. */
+const queuePortV1=():HostQueuePortV1|undefined=>(globalThis as unknown as Record<symbol,HostQueuePortV1|undefined>)[Symbol.for("semio.hostQueueOutside.v1")];
+/** ✅️ Says that this text asks the port: a command goes outside only when every part it needs says so, because files reach a machine one by one.
+ * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔄️restart/🟦️.ts `letWaitOutsideV1` asks */
+export const WAITS_OUTSIDE_V1=true;
 const attachedPath=(directory:string,id:string)=>join(directory,"grants",`${id}.attached`);
 const readAttached=(path:string):number[]=>{try{return readFileSync(path,"utf8").split("\n").map(Number).filter(pid=>Number.isSafeInteger(pid)&&pid>0);}catch(error){if(absentV1(error))return [];throw error;}};
 /** 📎️ Lets a process attach a process it started outside its own tree (a persistent build server is not a descendant of the run that uses it) to the grant its environment carries, so the heartbeat counts the memory of the attached tree too and the learned peak of the operation includes it; false when the environment carries no grant. */
@@ -464,11 +474,18 @@ export function levelledHostMegabytesV1(policy:HostCapacityPolicyV1,marginMegaby
 
 /** 🚪️ Admits one operation against the whole machine and runs its body under the grant: it waits in a fair machine-wide queue with progress lines and cancellation, reserves memory and cores while the body runs and always gives them back. A nested invocation runs its body under an inherited grant at once, with the plan the holder carried and its jobs and cores (for a quiet grant those of the full request, never the quiet row's single job: a forecast changes what a run reserves, never what it may use); it never grows a quiet grant itself, an executor of the run asks when work has to run (`requestHostCapacityUpgradeV1`).
  * A request that carries `queuedSinceMs` queues at that time (at most `queuedSinceMaximumMilliseconds` back), keeping the place of an earlier admission of the same caller.
- * An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. With `immediate` the request never waits: a verdict other than admit (or a hold of the warden) removes its waiter and throws the refusal `hostCapacityNotAdmittedV1` recognises, so idle work leaves the queue to real builds. */
+ * In a command that may wait outside (`queuePortV1`), a request that is alone in its process leaves the queue after the declared time, and a small program takes its place; while a grant brought back from there lies ready for a later request, an earlier one that fits into it works inside it, as a nested command does, because it is booked and idle. An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. With `immediate` the request never waits: a verdict other than admit (or a hold of the warden) removes its waiter and throws the refusal `hostCapacityNotAdmittedV1` recognises, so idle work leaves the queue to real builds. */
 export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<T>,alternate?:(signal:AbortSignal)=>Promise<(()=>Promise<T>)|undefined>):Promise<T>{
+ const port=queuePortV1(),end=port?.enter();
+ try{return await admitHostRequestV1(options,body,alternate,port);}finally{end?.();}
+}
+
+/** 🎫️ One request from its first look at the machine to the end of its body. */
+async function admitHostRequestV1<T>(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<T>,alternate:((signal:AbortSignal)=>Promise<(()=>Promise<T>)|undefined>)|undefined,port:HostQueuePortV1|undefined):Promise<T>{
  const ledgerSchedule=options.schedule??realHostScheduleV1;
- let request=requireHostCapacityV1<HostRequestV1>("Request",options.request);
- const environment=options.environment??process.env,policy=options.policy,language=resolveHostCapacityLanguageV1(environment),said=options.write??(line=>process.stderr.write(line+"\n")),write=options.step===undefined?said:(line:string)=>said(`${line} ${steps.texts[options.step!][language]}`),now=options.now??realHostScheduleV1.now,pid=options.pid??process.pid;
+ const environment=options.environment??process.env;
+ let request=requireHostCapacityV1<HostRequestV1>("Request",port?.place(environment,options.request)??options.request);
+ const policy=options.policy,language=resolveHostCapacityLanguageV1(environment),said=options.write??(line=>process.stderr.write(line+"\n")),write=options.step===undefined?said:(line:string)=>said(`${line} ${steps.texts[options.step!][language]}`),now=options.now??realHostScheduleV1.now,pid=options.pid??process.pid;
  if(options.upgrade!==undefined)requireHostCapacityV1<HostRequestV1>("Request",options.upgrade);
  if(request.quiet===true&&(options.upgrade===undefined||options.upgrade.id!==request.id||options.upgrade.quiet===true))throw hostCapacityErrorV1("quietUpgradeRequired",{},environment);
  if(!policy.enabled||environment[protocol.switchEnvironment]==="off"){
@@ -490,7 +507,10 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
   return body(Object.freeze({id:grant.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:grant.reservedMegabytes,plan,inherited:true,adopted:false,bypassed:false,environment:Object.freeze({[protocol.grantEnvironment]:grant.id,[protocol.planEnvironment]:JSON.stringify(plan),[protocol.marksEnvironment]:grant.pid===pid||grant.pid===(options.ppid??process.ppid)?"on":"off"})}));
  }
  const offered=environment[protocol.handoverEnvironment];
- if(request.exclusiveKey===undefined&&offered!==undefined){const claimed=await(await import("./🤝️handover/🟦️.ts")).claimHostGrantHandoverV1(custody(ledgerSchedule),options,directory,offered,request,language,now,pid);if(claimed)return holdHostGrantV1(options,claimed,undefined,request,directory,pid,body);}
+ const ready=port===undefined||offered===undefined?undefined:readJson(offeredPath(directory,offered)) as HostGrantV1|undefined,later=ready!==undefined&&port!.later(environment,ready,request);
+ if(later&&inheritedId===undefined&&hostLeastMegabytesV1(policy,request)<=ready!.reservedMegabytes)return admitHostRequestV1({...options,environment:{...environment,[protocol.grantEnvironment]:ready!.id}},body,alternate,port);
+ if(request.exclusiveKey===undefined&&offered!==undefined&&!later){const claimed=await(await import("./🤝️handover/🟦️.ts")).claimHostGrantHandoverV1(custody(ledgerSchedule),options,directory,offered,request,language,now,pid);if(claimed){port?.spend(options.request,request,true);return holdHostGrantV1(options,claimed,undefined,request,directory,pid,body);}}
+ const late=port?.spend(options.request,request,false)===true;
  const requester=requesterOfV1(environment),requesterGone=()=>requester!==undefined&&!alive(requester.pid,requester.startMs);
  if(requesterGone())throw hostCapacityErrorV1("abandoned",{},environment);
  if(names(directory,"queue",{retry:{signal:options.control.signal}}).length>=policy.wait.maximumWaiters
@@ -503,7 +523,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
  let noticed:HostWaitNoticeStateV1|undefined,grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
  let unreachableSince:number|undefined,preemptNoticeAt=-Infinity,laneSaidAt=-Infinity;
  const pausedForMe=new Set<string>();
- const endAdmissionWait=beginAdmissionWaitV1();
+ const endAdmissionWait=beginAdmissionWaitV1(),plain=port!==undefined&&alternate===undefined&&options.immediate!==true&&options.upgrade===undefined&&options.parentGrant===undefined&&inheritedId===undefined&&original.quiet!==true&&original.exclusiveKey===undefined&&pid===process.pid&&!later&&!late;
  let ancestry:ReadonlySet<number>|undefined,nested:ReturnType<typeof hostNestedLeaseV1>;
  const treeOf=new Map<number,readonly number[]>(),ancestryOf=options.ancestryOf??((first:number):ReadonlySet<number>=>new Set([...ancestorPidsV1(first)].filter(row=>row!==first))),treeOfPid=(pid:number):readonly number[]=>{let row=treeOf.get(pid);if(row===undefined){row=[...ancestryOf(pid)];treeOf.set(pid,row);}return row;};
  const ancestorsOf=(ledger:readonly HostGrantV1[])=>{
@@ -645,6 +665,10 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
     }finally{fence.release();for(const row of strangers)write(foreignGrantLineV1(language,row));}
    }
    if(grant)break;
+   if(port?.leave({plain,waitedMilliseconds:now()-queuedAtMs,operation:original.operation,persistent:policy.wait.persistentOperations})===true){
+    const left=port.left({version:2,directory,request:original,arrivedAtMs,...wardenState===undefined?{}:{warden:true},...options.session===undefined?{}:{session:options.session}},language,Math.round((now()-arrivedAtMs)/1000));
+    write(left.line);throw left.error;
+   }
    if(progressAt!==undefined){
     if(waitFacts!==undefined&&!options.control.signal.aborted)try{options.onWait?.(waitFacts);}catch{}
     await options.control.publish({resource:protocol.resource,mode:"shared",elapsedMs:progressAt-arrivedAtMs});

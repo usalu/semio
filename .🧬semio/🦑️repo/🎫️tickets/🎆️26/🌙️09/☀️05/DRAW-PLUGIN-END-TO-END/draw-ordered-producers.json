@@ -1,0 +1,51 @@
+[
+  {
+    "name": "valid",
+    "native": "success",
+    "child": "success",
+    "update": "stable",
+    "valid": true
+  },
+  {
+    "name": "native running",
+    "native": "running",
+    "child": "success",
+    "update": "stable",
+    "valid": false
+  },
+  {
+    "name": "native failed",
+    "native": "failed",
+    "child": "success",
+    "update": "stable",
+    "valid": false
+  },
+  {
+    "name": "frontend failed",
+    "native": "success",
+    "child": "failed",
+    "update": "stable",
+    "valid": false
+  },
+  {
+    "name": "wrong command",
+    "native": "success",
+    "child": "wrong-command",
+    "update": "stable",
+    "valid": false
+  },
+  {
+    "name": "native changed",
+    "native": "success",
+    "child": "success",
+    "update": "changed",
+    "valid": false
+  },
+  {
+    "name": "policy changed",
+    "native": "success",
+    "child": "success",
+    "update": "changed-policy",
+    "valid": false
+  }
+]

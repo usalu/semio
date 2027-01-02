@@ -10,7 +10,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🧬️ Every durable change of a 2D nesting document.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = Nest2dSnapshot, diff = Nest2dDiff, schema = "nest2d", reference = Nest2dSnapshot, reference_diff = Nest2dDiff, sync_bounded(ReplaceContent, CreatePart, CreateStock, DeletePart, DeleteStock, SetStockQuantity, SetPartQuantity, ChangePlacements, ChangeCopyStates))]
+#[mutations(snapshot = Nest2dSnapshot, diff = Nest2dDiff, schema = "nest2d", reference = Nest2dSnapshot, reference_diff = Nest2dDiff, sync_bounded(ReplaceContent, CreatePart, CreateStock, DeletePart, DeleteStock, SetStockQuantity, SetPartQuantity, SetLinearGroupQuantity, SetLinearPins, SetLinearCurve, SetLinearSettings, SetLinearGroupGeometry, ChangePlacements, ChangeCopyStates))]
 pub enum Nest2dMutation {
     CreatePart(crate::standards::v1::subsets::any::schema::mutations::create_part::CreatePart),
     DeletePart(crate::standards::v1::subsets::any::schema::mutations::delete_part::DeletePart),
@@ -23,6 +23,10 @@ pub enum Nest2dMutation {
     ChangeRules(crate::standards::v1::subsets::any::schema::mutations::change_rules::ChangeRules),
     ChangeLinear(crate::standards::v1::subsets::any::schema::mutations::change_linear::ChangeLinear),
     SetLinearGroupQuantity(crate::schema::mutations::set_linear_group_quantity::SetLinearGroupQuantity),
+    SetLinearPins(crate::schema::mutations::change_linear::SetLinearPins),
+    SetLinearCurve(crate::schema::mutations::change_linear::SetLinearCurve),
+    SetLinearSettings(crate::schema::mutations::change_linear::SetLinearSettings),
+    SetLinearGroupGeometry(crate::schema::mutations::change_linear::SetLinearGroupGeometry),
     BeginLinearResult(crate::schema::mutations::begin_linear_result::BeginLinearResult),
     AppendLinearResult(crate::schema::mutations::append_linear_result::AppendLinearResult),
     SealLinearResult(crate::schema::mutations::seal_linear_result::SealLinearResult),
@@ -55,6 +59,10 @@ pub const KINDS: &[&str] = &[
     "change-rules",
     "change-linear",
     "set-linear-group-quantity",
+    "set-linear-pins",
+    "set-linear-curve",
+    "set-linear-settings",
+    "set-linear-group-geometry",
     "begin-linear-result",
     "append-linear-result",
     "seal-linear-result",

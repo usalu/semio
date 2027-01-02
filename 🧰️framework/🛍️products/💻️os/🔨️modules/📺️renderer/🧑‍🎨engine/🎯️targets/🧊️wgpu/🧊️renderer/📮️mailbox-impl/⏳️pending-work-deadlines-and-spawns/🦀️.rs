@@ -39,9 +39,66 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
         !self.0.completions.lock().expect("runtime completion mailbox lock").ready.is_empty()
     }
 
+    /// 🚦️ Reports a Board-owned selection barrier without consuming the retained input cursor.
+    pub fn board_dispatch_blocked(&self) -> bool { self.board_dispatch_gate_state().0 }
+
+    pub(super) fn board_dispatch_gate_state(&self) -> (bool, bool, bool, bool) {
+        semio_renderer_wgpu_engine_board::board2d::board_selection_input_gate_with_retirement()
+    }
+
+    /// 🚫️ Distinguishes a held, faulted reconciliation from runnable recovery work.
+    pub fn board_recovery_faulted(&self) -> bool {
+        let (_, _, recovering, retiring) = self.board_dispatch_gate_state();
+        if !recovering || retiring || semio_renderer_wgpu_engine_board::board2d::board_selection_rollback_pending() { return false; }
+        let (_, _, recovering, retiring) = self.board_dispatch_gate_state();
+        recovering && !retiring
+    }
+
+    /// 📮️ Reports whether the mailbox can currently apply its next completion.
+    pub fn has_runnable_applies(&self) -> bool {
+        let Ok(runtime) = self.try_lock() else { return true };
+        let Ok(queue) = self.0.completions.try_lock() else { return true };
+        let (blocked, cancellable, recovering, _) = self.board_dispatch_gate_state();
+        queue.first_applicable(runtime.interaction_available()).is_some_and(|index| !queue.ready[index].apply.waits_for_board_authority(blocked, cancellable, recovering))
+    }
+
+    /// 📮️ Keeps frames coming for parked input only while its Board recovery can progress.
+    pub fn has_progressable_applies(&self) -> bool {
+        if !self.has_pending_applies() { return false; }
+        if self.has_runnable_applies() { return true; }
+        !self.board_recovery_faulted()
+    }
+
     #[cfg(target_arch = "wasm32")]
     pub fn has_pending_text_work(&self) -> bool {
+        if self.board_recovery_faulted() { return false; }
         self.try_lock().ok().and_then(|runtime| runtime.interaction().map(AppInteractionState::has_pending_text_work)).unwrap_or(false)
+    }
+
+    /// 🧾️ A published Board receipt with resident frame work needs another frame.
+    pub fn has_pending_board_receipt_work(&self) -> bool {
+        if !semio_renderer_wgpu_engine_board::board2d::board_selection_gate_pending() { return false; }
+        self.try_lock().ok().is_some_and(|mut runtime| {
+            let recovering = self.board_dispatch_gate_state().2;
+            let runnable_recovery = semio_renderer_wgpu_engine_board::board2d::board_selection_rollback_pending();
+            if recovering && !runnable_recovery && self.board_dispatch_gate_state().2 { return false; }
+            runtime.interaction_available()
+                && (runnable_recovery
+                    || runtime.pending_frame_deferred().is_some()
+                    || !runtime.frame_actions_mut().is_empty())
+        })
+    }
+
+    /// ♻️ Requests a frame only while a Board selection cache can make paid retirement progress.
+    pub fn has_pending_board_cache_retirement_work(&self) -> bool {
+        if self.board_recovery_faulted() { return false; }
+        self.try_lock().ok().is_some_and(|runtime| runtime.interaction_available() && semio_renderer_wgpu_engine_board::board2d::board_selection_cache_retirement_pending())
+    }
+
+    /// 🔔️ A ready input FIFO head needs a frame even without a new host event.
+    pub fn has_pending_queued_actions(&self) -> bool {
+        if self.board_recovery_faulted() { return false; }
+        self.try_lock().ok().and_then(|runtime| runtime.interaction().map(|interaction| interaction.input.queued_action_runnable())).unwrap_or(false)
     }
 
     /// 🌍️ Whether any World3d surface still owes its own frame.
@@ -222,6 +279,34 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                 mailbox.record_frame_fault("frame deferred exact owner was unavailable");
                 return;
             };
+            let staged = {
+                let Some(owner) = execution.owner_mut() else { return };
+                match (&owner.work, &mut owner.interaction) {
+                    (Some(FrameDeferredWork::Action(action)), Some(interaction)) if !action.cancelled =>
+                        semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).is_fixed_staged_action(&action.descriptor),
+                    _ => false,
+                }
+            };
+            if staged {
+                let observation = {
+                    let Some(owner) = execution.owner_mut() else { return };
+                    match (&owner.work, &mut owner.interaction, &mut owner.cursor) {
+                        (Some(FrameDeferredWork::Action(action)), Some(interaction), Some(cursor)) => {
+                            let Some(input) = semio_renderer_wgpu_shell_pointer::BorrowedFrameStagedInput::from_action(&action.descriptor) else { mailbox.record_frame_fault("staged action lost its borrowed input"); return; };
+                            let witness = cursor.staged_window.as_ref().and_then(|scope| scope.witness());
+                            let frontier = cursor.staged_frontier.as_mut();
+                            let cancel = cursor.cancel.as_ref();
+                            let cancelled = || cancel.is_none_or(|cancel| cancel.is_cancelled_now());
+                            semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).preflight_borrowed_staged_action(input, witness, frontier, cancelled).await
+                        }
+                        _ => { mailbox.record_frame_fault("staged action lost its original owner"); return; }
+                    }
+                };
+                let Some(owner) = execution.owner_mut() else { return };
+                match observation { Ok(()) => owner.staged_observed = true, Err(reason) => owner.staged_refusal = Some(reason) }
+                if !execution.finish() { mailbox.record_frame_fault("staged action handback faulted"); }
+                return;
+            }
             let Some(work) = execution.owner_mut().and_then(|owner| owner.work.take()) else {
                 mailbox.record_frame_fault("frame deferred exact work owner was unavailable");
                 return;
@@ -236,8 +321,6 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                     if action.cancelled {
                         action.cancel();
                     } else {
-                        let receipt = action.receipt;
-                        let mut receipt_owner = FrameActionReceiptOwner { receipt };
                         let result = {
                             let Some(interaction) = execution.owner_mut().and_then(|owner| owner.interaction.as_mut()) else { return };
                             semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).dispatch_gesture_action(action.descriptor).await
@@ -245,19 +328,19 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                         match result {
                             Ok(()) => {
                                 let Some(owner) = execution.owner_mut() else { return };
-                                if owner.interaction.as_ref().is_some_and(|interaction| interaction.shell.docs.workspace_paste.is_some()) {
-                                    let Some(cursor) = owner.cursor.as_mut() else { return };
-                                    cursor.workspace_paste_receipt = Some(receipt_owner);
-                                } else {
-                                    receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted);
+                                if !owner.interaction.as_ref().is_some_and(|interaction| interaction.shell.docs.workspace_paste.is_some()) {
+                                    if let Some(mut receipt_owner) = owner.cursor.as_mut().and_then(|cursor| cursor.deferred_action_receipt.take()) {
+                                        receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted);
+                                    }
                                 }
                             }
                             Err(error) => {
-                                receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(&error));
                                 let Some(owner) = execution.owner_mut() else { return };
-                                if let Some(receipt) = receipt {
-                                    if receipt.abort_correlation_on_error {
-                                        owner.cursor.as_mut().map(|cursor| cursor.actions.cancel_correlation(receipt.token));
+                                if let Some(mut receipt_owner) = owner.cursor.as_mut().and_then(|cursor| cursor.deferred_action_receipt.take()) {
+                                    let correlation = receipt_owner.receipt.filter(|receipt| receipt.abort_correlation_on_error);
+                                    receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(&error));
+                                    if let (Some(cursor), Some(receipt)) = (owner.cursor.as_mut(), correlation) {
+                                        cursor.actions.cancel_correlation(receipt.token);
                                     }
                                 }
                                 if let Some(interaction) = owner.interaction.as_mut() {
@@ -273,7 +356,7 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                     let Some(interaction) = owner.interaction.as_mut() else { return };
                     owner.workspace_paste_resume = interaction.shell.docs.workspace_paste.take();
                     let Some(request) = owner.workspace_paste_resume.as_mut() else { return };
-                    let mut receipt = owner.cursor.as_mut().and_then(|cursor| cursor.workspace_paste_receipt.take());
+                    let mut receipt = owner.cursor.as_mut().and_then(|cursor| cursor.deferred_action_receipt.take());
                     match semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).resume_workspace_paste(request).await {
                         Ok(()) => {
                             if let Some(receipt) = receipt.as_mut() {

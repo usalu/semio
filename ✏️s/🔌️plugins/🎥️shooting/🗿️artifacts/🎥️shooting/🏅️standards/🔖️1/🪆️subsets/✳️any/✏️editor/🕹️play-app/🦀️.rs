@@ -172,13 +172,15 @@ impl ArtifactEditor for ShootingPlayApp {
         };
         let mut proofs: Vec<_> = SHOOTING_BOUNDED_TOOL_IDS.iter().map(|tool| proof("ShootingCommandJobFactory", *tool, shooting_bounded_contract()).with_factory_type::<EditorApp<ShootingPlayApp>, ShootingCommandJobFactory>()).collect();
         proofs.extend(SHOOTING_FILE_IMPORT_TOOL_IDS.iter().map(|tool| proof("ShootingFileImportJobFactory", *tool, shooting_file_import_contract()).with_factory_type::<EditorApp<ShootingPlayApp>, ShootingFileImportJobFactory>()));
+        proofs.extend(SHOOTING_BREP_PICKER_TOOL_IDS.iter().map(|tool| proof("ShootingBrepPickerJobFactory", *tool, shooting_brep_picker_contract()).with_factory_type::<EditorApp<ShootingPlayApp>, ShootingBrepPickerJobFactory>()));
         proofs
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(ShootingCommandJobFactory::new(&controller))?;
-        registry.register(ShootingFileImportJobFactory::new(&controller))
+        registry.register(ShootingFileImportJobFactory::new(&controller))?;
+        registry.register(ShootingBrepPickerJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -193,6 +195,9 @@ impl ArtifactEditor for ShootingPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Shooting bounded route exceeded its declared work extent").into());
         }
         let tool_id = original.command.command_id();
+        if tool_id == "openBrepPicker" {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ShootingCommand::command_id, maximum_raw_bytes, 1, false, |_| ShootingBrepPickerWork::default());
+        }
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ShootingCommand::command_id, maximum_raw_bytes, SHOOTING_BOUNDED_WORK_ITEMS, false, |_request| ShootingCommandWork::new(tool_id))
     }
 

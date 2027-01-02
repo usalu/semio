@@ -9,6 +9,7 @@ members = [
     "⚙️engine/🔷️geometry/📦️packages/🦀️rust",
     "⚙️engine/🔷️solid/📦️packages/🦀️rust",
     "⚙️engine/🧊️spatial/📦️packages/🦀️rust",
+    "⚙️engine/🧊️spatial/🔢️subset-sum/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",

@@ -6,7 +6,11 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostCapacityOptionsV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "../📋️contract/🟦️.ts";
 import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 import {requireHostGrantV1} from "../../🧗️ladder/🟦️.ts";
-import {hostGrantBootFactsV1} from "../📖️status/🟦️.ts";
+import {holderStartV1,hostGrantBootFactsV1} from "../📖️status/🟦️.ts";
+
+/** ✅️ Says that this text gives a grant taken over the start of its new process: a command goes outside only when every part it needs says so, because files reach a machine one by one.
+ * @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔄️restart/🟦️.ts `letWaitOutsideV1` asks */
+export const WAITS_OUTSIDE_V1=true;
 
 /** 🪪️ The identities of the parent process and its ancestors, the nearest first, read from the system process table when no test replaces them. */
 const ancestorIdentitiesV1=async():Promise<readonly HostProcessIdentityV1[]>=>(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1().map(({pid,started})=>({pid,started}));
@@ -15,7 +19,7 @@ export const handoverAncestorV1=(line:readonly HostProcessIdentityV1[],offer:Rea
 /** 🆕️ The start time of this process, read the same way the parent identity of its replacement is. */
 const selfStartedV1=async():Promise<string|undefined>=>(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1(process.platform,process.pid)[0]?.started;
 
-/** 🤝️ Takes over the grant of the command this process replaces, or answers undefined and says why (the request then queues like any other); the identities of the parent and its ancestors are read from the system process table before the gate lock is taken, so a slow listing can never outlive the lock's staleness bound and let a waiter steal it: the offered grant must be current, carry the one-time token, be fresh, have been offered by this process's own parent or an ancestor of it and be for the same operation, and the takeover rewrites the row under the gate lock, so two claimants never both hold it. */
+/** 🤝️ Takes over the grant of the command this process replaces, or answers undefined and says why (the request then queues like any other); the identities of the parent and its ancestors are read from the system process table before the gate lock is taken, so a slow listing can never outlive the lock's staleness bound and let a waiter steal it: the offered grant must be current, carry the one-time token, be fresh, have been offered by this process's own parent or an ancestor of it and be for the same operation, and the takeover rewrites the row under the gate lock, so two claimants never both hold it. The row then carries the pid and the start of the process that took it over: with the start of the one before, it would read as the grant of a dead process, and its memory would be given to others. */
 export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,options:HostCapacityOptionsV1,directory:string,offered:string,request:HostRequestV1,language:"en"|"de",now:()=>number,pid:number):Promise<HostGrantV1|undefined>{
  const {protocol,takeLock,grantPath,readJson,writeGrant,alive,bootAt,modified,delay,checkResourceLeaseControl}=ledger,policy=options.policy,environment=options.environment??process.env,write=options.write??(line=>process.stderr.write(line+"\n")),identifier=new RegExp(schema.definitions.Grant.properties.id.pattern,"u");
  try{delete (environment as Record<string,string|undefined>)[protocol.handoverEnvironment];}catch{}
@@ -30,7 +34,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
   const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,...hostGrantBootFactsV1(grant,bootAt(directory,at)),modifiedAtMs:modified(path)},policy);
   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:handoverAncestorV1(line,grant?.handover),nowMs:at});
   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
-  const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,bootAtMs:bootAt(directory,at)});
+  const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,...holderStartV1(pid),bootAtMs:bootAt(directory,at)});
   if(!fence.holds())return undefined;
   await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
    checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");

@@ -4,6 +4,8 @@ export * from './refresh.ts';
 export * from './page.ts';
 export * from './handoff.ts';
 export * from './reference.ts';
+export * from './text-prefill.ts';
+import {stagedTextPrefill} from './text-prefill.ts';
 export type StagedValue=null|boolean|number|string|StagedValue[]|{[key:string]:StagedValue};
 export type StagedArgs=Readonly<Record<string,StagedValue>>;
 export interface StagedFormToken {readonly action:string;readonly generation:string;readonly revision:string;readonly window:string}
@@ -34,7 +36,7 @@ export function stagedFormStatus(response:StagedFormResponse,offset=0,commitArgs
 export type StagedFormEdit={readonly kind:'set'|'append';readonly path:StagedFormPath;readonly value:StagedValue}|{readonly kind:'remove';readonly path:StagedFormPath};
 export interface StagedFormEvent {readonly token:StagedFormToken;readonly edits:readonly StagedFormEdit[]}
 export type StagedFormBindingEdit={readonly source:'fixed';readonly edit:StagedFormEdit}|{readonly source:'text';readonly path:StagedFormPath}|{readonly source:'choice';readonly kind:'set'|'append';readonly path:StagedFormPath;readonly options:readonly {readonly key:string;readonly value:StagedValue}[]};
-export interface StagedFormBinding {readonly token:StagedFormToken;readonly layout:'preserve'|'replace';readonly edits:readonly StagedFormBindingEdit[]}
+export interface StagedFormBinding {readonly token:StagedFormToken;readonly layout:'preserve'|'replace';readonly edits:readonly StagedFormBindingEdit[];readonly textPrefill?:readonly string[]}
 export interface StagedFormControl {readonly signal:AbortSignal;readonly progress?:(completed:number)=>void}
 export type StagedFormProducer=(request:StagedFormRequest,control:StagedFormControl)=>Promise<StagedFormResponse>;
 const forbidden=new Set(['__proto__','prototype','constructor']);
@@ -47,6 +49,8 @@ export function stagedFormToken(value:unknown):value is StagedFormToken{
 }
 /** 🔑️ Compare all original request authorities without coercing their exact counters. */
 export function sameStagedFormToken(a:StagedFormToken,b:StagedFormToken):boolean{return stagedFormToken(a)&&stagedFormToken(b)&&a.action===b.action&&a.generation===b.generation&&a.revision===b.revision&&a.window===b.window;}
+/** 🛂️ Returns the source commit only for the exact ready publication and current revision. */
+export function stagedReadyCommit(status:StagedFormStatus,token:StagedFormToken,currentRevision:string|null):StagedArgs|undefined{const args=status.commitArgs;return status.ready===true&&sameStagedFormToken(status.token,token)&&currentRevision===token.revision&&args!==null&&typeof args==='object'&&!Array.isArray(args)?args:undefined;}
 function pathKey(path:StagedFormPath):string{return JSON.stringify(path);}
 function fieldsAt(fields:readonly StagedFormField[],index=new Map<string,StagedFormField>()):Map<string,StagedFormField>{for(const field of fields){const key=pathKey(field.path);if(index.has(key))throw new Error('staging.duplicate-field');index.set(key,field);if(field.kind==='record')fieldsAt(field.fields,index);if(field.kind==='array')fieldsAt(field.rows,index);}return index;}
 function equal(a:StagedValue,b:StagedValue):boolean{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a),bk=Object.keys(b);return ak.length===bk.length&&ak.every(key=>Object.hasOwn(b,key)&&equal((a as Record<string,StagedValue>)[key]!, (b as Record<string,StagedValue>)[key]!));}
@@ -63,7 +67,7 @@ function changed(root:StagedValue,path:StagedFormPath,edit:StagedFormEdit):Stage
 /** 🧷️ Apply an authored resident control binding after the host validates its original UI intent. */
 export function applyStagedFormBinding(args:StagedArgs,status:StagedFormStatus,binding:StagedFormBinding,input?:StagedValue):StagedArgs{
  if(!sameStagedFormToken(status.token,binding.token))throw new Error('staging.stale');
- if(binding.edits.length<1||binding.edits.length>8)throw new Error('staging.binding');
+ if(binding.edits.length<1||binding.edits.length>8||Object.hasOwn(binding,'textPrefill')&&(binding.layout!=='preserve'||stagedTextPrefill(binding.textPrefill)===undefined))throw new Error('staging.binding');
  if(binding.layout==='preserve'&&(binding.edits.length!==1||binding.edits[0]!.source!=='text'))throw new Error('staging.layout');
  const inputs=binding.edits.filter(edit=>edit.source!=='fixed');if(inputs.length>1||inputs.length===0&&input!==undefined)throw new Error('staging.input');
  const edits:StagedFormEdit[]=[];

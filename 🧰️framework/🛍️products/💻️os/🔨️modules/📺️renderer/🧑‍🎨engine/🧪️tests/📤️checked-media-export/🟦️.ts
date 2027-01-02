@@ -14,7 +14,9 @@ import agentRouteSchema from "../../🧱️elements/🏛️ShellHost/🌉️agen
 import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, type AppDefinition } from "@semio-tech/framework";
 import { matchesGeneratedMediaImportV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import generatedImport from "./generated-import.fixture.json";
-import { declaredMediaFileExportV1, selectedMediaFileVariantV1, downloadDeclaredMediaFileV1, mediaFileDescriptorMatchesV1, playbackFileSelectionV1 } from "../../🎬️media/📤️file/🟦️.ts";
+import naturalExport from "./natural-save-codec-cases.json";
+import naturalExportSchema from "./🧬️schema/natural-save-codec.schema.json";
+import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, selectedMediaFileVariantV1, downloadDeclaredMediaFileV1, mediaFileDescriptorMatchesV1, playbackFileSelectionV1 } from "../../🎬️media/📤️file/🟦️.ts";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { MEDIA_PLAYBACK_OUTPUT_PORT } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
 import { collectMediaExportBytes, receiveMediaExportBytes, MEDIA_EXPORT_OPERATION_POLICY, type MediaExportBytes, type MediaTransportPort } from "../../🎬️media/🚚️lifecycle/🟦️.ts";
@@ -39,6 +41,24 @@ describe("checked media export lifecycle", () => {
     }
   });
 
+  it("uses the retained byte-stream owner for the exact text IFC natural codec", () => {
+    expect(new Ajv2020({strict:true}).compile(naturalExportSchema)(naturalExport)).toBe(true);
+    for (const row of naturalExport.cases) {
+      const port = { ...declarations.port, id: row.port ?? naturalExport.port, direction: row.direction ?? "out" };
+      const format = {...naturalExport.format, binary: row.binary ?? naturalExport.format.binary};
+      const defaults = {
+        outputPort: port.id, filename: row.filename ?? "document.ifc",
+        mediaType: row.mediaType ?? format.mediaType, formatKind: row.formatKind ?? format.formatKind,
+      };
+      const args = Object.entries(defaults).map(([id, value]) => ({ id, default: value }));
+      const app = { commands: row.missing ? [] : [{ id: EXPORT_MEDIA_FILE_ACTION_ID, args }], io: { ports: [port] } } as unknown as AppDefinition;
+      const declaration = declaredNaturalMediaFileExportV1(app, format, naturalExport.filename);
+      expect(declaration, row.id).toEqual(row.eligible ? {...defaults, filename: naturalExport.filename, portMediaType: port.mediaType} : null);
+      if (declaration !== null) {
+        expect(mediaFileDescriptorMatchesV1({portId: port.id, mediaType: port.mediaType, wire: {kind:"binary", format_kind: format.formatKind}}, declaration)).toBe(true);
+      }
+    }
+  });
   it("validates neutral vectors independently", () => {
     expect(new Ajv2020({ strict: true }).compile(schema)(fixture)).toBe(true);
     expect(new Ajv2020({ strict: true }).compile(declarationSchema)(declarations)).toBe(true);

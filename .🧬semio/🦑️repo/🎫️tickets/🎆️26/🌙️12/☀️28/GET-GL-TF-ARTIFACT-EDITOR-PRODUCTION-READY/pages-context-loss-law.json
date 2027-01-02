@@ -1,0 +1,12 @@
+[
+  {
+    "name": "same context restored",
+    "connected": true,
+    "restored": true
+  },
+  {
+    "name": "retired canvas refused",
+    "connected": false,
+    "restored": false
+  }
+]

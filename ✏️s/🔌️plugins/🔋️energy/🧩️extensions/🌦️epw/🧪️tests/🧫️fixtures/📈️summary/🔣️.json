@@ -32,5 +32,151 @@
     1.4345430107526858
   ],
   "directNormalKwhM2": 1977.576,
-  "diffuseHorizontalKwhM2": 556.451
+  "diffuseHorizontalKwhM2": 556.451,
+  "prefixCases": [
+    {
+      "hours": 0,
+      "firstMonthDay": null,
+      "lastMonthDay": null,
+      "meanDryBulbC": null,
+      "minimumDryBulbC": null,
+      "maximumDryBulbC": null,
+      "directNormalKwhM2": null,
+      "diffuseHorizontalKwhM2": null,
+      "monthlyMeanDryBulbC": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "hours": 1,
+      "firstMonthDay": [
+        1,
+        1
+      ],
+      "lastMonthDay": [
+        1,
+        1
+      ],
+      "meanDryBulbC": -18.0,
+      "minimumDryBulbC": -18.0,
+      "maximumDryBulbC": -18.0,
+      "directNormalKwhM2": 0.0,
+      "diffuseHorizontalKwhM2": 0.0,
+      "monthlyMeanDryBulbC": [
+        -18.0,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "hours": 24,
+      "firstMonthDay": [
+        1,
+        1
+      ],
+      "lastMonthDay": [
+        1,
+        1
+      ],
+      "meanDryBulbC": -5.5249999999999995,
+      "minimumDryBulbC": -18.0,
+      "maximumDryBulbC": 4.4,
+      "directNormalKwhM2": 3.371,
+      "diffuseHorizontalKwhM2": 1.072,
+      "monthlyMeanDryBulbC": [
+        -5.5249999999999995,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "hours": 745,
+      "firstMonthDay": [
+        1,
+        1
+      ],
+      "lastMonthDay": [
+        2,
+        1
+      ],
+      "meanDryBulbC": 0.7786577181208054,
+      "minimumDryBulbC": -18.0,
+      "maximumDryBulbC": 16.7,
+      "directNormalKwhM2": 149.627,
+      "diffuseHorizontalKwhM2": 22.876,
+      "monthlyMeanDryBulbC": [
+        0.7884408602150538,
+        -6.5,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "hours": 8760,
+      "firstMonthDay": [
+        1,
+        1
+      ],
+      "lastMonthDay": [
+        12,
+        31
+      ],
+      "meanDryBulbC": 10.875342465753425,
+      "minimumDryBulbC": -19.4,
+      "maximumDryBulbC": 40.0,
+      "directNormalKwhM2": 1977.576,
+      "diffuseHorizontalKwhM2": 556.451,
+      "monthlyMeanDryBulbC": [
+        0.7884408602150538,
+        -0.05476190476190475,
+        6.125672043010753,
+        5.825694444444444,
+        15.48763440860215,
+        23.097638888888888,
+        22.266532258064515,
+        22.611155913978497,
+        19.162222222222223,
+        10.043951612903225,
+        2.899027777777778,
+        1.4345430107526882
+      ]
+    }
+  ]
 }

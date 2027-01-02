@@ -1,0 +1,13 @@
+{
+  "width": 2,
+  "height": 2,
+  "alpha": [
+    255,
+    0,
+    255,
+    0
+  ],
+  "threshold": 0.5,
+  "expectedArea": 0.5,
+  "tolerance": 0.08
+}

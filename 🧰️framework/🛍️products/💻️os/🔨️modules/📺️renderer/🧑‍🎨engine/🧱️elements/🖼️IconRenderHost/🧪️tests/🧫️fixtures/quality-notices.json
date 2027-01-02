@@ -1,0 +1,12 @@
+[
+  {
+    "code": "native-bore-fallback",
+    "en": "The exact cut was unavailable; the bore uses an analytic approximation.",
+    "de": "Der exakte Schnitt war nicht verfügbar; die Bohrung wird analytisch angenähert dargestellt."
+  },
+  {
+    "code": "texture-mask-approximation",
+    "en": "Texture masks are approximate. Small openings or details may differ.",
+    "de": "Texturmasken sind angenähert. Kleine Öffnungen oder Details können abweichen."
+  }
+]

@@ -19,8 +19,8 @@ fn a_figure_that_is_not_available_survives_the_journal_and_damaged_records_are_s
     let plan = vec![Vec::new()];
     let mut values = [1.5; COMPARED];
     values[3] = f64::NAN;
-    let journal = append("", &[QueueEvent::Queued { plan, base_revision: [7; 32], queue: 2 }, QueueEvent::Completed { index: 0, outcome: Comparable { values } }]);
-    let queue = read(&format!("{journal}|x~0|c~0~1,2|q~zz~1~"));
+    let journal = append("", &[QueueEvent::Queued { plan, base_revision: [7; 32], queue: 2 }, QueueEvent::Completed { index: 0, outcome: Comparable { values, basis: None } }]).unwrap();
+    let queue = read(&format!("{journal}|x~0|c~0~1,2|q~zz~1~")).unwrap();
     let Some(crate::session::run_queue::RunStatus::Done(figures)) = queue.runs().first() else { panic!("the baseline is done") };
     assert!(figures.values[3].is_nan() && figures.values[0] == 1.5);
     assert_eq!(queue.base_revision(), [7; 32]);

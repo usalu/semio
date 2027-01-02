@@ -1,0 +1,104 @@
+{
+  "base": {
+    "width": 512,
+    "height": 320
+  },
+  "thumbnail": [
+    64,
+    40
+  ],
+  "cases": [
+    {
+      "name": "zooming out aborts a pending full original and retains bounded demand",
+      "start": 4,
+      "finish": 1,
+      "completeFirst": false,
+      "expectedRequests": [
+        "full",
+        "preview"
+      ],
+      "abortsFirst": true,
+      "retiresFirst": false,
+      "fullSide": null,
+      "rejectFirst": false
+    },
+    {
+      "name": "cached full original covers lower demand without another read",
+      "start": 4,
+      "finish": 1,
+      "completeFirst": true,
+      "expectedRequests": [
+        "full"
+      ],
+      "abortsFirst": false,
+      "retiresFirst": false,
+      "fullSide": null,
+      "rejectFirst": false
+    },
+    {
+      "name": "full original supersedes its bounded preview after decoding",
+      "start": 1,
+      "finish": 4,
+      "completeFirst": true,
+      "expectedRequests": [
+        "preview",
+        "full"
+      ],
+      "abortsFirst": false,
+      "retiresFirst": true,
+      "fullSide": null,
+      "rejectFirst": false
+    },
+    {
+      "name": "embedded preview covers lowered demand while the original is pending",
+      "start": 4,
+      "finish": 0.1,
+      "completeFirst": false,
+      "expectedRequests": [
+        "full"
+      ],
+      "abortsFirst": true,
+      "retiresFirst": false,
+      "fullSide": null,
+      "rejectFirst": false
+    },
+    {
+      "name": "a full original at the pixel ceiling can replace its bounded preview",
+      "start": 1,
+      "finish": 4,
+      "completeFirst": true,
+      "expectedRequests": [
+        "preview",
+        "full"
+      ],
+      "abortsFirst": false,
+      "retiresFirst": true,
+      "fullSide": 8192,
+      "rejectFirst": false
+    },
+    {
+      "name": "rejected full original gives way to a bounded original",
+      "start": 4,
+      "finish": 4,
+      "completeFirst": false,
+      "expectedRequests": [
+        "full",
+        "preview"
+      ],
+      "abortsFirst": false,
+      "retiresFirst": false,
+      "rejectFirst": true,
+      "fullSide": null
+    }
+  ],
+  "decodeWindow": {
+    "active": 4,
+    "waiting": "fifth",
+    "retiring": [
+      "first",
+      "second",
+      "third",
+      "fourth"
+    ]
+  }
+}

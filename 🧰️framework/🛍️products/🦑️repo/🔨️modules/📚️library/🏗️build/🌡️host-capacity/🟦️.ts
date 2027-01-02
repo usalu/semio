@@ -1,5 +1,6 @@
 import {isDeepStrictEqual} from "node:util";
 import {recoveryCapacityOperationV1} from "./🛡️recovery-class/🟦️.ts";
+import type {HostQueuePortV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚶️outside/🟦️.ts";
 import {systemAncestryV1} from "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
 import {growthParentBorrowableV1,holdPhysicalGrowthV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts";
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
@@ -604,7 +605,10 @@ export async function withCommandFingerprintCapacityV1<T>(
  return withCommandPreparationCapacityV1({...input,label:"command fingerprint",step:"fingerprint"},work);
 }
 
-/** 🪜️ Holds an authenticated host reservation for one preparation and releases it before the caller can start execution. */
+/** ✅️ Says that this text leaves a grant brought from outside to the request that waited for it: a command goes outside only when every part it needs says so, because files reach a machine one by one.
+ * @see ../🚪️door/🔄️restart/🟦️.ts `letWaitOutsideV1` asks */
+export const WAITS_OUTSIDE_V1=true;
+/** 🪜️ Holds an authenticated host reservation for one preparation and releases it before the caller can start execution. In a command that came back from outside, a preparation is left out while the grant lies ready for the command itself, so it is not held for a second reading. */
 export async function withCommandPreparationCapacityV1<T>(
  input:CommandPreparationCapacityV1&Readonly<{step?:"fingerprint";label:string;requireInherited?:boolean;retainReservation?:boolean}>,
  work:(signal:AbortSignal,grantEnvironment:Readonly<Record<string,string>>)=>Promise<T>,
@@ -612,7 +616,9 @@ export async function withCommandPreparationCapacityV1<T>(
  const {environment,megabytes,write,signal}=input,policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1;
  signal?.throwIfAborted();
  const directory=input.directory??hostCapacityDirectoryV1(environment),addressed={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory};
- const handover=environment.SEMIO_HOST_CAPACITY_HANDOVER!==undefined;
+ const offer=(globalThis as unknown as Record<symbol,HostQueuePortV1|undefined>)[Symbol.for("semio.hostQueueOutside.v1")]?.offer(addressed,directory,{operation:"command",label:input.label}),handover=environment.SEMIO_HOST_CAPACITY_HANDOVER!==undefined&&offer!=="mine";
+ if(offer==="later")return undefined;
+ if(offer==="mine")delete environment.SEMIO_HOST_CAPACITY_HANDOVER;
  if(input.requireInherited){
   const ownGrant=environment.SEMIO_HOST_CAPACITY_GRANT;
   if(ownGrant===undefined)return undefined;

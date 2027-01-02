@@ -1,4 +1,4 @@
-//! 📊️ Reporting registrations retain their actual composite string identity and original ranked collection.
+//! 📊️ Reporting registrations retain their actual name, key and cadence identity and original ranked collection.
 use crate::{snapshot::{original::EnergyModelSnapshot,state::{StateOutputVariableSpec,ModelOutputState,fields::RetainedSealedField}},diff::original::EnergyModelDiff,row::{RowBranchPath,RowBranchPreparation,RowOutcome},leaf::RowFieldPreparation,custody::{self,Cursor,Held,Bound,Sourced},scalar::{Quote,birth,invalid,scalar,nested,child,add,receipt,bind},model::OutputReportFrequency,retained::{Done,Flight,Reply,conclude,native_child}};
 use semio_framework_value::{RetirementDemand,RetirementPollExit,RetainedAllocationEffect,ValueError,shared_issuance::{SealedShared,SharedIssuer},retained_clone::{RetainedCloneRef,RetainedCloneProgress,RetainedCloneStep,StagedSourceAdmission,admit_retained_clone_progress}};
 use protocol::{retained_mutation_demand_fits,RetainedFieldPreparation};
@@ -6,8 +6,8 @@ use std::mem::size_of;
 
 type Spec=StateOutputVariableSpec;
 type Created=SealedShared<Spec>;
-/// 🧭️ The authored event supplies its genuine two-string identity and optional insertion rank.
-pub trait OutputVariablePath:RowBranchPath<Row=StateOutputVariableSpec,Branch=ModelOutputState>{type Payload:Send+Sync+'static;const INSERT:bool;fn text(p:RetainedCloneRef<'_,Self::Payload>,field:usize)->RetainedCloneRef<'_,String>;fn frequency(p:&Self::Payload)->Option<OutputReportFrequency>;fn index(p:&Self::Payload)->Option<usize>;}
+/// 🧭️ The authored event supplies its genuine name, key and cadence identity and optional insertion rank.
+pub trait OutputVariablePath:RowBranchPath<Row=StateOutputVariableSpec,Branch=ModelOutputState>{type Payload:Send+Sync+'static;const INSERT:bool;fn text(p:RetainedCloneRef<'_,Self::Payload>,field:usize)->RetainedCloneRef<'_,String>;fn frequency(p:&Self::Payload)->OutputReportFrequency;fn index(p:&Self::Payload)->Option<usize>;}
 /// ↩️ Both directions preserve complete registration data without manufacturing an entity id.
 #[derive(semio_framework_value::RetireOwned)]pub struct OutputVariableInverse{pub name:String,pub key:String,pub reporting_frequency:OutputReportFrequency,pub index:u32}
 pub struct OutputVariablePreparation<P:OutputVariablePath>{
@@ -20,6 +20,7 @@ impl<P:OutputVariablePath> OutputVariablePreparation<P>{
  fn text(row:RetainedCloneRef<'_,Spec>,field:usize)->RetainedCloneRef<'_,String>{row.project(field,move|r|if field==0{r.name.get()}else{r.key.get()})}
  fn check_original(&self,p:RetainedCloneRef<'_,P::Payload>,o:RetainedCloneRef<'_,EnergyModelSnapshot>)->Result<(),ValueError>{p.check_binding(&self.authored.0)?;o.check_binding(&self.original.0)?;Ok(())}
  fn row_at<'a>(&self,o:RetainedCloneRef<'a,EnergyModelSnapshot>)->RetainedCloneRef<'a,Spec>{let position=self.position;P::rows(o).project(1,move|l|l.get(position).expect("original output registration rank is in range"))}
+ fn cadence_scan_demand()->RetirementDemand { scalar(2*size_of::<OutputReportFrequency>()+2*size_of::<Option<OutputReportFrequency>>()+3*size_of::<usize>()+2) }
  fn scan_bytes(&self,p:RetainedCloneRef<'_,P::Payload>,o:RetainedCloneRef<'_,EnergyModelSnapshot>)->Result<usize,ValueError>{let rows=P::rows(o);let row=rows.get().get(self.position).ok_or_else(invalid)?;let a=P::text(p,self.field).get();let b=if self.field==0{row.name.get()}else{row.key.get()};Ok(if a.len()==b.len(){(a.len()-self.offset).min(64)}else{0})}
  fn old_text<'a>(&self,p:RetainedCloneRef<'a,P::Payload>,o:RetainedCloneRef<'a,EnergyModelSnapshot>)->RetainedCloneRef<'a,String>{if P::INSERT{P::text(p,self.inverse_field)}else{Self::text(self.row_at(o),self.inverse_field)}}
  fn sealed_slot(&mut self)->&mut Held<SealedShared<String>>{if self.field==0{&mut self.name}else{&mut self.key}}
@@ -34,6 +35,7 @@ impl<P:OutputVariablePath> OutputVariablePreparation<P>{
    2=>Ok((scalar(64+3*size_of::<usize>()+2),1)),
    3=>Ok((scalar(4*size_of::<usize>()+2),1)),
    4=>Ok((scalar(2*self.scan_bytes(p,o)?+4*size_of::<usize>()+3),1)),
+   5=>Ok((Self::cadence_scan_demand(),1)),
    6=>Ok((birth::<RetainedSealedField<String>>(),1)),
    7=>{let s=self.seal.as_ref().ok_or_else(invalid)?;let t=P::text(p,self.field);Ok((nested(s.demand(t,nb,max)?,1)?,s.advance_work_demand(t,nb,max)?))},
    8=>Ok((nested(self.seal.as_ref().ok_or_else(invalid)?.take_demand()?,size_of::<Option<SealedShared<String>>>()+1)?,1)),
@@ -72,9 +74,27 @@ impl<P:OutputVariablePath> OutputVariablePreparation<P>{
     0=>{progress=add(bind(p,&mut self.authored,&mut effect.nested(child(g,1+size_of::<usize>())),&mut work)?,1+size_of::<usize>())?;self.body=Some(body);self.phase=1;},
     1=>{progress=add(bind(o,&mut self.original,&mut effect.nested(child(g,1)),&mut work)?,1)?;self.phase=if P::INSERT{2}else{3};},
     2=>{let text=P::text(p,0).get();let mut end=(self.offset+64).min(text.len());while !text.is_char_boundary(end){end-=1}self.nonblank|=text[self.offset..end].chars().any(|c|!c.is_whitespace());self.offset=end;if end==text.len(){self.offset=0;if self.nonblank{self.phase=3}else{self.outcome=Some(RowOutcome::Invalid);self.phase=99}}progress=receipt(scalar(1));},
-    3=>{progress=receipt(scalar(1));let len=P::rows(o).get().len();if self.position==len{if P::INSERT{self.rank=P::index(p.get()).unwrap_or(self.position);if self.rank>self.position{self.outcome=Some(RowOutcome::Missing);self.phase=99}else{u32::try_from(self.rank).map_err(|_|invalid())?;self.inverse_freq=Some(P::frequency(p.get()).ok_or_else(invalid)?);self.inverse_field=0;self.phase=20}}else{self.outcome=Some(RowOutcome::Missing);self.phase=99}}else{self.field=0;self.offset=0;self.phase=4}},
+    3=>{progress=receipt(scalar(1));let len=P::rows(o).get().len();if self.position==len{if P::INSERT{self.rank=P::index(p.get()).unwrap_or(self.position);if self.rank>self.position{self.outcome=Some(RowOutcome::Missing);self.phase=99}else{u32::try_from(self.rank).map_err(|_|invalid())?;self.inverse_freq=Some(P::frequency(p.get()));self.inverse_field=0;self.phase=20}}else{self.outcome=Some(RowOutcome::Missing);self.phase=99}}else{self.field=0;self.offset=0;self.phase=4}},
     4=>{progress=receipt(scalar(1));let rows=P::rows(o);let row=rows.get().get(self.position).ok_or_else(invalid)?;let a=P::text(p,self.field).get();let b=if self.field==0{row.name.get()}else{row.key.get()};let count=self.scan_bytes(p,o)?;
-     if a.len()!=b.len()||a.as_bytes()[self.offset..self.offset+count]!=b.as_bytes()[self.offset..self.offset+count]{self.offset=0;self.position+=1;self.phase=3}else{self.offset+=count;if self.offset==a.len(){self.offset=0;if self.field==0{self.field=1}else if P::INSERT{self.outcome=Some(RowOutcome::Duplicate);self.phase=99}else{self.rank=self.position;u32::try_from(self.rank).map_err(|_|invalid())?;self.inverse_freq=Some(*row.reporting_frequency.get());self.inverse_field=0;self.phase=20}}}},
+     if a.len()!=b.len()||a.as_bytes()[self.offset..self.offset+count]!=b.as_bytes()[self.offset..self.offset+count]{self.offset=0;self.position+=1;self.phase=3}else{self.offset+=count;if self.offset==a.len(){self.offset=0;if self.field==0{self.field=1}else{self.phase=5}}}},
+    5=>{
+      let row=P::rows(o).get().get(self.position).ok_or_else(invalid)?;
+      let frequency=*row.reporting_frequency.get();
+      if frequency!=P::frequency(p.get()) {
+       self.position+=1;
+       self.phase=3;
+      } else if P::INSERT {
+       self.outcome=Some(RowOutcome::Duplicate);
+       self.phase=99;
+      } else {
+       self.rank=self.position;
+       u32::try_from(self.rank).map_err(|_|invalid())?;
+       self.inverse_freq=Some(frequency);
+       self.inverse_field=0;
+       self.phase=20;
+      }
+      progress=receipt(Self::cadence_scan_demand());
+     },
     20=>{self.inverse_stage=Some(Box::new(Default::default()));self.phase=21;progress=receipt(birth::<RetainedFieldPreparation<String>>());},
     21=>{let old=self.old_text(p,o);let stage=self.inverse_stage.as_deref_mut().ok_or_else(invalid)?;
      let step=protocol::retained_routed!(self.flight,effect,recover,1,body,max,None,work,|r| stage.advance_into(old,nb,max,&mut effect.nested(child(g,1)),r),stage.recover_advance_into(old,nb,max,&mut effect.nested(child(g,1)),r));
@@ -87,7 +107,7 @@ impl<P:OutputVariablePath> OutputVariablePreparation<P>{
      progress=add(step?.progress(),1)?;if seal.ready(){self.phase=8;}},
     8=>{let extra=size_of::<Option<SealedShared<String>>>()+1;let seal=self.seal.as_mut().ok_or_else(invalid)?;let(value,paid)=seal.take(&mut effect.nested(child(g,extra)))?.ok_or_else(invalid)?;seal.begin_close();self.sealed_slot().set(value);self.phase=9;progress=add(paid,extra)?;},
     9=>{let step=custody::finish(&mut self.flight,&mut self.seal,body,effect,&mut work,recover)?;progress=step.progress();if self.seal.is_none(){self.field+=1;self.phase=if self.field==2{10}else{6};}},
-    10=>{self.frequency_raw=Some(P::frequency(p.get()).ok_or_else(invalid)?);self.phase=11;progress=receipt(scalar(1));},
+    10=>{self.frequency_raw=Some(P::frequency(p.get()));self.phase=11;progress=receipt(scalar(1));},
     11=>{let turn=SealedShared::admit_from(&mut self.frequency_raw,SharedIssuer::owned(),self.frequency.slot(),&mut effect.nested(g));work+=turn.work;progress=turn.result?.progress();if self.frequency.is_some(){self.phase=12;}},
     12=>{let spec=Spec{name:self.name.take().ok_or_else(invalid)?,key:self.key.take().ok_or_else(invalid)?,reporting_frequency:self.frequency.take().ok_or_else(invalid)?};self.spec_raw.set(spec);self.phase=13;progress=receipt(scalar(1));},
     13=>{let turn=SealedShared::admit_from(self.spec_raw.slot(),SharedIssuer::owned(),self.created.slot(),&mut effect.nested(g));work+=turn.work;progress=turn.result?.progress();if self.created.is_some(){self.phase=14;}},

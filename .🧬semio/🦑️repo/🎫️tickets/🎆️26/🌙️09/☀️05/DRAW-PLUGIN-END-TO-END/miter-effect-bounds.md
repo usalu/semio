@@ -1,0 +1,7 @@
+# High-miter effect bounds
+
+Draw accepts authored miter limits up to 1000. Canvas2dHost's cached effect surface used a fixed stroke padding independent of that limit. The neutral acute 8px stroke with miter limit 30 paints to y=13, while the previous calculated bounds started at y=24.745 (`20270101T160425301Z-70230-urufim`). The actual effect cache intersects its surface with those bounds, so it can cut off the miter tip. The pre-fix fixture regression `20270101T160518847Z-73255-24nxjr` failed on an independently verified tip pixel outside the computed box.
+
+`📐️Canvas2dHost/🎨️paint/🟦️.ts` now scales its conservative affine stroke padding by the miter limit where the join is miter, preserving the previous minimum padding. The retained bounds key includes that value, so changing only the miter limit recomputes the box. Existing effect surface viewport and pixel budgets still bound the allocated surface. The neutral fixture and focused `miter-effect.test.ts` compare the real direct and cached-effect renderer with a Sharp SVG miter, including antialiased tip pixels and retained-key invalidation. The final focused run `20270101T160715872Z-79395-bxcayy` passed.
+
+The actual TypeScript painter and composited effect also ran in headless system Google Chrome and agreed with 62 independently rendered Sharp tip pixels (`20270101T160635911Z-76948-p7r67l`). This is a browser painter test, not a signed full Draw journey. Pinned Playwright Chromium was unavailable; system Chrome was explicitly selected without installing a browser. No native build was started.

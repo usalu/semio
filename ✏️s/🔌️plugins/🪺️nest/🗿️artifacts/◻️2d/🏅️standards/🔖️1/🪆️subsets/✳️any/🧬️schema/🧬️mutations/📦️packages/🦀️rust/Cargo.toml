@@ -33,6 +33,7 @@ semio-os-store-mutation-report = { workspace = true }
 semio-os-store-one-item = { workspace = true }
 semio-s-artifact-nest-2d-diff = { workspace = true }
 semio-s-artifact-nest-2d-schema = { workspace = true }
+semio-s-artifact-nest-2d-linear-publication = { workspace = true }
 semio-s-artifact-nest-2d-mut-placements = { workspace = true }
 semio-s-artifact-nest-2d-mut-inventory = { workspace = true }
 semio-ui-locale = { workspace = true }

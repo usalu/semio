@@ -198,11 +198,14 @@ fn paint_linear(painter: &mut Painter, linear: &crate::schema::snapshot::Nest2dL
     let target = "linear:target";
     let active = marks.selected_ids.contains(target) || marks.hovered.contains(target);
     painter.path(target, &[&linear.curve], false, if active { "accent" } else { "muted" }, if active { 3.0 } else { 1.5 }, &[4.0, 4.0], None);
-    let elements: BTreeMap<_, _> = linear.elements.iter().map(|element| ((element.part_id.as_str(), element.copy), element)).collect();
+    let placements = marks.linear.as_deref().map_or(&[][..], |result| result.placements.as_slice());
+    let elements = visible_linear_elements(linear, placements);
     let draft_curve = marks.linear_plan.and_then(|plan| prepared_linear_curve(&plan.curve));
-    for placement in marks.linear.iter().flat_map(|result| &result.placements) {
-        let Some(element) = elements.get(&(placement.instance.part_id.as_str(), placement.instance.copy)) else { continue; };
-        if marks.linear_staged.as_deref() == Some(super::interaction::linear_id(&placement.instance.part_id, placement.instance.copy).as_str()) { continue; }
+    let staged = marks.linear_staged.as_deref().and_then(super::interaction::parse_linear);
+    for placement in placements {
+        let key = (placement.instance.part_id.as_str(), placement.instance.copy);
+        if staged == Some(key) { continue; }
+        let Some(element) = elements.get(&key).copied().flatten() else { continue };
         let distance = element.pinned_distance.unwrap_or(placement.distance);
         let (angle, translation) = if let Some(curve) = draft_curve.as_ref().filter(|_| moved_target || distance != placement.distance) {
             let Some(pose) = linear_pose_at(curve, element, distance) else { continue };

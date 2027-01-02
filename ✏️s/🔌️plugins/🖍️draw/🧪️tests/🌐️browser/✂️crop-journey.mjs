@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
 import { openCommandForm } from "./🎛️commands.mjs";
@@ -22,26 +23,52 @@ const stable = async canvas => {
 const imageLayer = document => {
   const layers = JSON.parse(document).layers.filter(layer => layer.kind === "image");
   assert.equal(layers.length, 1, "Exactly one imported image is required");
-  assert.equal(layers[0].name, "crop-fixture.png", "The dropped file must name the imported layer");
+  assert.match(layers[0].name, /^crop-fixture(?:\.png)?$/, "The input file must name the imported layer");
   return layers[0];
 };
 
-/** ✂️ Exercises a scaled canvas crop through the file-drop and inspector interaction paths. */
-export async function cropJourneyV1(draw, { locale, exportCommand }) {
+async function placeFixture(draw, png, input, locale, exportCommand, output) {
+  if (input === "picker") {
+    const form = await openCommandForm(draw.page, { ...exportCommand, category: "document", command: "addLayer" });
+    await form.arg("kind").click();
+    await draw.page.getByRole("option", { name: locale === "de" ? "Bild" : "Image", exact: true }).click();
+    const [chooser] = await Promise.all([draw.page.waitForEvent("filechooser", { timeout: 30000 }), form.execute.click()]);
+    await chooser.setFiles({ name: "crop-fixture.png", mimeType: "image/png", buffer: png });
+    return;
+  }
+  await draw.counts(0);
+  const surface = await draw.canvas.boundingBox();
+  assert(surface, "The drawing canvas must be visible");
+  const x = surface.x + surface.width / 2, y = surface.y + surface.height / 2;
+  await draw.page.waitForFunction(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return target?.matches('canvas') && target.closest('[data-surface-role="editor"] [data-drawing-surface]');
+  }, { x, y }, { timeout: 10000 });
+  const directory = await mkdtemp(join(output, "drag-"));
+  const path = join(directory, "crop-fixture.png");
+  try {
+    await writeFile(path, png);
+    const session = await draw.page.context().newCDPSession(draw.page);
+    try {
+      const data = { items: [], files: [path], dragOperationsMask: 1 };
+      for (const type of ["dragEnter", "dragOver", "drop"]) {
+        await session.send("Input.dispatchDragEvent", { type, x, y, data });
+      }
+    } finally { await session.detach(); }
+    await draw.counts(1);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+/** ✂️ Exercises a scaled canvas crop through the file-input and inspector interaction paths. */
+export async function cropJourneyV1(draw, { locale, exportCommand, output, input = "drop", settle, reload }) {
   const png = await cropFixturePngV1(fixture);
-  await draw.canvas.evaluate((canvas, encoded) => {
-    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([bytes], "crop-fixture.png", { type: "image/png" }));
-    const bounds = canvas.getBoundingClientRect(), clientX = bounds.left + bounds.width / 2, clientY = bounds.top + bounds.height / 2;
-    for (const type of ["dragover", "drop"]) canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }));
-  }, png.toString("base64"));
-  await draw.counts(1);
+  await placeFixture(draw, png, input, locale, exportCommand, output);
+  if (input === "picker") await draw.counts(1);
+  const initial = await draw.saved(), before = imageLayer(initial);
   const row = (await draw.layersPanel()).first();
-  await row.getByText("crop-fixture.png", { exact: true }).waitFor({ timeout: 30000 });
+  await row.getByText(before.name, { exact: true }).waitFor({ timeout: 30000 });
   await row.click();
   await draw.counts(1, 1);
-  const initial = await draw.saved(), before = imageLayer(initial);
   assert.equal(before.crop == null, true);
   assert.deepEqual([before.width, before.height], [fixture.width, fixture.height]);
   assert.deepEqual([before.transform.scaleX, before.transform.scaleY, before.transform.rotation, before.transform.shear], [1, 1, 0, 0], "The imported image must have an unrotated unit transform");
@@ -51,9 +78,8 @@ export async function cropJourneyV1(draw, { locale, exportCommand }) {
   const activate = async () => {
     const panel = await draw.inspector();
     const crop = panel.locator(':is([id="drawing-inspector.canvasCrop"], [id="panel:framework.panel.inspection/drawing-inspector.canvasCrop"])').first();
-    await crop.waitFor({ state: "visible", timeout: 15000 });
-    assert((await crop.innerText()).includes(locale === "de" ? "Auf der Leinwand zuschneiden" : "Crop on Canvas"));
-    await crop.click();
+    const name = locale === "de" ? "Auf der Leinwand zuschneiden" : "Crop on Canvas";
+    await crop.getByRole("button", { name, exact: true }).click({ timeout: 15000 });
   };
   const calibrated = async () => {
     let last;
@@ -69,6 +95,18 @@ export async function cropJourneyV1(draw, { locale, exportCommand }) {
   };
   const begin = async point => {
     await draw.page.mouse.move(point.x, point.y);
+    const hit = ({ x, y }) => {
+      const surface = document.elementFromPoint(x, y)?.closest("[data-drawing-surface]");
+      return { surface: surface?.getAttribute("data-surface-id"), cursor: surface ? getComputedStyle(surface).cursor : null };
+    };
+    assert((await draw.page.evaluate(hit, point)).surface, "The crop handle must be on the drawing surface");
+    await draw.page.waitForFunction(({ x, y }) => {
+      const surface = document.elementFromPoint(x, y)?.closest("[data-drawing-surface]");
+      return surface !== null && surface !== undefined && getComputedStyle(surface).cursor === "ew-resize";
+    }, point, { timeout: 5000 }).catch(async cause => {
+      const state = await draw.page.evaluate(hit, point);
+      throw new Error(`The left crop handle must own the horizontal resize cursor: ${JSON.stringify(state)}`, { cause });
+    });
     await draw.page.mouse.down();
     await draw.page.mouse.move(point.x + point.delta, point.y, { steps: 12 });
   };
@@ -92,16 +130,27 @@ export async function cropJourneyV1(draw, { locale, exportCommand }) {
   await draw.key("Enter");
   const committed = await draw.saved(), after = imageLayer(committed);
   assert(after.crop, "A committed crop must name its source rectangle");
-  for (const [field, expected] of Object.entries({ x: 32, y: 0, width: 64, height: 64 })) near(after.crop[field], expected, 1.5, `crop.${field}`);
-  near(after.width, 64, 1.5, "image width");
-  near(after.height, 64, 1.5, "image height");
-  near(after.transform.x, before.transform.x + 32, 1.5, "image x");
-  near(after.transform.y, before.transform.y, 1.5, "image y");
+  for (const [field, expected] of Object.entries({ x: 32, y: 0, width: 64, height: 64 })) near(after.crop[field], expected, fixture.cropGeometryTolerance, `crop.${field}`);
+  near(after.width, 64, fixture.cropGeometryTolerance, "image width");
+  near(after.height, 64, fixture.cropGeometryTolerance, "image height");
+  near(after.transform.x, before.transform.x + 32, fixture.cropGeometryTolerance, "image x");
+  near(after.transform.y, before.transform.y, fixture.cropGeometryTolerance, "image y");
   const form = await openCommandForm(draw.page, exportCommand);
   await form.arg("format").click();
   await draw.page.getByRole("option", { name: "PNG", exact: true }).click();
   const [download] = await Promise.all([draw.page.waitForEvent("download", { timeout: 120000 }), form.execute.click()]);
   assert.equal(await download.failure(), null);
   await assertRenderedCropV1(await readFile(await download.path()), fixture);
-  return { paintedWidth: second.painted, crop: after.crop };
+  await draw.key("ControlOrMeta+z");
+  const undone = imageLayer(await draw.saved());
+  assert.deepEqual(undone, before, "Undo must restore the exact original picture geometry and source");
+  await draw.key("ControlOrMeta+Shift+z");
+  assert.deepEqual(imageLayer(await draw.saved()), after, "Redo must restore the exact crop");
+  if (settle && reload) {
+    await settle();
+    await reload();
+    await draw.counts(1);
+    assert.deepEqual(imageLayer(await draw.saved()), after, "Reopening must retain the crop and source identity");
+  }
+  return { paintedWidth: second.painted, crop: after.crop, input, reopened: Boolean(settle && reload) };
 }

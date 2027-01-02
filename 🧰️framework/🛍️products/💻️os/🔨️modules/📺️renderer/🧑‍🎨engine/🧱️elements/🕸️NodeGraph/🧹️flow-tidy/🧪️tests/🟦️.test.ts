@@ -27,3 +27,17 @@ it("keeps the gesture of its moves and gives two tidies without one different on
   expect(await gesture({ ...move, gestureId: "g" })).toBe("g");
   expect(await gesture(move)).not.toBe(await gesture(move));
 });
+
+
+it("does not repaint a session replaced during tidy dispatch", async () => {
+  const result = Promise.resolve(JSON.stringify({ operations: fixture.cases[0]!.rows }));
+  const session = { reorganizeSelection: () => ({ result, subscribe: () => () => {}, cancel: vi.fn() }) };
+  const core = { sessionRef: { current: session as typeof session | null }, scene, dispatch: vi.fn(), renderFlow: vi.fn(), paintOverlays: vi.fn() };
+  core.dispatch.mockImplementation(() => { core.sessionRef.current = null; });
+  tidyFlowSelection(core as never);
+  await result;
+  await Promise.resolve();
+  expect(core.dispatch).toHaveBeenCalledOnce();
+  expect(core.renderFlow).not.toHaveBeenCalled();
+  expect(core.paintOverlays).not.toHaveBeenCalled();
+});

@@ -1,0 +1,11 @@
+# Draw React distribution linkage
+
+The framework's generic browser HTML initially pointed the probe at the default dev React entry. That first source graph reached 2,656 modules and found five missing paths. One was the production scene transfer view. The others were language-neutral inputs to the Interpreter's text-edit and scene-transfer tests.
+
+Restored the production progress view and four missing test inputs. The tests now cover exact text publication witnesses, reverse scene-segment delivery, retention of accepted pages across a stalled attempt and retry, and incomplete or invalid page seals. The Interpreter's existing Vitest registration ran 341 tests successfully in `20270101T120841626Z-80192-sl9gnv`. The transfer view's own fixture and static rendering were checked separately in [the transfer ticket note](draw-scene-transfer-view-jan01.md).
+
+The linkage preflight now uses the release Vite test-boundary transform. It also traverses authored relative workers referenced by Vite worker query imports, alongside its earlier static worker URL scan. Both regressions failed before the production edits and used Vite as the comparison. The complete linkage fixture suite passed 8 tests and 25 assertions in `20270101T120928999Z-84923-ftll75`. The corrected generic check linked 2,355 modules with zero unresolved files or missing exports in `20270101T120929003Z-84924-22qsxu`. The maintained probe then selected the contribution's declared Draw entry, which replaces the generic entry in the release HTML. It linked 2,360 modules with zero problems in `20270101T121146225Z-99015-pbdo8d`, independently repeated in `20270101T121133434Z-97900-ets0u7`.
+
+The whole-entry check covers authored modules under the selected React renderer. Vite's generated modules, asset transforms, native engine bytes, release bundle emission, and signed application acceptance require the release chain. The native producer was still awaiting the managed capacity ledger at `20270101T120855612Z-81762-w6zcqh`. The ordered bundle, acceptance, and Pages promotion watchers were active. The Pages checkout held the preview.
+
+Managed cache collection preview for retired and undeclared areas found zero eligible entries in `20270101T121028772Z-90818-869cmq`. No cache entries were removed.

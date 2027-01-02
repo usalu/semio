@@ -303,3 +303,17 @@ fn world3d_tool_run_trace_rides_its_own_optional_lane_and_merges_back() {
     assert!(idle.split_lanes().1.iter().all(|lane| lane.key != World3dSceneLane::ToolRunTrace.body_key()), "an idle run publishes no trace carrier");
 }
 //#endregion 🚚️World3dSceneLanes
+
+#[test]
+fn committed_revision_round_trips_scene_codecs_and_validates_neutral_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️committed-revision/🔣️.json")).expect("fixture");
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut scene = World3dScene::base("{}".into(), "[]".into(), "[]".into(), "{}".into());
+        scene.committed_revision = row["value"].as_str().map(str::to_owned);
+        assert_eq!(scene.committed_revision_text().is_some(), row["valid"].as_bool().unwrap());
+        let json = serde_json::to_value(&scene).unwrap();
+        assert_eq!(serde_json::from_value::<World3dScene>(json).unwrap(), scene);
+        assert_eq!(World3dScene::from_value(scene.to_value()).unwrap(), scene);
+        assert_eq!(World3dScene::decode_pack(&scene.encode_pack().unwrap()).unwrap(), scene);
+    }
+}

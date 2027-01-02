@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "name": "accepts a complete ordered carrier",
+      "children": [
+        1,
+        2
+      ],
+      "leaves": [
+        {
+          "id": 1,
+          "key": "c0",
+          "text": "ä"
+        },
+        {
+          "id": 2,
+          "key": "framework.resource.complete.2",
+          "text": "🧱"
+        }
+      ],
+      "text": "ä🧱",
+      "sealed": true
+    },
+    {
+      "name": "retains partial text while the first leaf is missing",
+      "children": [
+        1,
+        2
+      ],
+      "leaves": [
+        {
+          "id": 2,
+          "key": "framework.resource.complete.2",
+          "text": "🧱"
+        }
+      ],
+      "text": "🧱",
+      "sealed": false
+    },
+    {
+      "name": "refuses malformed seal count",
+      "children": [
+        1
+      ],
+      "leaves": [
+        {
+          "id": 1,
+          "key": "framework.resource.complete.01",
+          "text": "ä"
+        }
+      ],
+      "text": "ä",
+      "sealed": false
+    },
+    {
+      "name": "refuses a seal before the last leaf",
+      "children": [
+        1,
+        2
+      ],
+      "leaves": [
+        {
+          "id": 1,
+          "key": "framework.resource.complete.2",
+          "text": "ä"
+        },
+        {
+          "id": 2,
+          "key": "c1",
+          "text": "🧱"
+        }
+      ],
+      "text": "ä🧱",
+      "sealed": false
+    },
+    {
+      "name": "refuses duplicate seals",
+      "children": [
+        1,
+        2
+      ],
+      "leaves": [
+        {
+          "id": 1,
+          "key": "framework.resource.complete.1",
+          "text": "ä"
+        },
+        {
+          "id": 2,
+          "key": "framework.resource.complete.2",
+          "text": "🧱"
+        }
+      ],
+      "text": "ä🧱",
+      "sealed": false
+    },
+    {
+      "name": "refuses repeated child addresses",
+      "children": [
+        1,
+        1
+      ],
+      "leaves": [
+        {
+          "id": 1,
+          "key": "framework.resource.complete.1",
+          "text": "ä"
+        }
+      ],
+      "text": "ä",
+      "sealed": false
+    }
+  ]
+}

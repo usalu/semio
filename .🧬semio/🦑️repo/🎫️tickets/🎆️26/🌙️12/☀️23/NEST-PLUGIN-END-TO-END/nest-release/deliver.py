@@ -1,6 +1,7 @@
 """📦️ Deliver a validated Nest site with Python's standard library."""
 from pathlib import Path
 import hashlib
+import json
 import os
 import shutil
 import sys
@@ -38,7 +39,14 @@ def digest(path):
     return value.digest()
 
 
-def deliver(stage, target):
+def file_hashes(root, protect=False):
+    if root.is_symlink():
+        raise ValueError(f"Symlink root refused: {root}")
+    files, _ = inventory(root, protected=protect)
+    return {path.as_posix(): digest(root / path).hex() for path in files}
+
+
+def deliver(stage, target, mounted=None, baseline=None):
     if stage.is_symlink() or target.is_symlink():
         raise ValueError("Symlink roots refused")
     stage, target = stage.resolve(strict=True), target.resolve(strict=True)
@@ -77,6 +85,10 @@ def deliver(stage, target):
         for path in sorted(directories, key=lambda p: len(p.parts), reverse=True):
             shutil.copystat(stage / path, snapshot / path)
         hashes = {path: digest(snapshot / path) for path in files}
+        if mounted is not None and {path.as_posix(): value.hex() for path, value in hashes.items()} != mounted:
+            raise ValueError("Mounted release bytes differ from the staged snapshot")
+        if baseline is not None and file_hashes(target, protect=True) != baseline:
+            raise ValueError("Pages checkout bytes differ from the accepted install baseline")
         inventory(target, protected=True)
         old = sorted(item.name for item in target.iterdir() if item.name not in PROTECTED)
         new = sorted(item.name for item in snapshot.iterdir())
@@ -107,12 +119,14 @@ def deliver(stage, target):
 
 
 def main():
-    if len(sys.argv) != 3:
-        print("Usage: deliver.py STAGED_SITE PAGES_CHECKOUT", file=sys.stderr)
+    if len(sys.argv) not in (3, 5):
+        print("Usage: deliver.py STAGED_SITE PAGES_CHECKOUT [MOUNT_PROOF PAGES_BASELINE]", file=sys.stderr)
         return 2
     try:
-        deliver(Path(sys.argv[1]), Path(sys.argv[2]))
-    except (OSError, ValueError) as error:
+        verified = [json.loads(Path(path).read_text(encoding="utf-8")) for path in sys.argv[3:]]
+        evidence = (verified[0]["files"], verified[1]) if verified else ()
+        deliver(Path(sys.argv[1]), Path(sys.argv[2]), *evidence)
+    except (OSError, ValueError, KeyError) as error:
         print(error, file=sys.stderr)
         return 2
     return 0

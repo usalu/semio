@@ -12,6 +12,7 @@ export function createWorldMeshLoading() {
   const retries = new Map<string, Set<MeshRetry>>();
   const stops = new Set<() => void>();
   const resumes = new Set<() => void>();
+  const controls = new Map<string, { owners: number; paused: boolean }>();
   let snapshot: Readonly<Record<WorldMeshOutcome, number> & { canCancel: boolean }> = {
     pending: 0, failed: 0, cancelled: 0, canCancel: false,
   };
@@ -66,8 +67,32 @@ export function createWorldMeshLoading() {
       if (group.delete(apply) && action === "cancel" && group.size === 0) notify();
     };
   };
+  const holdSource = (url: string) => {
+    const control = controls.get(url) ?? { owners: 0, paused: false };
+    controls.set(url, control);
+    control.owners++;
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      control.owners--;
+      if (control.owners === 0) queueMicrotask(() => {
+        if (control.owners === 0 && controls.get(url) === control) {
+          controls.delete(url);
+          if (control.paused) notify();
+        }
+      });
+    };
+  };
   return {
-    enter, subscribe, offerRetry, retryFailed, offerAction,
+    enter, subscribe, offerRetry, retryFailed, offerAction, holdSource,
+    sourcePaused: (url: string) => controls.get(url)?.paused ?? false,
+    setSourcePaused(url: string, paused: boolean) {
+      const control = controls.get(url);
+      if (control === undefined || control.paused === paused) return;
+      control.paused = paused;
+      notify();
+    },
     cancelPending: () => [...stops].forEach(stop => stop()),
     resumeCancelled: () => [...resumes].forEach(resume => resume()),
     getSnapshot: () => snapshot,

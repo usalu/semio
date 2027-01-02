@@ -100,7 +100,7 @@ impl OriginalMediaAdmission {
         let offered = decoded.as_loan();
         let Some(home) = receipt_home(offered, cx)? else { return Ok(None); };
         let ack = if event.kind != ORIGINAL_MEDIA_COMMAND_KIND || self.terminal_is_empty() {
-            Ack { loan: offered, transport, phase, result: ResultCode::Stale }
+            Ack { loan: offered, transport, phase, result: ResultCode::Stale, commit: None }
         } else {
             self.picker.control(offered, observe(offered, live), transport, command, cx)?
         };

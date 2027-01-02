@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { compile } from "@tailwindcss/node";
 import Ajv2020 from "ajv/dist/2020.js";
 import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
-import { cleanup, render, waitFor } from "@semio-tech/ui-react/test";
+import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { configureHostPorts, uiI18n } from "@semio-tech/ui-react";
 import { afterEach, expect, it } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
@@ -25,7 +25,7 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
   try {
     const page = await browser.newPage();
     for (const sample of fixture.cases) {
-      const request = { assetUrl: "mesh://preview", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, lights: { ambientIntensity: 1, ambientColor: "#fff", sunAzimuth: 0, sunElevation: 45, sunIntensity: 1, sunColor: "#fff" }, width: sample.width, height: sample.height, shape: sample.shape, format: "png" };
+      const request = { assetUrl: "mesh://preview", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, lights: { ambientIntensity: 1, ambientColor: "#fff", sunAzimuth: 0, sunElevation: 45, sunIntensity: 1, sunColor: "#fff" }, width: sample.width, height: sample.height, shape: sample.shape, format: "svg" };
       const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "frame-test", controllerId: "frame-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request), ...(sample.footer ? { footer: sample.footer } : {}) } }} onAction={() => {}} />);
       await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
       const host = view.container.firstElementChild!;
@@ -282,3 +282,21 @@ it("renders the production UI shader with the same ellipse badge clipping as Chr
     await browser.close();
   }
 }, 90_000);
+
+
+it("reports a failed preview image and retries the render", async () => {
+  await uiI18n.changeLanguage("en");
+  let renders = 0;
+  const restore = configureHostPorts({ iconRender: { render: async () => ({ dataUrl: `data:image/png;base64,${++renders}` }) } });
+  const request = { assetUrl: "mesh://preview", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, width: 100, height: 100, format: "png" };
+  try {
+    const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "decode-test", controllerId: "decode-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+    await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
+    act(() => view.container.querySelector("img")!.dispatchEvent(new Event("error")));
+    await waitFor(() => expect(view.getByRole("button", { name: /retry/i })).toBeTruthy());
+    fireEvent.click(view.getByRole("button", { name: /retry/i }));
+    await waitFor(() => expect(renders).toBe(2));
+    await waitFor(() => expect(view.container.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,2"));
+    expect(view.queryByRole("button", { name: /retry/i })).toBeNull();
+  } finally { restore(); }
+});

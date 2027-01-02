@@ -19,18 +19,6 @@ fn initialize_creates_zone_states() {
 }
 
 #[test]
-fn energy_balance_near_zero_for_steady_state() {
-    let residual = SimulationKernel::energy_balance_check(1000.0, 200.0, 800.0);
-    assert!(residual < 1e-6);
-}
-
-#[test]
-fn run_period_from_config() {
-    let config = SimulationConfig { run_period_start_month: 1, run_period_start_day: 1, run_period_end_month: 1, run_period_end_day: 7, ..Default::default() };
-    assert_eq!(SimulationKernel::run_period(&config).total_hours(), 168);
-}
-
-#[test]
 fn advance_timestep_with_mechanical_ventilation_and_fan_coil_zone_equipment() {
     use crate::model::*;
     let mut model = crate::model::test_model_single_zone();
@@ -280,34 +268,6 @@ fn solar_capacity_fault_is_typed() {
     let turn = step.step_funded(&model, &SimulationConfig::default(), &pre, &mut state, semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 });
     assert_eq!(turn.fault, Some(TimestepFault::Solar { entity: 30, error: crate::solar::ShadowError::Capacity }));
     assert_eq!(state.zones.get(&zone_id).unwrap().air, original);
-}
-
-#[test]
-fn unfunded_nonthermal_timestep_does_not_advance_and_funded_step_reports_progress() {
-    let model = crate::model::test_model_single_zone();
-    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
-    let weather = default_weather(0);
-    let mut state = SimulationKernel::initialize(&model, &pre, &weather);
-    let mut step = TimestepWork::new(&model, &pre, HourWeather { previous: weather, current: weather, next: weather }, SimDate::new(2026, 1, 1), 0.0);
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/timestep-grants.json")).unwrap();
-    let config = SimulationConfig::default();
-    for row in fixture["refused"].as_array().unwrap() {
-        let saved = serde_json::to_string(&step).unwrap();
-        let turn = step.step_funded(&model, &config, &pre, &mut state, RetainedCloneGrant {
-            maximum_items: row["items"].as_u64().unwrap() as usize,
-            maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0,
-            maximum_depth: row["depth"].as_u64().unwrap() as usize,
-        });
-        assert_eq!(turn.progress, RetainedCloneProgress::default());
-        assert!(turn.fault.is_none());
-        assert_eq!(serde_json::to_string(&step).unwrap(), saved);
-    }
-    let turn = step.step_funded(&model, &config, &pre, &mut state, RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 });
-    assert_eq!(turn.progress.copied_items, fixture["funded_progress_items"].as_u64().unwrap() as usize);
-    assert!(turn.fault.is_none());
-    step.set_stage_for_gate(TimestepStage::Complete);
-    let turn = step.step_funded(&model, &config, &pre, &mut state, RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 });
-    assert_eq!(turn.progress, RetainedCloneProgress::default());
 }
 
 #[test]

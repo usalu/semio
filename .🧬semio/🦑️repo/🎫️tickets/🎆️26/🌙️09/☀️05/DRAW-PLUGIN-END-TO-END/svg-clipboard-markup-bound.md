@@ -1,0 +1,7 @@
+# Clipboard SVG file markup bound
+
+The ShellHost clipboard input funnel plans routed File objects with a text limit from `commandWireMarkupBytesV1` for the actual target session plugin. A clearly oversized SVG is sent via its file import without invoking `File.text`; the early size check permits three extra bytes for a UTF-8 BOM, then the existing decoded UTF-8 byte count remains authoritative. Mounted document-tab drops already disable the markup path when a natural action exists and continue to use their existing paged route.
+
+Moved the existing shared command-wire definitions into a lightweight sibling module, with the established media-import barrel retaining its named exports. The two planner callers import the lightweight module directly. A targeted path/export check confirms the input-funnel import resolves and uses the target plugin. The focused planner suite passes 10 tests, including no-read oversized SVG, exact BOM allowance, decoded UTF-8 expansion and draw/flow limits. The new oversized test failed before the fix. The broader pre-existing command-wire suite still fails during unrelated module loading because `World3dHost/📏️modelling/section-source-stencil` is missing; no full source linker or production build was run. Browser testing is being handled by the coordinating agent.
+
+The module recovery subsequently unblocked the command-wire suite. The suite passes eight tests and the Draw entry has no unresolved source imports. See [the release linkage note](draw-release-linkage-and-svg-jan01.md).

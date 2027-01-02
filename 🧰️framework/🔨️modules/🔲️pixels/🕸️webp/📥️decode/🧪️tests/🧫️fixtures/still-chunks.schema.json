@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base",
+    "paged",
+    "cases"
+  ],
+  "properties": {
+    "base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "paged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["encodedLength", "turnWork", "references"],
+      "properties": {
+        "encodedLength": { "type": "integer", "minimum": 1048577, "maximum": 2097152 },
+        "turnWork": { "const": 16384 },
+        "references": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "placement",
+          "hex",
+          "outcome"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "placement": {
+            "enum": [
+              "inside",
+              "outside",
+              "before"
+            ]
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})+$"
+          },
+          "outcome": {
+            "enum": [
+              "valid",
+              "invalid",
+              "animated",
+              "truncated"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

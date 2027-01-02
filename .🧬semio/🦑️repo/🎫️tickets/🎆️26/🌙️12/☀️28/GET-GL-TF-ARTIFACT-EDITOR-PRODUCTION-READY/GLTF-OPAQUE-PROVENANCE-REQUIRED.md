@@ -1,0 +1,7 @@
+# glTF opaque-chunk provenance
+
+The snapshot JSON Schema declares `omittedOpaqueGlbChunks` required and GraphQL declares it non-null. The JSON text wire reader already required it, while the schema TypeScript reader defaulted missing values to false. The Rust snapshot had both `#[value(default)]` and test serde default, and the JSON schema repeated the property with a default. Missing provenance can therefore be misread as a clean source even though export uses this flag to refuse loss of unknown GLB chunks.
+
+The required contract now has one schema property without a default; the schema TypeScript reader requires a boolean; Rust owned value and test serde readers no longer synthesize a missing field. `GltfSnapshot::default()` still explicitly constructs false for a newly created empty snapshot. The existing text wire reader remains unchanged. A neutral Ajv oracle and both TypeScript readers test true, false, missing, null, numeric and string values. Red 20270101T123319170Z-26292-1layec became green 20270101T123336423Z-27834-nqukad, 2 tests / 22 assertions. A Rust unit test exercises serde and owned value missing-field refusal plus the explicit empty default; it has not been compiled or run.
+
+A recursive scan of glTF JSON fixtures found 328 snapshot values with `schema: stdio.gltf`, document and buffers; none omitted the flag (20270101T123348885Z-29795-ynibzi). This does not cover every generated or dynamic caller. The Rust production source change is outside the already captured b331 release cut; that run was left active for compiler evidence.

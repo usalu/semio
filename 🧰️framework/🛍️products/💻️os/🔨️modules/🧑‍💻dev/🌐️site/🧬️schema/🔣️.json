@@ -207,6 +207,9 @@
         "dryRun": {
           "type": "boolean"
         },
+        "requireExactReceipt": {
+          "type": "boolean"
+        },
         "deployedRelease": {
           "$ref": "#/$defs/AssetReleaseV1"
         },

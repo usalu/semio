@@ -2,6 +2,7 @@ import {example, MOD, type Context, type Scenario} from "../lib.ts";
 import {annual, control, fresh, results, section, table} from "../files.ts";
 import {blur} from "../model.ts";
 import {witnessCadence} from "../results-cadence.ts";
+import {witnessOutputAuthoring} from "../output-authoring.ts";
 
 const press = (context: Context, key: string): Promise<boolean> => context.page.locator(control(key)).first().click({timeout: 8000}).then(() => true, () => false);
 
@@ -35,4 +36,5 @@ export const scenario: Scenario = {id: "resultsrun", title: "Results window duri
   }
   context.check("results still shown", await table(context));
   await witnessCadence(context);
+  await witnessOutputAuthoring(context);
 }};

@@ -40,3 +40,60 @@ fn shared_utf8_original_giant_actor_admission_and_all_lease_frontiers_pay_physic
   assert_eq!(released,birth.0+births);assert!(released>=capacity);
  }}}
 }
+
+#[test]
+fn exclusive_shared_utf8_handoff_preserves_owner_on_refusal() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/exclusive-lease.json")).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 4096, maximum_depth: 1 };
+    for text in law["values"].as_array().unwrap() {
+        for extra in law["extraCapacity"].as_array().unwrap() {
+            let text = text.as_str().unwrap();
+            let mut original = String::with_capacity(text.len() + extra.as_u64().unwrap() as usize);
+            original.push_str(text);
+            let pointer = original.as_ptr();
+            let mut owner = SharedUtf8::from(original);
+            let identity = owner.lease_id();
+            for denied in [RetainedCloneGrant { maximum_items: 0, ..grant }, RetainedCloneGrant { maximum_depth: 0, ..grant }, RetainedCloneGrant { maximum_release_bytes: 0, ..grant }] {
+                let (result, heap) = observe(|| owner.try_take_original(denied));
+                owner = result.err().unwrap().1;
+                assert_eq!(heap, (0, 0));
+                assert_eq!(owner.as_ptr(), pointer);
+                assert_eq!(owner.lease_id(), identity);
+            }
+            let alias = owner.clone();
+            let (result, heap) = observe(|| owner.try_take_original(grant));
+            owner = result.err().unwrap().1;
+            assert_eq!(heap, (0, 0));
+            assert_eq!(owner.as_ptr(), pointer);
+            assert_eq!(owner.lease_id(), identity);
+            drop(alias);
+            let (result, heap) = observe(|| owner.try_take_original(grant));
+            let (original, receipt) = result.map_err(|(error, _)| error).unwrap();
+            assert_eq!(original.as_ptr(), pointer);
+            assert_eq!(original, text);
+            assert_eq!(heap, (0, receipt.released_bytes));
+            assert_eq!(receipt.released_bytes, shared_retirement_allocation_bytes::<String>());
+        }
+    }
+}
+
+#[test]
+fn exclusive_shared_utf8_handoff_waits_for_weak_owners() {
+    let backing = std::sync::Arc::new("weak-owner".to_string());
+    let pointer = backing.as_ptr();
+    let weak = std::sync::Arc::downgrade(&backing);
+    let owner = SharedUtf8::from_funded_arc(backing);
+    let identity = owner.lease_id();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 4096, maximum_depth: 1 };
+    let (result, heap) = observe(|| owner.try_take_original(grant));
+    let owner = result.err().unwrap().1;
+    assert_eq!(heap, (0, 0));
+    assert_eq!(owner.as_ptr(), pointer);
+    assert_eq!(owner.lease_id(), identity);
+    drop(weak);
+    let (result, heap) = observe(|| owner.try_take_original(grant));
+    let (original, receipt) = result.map_err(|(error, _)| error).unwrap();
+    assert_eq!(original.as_ptr(), pointer);
+    assert_eq!(original, "weak-owner");
+    assert_eq!(heap, (0, receipt.released_bytes));
+}

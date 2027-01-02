@@ -154,6 +154,7 @@
     "semio:framework:process:image-detach": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json",
     "semio:framework:process:mount-table": "🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧬️schema/🔣️.json",
     "semio:host-capacity/outside/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚶️outside/🧬️schema/🔣️.json",
+    "semio:host-capacity/warden/lasting-hold/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏳️lasting-hold/🧬️schema/🔣️.json",
     "semio:host-capacity:backfill-horizon": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪂️horizon/🧬️schema/🔣️.json",
     "semio:host-capacity:ladder": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🧬️schema/🔣️.json",
     "semio:host-capacity:memory-peaks:v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🧬️schema/🔣️.json",

@@ -20,6 +20,12 @@ pub fn node_graph_tidy_menu_item(window_id: &str, selection_count: usize, is_de:
 
 impl<'ctx> PointerCtx<'ctx> {
     pub async fn open_context_menu(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>) {
+        self.open_context_menu_for_scene(x, y, hit, None).await;
+    }
+
+    /// 🛡️ Keeps an asynchronously prepared canvas menu bound to its retained scene.
+    pub(crate) async fn open_context_menu_for_scene(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>, owner: Option<&semio_renderer_wgpu_contracts::ScenePointerTarget>) {
+        if !self.context_menu_scene_current(owner, x, y) { return; }
         let unpointed = std::mem::take(&mut self.input.context_menu_unpointed);
         if !unpointed && self.input.canvas_gesture_takes_secondary(x, y) {
             return;
@@ -27,6 +33,7 @@ impl<'ctx> PointerCtx<'ctx> {
         if let Some(has_selection) = self.input.text_selection_menu_at(x, y) {
             let items = text_selection_menu_items((x, y), true, has_selection, self.prefs.locale_id == "de", |keys| format_keybinding_shortcut(keys));
             self.release_suggestion_search().await;
+            if !self.context_menu_scene_current(owner, x, y) { return; }
             self.input.context_menu = Some(ContextMenuState { x, y, items, active: Vec::new(), submenu_collapsed_at: None, scroll_offset: 0.0 });
             self.input.overlay_state = OverlayState::None;
             return;
@@ -39,7 +46,8 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.chrome.error = Some(error.to_string());
             }
         }
-        let source = self.input.context_window_instance_id(x, y);
+        if !self.context_menu_scene_current(owner, x, y) { return; }
+        let source = owner.map(|target| target.window_id.as_str()).or_else(|| self.input.context_window_instance_id(x, y));
         let window_instance_id = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, source).map(|(id, _)| id.to_owned());
         if source.is_some() && window_instance_id.is_none() { return; }
         let session = self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins);
@@ -56,6 +64,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.chrome.error = Some(error.to_string());
             }
         }
+        if !self.context_menu_scene_current(owner, x, y) { return; }
         let ContextMenuSurfaceResolution { surface_id, kind, mut hits, selection: mut selection_groups, text: text_context } = self.input.resolve_context_menu_surface(x, y, node_id.as_deref(), edge_id.as_deref(), &self.surfaces);
         if let Some(id) = tree_item_id.filter(|_| !hits.iter().any(|hit| hit.domain == CONTEXT_MENU_TREE_HIT_DOMAIN)) {
             hits.insert(0, semio_ui_declaration::ui::ContextMenuHit { domain: CONTEXT_MENU_TREE_HIT_DOMAIN.into(), id, label: None });
@@ -101,6 +110,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
             }
         }
+        if !self.context_menu_scene_current(owner, x, y) { return; }
         let menu_surface = (!items.is_empty() && !surface_id.is_empty()).then_some(surface_id.as_str());
         if items.is_empty() {
             if let Some(session) = self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins) {
@@ -156,6 +166,7 @@ impl<'ctx> PointerCtx<'ctx> {
             });
         }
         self.release_suggestion_search().await;
+        if !self.context_menu_scene_current(owner, x, y) { return; }
         let mut search_open = None;
         if let Some(window_id) = window_instance_id.as_deref() {
             if let (Some((target, controller_id)), Some(source)) = (suggestion_submenu_target(&items), self.input.suggestion_source(&self.surfaces, window_id)) {
@@ -178,6 +189,14 @@ impl<'ctx> PointerCtx<'ctx> {
                 debug_log(&format!("[TRACE] wgpu-shell suggestion search failed: {error}"));
             }
         }
+    }
+
+    pub(crate) fn context_menu_scene_current(&self, owner: Option<&semio_renderer_wgpu_contracts::ScenePointerTarget>, x: f32, y: f32) -> bool {
+        owner.is_none_or(|target| {
+            self.input.scene_pointer_target_is_published(target)
+                && self.input.window_under_pointer(x, y) == Some(target.window_id.as_str())
+                && self.input.retained_context_menu_window(x, y).is_some_and(|(window, _)| window == target.window_id)
+        })
     }
 
     /// 🎣️ Releases the search or popup the closed (or retargeted) context menu stood for — React's `useSuggestionSubmenuSearch` cleanup and the popup's `onOpenChange(false)`: the hover focus is dropped and the close verb dispatched.

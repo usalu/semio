@@ -75,6 +75,14 @@ version = "0.1.0"
 dependencies = [
  "semio-s-plugin-nest-foundation",
  "semio-s-plugin-nest-solid",
+ "semio-s-plugin-nest-subset-priority",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-plugin-nest-subset-priority"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 

@@ -49,16 +49,29 @@ async function nativeAcceptance(receipt: string): Promise<void> {
   const run = await mkdtemp(join(generated, "ifc-acceptance-"));
   const timingFile = join(run, "ifc-timings.json");
   const exportFile = join(run, "native-wall.ifc");
+  const selectedExportFile = join(run, "native-selected-wall.ifc");
+  const columnExportFile = join(run, "native-official-column.ifc");
+  const columnUnsetExportFile = join(run, "native-official-column-unset.ifc");
+  const columnEmptyExportFile = join(run, "native-official-column-empty.ifc");
+  const editionDownloads = { IFC4: join(run, "native-ifc4.ifc"), IFC2X3: join(run, "native-ifc2x3.ifc") };
   const reporterFile = join(run, "playwright.json");
   const config = resolve("🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🎚️config/🟦️.ts");
   const runner = createRequire(config).resolve("@playwright/test/cli");
-  const fixture = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🏗️ifc/🔣️.json");
+  const fixtures = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🏗️ifc");
+  const fixture = join(fixtures, "🔣️.json");
+  const selectedFixture = join(fixtures, "selected-name.json");
+  const columnFixture = join(fixtures, "official-column-name.json");
+  const columnWorkflow = JSON.parse(await readFile(columnFixture, "utf8")) as { sample: string };
+  const selectedWorkflow = JSON.parse(await readFile(selectedFixture, "utf8")) as { sample: string; editedName: string };
   const workflow = JSON.parse(await readFile(fixture, "utf8")) as { sample: string; otherEditions: { sample: string }[] };
-  const modelInputs = [workflow.sample, ...workflow.otherEditions.map(edition => edition.sample), "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/column-extruded-solid.ifc"].map(path => resolve(path));
+  const modelInputs = [workflow.sample, selectedWorkflow.sample, ...workflow.otherEditions.map(edition => edition.sample), columnWorkflow.sample].map(path => resolve(path));
   const oracle = join(import.meta.dirname, "ifc-browser-wall-oracle.mjs");
+  const columnOracle = join(import.meta.dirname, "ifc-official-column-name-webifc.test.ts");
+  const editionOracle = join(import.meta.dirname, "ifc-other-edition-webifc.test.ts");
   const webIfc = resolve(process.env.IFC_WEBIFC_PROOF_ROOT ?? join(generated, "web-ifc-proof"));
   const acceptance = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🟦️.ts");
-  const proofInputs = [acceptance, config, fixture, ...modelInputs, oracle, join(webIfc, "package.json"), join(webIfc, "web-ifc-api-node.js"), join(webIfc, "web-ifc-node.wasm")];
+  const gateInputs = ["ifc-pages-acceptance.ts", "ifc-native-browser-outcome.ts", "ifc-native-browser-outcome-cases.json"].map(name => join(import.meta.dirname, name));
+  const proofInputs = [...gateInputs, acceptance, config, fixture, selectedFixture, join(fixtures, "selected-name.ts"), columnFixture, join(fixtures, "official-column-name.ts"), ...modelInputs, oracle, columnOracle, editionOracle, join(webIfc, "package.json"), join(webIfc, "web-ifc-api-node.js"), join(webIfc, "web-ifc-node.wasm")];
   const fingerprints = () => Promise.all(proofInputs.map(async path => createHash("sha256").update(await readFile(path)).digest("hex")));
   assert.equal(JSON.parse(await readFile(join(webIfc, "package.json"), "utf8")).version, "0.0.81", "The native exchange oracle requires the pinned WebIFC version");
   const originalProofInputs = await fingerprints();
@@ -69,16 +82,39 @@ async function nativeAcceptance(receipt: string): Promise<void> {
       PLAY_E2E_IFC_ROUTE: "./",
       PLAY_E2E_IFC_TIMINGS: timingFile,
       PLAY_E2E_IFC_EXPORT: exportFile,
+      PLAY_E2E_IFC_SELECTED_EXPORT: selectedExportFile,
+      PLAY_E2E_IFC_COLUMN_EXPORT: columnExportFile,
+      PLAY_E2E_IFC_COLUMN_UNSET_EXPORT: columnUnsetExportFile,
+      PLAY_E2E_IFC_COLUMN_EMPTY_EXPORT: columnEmptyExportFile,
+      IFC_BROWSER_EXPORT_IFC4: editionDownloads.IFC4,
+      IFC_BROWSER_EXPORT_IFC2X3: editionDownloads.IFC2X3,
       PLAY_E2E_IFC_POC: "0",
       PLAYWRIGHT_JSON_OUTPUT_FILE: reporterFile,
     });
     const passedJourneys = requireIfcBrowserOutcome(JSON.parse(await readFile(reporterFile, "utf8")), browserPlan.titles);
     const timings = JSON.parse(await readFile(timingFile, "utf8"));
+    assert.ok(Number.isFinite(timings.selectedNameToHistoryAndInspectorMs), "The native selected Name edit timing is missing");
     await execute([oracle, fixture, exportFile, webIfc], {}, "node");
+    await execute([oracle, fixture, selectedExportFile, webIfc, selectedWorkflow.editedName], {}, "node");
+    await execute(["test", columnOracle], {
+      IFC_OFFICIAL_COLUMN_BROWSER_EXPORT: columnExportFile,
+      IFC_OFFICIAL_COLUMN_BROWSER_UNSET_EXPORT: columnUnsetExportFile,
+      IFC_OFFICIAL_COLUMN_BROWSER_EMPTY_EXPORT: columnEmptyExportFile,
+      IFC_WEBIFC_PROOF_ROOT: webIfc,
+    });
+    await execute(["test", editionOracle], {
+      IFC_BROWSER_EXPORT_IFC4: editionDownloads.IFC4,
+      IFC_BROWSER_EXPORT_IFC2X3: editionDownloads.IFC2X3,
+      IFC_WEBIFC_PROOF_ROOT: webIfc,
+    });
     assert.deepEqual(await fingerprints(), originalProofInputs, "The native exchange proof inputs changed during acceptance");
     const wallExportSha256 = createHash("sha256").update(await readFile(exportFile)).digest("hex");
+    const selectedWallExportSha256 = createHash("sha256").update(await readFile(selectedExportFile)).digest("hex");
+    const columnDownloads = [columnExportFile, columnUnsetExportFile, columnEmptyExportFile];
+    const [columnExportSha256, columnUnsetExportSha256, columnEmptyExportSha256] = await Promise.all(columnDownloads.map(async path => createHash("sha256").update(await readFile(path)).digest("hex")));
+    const [ifc4ExportSha256, ifc2x3ExportSha256] = await Promise.all(Object.values(editionDownloads).map(async path => createHash("sha256").update(await readFile(path)).digest("hex")));
     await verify();
-    console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings, wallExportSha256, webIfcVersion: "0.0.81" }));
+    console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings, wallExportSha256, selectedWallExportSha256, columnExportSha256, columnUnsetExportSha256, columnEmptyExportSha256, ifc4ExportSha256, ifc2x3ExportSha256, webIfcVersion: "0.0.81" }));
   });
 }
 
@@ -86,7 +122,13 @@ try {
   console.log(JSON.stringify(candidate));
   if (mode === "--poc") {
     const smoke = ["ifc-original-export-browser.test.ts", "ifc-i-profile-browser.test.ts", "ifc-prism-browser.test.ts"];
-    await execute(["test", ...smoke.map(file => join(import.meta.dirname, file))], { IFC_POC_TEST_DIR: candidate.root });
+    const generated = join(import.meta.dirname, "🗑️generated");
+    await mkdir(generated, { recursive: true });
+    const capture = process.env.IFC_CAPTURE_DIR ?? await mkdtemp(join(generated, "ifc-poc-smoke-"));
+    await execute(["test", ...smoke.map(file => join(import.meta.dirname, file))], {
+      IFC_POC_TEST_DIR: candidate.root, IFC_CAPTURE_DIR: capture,
+    });
+    console.log(JSON.stringify({ evidenceDirectory: capture }));
   } else {
     assert.ok(site?.mode === "candidate");
     await nativeAcceptance(site.receiptSha256);

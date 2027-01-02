@@ -1,0 +1,26 @@
+{
+  "layerOpacity": 0.5,
+  "strokeColor": [
+    1,
+    0,
+    0,
+    0.8
+  ],
+  "cases": [
+    {
+      "name": "hidden",
+      "opacity": 0,
+      "alpha": 0
+    },
+    {
+      "name": "quarter",
+      "opacity": 0.25,
+      "alpha": 0.1
+    },
+    {
+      "name": "opaque",
+      "opacity": 1,
+      "alpha": 0.4
+    }
+  ]
+}

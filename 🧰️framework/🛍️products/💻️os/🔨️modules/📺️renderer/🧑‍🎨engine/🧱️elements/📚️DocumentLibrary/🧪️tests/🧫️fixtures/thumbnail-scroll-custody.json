@@ -1,0 +1,23 @@
+{
+  "row": "id-0",
+  "activeLimit": 2,
+  "steps": [
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true
+  ],
+  "expectedReadsWhileSettling": 2,
+  "expectedReadsAfterSettlement": 3,
+  "settledImage": "<svg id='visible-epoch'/>",
+  "storeReplacement": {
+    "previousImage": "<svg id='previous-store'/>",
+    "nextImage": "<svg id='next-store'/>",
+    "previousUrl": "blob:previous-store",
+    "nextUrl": "blob:next-store"
+  }
+}

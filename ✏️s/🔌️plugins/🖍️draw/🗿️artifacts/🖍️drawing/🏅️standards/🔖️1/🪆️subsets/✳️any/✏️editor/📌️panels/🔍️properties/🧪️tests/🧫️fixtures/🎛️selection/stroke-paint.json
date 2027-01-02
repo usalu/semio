@@ -1,0 +1,17 @@
+{
+  "asset": { "key": "stroke-photo", "rgba": [29, 81, 163, 255] },
+  "stroke": { "color": [0.2, 0.4, 0.6, 1], "width": 4, "cap": "round", "join": "round" },
+  "gradient": {
+    "kind": "linearGradient", "x1": 0, "y1": 0, "x2": 72, "y2": 0,
+    "stops": [
+      { "offset": 0, "color": [0.2, 0.4, 0.6, 1] },
+      { "offset": 1, "color": [0.9, 0.7, 0.3, 1] }
+    ]
+  },
+  "cases": [
+    { "enabled": false, "locked": false, "gradient": false, "controls": false, "stops": false, "pattern": false },
+    { "enabled": true, "locked": false, "gradient": false, "controls": true, "stops": false, "pattern": true },
+    { "enabled": true, "locked": false, "gradient": true, "controls": true, "stops": true, "pattern": true },
+    { "enabled": true, "locked": true, "gradient": true, "controls": true, "stops": true, "pattern": false }
+  ]
+}

@@ -32,6 +32,8 @@ pub use semio_framework_3d_brep_kernel_contract::{require_finite_scalar, require
 
 #[path = "🔀️certified-boolean/🦀️.rs"]
 mod certified_boolean;
+#[path = "🕳️multi-bore-roles/🦀️.rs"]
+mod multi_bore_roles;
 pub use certified_boolean::{BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, ShellDraft};
 
 #[path = "🧾️topology-selection/🦀️.rs"]

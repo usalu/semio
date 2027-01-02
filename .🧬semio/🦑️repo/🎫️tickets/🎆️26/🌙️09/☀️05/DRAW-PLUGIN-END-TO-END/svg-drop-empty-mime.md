@@ -1,0 +1,5 @@
+# SVG drop with empty MIME
+
+The ShellHost clipboard/drop input funnel routes by content before calling `planDroppedFilesV1`. That planner previously required `File.type === "image/svg+xml"`, so valid `.svg` files with an empty browser MIME were routed as separate imports rather than entering the shared SVG paste and its one undo step. It now recognizes a case-insensitive `.svg` extension only when MIME is empty, keeping explicit other MIME unchanged. The shared neutral placement fixture exercises two SVG files, including uppercase extension; jsdom parses the produced markup and checks both names and the single paste placement.
+
+Focused Bun test: six passing after the change; the new case failed before the change with two unwanted measurement/import steps. This verifies the actual host planner, not a mounted browser journey. The live Draw manifest `✏️editor/🛂️manifest/🦀️.rs:318` advertises PNG/JPEG/SVG clipboard media and `image_stream::ACCEPT` is `.png,.jpg,.jpeg,.svg`; it does not advertise WebP in the live route. No native build or browser run was started.

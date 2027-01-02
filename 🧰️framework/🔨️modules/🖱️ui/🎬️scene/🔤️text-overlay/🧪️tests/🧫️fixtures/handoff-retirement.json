@@ -1,0 +1,46 @@
+[
+  {
+    "name": "waiting editor withdrawn",
+    "published": "draft",
+    "handoff": "draft",
+    "next": null,
+    "commits": [],
+    "open": null
+  },
+  {
+    "name": "waiting editor replaced",
+    "published": "draft",
+    "handoff": "draft",
+    "next": "replacement",
+    "commits": [],
+    "open": "replacement"
+  },
+  {
+    "name": "owned editor withdrawn",
+    "published": "draft",
+    "handoff": null,
+    "next": null,
+    "commits": [
+      "draft"
+    ],
+    "open": null
+  },
+  {
+    "name": "stale waiting identity cannot suppress an active commit",
+    "published": "draft",
+    "handoff": "stale",
+    "next": "replacement",
+    "commits": [
+      "draft"
+    ],
+    "open": "replacement"
+  },
+  {
+    "name": "waiting editor refreshed",
+    "published": "draft",
+    "handoff": "draft",
+    "next": "draft",
+    "commits": [],
+    "open": "draft"
+  }
+]

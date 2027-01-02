@@ -3,7 +3,7 @@
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin::original_media::OriginalMediaLoan;
-use semio_s_plugin_block_exchange::BrepDataUrl;
+use semio_plugin::glb_data_url::GlbDataUrl;
 use semio_s_plugin_block_hubs::brep::BrepPickerPreview;
 
 #[path = "🧱️representation/🦀️.rs"]
@@ -16,7 +16,7 @@ pub(crate) use publication::Block3dPickedBrepWork;
 #[derive(Default)]
 pub(super) struct Block3dBrepImportSource {
     preview: BrepPickerPreview,
-    data_url: BrepDataUrl,
+    data_url: GlbDataUrl,
     representation: BrepRepresentation,
 }
 

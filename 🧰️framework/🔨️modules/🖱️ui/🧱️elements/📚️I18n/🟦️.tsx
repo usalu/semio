@@ -483,6 +483,7 @@ export type UiTranslationSchema = {
       readonly example: UiLabelValue;
       readonly noExample: UiLabelValue;
       readonly loadingSurface: UiLabelValue;
+      readonly loadingSurfaceStalled: UiLabelValue;
       readonly loadingSurfaceFailed: UiLabelValue;
       readonly loadingSurfaceCancelled: UiLabelValue;
       readonly restartSurfaceLoading: UiLabelValue;

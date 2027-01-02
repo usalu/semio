@@ -29,7 +29,7 @@ async function readAdmittedDescriptor(row: WgpuPluginModule, receiptSource: Pack
   const descriptor = await withDescriptorLivenessV1(
     (signal, progress) => (read.readDescriptor ?? fetchPackageDescriptor)(row.pluginId, row.moduleUrl, receiptSource, signal, progress),
     read.signal,
-    { idleMs: remaining, ceilingMs: remaining, onProgress: () => { read.check(); heartbeat(); } },
+    { idleMs: remaining, deadlineMs: remaining, onProgress: () => { read.check(); heartbeat(); } },
   );
   read.check();
   assertDescriptorIdentityV1(descriptor.manifest, row.pluginId);

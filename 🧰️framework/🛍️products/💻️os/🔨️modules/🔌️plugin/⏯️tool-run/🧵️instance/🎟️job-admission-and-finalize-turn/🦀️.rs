@@ -2,9 +2,17 @@
 
 use super::*;
 use semio_framework::Fault;
+use semio_plugin_decl_app::tool_run_contract::ToolRunJobAdmission;
 use semio_framework_tool_run::{ToolRunTraceApplyCursor,ToolRunTracePage};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use std::collections::VecDeque;
+
+fn job_admission(state: ToolRunState, purpose: ToolRunJobPurpose) -> ToolRunJobAdmission {
+    match (state, purpose) {
+        (ToolRunState::Starting, ToolRunJobPurpose::Run) => ToolRunJobAdmission::Initial,
+        _ => ToolRunJobAdmission::Continuation,
+    }
+}
 
 fn advance_tool_run_trace(
     store:&mut ToolRunTraceStore,
@@ -56,7 +64,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let Some(entry) = selected_entry!(self.tool_runs) else { return Ok(()) };
         let (run, generation, state) = (entry.slot.run, entry.slot.generation, entry.slot.state);
         entry.port.wake();
-        match self.tools.build_tool_run_job_slot(&*self.stores, &*self.child_composition, entry, ToolRunJobPurpose::Run) {
+        match self.tools.build_tool_run_job_slot(&*self.stores, &*self.child_composition, entry, ToolRunJobPurpose::Run, job_admission(state, ToolRunJobPurpose::Run)) {
             Ok(Some(job)) => {
                 let entry = selected_entry_required!(self.tool_runs,"job admission")?;
                 entry.job = Some(job);
@@ -356,7 +364,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 let entry=selected_entry_required!(self.tool_runs,"finalize preparation")?;
                 if entry.member.is_none()&&!entry.operations.prepare_finalization(&self.stores.store,&mut entry.provisional,cx)?{return Ok(())}
                 let next = if entry.definition.revalidate_job.is_some() && !(entry.provisional.is_empty() && entry.member.as_ref().is_none_or(|member| member.ops.is_empty())) {
-                    match self.tools.build_tool_run_job_slot(&*self.stores, &*self.child_composition, entry, ToolRunJobPurpose::Revalidate) {
+                    match self.tools.build_tool_run_job_slot(&*self.stores, &*self.child_composition, entry, ToolRunJobPurpose::Revalidate, job_admission(entry.slot.state, ToolRunJobPurpose::Revalidate)) {
                         Ok(Some(job)) => {
                             selected_entry_required!(self.tool_runs,"revalidate admission")?.job = Some(job);
                             ToolRunFinalizePhase::Revalidating
@@ -398,4 +406,30 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
     }
 
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
+
+    #[test]
+    fn real_slot_transitions_keep_rebuilds_out_of_initial_admission() {
+        let initial = ToolRunMachine::apply(None, ToolRunEvent::Start { run: 1 }).unwrap().slot.unwrap();
+        assert_eq!(job_admission(initial.state, ToolRunJobPurpose::Run), ToolRunJobAdmission::Initial);
+        let running = ToolRunMachine::apply(Some(initial), ToolRunEvent::JobAdmitted { run: 1, generation: 0 }).unwrap().slot.unwrap();
+        let changed = ToolRunMachine::apply(Some(running), ToolRunEvent::SettingsChanged { run: 1 }).unwrap().slot.unwrap();
+        let rebuilt = ToolRunMachine::apply(Some(changed), ToolRunEvent::ChildInputsChanged { run: 1, generation: changed.generation }).unwrap().slot.unwrap();
+        assert_eq!(job_admission(rebuilt.state, ToolRunJobPurpose::Run), ToolRunJobAdmission::Continuation);
+        let finalizing = ToolRunMachine::apply(Some(rebuilt), ToolRunEvent::Finalize { run: 1, generation: rebuilt.generation }).unwrap().slot.unwrap();
+        assert_eq!(job_admission(finalizing.state, ToolRunJobPurpose::Revalidate), ToolRunJobAdmission::Continuation);
+    }
+
+    #[test]
+    fn initial_admission_is_only_the_first_run_job() {
+        for state in ToolRunState::ALL {
+            let expected = if state == ToolRunState::Starting { ToolRunJobAdmission::Initial } else { ToolRunJobAdmission::Continuation };
+            assert_eq!(job_admission(state, ToolRunJobPurpose::Run), expected);
+            assert_eq!(job_admission(state, ToolRunJobPurpose::Revalidate), ToolRunJobAdmission::Continuation);
+        }
+    }
 }

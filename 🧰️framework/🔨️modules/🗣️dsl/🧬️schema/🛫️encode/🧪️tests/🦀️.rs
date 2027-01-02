@@ -71,3 +71,6 @@ fn nested_sequence_projection_work_matches_paths() {
     let cost = u64::from(usize::BITS) + 1;
     assert_eq!(Rows::projection_key_work_bound(&[2], 3).unwrap(), 1 + 4 * cost);
 }
+
+#[path = "canonical-pack.rs"]
+mod canonical_pack;

@@ -311,3 +311,42 @@ fn graph_read_failure_invalidates_the_result_and_recovers_on_the_same_request() 
     settle(&mut store);
     assert_eq!(store.displayed_steps().len(), 3);
 }
+
+#[test]
+fn sessionless_cancel_settles_without_compiling_or_retiring_previous_result() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("sessionless-cancel.json")).unwrap();
+    assert!(crate::editor::rewriting::canvases::every_match_enabled(true, 1, Some(0)));
+    assert!(!crate::editor::rewriting::canvases::every_match_enabled(false, 1, Some(0)));
+    assert!(!crate::editor::rewriting::canvases::every_match_enabled(true, 1, None));
+    for row in rows {
+        let mut store = PreviewStore::default();
+        let prior = row["prior"].as_u64().unwrap();
+        let wanted = row["wanted"].as_u64().unwrap();
+        if row["previous"].as_bool().unwrap() {
+            store.shown = Some(PreviewResult { digest: prior, matches: vec![Match::default()], outcome: Some(Outcome::Completed), ..Default::default() });
+        }
+        let previous = store.shown.as_ref().map(|shown| shown.matches.as_ptr());
+        let mut invalid = growing_rule();
+        invalid.condition = Some("a.x =".into());
+        if row["selected"].as_bool().unwrap() { store.selected = Some(0); }
+        let asked = PreviewRequest { selected: store.selected_match().cloned(), ..request(invalid, graph(1), wanted) };
+        assert!(store.request(asked.clone()));
+        store.cancel();
+        assert_eq!(store.advance(1), 1);
+        assert!(store.session.is_none(), "{}", row["name"]);
+        assert!(!store.busy());
+        assert!(!store.outdated());
+        assert_eq!(store.selected_match(), asked.selected.as_ref());
+        assert_eq!(crate::editor::rewriting::canvases::every_match_enabled(true, store.shown().unwrap().matches.len(), store.selected), row["everyEnabled"].as_bool().unwrap());
+        let result = store.shown().unwrap();
+        assert_eq!(result.digest, wanted);
+        assert_eq!(result.outcome, Some(Outcome::Cancelled));
+        assert!(result.diagnostics.is_empty());
+        assert_eq!(store.shown.as_ref().map(|shown| shown.matches.as_ptr()), previous);
+        assert_eq!(may_apply(&store, true), Err(Message::ApplyNotReady));
+        assert!(!store.request(asked.clone()));
+        store.restart();
+        assert!(store.request(PreviewRequest { digest: wanted + 1, ..asked }));
+        assert!(store.busy());
+    }
+}

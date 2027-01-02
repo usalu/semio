@@ -51,7 +51,7 @@ test("canonical labels are total for both explicit shell locales", () => {
 });
 
 test("shell labels agree with i18next", async () => {
-  for (const vector of fixture.cases.filter((entry) => ["ui.host.fileCancelling", "ui.tree.tabsAll"].includes(entry.key))) {
+  for (const vector of fixture.cases.filter((entry) => ["ui.host.fileCancelling", "ui.tree.tabsAll", "ui.common.loadingSurfaceStalled"].includes(entry.key))) {
     if (vector.locale !== "en" && vector.locale !== "de") throw new Error("Unsupported fixture locale");
     const oracle = i18next.createInstance();
     await oracle.init({ lng: vector.locale, fallbackLng: false, resources: { [vector.locale]: uiChromeTranslationBundles[vector.locale] } });

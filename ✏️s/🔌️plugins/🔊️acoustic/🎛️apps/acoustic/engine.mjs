@@ -203,7 +203,7 @@ function simulateScene(scene, includeDecay) {
         if (!denominator) return null;
         const t = (plane - from[axis]) / denominator;
         if (t <= 1e-10 || t >= 1 - 1e-10) return null;
-        const point = Object.fromEntries(AXES.map((key) => [key, from[key] + t * (target[key] - from[key])]));
+        const point = Object.fromEntries(AXES.map((key) => [key, key === axis ? plane : from[key] + t * (target[key] - from[key])]));
         if (AXES.some((key) => key !== axis && (point[key] <= 1e-9 || point[key] >= dimensions[key] - 1e-9))) return null;
         return point;
       };
@@ -274,7 +274,13 @@ function simulateScene(scene, includeDecay) {
       return { ...pair, ...metrics(OCTAVE_BANDS.map((_, i) => i)), ...(includeDecay ? estimateDecay(pair, null) : {}), metricsByBand };
     }),
   );
-  return { volume, surfaceArea, speedOfSound, bands, pairs };
+  return { volume, surfaceArea, speedOfSound, schroederFrequencyHz: schroederFrequencyHz(volume, bands[2].rt60, bands[3].rt60), bands, pairs };
+}
+
+export function schroederFrequencyHz(volume, rt60At500Hz, rt60At1000Hz) {
+  if (![volume, rt60At500Hz, rt60At1000Hz].every(value => Number.isFinite(value) && value > 0)) return null;
+  const frequency = 2000 * Math.sqrt((rt60At500Hz / 2 + rt60At1000Hz / 2) / volume);
+  return Number.isFinite(frequency) && frequency > 0 ? frequency : null;
 }
 
 export function simulate(scene) {

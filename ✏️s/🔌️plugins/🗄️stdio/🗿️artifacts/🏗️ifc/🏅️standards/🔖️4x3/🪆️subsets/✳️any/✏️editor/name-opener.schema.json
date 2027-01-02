@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Selected IFC Name opener sample eligibility",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entity",
+    "entityId",
+    "name"
+  ],
+  "properties": {
+    "entity": {
+      "enum": [
+        "IFCWALL",
+        "IFCSLAB"
+      ]
+    },
+    "entityId": {
+      "const": 16
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 255
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

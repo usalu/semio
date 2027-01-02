@@ -1,7 +1,10 @@
 /** 🌲️ Picking through the instance hierarchy and over a held pose, compared with three.js's own raycasts. */
 import { expect, test } from "bun:test";
-import { BackSide, BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, GLBufferAttribute, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, LineSegments, Points, Matrix4, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3 } from "three";
+import { BackSide, BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, GLBufferAttribute, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, LineSegments, Points, Matrix4, Mesh, MeshBasicMaterial, Plane, Raycaster, SphereGeometry, Vector3 } from "three";
 import { WorldInstancePickIndex, worldInstanceCandidates, worldInstancedRaycast, worldSurfaceRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
+import { createWorldStaticSurfacePickerV1 } from "../../🧱️instance-layers/🧊️instance-node/👷️surface-pick-binding.ts";
+import { worldSurfaceIndexV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
+import sectionHits from "./section-hits.json";
 import progressive from "./progressive-instances.json";
 import sideFixture from "./deformed-sides.json";
 import { markWorldDeformed, raycastWorldDeformed, raycastWorldMorphLine, raycastWorldMorphPoints } from "../../🎨️mesh-render/🌲️surface-raycast/🧭️deformed/🟦️.ts";
@@ -273,4 +276,41 @@ for (const interleaved of [false, true]) test(`static hierarchy follows publishe
   verify(2, false);
   mesh.material.dispose();
   geometry.dispose();
+});
+
+
+test("section-clipped dense picks find the farther visible face like Three", async () => {
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(sectionHits.positions), 3));
+  const indices = new Uint16Array(100_002 * 3);
+  indices.set(sectionHits.head);
+  for (let at = sectionHits.head.length; at < indices.length; at += 3) indices.set(sectionHits.filler, at);
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  const plane = new Plane(new Vector3(...sectionHits.plane.slice(0, 3) as [number, number, number]), sectionHits.plane[3]);
+  const material = new MeshBasicMaterial({ side: DoubleSide, clippingPlanes: [plane] });
+  const mesh = new Mesh(geometry, material);
+  mesh.position.fromArray(sectionHits.translation); mesh.scale.fromArray(sectionHits.scale); mesh.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(...sectionHits.origin as [number, number, number]), new Vector3(...sectionHits.direction as [number, number, number]));
+  const picker = createWorldStaticSurfacePickerV1({ register: () => () => {} }, geometry);
+  picker.onSurfaceMesh(mesh);
+  try {
+    picker.raycast.call(mesh, ray, []);
+    await worldSurfaceIndexV1(geometry, 1, () => ({ positions: geometry.attributes.position!.array, indices: geometry.index!.array })).ready();
+    const oracle: Parameters<Mesh["raycast"]>[1] = [];
+    Mesh.prototype.raycast.call(mesh, ray, oracle);
+    oracle.sort((a, b) => a.distance - b.distance);
+    expect(oracle[0]!.distance).toBe(sectionHits.unclippedDistance);
+    const expected = oracle.find(hit => plane.distanceToPoint(hit.point) >= -1e-6)!;
+    expect(expected.distance).toBe(sectionHits.expectedDistance);
+    for (const cast of [worldSurfaceRaycast, picker.raycast]) {
+      const hits: Parameters<Mesh["raycast"]>[1] = [];
+      cast.call(mesh, ray, hits);
+      expect(hits[0]?.distance).toBe(expected.distance);
+      expect(hits[0]?.faceIndex).toBe(expected.faceIndex);
+      material.clippingPlanes = null;
+      const uncut: Parameters<Mesh["raycast"]>[1] = [];
+      cast.call(mesh, ray, uncut);
+      expect(uncut[0]?.distance).toBe(sectionHits.unclippedDistance);
+      material.clippingPlanes = [plane];
+    }
+  } finally { picker.onSurfaceMesh(null); geometry.dispose(); material.dispose(); }
 });

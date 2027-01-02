@@ -22,17 +22,19 @@ export function Inspector(props: { readonly inspected: Inspected | null; readonl
   return (
     <Column as="section" aria-label={t("viewer.inspector")} className="min-h-20">
       <Cell><h3 className="m-0 text-[0.65rem] uppercase tracking-wide text-muted-foreground">{t("viewer.inspector")}</h3></Cell>
-      {inspected === null ? (
-        <Note>{t(hasValues ? "viewer.inspectorHint" : "viewer.inspectorNone")}</Note>
-      ) : (
-        <Cell><p role="status" className="m-0 flex flex-wrap items-baseline gap-double text-xs">
-          <strong className="text-sm">{inspected.value.label[language]}</strong>
-          <span className="font-mono text-base">{valueText(inspected.value, language)}</span>
-          <Tag>{inspected.value.quantity}</Tag>
-          {inspected.item?.bone === undefined ? null : <Tag title={t("viewer.bone")}>{props.asset.rig.bones.find((bone) => bone.id === inspected.item?.bone)?.title[language] ?? inspected.item.bone.replaceAll("-", " ")}</Tag>}
-          {inspected.item?.region === undefined ? null : <Tag title={t("viewer.region")}>{props.asset.thermal.regions.find((region) => region.id === inspected.item?.region)?.title[language] ?? inspected.item.region.replaceAll("-", " ")}</Tag>}
-        </p></Cell>
-      )}
+      <Cell className="grow">
+        {inspected === null ? (
+          <p className="m-0 max-w-[70ch] text-xs leading-normal text-muted-foreground">{t(hasValues ? "viewer.inspectorHint" : "viewer.inspectorNone")}</p>
+        ) : (
+          <p role="status" className="m-0 flex flex-wrap items-baseline gap-double text-xs">
+            <strong className="text-sm">{inspected.value.label[language]}</strong>
+            <span className="font-mono text-base">{valueText(inspected.value, language)}</span>
+            <Tag>{inspected.value.quantity}</Tag>
+            {inspected.item?.bone === undefined ? null : <Tag title={t("viewer.bone")}>{props.asset.rig.bones.find((bone) => bone.id === inspected.item?.bone)?.title[language] ?? inspected.item.bone.replaceAll("-", " ")}</Tag>}
+            {inspected.item?.region === undefined ? null : <Tag title={t("viewer.region")}>{props.asset.thermal.regions.find((region) => region.id === inspected.item?.region)?.title[language] ?? inspected.item.region.replaceAll("-", " ")}</Tag>}
+          </p>
+        )}
+      </Cell>
     </Column>
   );
 }

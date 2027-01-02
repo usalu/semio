@@ -1,7 +1,7 @@
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
 import schema from "../🧬️schema/📤️export-request/🔣️.json" with { type: "json" };
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
-import { iconRenderPort, type IconRenderRequest } from "@semio-tech/ui-react";
+import { iconRenderPort, type IconRenderExportResult, type IconRenderRequest, type IconRenderResult } from "@semio-tech/ui-react";
 import { meshAssetTransportUrl } from "@semio-tech/framework/assets/mesh";
 import { MESH_DELIVERY_CATALOG } from "@semio-tech/framework/assets/mesh";
 import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
@@ -22,7 +22,7 @@ export function prepareIconRenderRequest(value: unknown) {
   validateExtent(request.width, request.height);
   return {
     request,
-    render: (signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) => renderPrepared(request, signal, progress, options),
+    render: (signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) => renderWithResolvedAssets(request, signal, resolved => iconRenderPort.render(resolved, signal, progress, options)),
   };
 }
 
@@ -32,7 +32,16 @@ export async function renderIconRequest(request: IconRenderRequest, signal?: Abo
   return prepareIconRenderRequest(request).render(signal, progress, options);
 }
 
-async function renderPrepared(request: IconRenderRequest, signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) {
+/** 📦️ Renders a file or clipboard payload through the same asset transport as a preview. */
+export async function renderIconExportRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: RenderProgress) {
+  signal?.throwIfAborted();
+  const prepared = prepareIconRenderRequest(request);
+  return renderWithResolvedAssets<IconRenderExportResult | IconRenderResult>(prepared.request, signal, resolved => iconRenderPort.renderExport
+    ? iconRenderPort.renderExport(resolved, signal, progress)
+    : iconRenderPort.render(resolved, signal, progress));
+}
+
+async function renderWithResolvedAssets<Result>(request: IconRenderRequest, signal: AbortSignal | undefined, render: (resolved: IconRenderRequest) => Promise<Result>): Promise<Result> {
   signal?.throwIfAborted();
   const assemblyReads = request.sources && request.sources.length > 1 ? new AbortController() : null;
   const readSignal = assemblyReads && signal ? AbortSignal.any([signal, assemblyReads.signal]) : assemblyReads?.signal ?? signal;
@@ -56,7 +65,7 @@ async function renderPrepared(request: IconRenderRequest, signal?: AbortSignal, 
       ? { ...request, sources: await Promise.all(request.sources.map(async (source) => ({ ...source, assetUrl: await resolveAsset(source.assetUrl) }))) }
       : { ...request, assetUrl: await resolveAsset(request.assetUrl) };
     signal?.throwIfAborted();
-    return await iconRenderPort.render(resolved, signal, progress, options);
+    return await render(resolved);
   } catch (error) {
     assemblyReads?.abort(error);
     throw error;

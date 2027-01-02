@@ -1,10 +1,64 @@
 # BEM Energy release status
 
-Updated 2027-01-01 at 13:24 UTC. The installed GitHub Pages checkout still matches the verified predecessor. Its entrypoint, manifest and storage worker matched their exact digests in `20270101T124459314Z-66661-jfkm5t`, and the certified candidate directory was absent. The native Energy/Stdio descriptor command, focused native exchange test and independent EnergyPlus runner are still waiting for host memory admission. At 12:16 free disk was below the hard floor again, memory headroom was negative and all nine remote executors were draining. [Release steps](current-release-run-order.md) [Admission and workflow audit](release-resource-and-workflows-1154.md)
+Updated 2027-01-01 at 16:49 UTC. The [GitHub Pages checkout](/Users/ueli/Documents/bem.semio-tech.com) holds the verified predecessor. Its entrypoint, manifest and worker matched the exact prior digests in `20270101T164828958Z-9031-qt9qau`. The current release candidate directory is absent. The native descriptor was still waiting for its initial memory grant after 29,813 seconds. The one idle host reported by the fleet has execution roles disabled by operator configuration. The native app still needs end-to-end parametric orchestration and a cooperative large-file parser. [Current release steps](current-release-run-order.md) · [Resource and execution evidence](release-admission-1555.md)
 
-The full production source check for Energy, Stdio Binary and Stdio passed all 995 package owners in `20270101T130801995Z-93591-ffzjfw`. The scoped channel-source split passes the strict test-plus-testkit limit at 3,981 of 4,000 with no Cargo manifest or lock changes. The live renderer entry and exact current app channel checks passed. The release browser receipt is now v37 and accepts only all 60 passing scenario identities across the existing 13 gates. The isolated real stager and 37 acceptance support tests passed. [Channel source ownership](channel-30-wire-owner-split.md) [Full browser receipt](full-browser-scenario-receipt-20270101.md)
+Production source admission passed across the complete 995-unit Energy/Stdio cut in `20270101T164828967Z-9030-18omot`. The exact channel 29 landmark check passed in `20270101T160848877Z-58733-melwy4`. Browser receipt v39 requires all 60 scenarios, 15 named workflow outcomes and the existing 13 outer gates. The combined scene, run, inventory, release gate and cache-stream checks passed 43 tests and 978 assertions in `20270101T164828969Z-9033-9mxerv`. The earlier isolated Pages stager passed, including refusal of stale or incomplete evidence. The current candidate still needs native and real-browser verification. [New BESTEST run-bound meter evidence](acceptance-run-bound-meters-20270101.md)
 
 ## Verification
+
+- The 3D model now indexes hull surfaces once and tessellates only visible geometry while retaining the whole-model camera. The independent work-count and direct source checks passed. [Scene rendering](scene-zone-hull-index-20270101.md)
+
+- The gbXML Open path now transfers parsed strings into the importer without an intermediate deep copy. Independent XML semantics and native source admission passed. Native allocation-identity execution is still pending. [gbXML ownership](gbxml-owned-open.md)
+
+- Startup downloads now stay cancellable when CacheStorage rejects access, through the actual streamed response body. The bundled worker check passed before and after headers. [Worker fallback](worker-cache-fallback-cancel-20270101.md)
+
+- Long Variation descriptions now wrap at the shared UI text capacity without dropping second and third settings. The Unicode and retained-status checks passed. [Variation label wrapping](variation-unicode-wrap-20270101.md)
+
+- The current combined release gate, site transaction, export, Results and saved Variation checks passed 74 tests and 930 assertions in `20270101T160848884Z-58731-kb7kyw`. Native compilation and actual current-candidate browser acceptance remain pending.
+
+- Parametric comparison now refuses a stale completed baseline, including an incomplete replay that can still reach the public raw queue. [Stale baseline](stale-baseline-comparison.md)
+
+- Model and surface downloads now use a bounded UTF-8 basename and rename reserved Windows device stems. [Portable export names](energy-export-name-20270101.md)
+
+- The shared CSV and HTML writer now serializes a single rectangular table without an intermediate deep clone. The surface CSV action uses this path. [Rectangular writer](results-rectangular-writer-20270101.md)
+
+- The Pages stager now validates installed files and immutable trees before the commit record, and preserves edits detected before publication or recovery. Actual staging, crash and contention checks passed on isolated directories. [Pages transaction](pages-transaction-precommit-20270101.md)
+
+- Surface export now looks up names in one borrowed index, avoiding repeated geometry projection for CSV and XLSX rows. [Surface export names](surface-export-names-20270101.md)
+
+- Saved Variation progress now requires complete checked journal replay. Invalid sequences show localized feedback instead of a seemingly valid partial queue. [Variation journal](variation-journal-checked.md) A valid saved plan now shows the last recorded status of every run. [Saved variation status](variation-saved-status.md)
+
+- The Hourly chart now reads the visible window directly from the ledger. An annual series contributes only 24 hourly values to an interior daily window. The independent range model, chart readout checks and native source admission passed. [Results ledger range](results-ledger-window-20270101.md)
+
+- Normal model export now formats only the ten diagnostics shown to the user and preserves the exact bilingual remainder count. [Export notice](export-notice-bounded.md)
+
+- Pure-water pump power now uses density at the actual pump inlet. An out-of-range inlet follows the existing Energy fault close with a localized plant-specific reason. The independent EnergyPlus pump points and mounted source checks pass. The native fault and retirement law remains unexecuted. [Pump density](pump-water-split-20270101.md)
+
+- Results now keeps the requested zone or explains its absence. An invalid positive address no longer displays building totals or another zone. Its focused source and independent checks passed. [Results zone selection](results-zone-address-20270101.md)
+
+- The Energy classifier can now accept a borrowed staged source. The paid JSON receiver now carries the original Source issuer into its effect callback. Normal Open still needs the actual paid coordinator and receipt-gated completion. [Classifier borrow](natural-energy-classifier-borrow-20270101.md) [Source-bearing callback](natural-source-effect-admission-20270101.md)
+
+- A full Repo claim snapshot can now observe a newer release instead of reserving every read slot for old cached events. The TypeScript readers and independent fold checks passed. The reader also preserves the last complete listing after an enumeration error. The installed native Repo binary still requires refresh. [Claim refresh](claim-cache-release-refresh-20270101.md) [Listing integrity](claim-listing-integrity-20270101.md)
+
+- Native Save completion now carries the issuing app identity across a switch to another active app. The original owner and cancellation checks pass their independent fixture. Localized typed fault rendering remains separate. [Save completion ownership](native-save-owner.md)
+
+- Streamed natural-file admission now requires one original input or a retry with empty input slots. The focused ownership checks and direct native source admission passed. [Stream admission](natural-stream-source-admission-20270101.md) The fallback action now waits for decoder funding before decoding arguments or creating the stream. Its focused source and SQLite checks passed. [Action admission](natural-file-action-admission-20270101.md)
+
+- The native shard runtime moved its original event, range custody and frame/wire state into a dedicated owner. The scoped source checks and independent wire fixture passed. The wider 659-package OS production source check has one remaining budget failure in shell actions. [Shard custody](shard-custody-extraction-20270101.md) [Shell split](shell-plugin-planner-20270101.md)
+
+- Shell plugin dependency and retirement planning now runs through the existing plugin owner. All 24 native laws retained their fixtures. The focused source and independent closure checks passed, and the larger stateful shell-actions owner still exceeds its source budget. [Shell planner ownership](shell-plugin-planner-20270101.md)
+
+- Typed JSON staging now records and checks the original Source for borrowing and paid retirement. The native foreign-Source and cancellation law is authored. The source and independent tests pass. [Staged JSON custody](natural-json-staged-origin-20270101.md)
+
+- The WGPU replay vocabulary now lives with existing host plumbing. Current native-config source closure and independent packet-fixture checks pass for both affected packages. [WGPU replay owner](kernel-replay-host-split.md)
+
+- The WGPU kernel pool now passes its original source limits with tests included. The separate retained owner keeps publication, operation-window and range custody laws. The manifest app-surface test split also restored its existing source budget. [WGPU retained split](wgpu-kernel-retained-boundary.md) [Manifest test split](app-surface-test-split.md)
+
+- The Results chart now shares the visible hour between plotted values and keyboard or hover labels. The mounted Results and run-observation tests passed 5 cases and 60 assertions. [Results chart](results-chart-readout-stage.md)
+
+- The original mesh component remap and the two scene-resource fixtures were recovered from authenticated owner-matched source. Their independent oracles and direct test-inclusive source checks passed. Source admission also passed for the 12 directly checked framework packages. [Mesh remap](mesh-preview-remap-custody-20270101.md) [Scene resources](scene-shared-content-20270101.md) [Framework recovery](release-replica-leaves-1427.md)
+
+- The Energy-owned staged JSON classifier preserves existing schema precedence in funded steps and authenticates subsequent work to the same Source issuer. The live Open pipeline still needs the paid source and receiving owner integration. [Energy format classification](natural-energy-classification-20270101.md)
 
 - The core parametric queue now enforces the original tool-run binding and one canonical plan shape across start, direct events and checked replay. Its neutral checks and native source closure pass. Public parametric execution still needs the actual factory, timed transition and runtime cancellation. [Bound run](run-queue-binding-20270101.md) [Plan shape](queue-plan-admission-live-20270101.md)
 
@@ -484,3 +538,13 @@ The full production source check for Energy, Stdio Binary and Stdio passed all 9
 - The local cache scan and remote readiness recheck yielded no verified eligible recovery route. The pinned physical wall oracle still has inputs only. [Release capacity](release-admission-1320.md)
 
 The service timer now catches up in bounded work while retaining exact disarm ownership at the clock boundary. The independent neutral and source checks passed. The native effect executor and paid timer receipt still need a separate integrated change. The latest full BEM/Stdio production source preflight again admitted all 995 units in `20270101T135538206Z-48485-2fjln8`. [Mounted timer law](host-timer-repeat-live-20270101.md)
+
+## 14:06 UTC integration check
+
+- Exact current preflight admitted all 15 Energy editor packages with tests. The main editor retained 3,542 source bytes of headroom in `20270101T140147202Z-56461-xfzjcs`. The live channel 29 representation and release landmarks still match in `20270101T140559508Z-61629-v675zq`.
+- Browser tests now read the exact simulation run ID and latest visible state in a single browser turn. The 38 focused harness and inventory tests passed with 920 assertions. [Simulation evidence](run-observation-20270101.md)
+- The live variation preview now resolves only the requested target label and avoids full name materialization during validation. [Variation preview](variation-target-labels-20270101.md)
+- The actual native timer loop skips missed repeat periods. Its paid ownership, cancellation on dropped tasks and initial refusal acknowledgement remain unmounted. [Native timer](host-timer-executor.md) [Event-driven integration route](parametric-lifecycle-event-1402.md)
+- Exact predecessor index, manifest and worker still match the Pages checkout in `20270101T135733831Z-51014-0n1cag`. No fresh candidate is present. Managed native build, native tests and wall-specific EnergyPlus execution are still waiting for host admission.
+
+The full release source check briefly lost four framework leaves to shared replica drift. All six production leaves and the linked-input test companion and fixture are now recovered with verified author custody. The full 995-unit production source closure passes again. The test-specific surface source cap repair is in progress. [Exact source recovery](release-replica-leaves-1414.md)

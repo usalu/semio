@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "id": "unset", "input": { "entityId": "16", "name": "Wall" }, "value": null, "output": { "entityId": "16", "name": null }, "en": "Unset Name", "de": "Name entfernen" },
+    { "id": "set-empty", "input": { "entityId": "16", "name": null }, "value": "", "output": { "entityId": "16", "name": "" }, "en": "Set Name", "de": "Name setzen" }
+  ]
+}

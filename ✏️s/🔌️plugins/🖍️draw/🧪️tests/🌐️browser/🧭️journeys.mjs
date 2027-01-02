@@ -35,7 +35,7 @@ const flag = name => { const index = args.indexOf(name); assert(index >= 0 && ar
 const url = new URL(flag("--serve")), locale = flag("--locale"), output = resolve(flag("--output"));
 const only = args.includes("--journey") ? flag("--journey") : undefined;
 const browserEngine = args.includes("--browser") ? flag("--browser") : "chromium";
-assert(browserEngine === "chromium" || browserEngine === "webkit" && only === "rasterOrientation", "WebKit is supported for rasterOrientation");
+assert(browserEngine === "chromium" || browserEngine === "webkit" && ["rasterOrientation", "cropRasterPicker"].includes(only), "WebKit is supported for rasterOrientation and cropRasterPicker");
 const releaseVersion = args.includes("--release-version") ? flag("--release-version") : undefined;
 const manifestSha256 = args.includes("--manifest-sha256") ? flag("--manifest-sha256") : undefined;
 assert(manifestSha256 === undefined || releaseVersion && /^[a-f0-9]{64}$/u.test(manifestSha256), "--manifest-sha256 needs a lowercase SHA-256 and --release-version");
@@ -45,7 +45,7 @@ const gpuBackend = process.env.SEMIO_PAGES_GPU ?? "software";
 assert(fixture.locales.includes(locale), "Explicit supported locale required");
 assert(["native", "software"].includes(gpuBackend), "Supported GPU backend required");
 url.searchParams.set("plugin", "draw");
-if (["keyboardShapeModifiers", "clipboardSource", "gradientHandles", "patternPreview", "brushPressure", "canvasRetirement", "importAndExport", "rasterOrientation"].includes(only)) url.searchParams.set("lang", locale);
+if (["keyboardShapeModifiers", "clipboardSource", "gradientHandles", "patternPreview", "brushPressure", "canvasRetirement", "importAndExport", "rasterOrientation", "cropRaster", "cropRasterPicker"].includes(only)) url.searchParams.set("lang", locale);
 mkdirSync(output, { recursive: true });
 const labels = fixture.labels[locale];
 const mod = process.platform === "darwin" ? "Meta" : "Control";
@@ -1098,7 +1098,12 @@ const reloadPinnedDraw = async draw => {
 Object.assign(journeys, {
   canvasRetirement: draw => canvasRetirementJourneyV1(draw),
   tabHandover: draw => tabHandoverJourneyV1(draw, { url, manifestUrl, pin: releasePin, validate: validateReleasePinV1, ready: shared.ready, shapes: fixture.shapes }),
-  cropRaster: draw => cropJourneyV1(draw, { locale, exportCommand: shared.exportCommand }),
+  cropRaster: draw => cropJourneyV1(draw, { locale, output, exportCommand: shared.exportCommand,
+    settle: () => settleDrawSaveV1(draw.page), reload: () => reloadPinnedDraw(draw),
+  }),
+  cropRasterPicker: draw => cropJourneyV1(draw, { locale, exportCommand: shared.exportCommand, input: "picker",
+    settle: () => settleDrawSaveV1(draw.page), reload: () => reloadPinnedDraw(draw),
+  }),
   coalescedPen: draw => coalescedPenJourneyV1(draw, fixture.colour),
   brushPressure: draw => pressureJourneyV1(draw, fixture.colour, () => reloadPinnedDraw(draw)),
   mobileTouch: draw => touchPinchJourneyV1(draw, fixture.colour, {
@@ -1140,7 +1145,7 @@ try {
   report.browserVersion = browser.version();
   for (const [name, journey] of Object.entries(journeys)) {
     if (cancelled) break;
-    if (["tabHandover", "brushPressure", "mobileTouch", "keyboardShapeModifiers", "clipboardSource", "patternPreview", "canvasRetirement"].includes(name) && only !== name) continue;
+    if (["tabHandover", "brushPressure", "mobileTouch", "keyboardShapeModifiers", "clipboardSource", "patternPreview", "canvasRetirement", "cropRasterPicker"].includes(name) && only !== name) continue;
     if (only && name !== only) continue;
     const errors = [], row = { name, passed: false };
     report.journeys.push(row);

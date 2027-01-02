@@ -168,6 +168,9 @@ describe("📤️ export panel", () => {
     fireEvent.click(within(document.querySelector('[data-format="svg"]') as HTMLElement).getByRole("button"));
     await screen.findByRole("progressbar", { hidden: true }).catch(() => undefined);
     expect((within(document.querySelector('[data-format="pdf"]') as HTMLElement).getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+    const details = document.querySelector<HTMLDetailsElement>("details:has([data-formats])")!;
+    fireEvent.click(details.querySelector("summary")!);
+    expect(details.open).toBe(false);
     fireEvent.click(await screen.findByRole("button", { name: ENGLISH["action.cancel"] }));
     await waitFor(() => expect(document.querySelector("[data-result]")!.textContent).toContain(ENGLISH["detail.export.cancelled"]));
     expect(exporter).toHaveBeenCalledTimes(1);

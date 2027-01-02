@@ -197,6 +197,7 @@ pub struct ShellNativeRangeSources {
     actor_generation: u64,
     private: semio_framework_blob_folder::NativeBlobReadScope,
     durable: std::sync::Arc<[semio_framework_blob_folder::BlobFolder]>,
+    mailbox: ArtifactMailboxSender,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -215,6 +216,22 @@ impl ShellNativeRangeSources {
         match self.durable.get(index - private) {
             Some(folder) => folder.open_exact(address, length),
             None => Ok(None),
+        }
+    }
+
+    /// 📦️ Reads an immutable snapshot from the captured binding's private and admitted durable blob sources.
+    pub fn read_raw_blob(&self, hash: &str, length: usize, cancelled: &impl Fn() -> bool) -> Result<Vec<u8>, &'static str> {
+        use semio_framework_blob_folder::{BlobError, BlobRead, parse_address};
+        let address = parse_address(hash).map_err(|_| "link-read.invalid-blob")?;
+        let cancelled = || cancelled() || self.mailbox.live_catalog_generation() != Some(self.actor_generation);
+        let result = self.private.read_raw_exact(&address, length, &self.durable, &cancelled);
+        if cancelled() { return Err("link-read.cancelled"); }
+        match result {
+            Ok(BlobRead::Present(bytes)) => Ok(bytes),
+            Ok(BlobRead::Pending) => Err("link-read.target-unavailable"),
+            Err(BlobError::Corrupt(_) | BlobError::Malformed(_) | BlobError::Mismatch(_)) => Err("link-read.blob-integrity"),
+            Err(BlobError::Cancelled) => Err("link-read.cancelled"),
+            Err(_) => Err("link-read.target-unavailable"),
         }
     }
 
@@ -302,7 +319,7 @@ impl ShellSyncChannel {
         let actor_generation = self.active_native_actor_generation()?;
         let private = semio_framework_blob_folder::capture_owned_blob_sources(&owner.native_blob_binding());
         Some(ShellNativeRangeSources {
-            owner, actor_generation, private, durable: std::sync::Arc::clone(&self.native_blob_folders),
+            owner, actor_generation, private, durable: std::sync::Arc::clone(&self.native_blob_folders), mailbox: self.cmd_tx.clone(),
         })
     }
 

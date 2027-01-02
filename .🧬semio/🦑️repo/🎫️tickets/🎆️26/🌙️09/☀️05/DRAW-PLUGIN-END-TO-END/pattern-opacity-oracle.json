@@ -1,0 +1,28 @@
+{
+  "description": "One shared opaque/translucent image tile, independent fill and stroke alpha, and separate element and group alpha.",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"32\" height=\"32\"><defs><pattern id=\"tile\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\"><image width=\"4\" height=\"4\" preserveAspectRatio=\"none\" image-rendering=\"optimizeSpeed\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></pattern></defs><g opacity=\"0.8\"><path d=\"M8 8H24V24H8Z\" fill=\"url(#tile)\" fill-opacity=\"0.25\" stroke=\"url(#tile)\" stroke-opacity=\"0.75\" stroke-width=\"4\" opacity=\"0.6\"/></g></svg>",
+  "size": [
+    32,
+    32
+  ],
+  "authored": {
+    "fillOpacity": 0.25,
+    "strokeOpacity": 0.75,
+    "elementOpacity": 0.6,
+    "groupOpacity": 0.8
+  },
+  "samples": {
+    "fill": [
+      12,
+      12
+    ],
+    "stroke": [
+      6,
+      12
+    ],
+    "background": [
+      1,
+      1
+    ]
+  }
+}

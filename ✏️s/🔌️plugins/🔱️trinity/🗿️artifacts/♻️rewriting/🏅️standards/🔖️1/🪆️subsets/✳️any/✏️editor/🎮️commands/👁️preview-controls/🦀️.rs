@@ -17,7 +17,7 @@ use semio_plugin::app::ChildContentView;
 use semio_plugin::{Effect, Emit, Fault, NoConfigMutation, ViewModel};
 use semio_s_artifact_stdio_semio_graph::schema::mutations::SemioGraphMutation;
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
-use semio_s_trinity_port_graph_rewriting::{Outcome, Step};
+use semio_s_trinity_port_graph_rewriting::{Outcome, SharedStep};
 use semio_ui_locale::Locale;
 
 /// 🏁️ Whether the shown result may be applied: it must be current, and an unfinished one confirmed.
@@ -107,7 +107,7 @@ pub fn commit_expression(preview: &mut PreviewStore, state: &RewritingSnapshot) 
 pub const APPLY_LEAVES: usize = 600;
 
 /// ✂️ The leading steps whose leaves fit into one edit, and those leaves.
-pub fn fitting_steps(graph: &SemioGraphSnapshot, steps: &[std::sync::Arc<Step>]) -> (usize, Vec<SemioGraphMutation>) {
+pub fn fitting_steps(graph: &SemioGraphSnapshot, steps: &[SharedStep]) -> (usize, Vec<SemioGraphMutation>) {
     graph_leaves_fitting(graph, steps, APPLY_LEAVES)
 }
 

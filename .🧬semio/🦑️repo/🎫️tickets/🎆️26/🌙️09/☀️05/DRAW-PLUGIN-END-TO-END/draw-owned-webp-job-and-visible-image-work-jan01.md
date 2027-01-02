@@ -1,0 +1,11 @@
+# Owned paged WebP job and visible image work
+
+The WebP crate now exposes one controlled owner for still-image admission, decode, page copying, and final paged-raster transfer. It quotes each state transition before moving the original or its result. It reports decode and copy progress separately. Cancel closes admission and result transfer while retaining partial buffers for controlled retirement. The existing native codec parity test covers the new owner across the Sharp image corpus, including denied admission and processing grants, denied final transfer with the result held, and cancellation during paging. The separate reference suite passed 22 tests in `20270101T163730891Z-34669-n5mcgx`. Native compilation and execution remain pending.
+
+The Draw project still needs this job wired into the reserved picker and its publication worker. The artifact owns a separate Cargo workspace and lockfile, and its IO crate does not yet depend on `semio-framework-pixels-webp`. The current publication path sends decoded raster pages. A source-custody contract is still needed before claiming that saved documents retain the authored compressed WebP bytes. See [actual entry routes](webp-entry-routes-preflight-jan01.md), [reserved worker preflight](webp-paged-production-preflight-jan01.md), and [saved source custody](webp-saved-custody-preflight-jan01.md).
+
+Draw now schedules decoding for visible image and pattern references and keeps transparent mask references eligible. Chrome verified that a hidden-only tile is skipped, enters the queue on reveal and cancels on hide. All 28 related tests passed. See [transparent image work](transparent-scope-image-work.md).
+
+The missing ShellHost checkpoint observer was restored and passed the focused contract tests. The refreshed authored Draw linker passed 2,375 modules after the preview changes in `20270101T163730890Z-34670-x8cx5i`. The checkpoint module has no new live mounted-hub proof, as recorded in [checkpoint linkage](checkpoint-observation-linkage-jan01.md).
+
+The exact native producer and all dependent acceptance and promotion runs were live in `20270101T163730884Z-34672-j7n9b5`. The producer still waited on the 1,280 MB reservation and the Pages folder still contained the previous preview.

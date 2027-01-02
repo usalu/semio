@@ -8,6 +8,9 @@ use semio_framework_trace::allocate_operation_id;
 
 #[path = "🛰️range-pump.rs"]
 pub mod range_pump;
+#[path = "resident-source.rs"]
+pub mod resident_source;
+pub use resident_source::NativeRetainedDispatchLoan;
 
 /// 📋️ The program authors one event's immutable work, deadline duration and physical currencies.
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize)]

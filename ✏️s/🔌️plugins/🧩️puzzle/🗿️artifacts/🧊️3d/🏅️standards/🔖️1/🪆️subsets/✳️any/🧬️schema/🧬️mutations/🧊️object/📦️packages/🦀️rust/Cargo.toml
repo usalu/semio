@@ -33,4 +33,5 @@ serde = { workspace = true, optional = true }
 testing = ["dep:serde", "semio-s-artifact-puzzle-3d-model/testing", "semio-s-artifact-puzzle-3d-mutations-vortex/testing"]
 
 [dev-dependencies]
+serde_json = { workspace = true }
 serde = { workspace = true }

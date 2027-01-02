@@ -21,5 +21,8 @@
   "creditsPerTurn": 1,
   "indexRows": 3,
   "occupancyRows": 2,
-  "totalRows": 14
+  "totalRows": 37,
+  "engineRows": 23,
+  "lateInvalidPin": 21,
+  "minimumCleanupTurns": 4
 }

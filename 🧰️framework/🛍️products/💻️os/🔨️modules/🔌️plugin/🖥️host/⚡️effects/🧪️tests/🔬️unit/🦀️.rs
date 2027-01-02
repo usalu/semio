@@ -546,3 +546,39 @@ fn original_retirement_loan_closes_router_after_semantic_deadline(){
  original.caller.turn_with_decoder(ROUTER_ORIGINAL_STOCK,&mut original.decoder,|cx|{cx.with_original_work_loan(64,0,|cx|{assert!(cx.should_yield());cx.with_original_retirement(|cx|{assert!(!cx.retirement_should_yield());job.close_step(cx)?;Ok(())})})}).unwrap();
  assert!(job.terminal_is_empty());drop(job);original.finish();
 }
+
+#[test]
+fn timer_repeat_cadence_skips_missed_intervals_and_retires_at_clock_end() {
+    use super::async_effect_executor::next_timer_deadline;
+    for (expiry, now, period, expected) in [(100, 450, 100, Some(500)), (30, 30, 10, Some(40)), (0, 1_000_000_000_000, 1, Some(1_000_000_000_001)), (u64::MAX - 3, u64::MAX - 2, 2, Some(u64::MAX - 1)), (0, u64::MAX, 1, None), (u64::MAX, u64::MAX, 1, None)] {
+        assert_eq!(next_timer_deadline(expiry, now, period), expected);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn timer_executor_skips_backlog_and_releases_at_clock_end() {
+    let runtime = Arc::new(ManualRuntime::new(0).await);
+    let (executor, injector, actors) = executor(runtime.clone()).await;
+    activate(&executor, &actors, runtime.as_ref(), 1, 0).await;
+    let package = PackageId("timer".to_string());
+    let dispatch = EffectDispatchContext { router_turn_grant: fixture_router_grant(), actor: 1, package: package.clone(), lane: 0, capability: None };
+    executor.execute(&dispatch, &[Effect::SetTimer { id: 7, after_ms: 10, repeat: true }]).await;
+    runtime.drive().await;
+    assert_eq!(executor.services.timers.armed_count(&package).await, 1);
+    runtime.set_now_ms(10_000).await;
+    runtime.drive().await;
+    assert_eq!(injector.recorded().await.len(), 1);
+    runtime.drive().await;
+    assert_eq!(injector.recorded().await.len(), 1);
+    runtime.set_now_ms(u64::MAX).await;
+    runtime.drive().await;
+    assert_eq!(injector.recorded().await.len(), 2);
+    assert_eq!(executor.services.timers.armed_count(&package).await, 0);
+    let other = executor.services.timers.arm(package.clone(), 1, 0, 0, u64::MAX, None).await.unwrap();
+    executor.execute(&dispatch, &[Effect::SetTimer { id: 8, after_ms: 1, repeat: false }]).await;
+    runtime.drive().await;
+    assert_eq!(executor.services.timers.armed_count(&package).await, 1);
+    assert!(executor.services.timers.disarm(other).await);
+    assert_eq!(executor.services.timers.armed_count(&package).await, 0);
+    assert_eq!(injector.recorded().await.len(), 2);
+}

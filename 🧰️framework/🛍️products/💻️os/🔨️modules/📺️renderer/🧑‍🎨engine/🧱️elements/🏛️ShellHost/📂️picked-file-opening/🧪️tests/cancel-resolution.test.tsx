@@ -1,4 +1,5 @@
 import * as React from "react";
+import Ajv from "ajv";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { openPickedFileV1, type PickedFileFlowPortV1 } from "../🟦️.ts";
@@ -84,4 +85,42 @@ for (const phase of fixture.publication) test(phase.name, async () => {
     expect(events).toEqual(phase.held);
   } finally { gate.resolve(); await open; }
   expect(events).toEqual(phase.released);
+});
+
+
+test(fixture.lateImport.name, async () => {
+  const row = fixture.lateImport;
+  expect(new Ajv().validate(fixture.lateImportSchema, row)).toBe(true);
+  const entered = Promise.withResolvers<void>();
+  const result = Promise.withResolvers<number>();
+  const destroyed = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const events: string[] = [];
+  let document = row.prior, busy = false, first = true;
+  const port: PickedFileFlowPortV1<string, { name: string }> = {
+    select: async () => ({ name: row.file }),
+    claim: () => { if (busy) return false; busy = true; return true; },
+    release: () => { busy = false; events.push("release"); },
+    track: () => ({ signal: first ? controller.signal : new AbortController().signal, cancel: () => controller.abort(), finish: () => { events.push("finish"); }, progress() {} }),
+    route: async () => ({ kind: "routed", artifactRef: "energy", resolution: {} }) as never,
+    resolveOwner: async () => "energy",
+    importInto: async () => { if (!first) return row.instance; entered.resolve(); return result.promise; },
+    commit: async (_owner, _instance, _task, adopt) => { document = row.replacement; adopt(); return true; },
+    destroy: async (_owner, instance) => { expect(instance).toBe(row.instance); events.push("destroy"); destroyed.resolve(); },
+    report: () => {}, notify: outcome => { events.push(outcome.kind); },
+  };
+  const opening = openPickedFileV1(port);
+  await entered.promise;
+  controller.abort();
+  expect(document).toBe(row.prior);
+  await opening;
+  result.resolve(row.instance);
+  await destroyed.promise;
+  expect(document).toBe(row.prior);
+  expect(events).toEqual(row.cancelledEvents);
+  expect(busy).toBe(false);
+  first = false; events.length = 0;
+  await openPickedFileV1(port);
+  expect(document).toBe(row.replacement);
+  expect(events).toEqual(row.recoveryEvents);
 });

@@ -1,4 +1,5 @@
-import { assetAbort, assetCancellation, assetPumping, bindings, closed, closing, diagnosticsStamp, failed, frameInput, frameSequence, frameTurns, INTROSPECTION_STEP_BUDGET_MS, lastStepOutcome, lastWorld3dAcceptedFrameDiagnostic, lifecycle, mediaRegistry, originalFrameSource, quarantined, runtime, setFailed, setFrameSequence, setLastFrame, setLastWorld3dAcceptedFrameDiagnostic, setPendingFault, setQuarantined } from "../🧵️state/🟦️.ts";
+import { assetAbort, assetCancellation, assetPumping, bindings, closed, closing, diagnosticsStamp, failed, frameInput, frameSequence, frameTurns, INTROSPECTION_STEP_BUDGET_MS, lastStepOutcome, lastWorld3dAcceptedFrameDiagnostic, lifecycle, originalFrameSource, quarantined, runtime, setFailed, setFrameSequence, setLastFrame, setLastWorld3dAcceptedFrameDiagnostic, setPendingFault, setQuarantined } from "../🧵️state/🟦️.ts";
+import { mediaRegistry } from "../🎬️keep-artifact/🏃️runtime/🟦️.ts";
 import { nextFrameSequence } from "../../🧵️frame-turn-scheduler/🟦️.ts";
 import { ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { beginClose, fault, requestFault } from "../🧯️close-and-fault/🟦️.ts";

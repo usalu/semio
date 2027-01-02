@@ -65,12 +65,12 @@ fn a_stored_summary_reads_back_as_the_summary_it_was() {
 
 #[test]
 fn binding_a_linked_artifact_starts_one_read_for_each_simulation_window() {
-    let mut emit = reading_emit::<(), ()>(&linked(), Some(&view())).unwrap();
+    let mut emit = reading_emit::<(), ()>(&linked(), Some(&view()), None).unwrap();
     assert_eq!(emit.ephemeral_writes.iter().map(|write| write.window_id().to_string()).collect::<Vec<_>>(), ["w-run"]);
     assert_eq!(emit.tasks.len(), 1);
     emit.tasks.pop().unwrap().dispose_cold();
-    assert!(reading_emit::<(), ()>(&linked(), None).unwrap().tasks.is_empty());
-    assert!(reading_emit::<(), ()>(&EnergyWeatherSource::DenverTmy3.link().unwrap(), Some(&view())).unwrap().tasks.is_empty());
+    assert!(reading_emit::<(), ()>(&linked(), None, None).unwrap().tasks.is_empty());
+    assert!(reading_emit::<(), ()>(&EnergyWeatherSource::DenverTmy3.link().unwrap(), Some(&view()), None).unwrap().tasks.is_empty());
 }
 
 #[test]
@@ -127,7 +127,7 @@ fn station_identity_includes_the_authored_pin_and_role() {
         }
         let matches = case["matches"].as_bool().unwrap();
         assert_eq!(Station::of(&stored(&station), Some(&current)).is_some(), matches, "{}", case["change"]);
-        assert_eq!(!current_station_writes("w-run", &semio_framework_pack_json::to_json_string(&station), Some(&current)).is_empty(), matches, "{}", case["change"]);
+        assert_eq!(!current_station_writes("w-run", &semio_framework_pack_json::to_json_string(&station), Some(&current), None).is_empty(), matches, "{}", case["change"]);
     }
 }
 

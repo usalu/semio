@@ -78,3 +78,21 @@ fn gshp_penalty_increases_with_ground_load() {
     let high = gshp.simulate(inlet, 30_000.0, HeatPumpMode::Heating, 5e9);
     assert!(high.electrical_power_w >= low.electrical_power_w);
 }
+
+#[test]
+fn checked_plant_water_pump_matches_reference_and_refuses_unsupported_inlet() {
+    let pump = Pump { design_head_pa: 200_000.0, design_flow_kg_s: 2.0, motor_efficiency: 0.85, part_load_curve: flat_curve() };
+    let mut system = PlantLoopSimulation { supply: PlantStream::new(60.0, 2.0), return_stream: PlantStream::new(50.0, 2.0), pump, glycol_fraction: 0.0 };
+    for row in include_str!("../🧫️fixtures/pump-density.csv").lines().skip(1) {
+        let values: Vec<f64> = row.split(',').map(|value| value.parse().unwrap()).collect();
+        system.supply.temperature_c = values[0];
+        assert!((system.simulate_water_checked(0.0).unwrap().electrical_power_w - values[5]).abs() < 1e-8, "{row}");
+    }
+    system.supply.temperature_c = 101.0;
+    assert_eq!(system.simulate_water_checked(0.0), Err(PlantFluidError::Temperature));
+    system.supply.temperature_c = 10.0;
+    assert_eq!(system.simulate_water_checked(100_000.0), Err(PlantFluidError::Temperature));
+    system.glycol_fraction = 0.2;
+    assert_eq!(system.simulate_water_checked(0.0), Err(PlantFluidError::Mixture));
+    assert!(system.simulate(0.0).electrical_power_w.is_finite());
+}

@@ -26,6 +26,12 @@ it.each([
   expect(scrollbar.getAttribute("aria-controls")).toBe(pane.id);
   expect(scrollbar.getAttribute("aria-orientation")).toBe(axis);
   expect(pane.tabIndex).toBe(0);
+  const marker = new MutationObserver(() => undefined);
+  marker.observe(pane, { attributes: true, attributeFilter: ["tabindex"] });
+  act(resize);
+  const changes = marker.takeRecords();
+  marker.disconnect();
+  expect(changes).toHaveLength(0);
   fireEvent.change(scrollbar, { target: { value: "250" } });
   expect(pane[position]).toBe(250);
   fireEvent.scroll(pane);

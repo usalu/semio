@@ -67,6 +67,7 @@ export interface Puzzle3dObjectPatch {
   orientation?: Puzzle3dVector4 | null;
   scale?: Puzzle3dScale | null;
   meshUrl?: string | null;
+  representationId?: string | null;
   vortices?: Puzzle3dVorticesDelta;
   hidden?: boolean;
   locked?: boolean;
@@ -226,7 +227,7 @@ export function parsePuzzle3dVortexPatch(value: unknown, at = "$"): Puzzle3dVort
 }
 
 export function parsePuzzle3dObjectPatch(value: unknown, at = "$"): Puzzle3dObjectPatch {
-  const row = puzzlePuzzle3dDiffGuardObject(value, at, ["label", "objectKind", "anchor", "origin", "orientation", "scale", "meshUrl", "vortices", "hidden", "locked"]);
+  const row = puzzlePuzzle3dDiffGuardObject(value, at, ["label", "objectKind", "anchor", "origin", "orientation", "scale", "meshUrl", "representationId", "vortices", "hidden", "locked"]);
   return {
     label: row["label"] === undefined ? undefined : row["label"] === null ? null : puzzlePuzzle3dDiffGuardString(row["label"], `${at}.label`),
     objectKind: row["objectKind"] === undefined ? undefined : row["objectKind"] === null ? null : puzzlePuzzle3dDiffGuardString(row["objectKind"], `${at}.objectKind`),
@@ -235,6 +236,7 @@ export function parsePuzzle3dObjectPatch(value: unknown, at = "$"): Puzzle3dObje
     orientation: row["orientation"] === undefined ? undefined : row["orientation"] === null ? null : puzzlePuzzle3dDiffGuardVector4(row["orientation"], `${at}.orientation`),
     scale: row["scale"] === undefined ? undefined : row["scale"] === null ? null : parsePuzzle3dScale(row["scale"], `${at}.scale`),
     meshUrl: row["meshUrl"] === undefined ? undefined : row["meshUrl"] === null ? null : puzzlePuzzle3dDiffGuardString(row["meshUrl"], `${at}.meshUrl`),
+    representationId: row["representationId"] === undefined ? undefined : row["representationId"] === null ? null : puzzlePuzzle3dDiffGuardString(row["representationId"], `${at}.representationId`),
     vortices: row["vortices"] === undefined ? undefined : parsePuzzle3dVorticesDelta(row["vortices"], `${at}.vortices`),
     hidden: row["hidden"] === undefined ? undefined : puzzlePuzzle3dDiffGuardBoolean(row["hidden"], `${at}.hidden`),
     locked: row["locked"] === undefined ? undefined : puzzlePuzzle3dDiffGuardBoolean(row["locked"], `${at}.locked`),

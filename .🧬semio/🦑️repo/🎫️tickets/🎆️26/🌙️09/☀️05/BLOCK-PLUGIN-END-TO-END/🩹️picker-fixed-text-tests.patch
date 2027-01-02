@@ -1,0 +1,65 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/🧪️tests.rs
+@@ -0,0 +1,32 @@
++//! 🧪️ Original funded fixed text: short grants, exact Source and controlled retirement.
++use super::*;
++use crate::{Generation, OperationId, OriginalJobFixtureCaller};
++use semio_framework_value::RetainedCloneGrant;
++fn grant() -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 } }
++#[test]
++fn fixture_values_are_paid_bound_and_retired() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("picker-fixed-text.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(101), Generation(1), grant(), crate::default_now_us, u64::MAX, 1 << 24);
++        caller.retain_dispatch().unwrap();
++        let mut foreign = OriginalJobFixtureCaller::admit(OperationId(102), Generation(1), grant(), crate::default_now_us, u64::MAX, 1 << 24);
++        foreign.retain_dispatch().unwrap();
++        let input = row["input"].as_str().unwrap();
++        let bytes = if row["kind"] == "revision" { (0..32).map(|i| u8::from_str_radix(&input[2*i..2*i+2],16).unwrap()).collect::<Vec<_>>() } else { Vec::new() };
++        let source = match row["kind"].as_str().unwrap() { "decimal" => FixedTextInput::Decimal(input.parse().unwrap()), "revision" => FixedTextInput::Revision(bytes.as_slice().try_into().unwrap()), _ => FixedTextInput::Ascii(input) };
++        let mut text = None;
++        let mut short = grant(); short.maximum_copy_bytes = 0;
++        assert!(!caller.turn(short, |cx| OriginalFixedText::admit(source, &mut text, cx)).unwrap());
++        assert!(text.is_none());
++        assert!(caller.turn(grant(), |cx| OriginalFixedText::admit(source, &mut text, cx)).unwrap());
++        let text = text.as_mut().unwrap();
++        assert!(!caller.turn(short, |cx| text.advance(cx)).unwrap());
++        for _ in 0..10000 { if caller.turn(grant(), |cx| text.advance(cx)).unwrap() { break; } }
++        assert_eq!(text.value(), Some(row["expected"].as_str().unwrap()));
++        assert!(foreign.turn(grant(), |cx| text.advance(cx)).is_err());
++        assert!(caller.turn(grant(), |cx| text.begin_close(cx)).unwrap());
++        for _ in 0..10000 { if matches!(caller.turn(grant(), |cx| text.close_step(cx)).unwrap(), crate::InteractiveJobCloseStep::Complete { .. }) { break; } }
++        assert!(text.terminal_is_empty());
++        drop(text); caller.retire(grant()); foreign.retire(grant());
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🏷️fixed-text/picker-fixed-text.json
+@@ -0,0 +1,27 @@
++[
++  {
++    "kind": "decimal",
++    "input": "0",
++    "expected": "0"
++  },
++  {
++    "kind": "decimal",
++    "input": "18446744073709551615",
++    "expected": "18446744073709551615"
++  },
++  {
++    "kind": "revision",
++    "input": "0101010101010101010101010101010101010101010101010101010101010101",
++    "expected": "0101010101010101010101010101010101010101010101010101010101010101"
++  },
++  {
++    "kind": "id",
++    "input": "representation-1",
++    "expected": "representation-1"
++  },
++  {
++    "kind": "id",
++    "input": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
++    "expected": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
++  }
++]

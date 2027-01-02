@@ -51,6 +51,17 @@ pub(super) fn advance_frame_generation(generation: &mut u64) -> bool {
     true
 }
 
+/// 🔔️ Schedules one deferred refresh after the live build relinquishes its generation.
+#[cfg(any(test, not(target_arch = "wasm32")))]
+pub(super) fn schedule_worker_refresh(scheduler: &mut ui_render::FrameScheduler, generation: &mut u64, pending: &mut bool, hold: FrameGenerationHold) -> bool {
+    if !*pending || hold == FrameGenerationHold::UnderLiveBuild {
+        return true;
+    }
+    *pending = false;
+    scheduler.invalidate(InvalidationReason::RESOURCE_READY);
+    advance_frame_generation(generation)
+}
+
 pub(super) fn collect_scheduler_redraw(scheduler: &mut ui_render::FrameScheduler, pending_reason: &mut Option<InvalidationReason>, now: f64) -> Option<InvalidationReason> {
     let reason = ui_host::should_request_redraw(scheduler, now)?;
     if let Some(pending) = pending_reason.as_mut() {
@@ -284,9 +295,26 @@ impl OsHost {
         }
     }
 
+    /// 🔔️ Wakes the host immediately and retains one refresh while the live build proceeds.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn note_worker_wake(&mut self, pending: &mut bool) {
+        *pending = true;
+        self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);
+        self.flush_worker_wake(pending);
+    }
+
+    /// ♻️ Applies the retained worker refresh when the frame generation becomes available.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn flush_worker_wake(&mut self, pending: &mut bool) {
+        let hold = self.frame_generation_hold();
+        if !schedule_worker_refresh(&mut self.scheduler, &mut self.frame_generation, pending, hold) {
+            self.present_fault = Some("frame generation exhausted".to_string());
+        }
+    }
+
     /// 🧭️ Reads every owner that can owe the next tick a frame build.
     #[cfg(target_arch = "wasm32")]
-    fn frame_demand(&self,invalidated:bool)->FrameDemand{let r=&self.runtime;FrameDemand{invalidated,first_frame:self.frame_generation==0,input_queued:!self.events.is_empty(),frame_ready:self.frame_ready,live_build:self.frame_build.has_live_session(),presentation_pending:self.presenter.has_pending_presentation(),surface_resize:self.surface_resize.has_work(),snapshot_retained:self.original_snapshot.is_some(),component_close:crate::os_host::component_surface_close_occupied(),cursor_wake:self.cursor_wake_requested.is_some(),runtime_pending:r.has_pending_icon_svg_preview()||r.has_pending_text_work()||r.has_pending_world3d_work()||r.has_pending_raster_selection_work()||r.has_pending_settle()||r.has_pending_applies()}}
+    fn frame_demand(&self,invalidated:bool)->FrameDemand{let r=&self.runtime;FrameDemand{invalidated,first_frame:self.frame_generation==0,input_queued:!self.events.is_empty()&&!r.board_recovery_faulted(),frame_ready:self.frame_ready,live_build:self.frame_build.has_live_session(),presentation_pending:self.presenter.has_pending_presentation(),surface_resize:self.surface_resize.has_work(),snapshot_retained:self.original_snapshot.is_some(),component_close:crate::os_host::component_surface_close_occupied(),cursor_wake:self.cursor_wake_requested.is_some(),runtime_pending:r.has_progressable_applies()||!r.board_recovery_faulted()&&(r.has_pending_icon_svg_preview()||r.has_pending_board_cache_retirement_work()||r.has_pending_board_receipt_work()||r.has_pending_text_work()||r.has_pending_world3d_work()||r.has_pending_raster_selection_work()||r.has_pending_settle())}}
 
     #[cfg(target_arch = "wasm32")]
     pub fn redraw_offscreen_worker(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<crate::os_host::BrowserRedrawOutcome>,semio_framework_job::OriginalTurnFailure>{
@@ -389,14 +417,16 @@ impl OsHost {
             cx.consume_fuel(1);
             self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);
         }
-        if !self.events.is_empty(){let _=self.runtime.enqueue_dispatch_on_original_caller(&mut self.events,self.frame_generation,cx)?;}Ok(())
+        if !self.events.is_empty(){let _=self.runtime.enqueue_dispatch_on_original_caller(&mut self.events,self.frame_generation,cx)?;}
+        if self.runtime.has_pending_queued_actions() || self.runtime.has_pending_board_receipt_work() || self.runtime.has_pending_board_cache_retirement_work() { self.scheduler.invalidate(InvalidationReason::RESOURCE_READY); }
+        Ok(())
     }
 
     /// 🎟️ Business authority is lent unchanged while presentation generation only selects freshness.
     fn build_and_publish_snapshot_on_original_caller(&mut self,cx:&mut semio_framework_job::StepContext<'_>,demand:FrameDemand)->Result<(),semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(())}
         trace_frame_copy(cx, "pending input", |cx| self.pump_frame_inputs(cx))?;
-        self.presenter.note_pending_input(!self.events.is_empty()||self.runtime.has_pending_applies());
+        self.presenter.note_pending_input((!self.events.is_empty() && !self.runtime.board_dispatch_blocked())||self.runtime.has_runnable_applies());
         if !crate::os_host::component_surface_close_pending(){
             if self.presenter.detached_world_gpu_return_pending() { return Ok(()); }
             let inputs=self.runtime.frame_inputs(semio_renderer_wgpu_host_base::app_now_ms());
@@ -413,6 +443,7 @@ impl OsHost {
             if !live_before&&(produced||self.frame_build.has_live_session()){semio_renderer_wgpu_host_base::log_debug(&frame_build_admitted_line(generation.0,demand));}
             if let Some(original)=failure{return Err(original)}
         }
+        if self.runtime.has_pending_queued_actions() || self.runtime.has_pending_board_receipt_work() || self.runtime.has_pending_board_cache_retirement_work() { self.scheduler.invalidate(InvalidationReason::RESOURCE_READY); }
         trace_frame_copy(cx, "snapshot candidate", |cx| self.publish_presented_snapshot_on_original_caller(cx))?;
         Ok(())
     }

@@ -93,3 +93,10 @@ So not only the last step is large: the library just below it takes 3,000 to 4,1
 ## How to start it
 
 The lines marked "in the pool" need nothing. The others: `sh start-feeder.sh 16` in this folder adds them in this order; it only writes lines and starts no job. Source: digest `b86da729…900be` (folder `play-whole-folder`, frozen).
+
+## Disk, and what is known of memory (1 January, 23:13)
+
+- **Disk:** `remote-exec` estimates that 48 of the 49 can begin with 15 GiB free and bim with 16, one piece at a time (`play-disk-per-piece-2027-01-01.md` in the shared notes). The rule of 30 GiB holds until the coordinating session changes it. Free disk comes from `free-disk-now.json` in the shared notes: take `lowestOfTenMinutesGiB`, refuse a Mac whose state is `silent`, check `writtenAt` first. g1-m22 had 7.4 GiB at 23:13; the 24.8 named earlier was 17 hours old and wrong.
+- **Memory is the tighter limit:** 37 pieces book 4,000 MB on g1-m10 and g1-m22. g1-m10 could grant at most 3,811 between 23:03 and 23:12; build agent and sync of g1-m22 are off.
+- **Measured besides the four flow extensions:** only flow-brep, last step 2,925 MB (hub, 26 December). These five were measured with `release+lto-off+cgu-16`, most likely not today's `lean` profile, and as the largest single process.
+- **No peak known:** flow logic, math, draw, text; process concrete, metal, robotic, wood. First to measure: flow-logic and one process piece.

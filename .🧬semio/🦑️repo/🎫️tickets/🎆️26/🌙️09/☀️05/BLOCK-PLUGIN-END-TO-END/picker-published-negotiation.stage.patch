@@ -1,0 +1,109 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts
+@@ -62,6 +62,7 @@
+   #verifiedBrowserActorChild: DocumentBrowserActorChild | null = null;
+   #windowSelectionCapabilities: readonly WindowSelectionCapability[] = [];
+   #pickerCustodyCapabilities: readonly WindowSelectionCapability[] = [];
++  #pickerPublishedCapabilities: readonly WindowSelectionCapability[] = [];
+   #commitWitnessVersion: unknown;
+   #browserActorOpen: DocumentBrowserActorOpen | null = null;
+   #renderSurfaces: DocumentRenderSurfacesV1 | null = null;
+@@ -195,6 +196,7 @@
+       const verified = decodePackValue(this.#descriptor) as Readonly<Record<string, PackValue>>;
+       this.#windowSelectionCapabilities = parseWindowSelectionCapabilitiesV1(verified.windowSelectionReceipts === undefined ? undefined : packValueToExactJson(verified.windowSelectionReceipts));
+       this.#pickerCustodyCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerCustodyReceipts === undefined ? undefined : packValueToExactJson(verified.pickerCustodyReceipts));
++      this.#pickerPublishedCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerPublishedReceipts === undefined ? undefined : packValueToExactJson(verified.pickerPublishedReceipts));
+       this.#commitWitnessVersion = verified.commitWitnessVersion;
+       report({ stage: "actor-verify", completedBytes: 1, totalBytes: 1 });
+       assertExecutionTargetRead(control);
+@@ -222,6 +224,12 @@
+     if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
+     try { this.assertBrowserActorCurrent(); } catch { return false; }
+     return this.#pickerCustodyCapabilities.some(row => row.appId===appId && row.windowKindId===windowKindId && row.actionId===actionId);
++  }
++
++  browserActorPickerPublishedNegotiated(child: DocumentBrowserActorChild, appId: string, windowKindId: string, actionId: string): boolean {
++    if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
++    try { this.assertBrowserActorCurrent(); } catch { return false; }
++    return this.#pickerPublishedCapabilities.some(row => row.appId === appId && row.windowKindId === windowKindId && row.actionId === actionId);
+   }
+ 
+   browserActorGrant(): DocumentBrowserActorGrant | null {
+@@ -236,6 +244,7 @@
+     this.#verifiedBrowserActorChild = null;
+     this.#windowSelectionCapabilities = [];
+     this.#pickerCustodyCapabilities = [];
++    this.#pickerPublishedCapabilities = [];
+     this.#commitWitnessVersion = undefined;
+     this.#browserActorOpen = null;
+     this.#component?.fill(0);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🟦️.ts
+@@ -1,7 +1,7 @@
+ import { parseSignedOriginalMediaLoan, type SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+ export { parseSignedOriginalMediaLoan };
+ export type { SignedOriginalMediaLoan };
+-type Owner = Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; child: object; bindingGeneration: bigint; state: "issued" | "open" | "cancelling" }>;
++type Owner = Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; child: object; bindingGeneration: bigint; state: "issued" | "open" | "cancelling"; publishedAvailable: boolean }>;
+ const sameLoan = (a: SignedOriginalMediaLoan, b: SignedOriginalMediaLoan) => a.kind === b.kind && a.maximumFileBytes === b.maximumFileBytes && a.loan.operationId === b.loan.operationId && a.loan.generation === b.loan.generation && a.loan.instanceId === b.loan.instanceId && a.loan.documentId === b.loan.documentId && a.loan.baseRevision === b.loan.baseRevision && a.source?.kind === b.source?.kind && a.source?.publicationRevision === b.source?.publicationRevision && a.source?.destinationDigest === b.source?.destinationDigest;
+ /** 🔐️ The actor session owns registration; the Shell can only open its exact issued loan once. */
+ export class SignedOriginalMediaOwner {
+@@ -10,7 +10,7 @@
+   private readonly documentId: string;
+   private readonly active: () => { child: object | null; bindingGeneration: bigint; closed: boolean };
+   constructor(documentId: string, active: () => { child: object | null; bindingGeneration: bigint; closed: boolean }) {this.documentId=documentId;this.active=active;}
+-  register(value: unknown, actionSequence: number): void {
++  register(value: unknown, actionSequence: number, publishedAvailable = false): void {
+     const issued = parseSignedOriginalMediaLoan(value, this.documentId); const state = this.active();
+     if (state.closed || !state.child || this.current || !Number.isSafeInteger(actionSequence) || actionSequence < 1) throw new Error("signed-original-media.owner-unavailable");
+     const loans = this.issuedLoans.get(state.child) ?? new Set<string>();
+@@ -18,16 +18,16 @@
+     if (loans.has(key)) throw new Error("signed-original-media.loan-reused");
+     loans.add(key);
+     this.issuedLoans.set(state.child, loans);
+-    this.current = { issued, actionSequence, child: state.child, bindingGeneration: state.bindingGeneration, state: "issued" };
++    this.current = { issued, actionSequence, child: state.child, bindingGeneration: state.bindingGeneration, state: "issued", publishedAvailable };
+   }
+   private requireCurrent(value: unknown): Owner {
+     const issued = parseSignedOriginalMediaLoan(value, this.documentId); const owner = this.current; const state = this.active();
+     if (!owner || state.closed || state.child !== owner.child || state.bindingGeneration !== owner.bindingGeneration || !sameLoan(issued, owner.issued)) throw new Error("signed-original-media.stale-owner");
+     return owner;
+   }
+-  verify(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number }> {
++  verify(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; publishedAvailable: boolean }> {
+     const owner = this.requireCurrent(value);
+-    return { issued: owner.issued, actionSequence: owner.actionSequence };
++    return { issued: owner.issued, actionSequence: owner.actionSequence, publishedAvailable: owner.publishedAvailable };
+   }
+   open(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number }> {
+     const owner = this.requireCurrent(value); if (owner.state !== "issued") throw new Error("signed-original-media.already-open");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/custody.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/custody.ts
+@@ -18,7 +18,7 @@
+  if(Object.keys(origin).length!==2||!u64(origin.activationGeneration)||!u64(origin.actionSequence))throw new Error("picker-custody.invalid-ack");
+  return {result:String(ack.result),origin:{activationGeneration:origin.activationGeneration,actionSequence:origin.actionSequence}};
+ }
+-export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step):Promise<PickerIssuedAction>{
++export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step,published:(action:PickerIssuedAction)=>boolean):Promise<PickerIssuedAction>{
+  const loan=parseSignedOriginalMediaLoan(value,documentId);if(!u64(transportSequence)||transportSequence===0n)throw new Error("picker-custody.invalid-sequence");
+  const cross=async(control:Control)=>{let offer=true;for(let turn=0;turn<16;turn++){let response:ReturnType<typeof read>;const event:Crossing|undefined=offer?{tag:"original-media-control",val:{loan:loan.loan,owner:BigInt(loan.loan.instanceId),seq:transportSequence,kind:loan.kind,extent:0,control}}:undefined;
+   await step(event,ingress=>{const seen=read(ingress,loan,transportSequence,control.tag);if(seen)response=seen});
+@@ -29,6 +29,6 @@
+  if(!action||action.documentId!==loan.loan.documentId||action.instanceId!==loan.loan.instanceId)throw new Error("picker-custody.foreign-action");
+  const ack=await cross({tag:"custody-ack",val:page.origin});if(ack.origin)throw new Error("picker-custody.invalid-ack");
+  const retained=registry.acknowledge(child,page.origin.activationGeneration,page.origin.actionSequence);if(!retained||retained!==action)throw new Error("picker-custody.retired-action");
+- owner.register(loan,action.sequence);
++ owner.register(loan,action.sequence,published(action));
+  return action;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -364,7 +364,7 @@
+           for(const [effectIndex,effect] of decodeBrowserActorHostEffectsV1(publication.hostEffects).entries()){
+             if(!("requestFileOpen" in effect))continue;
+             const args=effect.requestFileOpen.args;if(!args||typeof args!=="object"||Array.isArray(args)||!("originalMedia" in args))continue;
+-            const action = await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
++            const action = await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()}, action=>this.session.lease.browserActorPickerPublishedNegotiated(child,action.appId,action.windowKindId,action.actionId));
+             registeredPicker.current=true;
+             const {sequence, activationGeneration, ...rest} = action;
+             pickerCustody.push({effectIndex, issued:parseSignedOriginalMediaLoan(args.originalMedia,fields.scope.documentId), origin:{...rest,activationGeneration:String(activationGeneration),actionSequence:sequence}});

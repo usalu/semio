@@ -2,13 +2,33 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { createDefaultScene, validateScene, simulate, sampleDecay, estimateDecay, coverageRow } from "./engine.mjs";
+import { createDefaultScene, validateScene, simulate, sampleDecay, estimateDecay, coverageRow, schroederFrequencyHz } from "./engine.mjs";
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
 const math = require("mathjs");
 const schema = JSON.parse(readFileSync(new URL("./scene.schema.json", import.meta.url)));
 const fixture = JSON.parse(readFileSync(new URL("./scene.fixture.json", import.meta.url)));
 const near = (a, b) => assert.ok(math.abs(math.subtract(a, b)) < 1e-10, `${a} != ${b}`);
+test("Schroeder frequency agrees with shared cases and an independent math implementation", () => {
+  const cases = JSON.parse(readFileSync(new URL("./schroeder-frequency.fixture.json", import.meta.url)));
+  for (const entry of cases) {
+    const { volume, rt60At500Hz, rt60At1000Hz, expectedHz } = entry;
+    const actual = schroederFrequencyHz(volume, rt60At500Hz, rt60At1000Hz);
+    if (expectedHz === null) {
+      assert.equal(actual, null, entry.name);
+      continue;
+    }
+    near(actual, expectedHz);
+    near(actual, math.multiply(2000, math.sqrt(math.divide(math.mean(rt60At500Hz, rt60At1000Hz), volume))));
+  }
+  assert.equal(schroederFrequencyHz(Infinity, 1, 1), null);
+  const scene = structuredClone(fixture.scene);
+  const analysis = simulate(scene);
+  near(analysis.schroederFrequencyHz, 2000 * math.sqrt(math.mean(analysis.bands[2].rt60, analysis.bands[3].rt60) / analysis.volume));
+  scene.room.airAbsorption = false;
+  for (const band of Object.values(scene.room.boundaries)) band.fill(0);
+  assert.equal(simulate(scene).schroederFrequencyHz, null);
+});
 test("scene follows an independent JSON schema validator", () => {
   const valid = new Ajv().compile(schema);
   assert.equal(valid(fixture.scene), true);

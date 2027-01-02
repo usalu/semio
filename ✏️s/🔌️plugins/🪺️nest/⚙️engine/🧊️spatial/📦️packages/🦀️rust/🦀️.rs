@@ -20,7 +20,7 @@ mod snap;
 mod load;
 
 pub use semio_s_plugin_nest_solid::{boxes, math, model, problem, shape, voxels};
-pub use nester::{inspect_layout, report, verify, SpatialModelPreparation, SpatialNester, SpatialNesterPreparation, SpatialPlacement, SpatialPose, SpatialPreparedModel, LANES, QUANTUM};
+pub use nester::{inspect_layout, report, verify, SpatialInstallPreparation, SpatialModelPreparation, SpatialNester, SpatialNesterPreparation, SpatialPlacement, SpatialPose, SpatialPreparedModel, LANES, QUANTUM};
 pub use problem::{Balance, ContainerShape, LoadingSide, Obstacle, OrientationPolicy, SpatialContainer, SpatialObjective, SpatialPart, SpatialProblem, SpatialRules, SpatialShape};
 pub use semio_s_plugin_nest_foundation::{Advance, Amendment, Hold, Improvement, InstanceId, Layout, LiveLayout, NestMetrics, NestPhase, NestRefusal, ProblemMapping, StockId, Violation, ViolationKind, HISTORY_LIMIT};
 pub use snap::nearest_valid;
@@ -33,6 +33,4 @@ mod tests;
 #[path = "../../🔢️subset-sum/🦀️.rs"]
 mod subset_sum;
 
-#[path = "../../🔢️subset-sum/📦️box-intersection.rs"]
-mod box_intersection;
-pub use box_intersection::{box_inside_box_volume, box_inside_cylinder_volume, box_inside_cylinder_bounds, box_inside_cylinder_bounds_controlled, CylinderIntersectionBounds, CYLINDER_INTERSECTION_MAX_CELLS};
+pub use semio_s_plugin_nest_solid::box_intersection::{box_inside_box_volume, box_inside_cylinder_volume, box_inside_cylinder_bounds, box_inside_cylinder_bounds_controlled, CylinderIntersectionBounds, CYLINDER_INTERSECTION_MAX_CELLS};

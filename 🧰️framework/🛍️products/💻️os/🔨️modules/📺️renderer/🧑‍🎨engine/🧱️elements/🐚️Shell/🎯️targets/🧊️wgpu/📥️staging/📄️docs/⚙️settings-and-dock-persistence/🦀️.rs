@@ -6,6 +6,23 @@ use super::*;
 
 //#region ShellLifecycle
 impl DocumentState {
+    /// ♻️ Reserves both close paths before transferring the staged pane's exact lease.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn retire_native_staged_pane(&mut self, window: &str) -> Result<bool, String> {
+        let Some(pane) = self.native_staged_panes.get(window) else { return Ok(false) };
+        let surface = pane.engine_surface();
+        let Some(admission) = self.closing_documents.try_reserve_admission() else {
+            return Err("shell: staged document retirement capacity is full".to_string());
+        };
+        if !semio_renderer_wgpu_ui_engine::retained_ui_engine::request_ui_document_close(&surface) {
+            return Err("shell: staged retained surface close capacity is full".to_string());
+        }
+        let pane = self.native_staged_panes.remove(window).expect("staged pane held during retirement admission");
+        let (_, document) = pane.into_parts();
+        self.closing_documents.admit_reserved(admission, document);
+        Ok(true)
+    }
+
     pub fn retain_document_for_close(&mut self, document: UiDocumentLease) -> Result<(), UiDocumentLease> {
         self.closing_documents.try_admit(document)
     }

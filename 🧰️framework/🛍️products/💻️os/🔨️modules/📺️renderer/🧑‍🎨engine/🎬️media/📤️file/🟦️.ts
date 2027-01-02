@@ -1,5 +1,5 @@
 /** 📤️ Static app declarations bind a checked export to its output port and downloadable representation. */
-import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_PLAYBACK_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, NATURAL_FILE_PORT_ID, type AppDefinition, type MediaType } from "@semio-tech/framework";
+import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_PLAYBACK_FILE_ACTION_ID, KEEP_PLAYBACK_ARTIFACT_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, NATURAL_FILE_PORT_ID, type AppDefinition, type MediaType } from "@semio-tech/framework";
 import type { AppDocumentIdentity } from "@semio-tech/framework/wire-contracts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { MEDIA_PLAYBACK_OUTPUT_PORT, type MediaTransportResource } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
@@ -14,17 +14,17 @@ export type MediaFileExportV1 = {
   readonly portMediaType: MediaType;
 };
 
-export type MediaFileExportActionIdV1 = typeof EXPORT_MEDIA_FILE_ACTION_ID | typeof EXPORT_PLAYBACK_FILE_ACTION_ID | typeof EXPORT_SNAPSHOT_FILE_ACTION_ID | `exportMediaFile:${string}`;
+export type MediaFileExportActionIdV1 = typeof EXPORT_MEDIA_FILE_ACTION_ID | typeof EXPORT_PLAYBACK_FILE_ACTION_ID | typeof KEEP_PLAYBACK_ARTIFACT_ACTION_ID | typeof EXPORT_SNAPSHOT_FILE_ACTION_ID | `exportMediaFile:${string}`;
 
 /** 🖼️ Recognizes shell media export commands, including qualified requests for later validation. */
 export function isMediaFileExportActionV1(id: string): id is MediaFileExportActionIdV1 {
-  return id === EXPORT_MEDIA_FILE_ACTION_ID || id === EXPORT_PLAYBACK_FILE_ACTION_ID || id === EXPORT_SNAPSHOT_FILE_ACTION_ID || id.startsWith(`${EXPORT_MEDIA_FILE_ACTION_ID}:`);
+  return id === EXPORT_MEDIA_FILE_ACTION_ID || id === EXPORT_PLAYBACK_FILE_ACTION_ID || id === KEEP_PLAYBACK_ARTIFACT_ACTION_ID || id === EXPORT_SNAPSHOT_FILE_ACTION_ID || id.startsWith(`${EXPORT_MEDIA_FILE_ACTION_ID}:`);
 }
 
 export type PlaybackFileSelection = MediaTransportResource & { readonly windowId: string };
 
 function validWindowGeneration(value: unknown): value is string {
-  return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= 0xffff_ffff_ffff_ffffn;
+  return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= 0xffff_ffff_ffff_ffffn && BigInt(value).toString() === value;
 }
 
 /** 🎧️ Reads the playback addresses captured by a control in the owning window. */
@@ -72,7 +72,7 @@ export function declaredMediaFileExportV1(app: AppDefinition, actionId: MediaFil
   if (outputPort === null || filename === null || mediaType === null || formatKind === null || !outputPort || !formatKind || !/^[^\x00-\x1f\x7f/\\:*?"<>|]{1,128}$/u.test(filename) || filename.length > 128 || /[. ]$/u.test(filename) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(filename) || !/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/u.test(mediaType)) return null;
   if (qualified !== null && (qualified !== outputPort || outputPort === MEDIA_PLAYBACK_OUTPUT_PORT)) return null;
   const ports = app.io?.ports.filter(port => port.id === outputPort);
-  if (ports?.length !== 1 || ports[0]!.direction !== "out" || actionId === EXPORT_PLAYBACK_FILE_ACTION_ID && outputPort !== MEDIA_PLAYBACK_OUTPUT_PORT) return null;
+  if (ports?.length !== 1 || ports[0]!.direction !== "out" || (actionId === EXPORT_PLAYBACK_FILE_ACTION_ID || actionId === KEEP_PLAYBACK_ARTIFACT_ACTION_ID) && outputPort !== MEDIA_PLAYBACK_OUTPUT_PORT) return null;
   return { outputPort, filename, mediaType, formatKind, portMediaType: ports[0]!.mediaType };
 }
 
@@ -105,11 +105,11 @@ export function selectedMediaFileVariantV1(app: AppDefinition, actionId: MediaFi
   return selected;
 }
 
-/** 🎛️ Resolves a producer for the exact native binary format selected by Save. */
-export function declaredNaturalMediaFileExportV1(app: AppDefinition, format: Readonly<{formatKind: string; mediaType: string; binary: boolean}>, filename: string): MediaFileExportV1 | null {
-  if (!format.binary) return null;
+/** 🎛️ Resolves the declared byte-stream producer for the selected natural file format. */
+export function declaredNaturalMediaFileExportV1(app: AppDefinition, format: Readonly<{formatKind: string; mediaType: string; extension: string}>, filename: string): MediaFileExportV1 | null {
   const declaration = declaredMediaFileExportV1(app, EXPORT_MEDIA_FILE_ACTION_ID);
   return declaration?.outputPort === NATURAL_FILE_PORT_ID && declaration.formatKind === format.formatKind && declaration.mediaType === format.mediaType
+    && /^\.[A-Za-z0-9]+$/u.test(format.extension) && declaration.filename.toLowerCase().endsWith(format.extension.toLowerCase())
     ? {...declaration, filename}
     : null;
 }

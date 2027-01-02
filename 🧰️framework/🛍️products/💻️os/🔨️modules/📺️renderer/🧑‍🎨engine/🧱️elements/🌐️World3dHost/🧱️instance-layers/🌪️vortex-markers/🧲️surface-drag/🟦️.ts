@@ -3,7 +3,7 @@ import { Ray } from "three";
 import { Matrix4, Vector3, type BufferGeometry, type Mesh, type Object3D, type ThreePlane } from "@semio-tech/ui-react";
 import { raycastWorldSurfaceIndexV1, worldAffineLocalRayV1, worldSurfaceIndexV1, type WorldTrianglesV1 } from "../../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 import { worldInstanceCandidates } from "../../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
-import { SECTION_CUT_TOLERANCE } from "../../../📐️working-plane/🧱️surface/🟦️.ts";
+import { SECTION_CUT_TOLERANCE } from "../../../📐️working-plane/🧱️surface/✂️cut-tolerance.ts";
 import type { WorldVortexRecord } from "../../../🔭️scene-schema/🟦️.ts";
 
 export type WorldMarkerSurfaceHitV1 = { readonly position: readonly [number, number, number]; readonly normal: readonly [number, number, number]; readonly objectId: string };

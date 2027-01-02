@@ -10,6 +10,10 @@
     { "name": "an unknown artifact", "target": "nowhere", "pin": { "kind": "head" }, "open": "weather", "kept": "weather", "fault": "link-read.target-unavailable" },
     { "name": "an open program of another dialect", "target": "weather", "pin": { "kind": "head" }, "open": "weather", "openDialect": "otherDialect", "kept": null, "fault": "link-read.target-dialect" },
     { "name": "a kept document of another dialect", "target": "weather", "pin": { "kind": "head" }, "open": null, "kept": "weather", "keptDialect": "otherDialect", "fault": "link-read.target-dialect" },
-    { "name": "a checkpoint needs a hub", "target": "weather", "pin": { "kind": "checkpoint", "id": "c1" }, "open": "weather", "kept": null, "fault": "link-read.target-unavailable" }
+    { "name": "an open checkpoint is read", "target": "weather", "pin": { "kind": "checkpoint", "id": "known" }, "open": "weather", "kept": null, "answer": "open" },
+    { "name": "a kept checkpoint is read", "target": "weather", "pin": { "kind": "checkpoint", "id": "known" }, "open": null, "kept": "weather", "answer": "kept" },
+    { "name": "a missing checkpoint is refused", "target": "weather", "pin": { "kind": "checkpoint", "id": "missing" }, "open": "weather", "kept": "weather", "fault": "link-read.target-unavailable" },
+    { "name": "an empty checkpoint is invalid", "target": "weather", "pin": { "kind": "checkpoint", "id": "" }, "open": "weather", "kept": null, "fault": "link-read.invalid-link" },
+    { "name": "a blank checkpoint is invalid", "target": "weather", "pin": { "kind": "checkpoint", "id": "   " }, "open": "weather", "kept": null, "fault": "link-read.invalid-link" }
   ]
 }

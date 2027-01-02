@@ -30,6 +30,9 @@ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀�
 serde = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-native-decoding-loan = { path = "../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+semio-framework-value-testing-admission = { path = "../../../../🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-pack-json-native-input = { path = "../../../../🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../🧵️job/📦️packages/🦀️rust", features = ["testkit"] }

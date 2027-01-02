@@ -340,6 +340,7 @@
         "pending_pick_selections",
         "import_transfers",
         "import_transfer_next",
+      "native_catalog_reads",
         "pending_guarded_file_opens",
         "pending_guarded_drops",
         "pick_schedule",

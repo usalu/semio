@@ -96,12 +96,12 @@ fn original_resident_binding_plan_borrows_exact_neutral_values() {
     let token:StagedFormToken=serde_json::from_value(contract["token"].clone()).unwrap();
     let status=StagedFormStatus{token:token.clone(),ready:false,commit_args:None,diagnostics:Vec::new(),diagnostic_offset:"0".into(),diagnostic_total:"0".into()};
     for row in cases["invalid"].as_array().unwrap(){
-        let binding=StagedFormBinding{token:token.clone(),layout:StagedFormLayout::Replace,edits:vec![serde_json::from_value(row["edit"].clone()).unwrap()]};
+        let binding=StagedFormBinding{text_prefill:None,token:token.clone(),layout:StagedFormLayout::Replace,edits:vec![serde_json::from_value(row["edit"].clone()).unwrap()]};
         let input=DslValue::from(&row["input"]);
         assert!(binding.plan(&status,Some(&input)).is_err());
     }
     for row in cases["cases"].as_array().unwrap(){
-        let binding=StagedFormBinding{token:token.clone(),layout:StagedFormLayout::Replace,edits:vec![serde_json::from_value(row["edit"].clone()).unwrap()]};
+        let binding=StagedFormBinding{text_prefill:None,token:token.clone(),layout:StagedFormLayout::Replace,edits:vec![serde_json::from_value(row["edit"].clone()).unwrap()]};
         let input=row.get("input").map(DslValue::from);
         let mut plan=binding.plan(&status,input.as_ref()).unwrap();
         let (kind,path,value)=match plan.next().unwrap(){
@@ -155,6 +155,35 @@ fn source_commit_readiness_matches_the_neutral_typed_argument_contract() {
         let status=serde_json::json!({"token":law["token"],"ready":row["ready"],"commitArgs":row["commitArgs"],"diagnostics":[],"diagnosticOffset":"0","diagnosticTotal":"0"});
         let actual=serde_json::from_value::<StagedFormStatus>(status).ok().is_some_and(|status|status.admitted());
         assert_eq!(actual,row["allowed"].as_bool().unwrap());
+    }
+}
+
+#[test]
+fn ready_commit_requires_the_original_token_and_live_document_revision() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("commit-cases.json")).unwrap();
+    let issued: super::StagedFormToken = serde_json::from_value(law["token"].clone()).unwrap();
+    for row in law["executionCases"].as_array().unwrap() {
+        let mut token = law["token"].clone();
+        if let Some(field) = row["tokenField"].as_str() {
+            token[field] = row["tokenValue"].clone();
+        }
+        let args = match row["args"].as_str().unwrap() {
+            "valid" => law["commitArgs"].clone(),
+            "missing" => serde_json::Value::Null,
+            "invalid" => serde_json::Value::String("invalid".into()),
+            kind => panic!("unknown staged argument fixture {kind}"),
+        };
+        let status: StagedFormStatus = serde_json::from_value(serde_json::json!({
+            "token": token,
+            "ready": row["ready"],
+            "commitArgs": args,
+            "diagnostics": [], "diagnosticOffset": "0", "diagnosticTotal": "0"
+        })).unwrap();
+        let actual = row["revision"].as_str().and_then(|revision| status.ready_commit(&issued, revision));
+        assert_eq!(actual.is_some(), row["allowed"].as_bool().unwrap(), "{}", row["id"]);
+        if let Some(args) = actual {
+            assert!(std::ptr::eq(args, status.commit_args.as_ref().unwrap()));
+        }
     }
 }
 
@@ -217,5 +246,27 @@ fn fixed_stage_requires_a_frontier_and_refresh_keeps_existing_behavior() {
     for (policy, required) in [(Some(StagedRevisionPolicy::Fixed), true), (Some(StagedRevisionPolicy::Refresh), false), (None, false)] {
         let definition = StagedActionDefinition { body_key: "form".into(), limits: None, revision_policy: policy };
         assert_eq!(definition.requires_fixed_revision(), required);
+    }
+}
+
+#[test]
+fn published_commit_numeric_cells_preserve_the_original_number_variant() {
+    use semio_framework_value::Number;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("published-commit-cases.json")).unwrap();
+    for row in fixture["numeric"].as_array().unwrap() {
+        let tag = row[1].as_str().unwrap();
+        let text = row[2].as_str().unwrap();
+        let expected = row[3].as_bool().unwrap();
+        let decoded = super::parse_staged_commit_number(tag, text);
+        assert_eq!(decoded.is_some(), expected, "{}", row[0]);
+        if let Some(number) = decoded {
+            assert_eq!(super::staged_commit_number_tag(number), Some(tag));
+            let exact = match number {
+                Number::Int(value) => value.to_string(),
+                Number::UInt(value) => value.to_string(),
+                Number::Float(value) => format!("{:016x}", value.to_bits()),
+            };
+            assert_eq!(exact, text, "{}", row[0]);
+        }
     }
 }

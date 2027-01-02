@@ -22,3 +22,4 @@ for size in(20,5,1):
     if not todo:break
 json.dump({"version":1,"id":n.removesuffix("-stage"),"lane":"agent","title":title,"after":[],"deletes":[],"bases":{r["path"]:None for r in rows}},open(T+"stage.json","w",encoding="utf8"),ensure_ascii=False);json.dump(rows,open(T+"rows.json","w",encoding="utf8"),ensure_ascii=False,indent=0)
 print(time.strftime("%T"),len(rows),"laid,",sum(r["bytes"] for r in rows),"bytes; not read:",len(todo));[print("  ",p[-110:]) for p in todo]
+if todo:sys.exit("NOT WHOLE: "+str(len(todo))+" files gave no content; this stage must not be used as it is")

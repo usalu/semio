@@ -1,7 +1,11 @@
 //! 🔤️ Funded lexical scans borrow original TXT spans and decode directly into retained token storage.
-use super::{MAX_RECORD_BYTES, Port, TxtSnapshot, invalid, limit};
-use semio_framework_value::{RetainedCloneGrant, RetireOwned, ValueError};
+use super::{MAX_RECORD_BYTES, MAX_SOURCE_BYTES, Port, TxtSnapshot, invalid, limit};
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, RetireOwned, ValueError, ValueRefusalKind};
+use semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity;
+use std::mem::size_of;
 const MAX_NUMBER_BYTES: usize = 65_536;
+#[path = "native-step-census-lexer.rs"]
+pub(super) mod retained;
 #[derive(Clone, Copy, Default, RetireOwned)]
 pub(super) struct Position {
     line: usize,
@@ -19,8 +23,33 @@ pub(super) struct Token {
     word_len: usize,
     pub name: bool,
     pub real: bool,
+    integer_magnitude: u64,
+    negative: bool,
+    integer_overflow: bool,
 }
 impl Token {
+    fn keyword_byte(&mut self, byte: u8) {
+        if self.word_len < self.word.len() { self.word[self.word_len] = byte; }
+        self.word_len += 1; self.length += 1;
+        if byte == b'-' { self.name = false; }
+    }
+    fn number_sign(&mut self, byte: u8) { self.negative = byte == b'-'; }
+    fn number_digit(&mut self, byte: u8) -> Result<(), ValueError> {
+        self.number_byte()?;
+        if !self.real && !self.integer_overflow {
+            match self.integer_magnitude.checked_mul(10).and_then(|value| value.checked_add(u64::from(byte - b'0'))) {
+                Some(value) => self.integer_magnitude = value,
+                None => self.integer_overflow = true,
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn integer(&self) -> Option<i64> {
+        if self.kind != b'N' || self.real || self.integer_overflow { return None; }
+        if self.negative && self.integer_magnitude == (1u64 << 63) { return Some(i64::MIN); }
+        let value = i64::try_from(self.integer_magnitude).ok()?;
+        Some(if self.negative { -value } else { value })
+    }
     fn number_byte(&mut self) -> Result<(), ValueError> {
         self.length += 1;
         if self.length > MAX_NUMBER_BYTES { return Err(limit("STEP numeric conversion exceeds bounded token admission")); }
@@ -43,13 +72,14 @@ impl DigitCursor {
         for _ in 0..maximum_bytes {
             match lexer.raw(source) {
                 Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
-                Some(byte) if byte.is_ascii_digit() => { lexer.byte(source, port)?; token.number_byte()?; self.count += 1; }
+                Some(byte) if byte.is_ascii_digit() => { lexer.byte(source, port)?; token.number_digit(byte)?; self.count += 1; }
                 _ => { self.done = true; break; }
             }
         }
         Ok(())
     }
 }
+pub(super) fn accumulate_step_reference(value: u64, digit: u8) -> Result<u64, ValueError> { value.checked_mul(10).and_then(|n| n.checked_add(u64::from(digit - b'0'))).ok_or_else(|| invalid("STEP reference exceeds unsigned64")) }
 #[derive(Default)]
 pub(super) struct ReferenceCursor { count: usize, done: bool }
 impl ReferenceCursor {
@@ -65,7 +95,7 @@ impl ReferenceCursor {
                 Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
                 Some(byte) if byte.is_ascii_digit() => {
                     lexer.byte(source, port)?;
-                    token.id = token.id.checked_mul(10).and_then(|n| n.checked_add((byte - b'0') as u64)).ok_or_else(|| invalid("STEP reference exceeds unsigned64"))?;
+                    token.id = accumulate_step_reference(token.id, byte)?;
                     self.count += 1;
                 }
                 _ => { self.done = true; break; }
@@ -89,10 +119,7 @@ impl KeywordCursor {
                 Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
                 Some(byte) if accepted(byte) => {
                     lexer.byte(source, port)?;
-                    if token.word_len < token.word.len() { token.word[token.word_len] = byte; }
-                    token.word_len += 1;
-                    token.length += 1;
-                    if byte == b'-' { token.name = false; }
+                    token.keyword_byte(byte);
                 }
                 _ => { self.done = true; break; }
             }
@@ -141,8 +168,13 @@ impl CommentCursor {
 pub(super) trait StepSource {
     fn byte_at(&self, position: Position) -> Option<u8>;
     fn advance(&self, position: &mut Position);
+    fn contiguous(&self, _start: Position, _end: Position) -> Option<&[u8]> { None }
 }
 impl StepSource for TxtSnapshot {
+    fn contiguous(&self, start: Position, end: Position) -> Option<&[u8]> {
+        if start.line != end.line { return None; }
+        self.lines.get(start.line)?.as_bytes().get(start.column..end.column)
+    }
     fn byte_at(&self, position: Position) -> Option<u8> {
         let line = self.lines.get(position.line)?;
         line.as_bytes().get(position.column).copied().or_else(|| if position.line + 1 < self.lines.len() || self.trailing_newline { self.line_ending.as_str().as_bytes().get(position.column.saturating_sub(line.len())).copied() } else { None })
@@ -159,43 +191,123 @@ impl StepSource for TxtSnapshot {
 pub(super) struct OriginalUtf8<'a> { text: &'a str }
 impl<'a> OriginalUtf8<'a> { pub(super) fn new(text: &'a str) -> Self { Self { text } } }
 impl StepSource for OriginalUtf8<'_> {
+    fn contiguous(&self, start: Position, end: Position) -> Option<&[u8]> { self.text.as_bytes().get(start.offset..end.offset) }
     fn byte_at(&self, position: Position) -> Option<u8> { self.text.as_bytes().get(position.offset).copied() }
     fn advance(&self, position: &mut Position) { position.offset += 1; }
 }
 /// 🧳️ Keeps validation and its exact original immutable bytes under one closeable owner.
 pub struct OwnedStepUtf8 {
+    identity: u64,
+    issuer: Option<OriginalSourceTurnIssuerIdentity>,
     bytes: std::mem::ManuallyDrop<Option<Vec<u8>>>,
     validator: semio_framework_value::RetainedUtf8BytesCursor,
     retirement: semio_framework_value::retained_clone::RetainedCloneClose,
     closing: bool,
 }
 impl OwnedStepUtf8 {
-    pub fn new(bytes: Vec<u8>) -> Self { Self { bytes: std::mem::ManuallyDrop::new(Some(bytes)), validator: semio_framework_value::RetainedUtf8BytesCursor::new(), retirement: Default::default(), closing: false } }
+    pub(super) fn new(bytes: Vec<u8>) -> Self { static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1); let identity = NEXT.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |value| value.checked_add(1)).expect("STEP source identities are never reused"); Self { identity, issuer: None, bytes: std::mem::ManuallyDrop::new(Some(bytes)), validator: semio_framework_value::RetainedUtf8BytesCursor::new(), retirement: Default::default(), closing: false } }
+    /// 📏️ Quotes the original Vec handoff without reserving or copying its payload.
+    pub fn admission_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<Option<Self>>() + size_of::<Option<Vec<u8>>>(), depth: 2, ..Default::default() }
+    }
+
+    /// 🫴️ Moves the original byte allocation only after a same-Source effect funds its new owner.
+    pub fn admit(input: &mut Option<Vec<u8>>, output: &mut Option<Self>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let issuer = effect.work_source_turn().map(|turn| turn.issuer()).ok_or_else(|| invalid("STEP byte owner requires original Source"))?;
+        let source = input.as_ref().ok_or_else(|| invalid("STEP byte donor is empty"))?;
+        if output.is_some() { return Err(invalid("STEP byte owner output is occupied")); }
+        if source.len() > MAX_SOURCE_BYTES { return Err(limit("STEP source exceeds byte admission")); }
+        let demand = Self::admission_demand();
+        if !effect.funds(demand, 1)? { return Ok(None); }
+        if !effect.performed(1)? { return Err(validation_work_exhausted()); }
+        let mut owner = Self::new(input.take().expect("admitted original donor"));
+        owner.issuer = Some(issuer);
+        *output = Some(owner);
+        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+
+    pub(super) fn identity(&self) -> u64 { self.identity }
+
+    pub(super) fn check_issuer(&self, effect: &RetainedAllocationEffect<'_>) -> Result<(), ValueError> {
+        if self.issuer.is_some_and(|issuer| effect.work_source_turn().map(|turn| turn.issuer()) != Some(issuer)) {
+            return Err(invalid("STEP byte owner Source issuer changed"));
+        }
+        Ok(())
+    }
+
+    /// 📐️ Quotes one bounded span of original byte validation, including the last partial span.
+    pub fn validation_demand(&self, maximum_bytes: usize) -> Option<(RetirementDemand, u64)> {
+        if self.closing || self.ready() || maximum_bytes == 0 { return None; }
+        let available = (self.byte_len() - self.validator.byte_offset()).min(maximum_bytes).min(4096);
+        Some((RetirementDemand { copy_bytes: semio_framework_value::RetainedUtf8BytesCursor::fixed_copy_bytes() + available, depth: 1, ..Default::default() }, available.max(1) as u64))
+    }
+
+    /// 👣️ Validates only the admitted original bytes and posts the exact Work performed.
+    pub fn advance_funded(&mut self, maximum_bytes: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        self.check_issuer(effect)?;
+        let Some((demand, work)) = self.validation_demand(maximum_bytes) else { return Ok(None); };
+        if !effect.funds(demand, work)? { return Ok(None); }
+        let turn = self.advance(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() }, work);
+        let actual = u64::try_from(turn.work).map_err(|_| validation_work_exhausted())?;
+        if actual != 0 && !effect.performed(actual)? { return Err(validation_work_exhausted()); }
+        turn.result.map(|step| (actual != 0).then_some(step.progress))
+    }
     pub fn byte_len(&self) -> usize { self.bytes.as_ref().map_or(0, Vec::len) }
     pub fn ready(&self) -> bool { !self.closing && self.validator.complete() && self.bytes.as_deref().is_some_and(|bytes| self.validator.matches_source(bytes)) }
-    pub fn advance(&mut self, grant: RetainedCloneGrant, work: u64) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedUtf8BytesStep> {
+    pub(super) fn advance(&mut self, grant: RetainedCloneGrant, work: u64) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedUtf8BytesStep> {
         if self.closing { return semio_framework_value::RetainedWorkOutcome { result: Err(invalid("closing STEP UTF-8 source")), work: 0 }; }
         self.validator.advance(self.bytes.as_deref().expect("original STEP bytes are retained"), grant, work)
     }
     pub fn original(&self) -> Option<OwnedUtf8Borrow<'_>> { if self.ready() { Some(OwnedUtf8Borrow { bytes: self.bytes.as_deref().unwrap() }) } else { None } }
-    pub fn begin_close(&mut self) { self.closing = true; }
+    #[cfg(test)]
+    pub(super) fn begin_close(&mut self) { self.closing = true; }
+
+    /// 📏️ Quotes the source’s transition to closing before retirement may begin.
+    pub fn begin_close_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<bool>(), depth: 1, ..Default::default() }
+    }
+
+    /// 🛑️ Seals the original input against further UTF-8 validation.
+    pub fn begin_close_funded(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<bool, ValueError> {
+        self.check_issuer(effect)?;
+        if self.closing { return Ok(true); }
+        if !effect.funds(Self::begin_close_demand(), 1)? { return Ok(false); }
+        if !effect.performed(1)? { return Err(validation_work_exhausted()); }
+        self.closing = true;
+        Ok(true)
+    }
+
+    /// ⚖️ Quotes the next Work required to retire the exact original Vec.
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+        self.retirement.next_owner_work::<Vec<u8>>(self.bytes.is_some(), &None, body)
+    }
     pub fn close_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { self.retirement.next_owner_demands::<Vec<u8>>(self.bytes.is_some(), &None, body) }
     pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
         use semio_framework_value::{RetainedCloneStep, RetirementPollExit};
         let grant = effect.grant(); let mut work = 0;
         let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+            self.check_issuer(effect)?;
             if !self.closing { return Err(invalid("STEP UTF-8 source is not closing").into()); }
             if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
-            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, self.close_demand(grant.maximum_copy_bytes)?) { return Ok(RetainedCloneStep::Progress(Default::default())); }
-            if !self.retirement.is_empty() { let turn = RetirementPollExit::settled(self.retirement.step_granted(grant.maximum_copy_bytes, effect))?; work += turn.work; return turn.result.map_err(Into::into); }
+            if !effect.funds(self.close_demand(grant.maximum_copy_bytes)?, self.close_work_demand(grant.maximum_copy_bytes)?) { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            if !self.retirement.is_empty() {
+                let turn = RetirementPollExit::settled(self.retirement.step_granted(grant.maximum_copy_bytes, effect))?;
+                work += turn.work;
+                let step = turn.result?;
+                return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(step.progress()) } else { RetainedCloneStep::Progress(step.progress()) });
+            }
             let turn = self.retirement.begin_granted(&mut self.bytes, effect); work += turn.work;
-            if let Some(step) = turn.result? { return Ok(step); }
-            Ok(RetainedCloneStep::Complete(Default::default()))
+            let progress = turn.result?.map_or_else(Default::default, |step| step.progress());
+            Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) })
         })();
         RetirementPollExit::finish(result, work)
     }
     pub fn terminal_is_empty(&self) -> bool { self.closing && self.bytes.is_none() && self.retirement.is_empty() }
 }
+fn validation_work_exhausted() -> ValueError {
+    ValueError::literal(ValueRefusalKind::WorkLimit, "STEP original byte validation exceeded Work")
+}
+
 impl Drop for OwnedStepUtf8 {
     fn drop(&mut self) {
         let empty = self.bytes.is_none() && self.retirement.is_empty();
@@ -205,8 +317,14 @@ impl Drop for OwnedStepUtf8 {
 }
 /// 🔐️ A lexical byte view can only borrow its live, validated owner.
 pub struct OwnedUtf8Borrow<'a> { bytes: &'a [u8] }
-impl OwnedUtf8Borrow<'_> { #[cfg(test)] pub(super) fn pointer(&self) -> *const u8 { self.bytes.as_ptr() } }
+impl OwnedUtf8Borrow<'_> {
+    pub(super) fn bytes(&self) -> &[u8] { self.bytes }
+    /// 📖️ Borrows a discovered UTF-8 byte range from the same validated original source.
+    pub fn slice(&self, start: usize, end: usize) -> Option<&str> { std::str::from_utf8(self.bytes.get(start..end)?).ok() }
+    #[cfg(test)] pub(super) fn pointer(&self) -> *const u8 { self.bytes.as_ptr() }
+}
 impl StepSource for OwnedUtf8Borrow<'_> {
+    fn contiguous(&self, start: Position, end: Position) -> Option<&[u8]> { self.bytes.get(start.offset..end.offset) }
     fn byte_at(&self, position: Position) -> Option<u8> { self.bytes.get(position.offset).copied() }
     fn advance(&self, position: &mut Position) { position.offset += 1; }
 }
@@ -216,6 +334,9 @@ pub(super) struct Lexer {
     record: usize,
 }
 impl Lexer {
+    pub(super) fn after_command(offset: usize) -> Self {
+        Self { position: Position { offset, ..Default::default() }, record: offset }
+    }
     fn raw(&self, source: &dyn StepSource) -> Option<u8> { source.byte_at(self.position) }
     fn byte(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
         let Some(byte) = self.raw(source) else { return Ok(None); };
@@ -499,6 +620,7 @@ impl Lexer {
             b'+' | b'-' | b'0'..=b'9' => {
                 token.kind = b'N';
                 if matches!(byte, b'+' | b'-') {
+                    token.number_sign(byte);
                     self.bump(source, port)?;
                     token.number_byte()?;
                 }
@@ -553,10 +675,40 @@ impl Lexer {
         port.at(start.offset);
         Ok(token)
     }
+    /// 🔢️ Converts the original real spelling directly when the lexer did not remove bytes.
+    pub(super) fn real_number(&self, source: &dyn StepSource, token: Token, scratch: &mut String, port: &mut Port<'_, '_, '_>) -> Result<f64, ValueError> {
+        port.at(token.start.offset);
+        if let Some(bytes) = source.contiguous(token.start, token.end).filter(|bytes| bytes.len() == token.length) {
+            return Self::parse_real(bytes, port);
+        }
+        self.decode(source, token, scratch, port)?;
+        let value = Self::parse_real(scratch.as_bytes(), port)?;
+        port.release_text(scratch)?;
+        Ok(value)
+    }
+
+    fn parse_real(bytes: &[u8], port: &mut Port<'_, '_, '_>) -> Result<f64, ValueError> {
+        let demand = RetirementDemand { copy_bytes: size_of::<Option<f64>>(), depth: 2, ..Default::default() };
+        let work = (2 * bytes.len() + 1) as u64;
+        let number = port.effect_quote(demand, work, || {
+            Ok(std::str::from_utf8(bytes).ok().and_then(|text| text.parse::<f64>().ok()).filter(|value| value.is_finite()))
+        })?;
+        number.ok_or_else(|| invalid("STEP real must be a finite binary64 value"))
+    }
+
+    /// 📖️ Decodes original text; every recognized STEP escape or ignored control shrinks its byte extent.
     pub(super) fn decode(&self, source: &dyn StepSource, token: Token, out: &mut String, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
         let mut cursor = Self { position: token.start, record: token.start.offset };
         port.text(token.length, out)?;
         if token.kind == b'S' {
+            let unchanged = source.contiguous(token.start, token.end)
+                .and_then(|bytes| bytes.strip_prefix(b"'")?.strip_suffix(b"'"))
+                .filter(|bytes| bytes.len() == token.length);
+            if let Some(bytes) = unchanged {
+                Self::copy_plain_string(bytes, token.start.offset, out, port)?;
+                port.at(token.start.offset);
+                return Ok(());
+            }
             let length = cursor.string(source, Some(out), port)?;
             if length != token.length {
                 return Err(invalid("STEP string changed its decoded extent"));
@@ -575,6 +727,27 @@ impl Lexer {
             }
         }
         port.at(token.start.offset);
+        Ok(())
+    }
+
+    fn copy_plain_string(bytes: &[u8], original: usize, out: &mut String, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+        let mut start = 0;
+        while start < bytes.len() {
+            let limit = start.saturating_add(1024).min(bytes.len());
+            let maximum = limit - start;
+            port.at(original + 1 + start);
+            start = port.effect_bounded_copy(RetirementDemand { copy_bytes: maximum, depth: 2, ..Default::default() }, (2 * maximum + 3) as u64, || {
+                let mut end = limit;
+                for _ in 0..3 {
+                    if end == bytes.len() || bytes[end] & 0xC0 != 0x80 { break; }
+                    end -= 1;
+                }
+                if end <= start { return Err(invalid("STEP plain text did not reach a UTF-8 boundary")); }
+                let span = std::str::from_utf8(&bytes[start..end]).map_err(|_| invalid("STEP plain text is not UTF-8"))?;
+                out.push_str(span);
+                Ok((end, span.len()))
+            })?;
+        }
         Ok(())
     }
 }

@@ -1,7 +1,7 @@
 import { localeLanguageV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID, formatMediaTime, mediaKeyCommand, mediaTimeValueText, parseMediaTransportProps, seekedMediaPosition, trimValueForSelection, type MediaTransportProps } from "@semio-tech/plugin-window-kits/media";
-import { collectMediaTransportBytes, type MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
+import { collectMediaTransportBytes, mediaPlaybackLabelsV1, type MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import { useMediaTransportOwner } from "./🔗️owner-scope/🟦️.tsx";
 
 import { SharedBorderRow } from "@semio-tech/ui-react";
@@ -10,10 +10,11 @@ export { MEDIA_TRANSPORT_EXTENSION_ID };
 
 export type { MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 
-type MediaTransportRun = { cancelRequested: boolean; admitted: boolean };
+type MediaTransportRun = { cancelRequested: boolean };
 
 type TransportState =
-  | { readonly kind: "loading"; readonly progress: bigint; readonly detail: string }
+  | { readonly kind: "loading"; readonly percent?: number; readonly detail: string }
+  | { readonly kind: "cancelling" }
   | { readonly kind: "ready"; readonly url: string; readonly mimeType: string }
   | { readonly kind: "cancelled" }
   | { readonly kind: "unsupported"; readonly detail: string }
@@ -40,13 +41,26 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
   const owner = useMediaTransportOwner();
   const props = useMemo(() => parseProps(value), [value]);
   const mediaRef = useRef<HTMLMediaElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   const runRef = useRef<MediaTransportRun | null>(null);
   const objectUrlRef = useRef<string | null>(null);
-  const [state, setState] = useState<TransportState>(() => props ? { kind: props.capability.status === "unsupported" ? "unsupported" : "loading", progress: 0n, detail: props.capability.reason ?? "" } : { kind: "failed", detail: invalidContractLabel(value) });
+  const [state, setState] = useState<TransportState>(() => props ? { kind: props.capability.status === "unsupported" ? "unsupported" : "loading", detail: props.capability.reason ?? "" } : { kind: "failed", detail: invalidContractLabel(value) });
   const [positionMs, setPositionMs] = useState(props?.positionMs ?? 0);
   const [durationMs, setDurationMs] = useState<number | null>(props?.durationMs ?? null);
   const [selection, setSelection] = useState<[number, number] | null>(props?.selectionStartMs != null && props.selectionEndMs != null ? [props.selectionStartMs, props.selectionEndMs] : null);
   const [playing, setPlaying] = useState(false);
+  const transition = (next: TransportState): void => {
+    if (hostRef.current?.contains(document.activeElement)) restoreFocus.current = true;
+    setState(next);
+  };
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const host = hostRef.current;
+    (host?.querySelector<HTMLButtonElement>("button:not(:disabled)") ?? host)?.focus();
+  }, [state.kind]);
   const failPlayback = (detail: string): void => {
     const current = mediaRef.current;
     if (current) {
@@ -57,7 +71,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     const url = objectUrlRef.current;
     objectUrlRef.current = null;
     if (url) URL.revokeObjectURL(url);
-    setState({ kind: "failed", detail });
+    transition({ kind: "failed", detail });
   };
 
   useEffect(() => {
@@ -68,7 +82,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
 
   useEffect(() => {
     let active = true;
-    const run: MediaTransportRun = { cancelRequested: false, admitted: false };
+    const run: MediaTransportRun = { cancelRequested: false };
     runRef.current = run;
     const previousUrl = objectUrlRef.current;
     objectUrlRef.current = null;
@@ -90,7 +104,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     }
     const resource = props.resource;
     if (!owner || !resource) {
-      setState(props.capability.status === "loading" ? { kind: "loading", progress: 0n, detail: props.capability.reason ?? props.labels.loading } : { kind: "unsupported", detail: props.labels.unsupported });
+      setState(props.capability.status === "loading" ? { kind: "loading", detail: props.capability.reason ?? props.labels.loading } : { kind: "unsupported", detail: props.labels.unsupported });
       return () => { active = false; };
     }
     if (resource.controllerId !== owner.controllerId || resource.appInstanceId !== owner.instanceId) {
@@ -100,7 +114,12 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     const revision = BigInt(props.revision);
     const generation = BigInt(resource.generation);
     const parentDocumentId = resource.parentDocumentId;
-    setState({ kind: "loading", progress: 0n, detail: props.labels.loading });
+    setState({ kind: "loading", detail: props.labels.loading });
+    const reportProgress = (detail: string, percent?: number) => {
+      if (!active || run.cancelRequested) return;
+      setState((previous) => previous.kind === "loading" && previous.percent === percent && previous.detail === detail
+        ? previous : { kind: "loading", percent, detail });
+    };
     void (async () => {
       try {
         const bytes = await collectMediaTransportBytes({
@@ -113,14 +132,11 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
           mediaType: props.mediaType,
           port: owner.port,
           cancelled: () => run.cancelRequested || !active,
-          progress: (status) => {
-            run.admitted = true;
-            if (active && !run.cancelRequested) setState({ kind: "loading", progress: status.applied_progress, detail: status.detail || props.labels.loading });
-          },
+          progress: (status) => reportProgress(status.detail || props.labels.loading),
+          deliveryProgress: (completed, total) => reportProgress(props.labels.loading, total > 0 ? Math.floor(completed / total * 100) : undefined),
         });
-        run.admitted = false;
         if (!bytes || run.cancelRequested || !active) {
-          if (active) setState({ kind: "cancelled" });
+          if (active) transition({ kind: "cancelled" });
           return;
         }
         const url = URL.createObjectURL(new Blob(bytes.chunks.map((chunk) => chunk.slice().buffer as ArrayBuffer), { type: bytes.mediaType }));
@@ -129,10 +145,12 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
           return;
         }
         objectUrlRef.current = url;
-        setState({ kind: "ready", url, mimeType: bytes.mediaType });
+        transition({ kind: "ready", url, mimeType: bytes.mediaType });
       } catch (error) {
-        run.admitted = false;
-        if (active) setState(run.cancelRequested ? { kind: "cancelled" } : { kind: "failed", detail: error instanceof Error ? error.message : String(error) });
+        if (active) transition(run.cancelRequested ? { kind: "cancelled" } : {
+          kind: "failed",
+          detail: owner.faultNotice?.(error, props.locale) ?? mediaPlaybackLabelsV1(props.locale).failed,
+        });
       }
     })();
     return () => {
@@ -149,24 +167,25 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
       }
       if (url) URL.revokeObjectURL(url);
     };
-  }, [owner?.controllerId, owner?.instanceId, owner?.port, owner?.windowId, props]);
+  }, [owner?.controllerId, owner?.instanceId, owner?.port, owner?.windowId, props, attempt]);
 
   const identity = { "data-media-window": owner?.windowId, "data-ui-node-id": nodeId, "data-ui-node-key": nodeKey, lang: props?.locale };
   if (!props) return <div {...identity} data-media-state="invalid"><HostActivity error message={invalidContractLabel(value)} /></div>;
   if (state.kind !== "ready") {
     const loading = state.kind === "loading";
-    const message = state.kind === "cancelled" ? props.labels.cancelled : state.detail || (loading ? props.labels.loading : props.labels.unsupported);
+    const message = state.kind === "cancelled" ? props.labels.cancelled : state.kind === "cancelling" ? mediaPlaybackLabelsV1(props.locale).cancelling : state.detail || (loading ? props.labels.loading : props.labels.unsupported);
+    const retryable = !!owner && !!props.resource && props.capability.status === "ready" && props.resource.controllerId === owner.controllerId && props.resource.appInstanceId === owner.instanceId;
     const cancel = () => {
       if (runRef.current) runRef.current.cancelRequested = true;
-      setState({ kind: "cancelled" });
+      transition({ kind: "cancelling" });
     };
     return (
-      <div {...identity} data-media-state={state.kind} className="flex min-h-0 max-h-full min-w-0 flex-col">
+      <div {...identity} ref={hostRef} tabIndex={-1} data-media-state={state.kind} className="flex min-h-0 max-h-full min-w-0 flex-col">
         <HostActivity
-          message={message}
+          message={loading && state.percent !== undefined ? `${message} · ${new Intl.NumberFormat(props.locale, { style: "percent", maximumFractionDigits: 0 }).format(state.percent / 100)}` : message}
           error={state.kind === "failed"}
-          progress={loading ? { label: props.labels.progress } : undefined}
-          action={loading ? { label: props.labels.cancel, run: cancel } : undefined}
+          progress={loading ? { label: props.labels.progress, value: state.percent, max: 100 } : undefined}
+          action={loading && retryable ? { label: props.labels.cancel, run: cancel } : retryable && (state.kind === "cancelled" || state.kind === "failed") ? { label: mediaPlaybackLabelsV1(props.locale).retry, run: () => { transition({ kind: "loading", detail: props.labels.loading }); setAttempt((value) => value + 1); } } : undefined}
         />
       </div>
     );
@@ -211,7 +230,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     setPositionMs(next);
   };
   return (
-    <div {...identity} data-media-state="ready" className="flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere]" style={{ height: props.hostContentHeight }} tabIndex={0} aria-keyshortcuts="Space ArrowLeft ArrowRight Home End" onKeyDown={onKeyDown}>
+    <div {...identity} ref={hostRef} data-media-state="ready" className="flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere]" style={{ height: props.hostContentHeight }} tabIndex={0} aria-keyshortcuts="Space ArrowLeft ArrowRight Home End" onKeyDown={onKeyDown}>
       {props.kind === "audio" ? <audio ref={(element) => { mediaRef.current = element; }} {...mediaProps} /> : <video ref={(element) => { mediaRef.current = element; }} {...mediaProps} className="min-h-24 w-full flex-1" />}
       <SharedBorderRow orientation="vertical" className="shrink-0" data-media-controls="">
         <SharedBorderRow wrap framed={false} data-shared-border-cell="">

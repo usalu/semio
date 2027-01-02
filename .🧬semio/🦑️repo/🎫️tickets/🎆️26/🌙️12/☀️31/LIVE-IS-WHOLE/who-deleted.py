@@ -1,4 +1,5 @@
 """🪦️ For the files of 🗑️generated/deletions.json: which stages name them in "deletes", whether the name of their folder is still used on live in the same artifact, and what lies at their path on the running Macs (size against the last sent text). Reads only. Writes 🗑️generated/deletions-2.json. Usage, from the checkout root: python3 -I who-deleted.py"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import collections,glob,json,os,subprocess,time
 D=os.path.dirname(os.path.abspath(__file__))+"/🗑️generated/";O=json.load(open(D+"deletions.json",encoding="utf8"));S=os.path.expanduser("~/.local/share/semio/");B="/Users/Shared/semio-store/v1/blobs/";W=collections.defaultdict(list);J={}
 for e in os.scandir(S):

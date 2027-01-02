@@ -36,6 +36,12 @@ path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉�
 [workspace.dependencies.semio-renderer-wgpu]
 path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-os-io]
+path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-contract-part21]
+path = "../../🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/📦️packages/🦀️rust"
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"

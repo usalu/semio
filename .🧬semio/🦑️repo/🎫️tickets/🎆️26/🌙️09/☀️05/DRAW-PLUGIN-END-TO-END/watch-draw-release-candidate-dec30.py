@@ -13,7 +13,7 @@ import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 import time
 
-DESCRIBE = "20270101T103925219Z-15475-hldray"
+DESCRIBE = os.environ.get("SEMIO_DRAW_NATIVE_RUN", "20270101T103925219Z-15475-hldray")
 FRONTEND = "20270101T103925231Z-15474-53z1x9"
 PRODUCERS = (
     (DESCRIBE, "repo capacity run --memory=1280 -- repo ./📜️script.ts dev browser-describe draw"),

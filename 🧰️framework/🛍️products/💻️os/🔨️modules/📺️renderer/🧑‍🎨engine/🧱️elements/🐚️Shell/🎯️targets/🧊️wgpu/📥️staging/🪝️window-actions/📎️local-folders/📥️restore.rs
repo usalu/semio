@@ -2,7 +2,7 @@
 use protocol::channel::archive_ingress::DocumentArchiveIngressSeal;
 use protocol::channel::archive_ingress::folder_archive_load::{FolderArchiveLoadAction as Action, FolderArchiveLoadKey, FolderArchiveLoadReply as Reply, FolderArchiveLoadRequest as Request};
 use std::future::Future;
-use store_sync::sync::{FolderEventLogStorage, NativeFolderArchiveSource, FOLDER_ARCHIVE_PAGE_BYTES};
+use store_sync::sync::{FolderEventLogStorage, NativeFolderArchiveSeal, NativeFolderArchiveSource, FOLDER_ARCHIVE_PAGE_BYTES};
 
 /// 📐 Native startup Folder archive wire capacity, distinct from mounted Pack and history decoding.
 pub const NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES: usize = protocol::channel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
@@ -102,6 +102,72 @@ pub async fn restore(
         }
     }
     Err(RestoreFailure { message, key, publish_started, custody_unresolved })
+}
+
+static OPERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// 📂️ Selects the journal record before starting an actor or a load.
+pub(crate) fn select_native_folder_archive(
+    storage: &FolderEventLogStorage,
+    document: &str,
+    schema: &str,
+    cancelled: &impl Fn() -> bool,
+) -> Result<Option<NativeFolderArchiveSource>, String> {
+    storage.open_archive_source(document, schema, NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES, cancelled).map_err(|error| error.to_string())
+}
+
+/// 🗃️ Hydrates a native actor through the bounded folder archive lease and returns the selected storage seal.
+pub(crate) async fn restore_native_folder_archive(
+    plugin: &semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+    instance: u32,
+    storage: &FolderEventLogStorage,
+    source: NativeFolderArchiveSource,
+    document: &str,
+    schema: &str,
+    cancelled: &(impl Fn() -> bool + Sync),
+    update: impl FnMut(usize, usize),
+    mut status: impl FnMut(&protocol::DocumentArchiveLoadStatus),
+) -> (Result<NativeFolderArchiveSeal, String>, bool) {
+    use std::sync::atomic::Ordering;
+    let mut custody_unresolved = false;
+    let selected = source.seal();
+    let result = async {
+        let key = FolderArchiveLoadKey { instance, activation: 0, lifetime: 0, sequence: OPERATION.fetch_add(1, Ordering::Relaxed) };
+        let operation = key.operation().ok_or("folder archive operation authority exhausted")?;
+        if let Err(failure) = restore(storage, source, key, document, schema, cancelled, update,
+            |request| { let plugin = plugin.clone(); Box::pin(async move { plugin.exchange_folder_archive(request).await }) }).await {
+            if !failure.publish_started { custody_unresolved = failure.custody_unresolved; return Err(failure.message); }
+            match plugin.paged_folder_archive_present(instance, operation).await {
+                Ok(true) => match plugin.finish_paged_folder_archive(instance, operation, &|| true, &mut status).await {
+                    Ok(protocol::DocumentArchiveLoadOutcome::Ready) => return Ok(selected),
+                    Ok(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err(failure.message),
+                    Ok(protocol::DocumentArchiveLoadOutcome::Fault(_)) => return Err(format!("{}; document operation failed", failure.message)),
+                    Err(error) => { custody_unresolved = true; return Err(format!("{}; document operation recovery unavailable: {error}", failure.message)); }
+                },
+                Ok(false) => {
+                    use protocol::channel::archive_ingress::folder_archive_load::{FolderArchiveLoadAction, FolderArchiveLoadReply, FolderArchiveLoadRequest};
+                    loop {
+                        let request = FolderArchiveLoadRequest { key: failure.key, action: FolderArchiveLoadAction::Cancel };
+                        match plugin.exchange_folder_archive(request).await {
+                            Ok(FolderArchiveLoadReply::Pending) => {}
+                            Ok(FolderArchiveLoadReply::Closed) => return Err(failure.message),
+                            Ok(other) => { custody_unresolved = true; return Err(format!("{}; folder lease cleanup refused: {other:?}", failure.message)); }
+                            Err(error) => { custody_unresolved = true; return Err(format!("{}; folder lease cleanup unavailable: {error}", failure.message)); }
+                        }
+                    }
+                }
+                Err(error) => { custody_unresolved = true; return Err(format!("{}; document custody unavailable: {error}", failure.message)); }
+            }
+        }
+        match plugin.finish_paged_folder_archive(instance, operation, cancelled, &mut status).await {
+            Ok(protocol::DocumentArchiveLoadOutcome::Ready) => {}
+            Ok(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err("folder archive reopen cancelled".into()),
+            Ok(protocol::DocumentArchiveLoadOutcome::Fault(_)) => return Err("folder archive document load failed".into()),
+            Err(error) => { custody_unresolved = true; return Err(format!("folder document custody unavailable: {error}")); }
+        }
+        Ok(selected)
+    }.await;
+    (result, custody_unresolved)
 }
 
 #[cfg(test)]

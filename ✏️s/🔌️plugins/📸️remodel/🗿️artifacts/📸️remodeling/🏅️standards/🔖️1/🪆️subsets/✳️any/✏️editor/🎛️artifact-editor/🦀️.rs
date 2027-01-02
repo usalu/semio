@@ -485,7 +485,7 @@ impl ArtifactEditor for RemodelingPlayApp {
         _cx: &mut semio_framework_job::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let faces = face_commands::face_utility(view_state);
-        let measuring = face_commands::armed_utility(view_state) == Some(model::windows::model::MEASURE_TOOL) && transient.snapshot.align_tool.is_none();
+        let measuring = view_state.window_utility(None) == Some(model::windows::model::MEASURE_TOOL) && transient.snapshot.align_tool.is_none();
         let measured = measuring.then(|| transient::RemodelingTransient { align_tool: Some(model::windows::model::MEASURE_TOOL.into()), ..transient.snapshot.clone() });
         if body_key == capture::windows::frames::REMODELING_PLAY_BODY_FRAMES {
             if let Some(operation) = doc.render_operation() {
@@ -567,14 +567,14 @@ fn remodeling_render_body<'a>(body_key: &str, doc: &ArtifactView<'_, RemodelingS
         let built = match body_key {
             model::windows::model::REMODELING_PLAY_BODY_MAIN => {
                 let mut config = model::windows::model::config::current(cfg);
-                if doc.open_transaction_tool() == Some(model::tools::mesh_edit::TOOL_ID) { config.view.representation = "reconstruction".into(); }
-                model::windows::model::render_picking_faces_with_previews(scene, &config, cursor, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), faces, shown_run(doc), doc.open_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), model_prepared)
+                if doc.tool_run_poll().is_some_and(|run| run.tool_id == model::tools::mesh_edit::TOOL_ID) { config.view.representation = "reconstruction".into(); }
+                model::windows::model::render_picking_faces_with_previews(scene, &config, cursor, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), faces, shown_run(doc), doc.streamed_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), model_prepared)
             },
             capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render_inspected(scene, &{
                 let mut shown = capture::windows::frames::config::current(cfg);
                 shown.frame_cursor = capture::windows::frames::followed(&shown.frame_cursor, cursor.stream_id.as_deref(), cursor.frame_index);
                 shown
-            }, view_state.window_id.as_deref().is_some_and(|window| cursor.playing_window.as_deref() == Some(window)), cursor, view_state.locale, labels, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), prepared, shown_run(doc), doc.open_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), doc.open_transaction_tool().is_some()),
+            }, view_state.window_id.as_deref().is_some_and(|window| cursor.playing_window.as_deref() == Some(window)), cursor, view_state.locale, labels, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), prepared, shown_run(doc), doc.streamed_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), doc.streamed_transaction_tool().is_some()),
             analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), cursor, labels, view_state.locale),
             media::REMODELING_PLAY_BODY_MEDIA => media::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, media::REMODELING_PLAY_BODY_MEDIA)),
             document::REMODELING_PLAY_BODY_ARTIFACT => document::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_ARTIFACT)),

@@ -49,6 +49,7 @@ pub(super) fn append_map_chrome_accessibility_nodes(tree: &semio_ui_retained_tre
         let activatable = matches!(entry.node.role, MapChromeRole::Button | MapChromeRole::Link);
         let rect = entry.node.rect;
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,

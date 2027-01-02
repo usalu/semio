@@ -13,7 +13,7 @@ type Puzzle3dDiff {
 
 type Puzzle3dKindCompatibilityKey { source: String! target: String! }
 type Puzzle3dVortexPatch { vortexKind: String label: String position: [Float!] direction: [Float!] radius: Float hidden: Boolean locked: Boolean }
-type Puzzle3dObjectPatch { label: String objectKind: String anchor: Puzzle3dObjectAnchor origin: [Float!] orientation: [Float!] scale: Puzzle3dScale meshUrl: String vortices: Puzzle3dVorticesDelta hidden: Boolean locked: Boolean }
+type Puzzle3dObjectPatch { label: String objectKind: String anchor: Puzzle3dObjectAnchor origin: [Float!] orientation: [Float!] scale: Puzzle3dScale meshUrl: String representationId: String vortices: Puzzle3dVorticesDelta hidden: Boolean locked: Boolean }
 type Puzzle3dAttractionPatch { attracting: String attracted: String gap: Float shift: Float rise: Float rotation: Float turn: Float tilt: Float x: Float y: Float }
 type Puzzle3dTargetVolumePatch { origin: [Float!] orientation: [Float!] scale: Puzzle3dScale hidden: Boolean locked: Boolean }
 type Puzzle3dReferencePatch { source: Puzzle3dReferenceSource origin: [Float!] widthWorld: Float locked: Boolean hidden: Boolean }

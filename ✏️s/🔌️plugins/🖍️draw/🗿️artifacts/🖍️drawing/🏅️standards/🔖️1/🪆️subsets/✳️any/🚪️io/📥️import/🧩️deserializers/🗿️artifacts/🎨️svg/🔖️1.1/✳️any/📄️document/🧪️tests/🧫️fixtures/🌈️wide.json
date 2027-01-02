@@ -1,0 +1,38 @@
+[
+  {
+    "declaration": "fill:unset",
+    "rgba": [
+      1,
+      0,
+      0,
+      0.5
+    ]
+  },
+  {
+    "declaration": "fill:initial",
+    "rgba": [
+      0,
+      0,
+      0,
+      0.5
+    ]
+  },
+  {
+    "declaration": "fill:inherit;fill-opacity:initial",
+    "rgba": [
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "declaration": "fill:unset;fill-opacity:unset",
+    "rgba": [
+      1,
+      0,
+      0,
+      0.5
+    ]
+  }
+]

@@ -1,0 +1,138 @@
+{
+  "canvas": [
+    32,
+    32
+  ],
+  "rect": [
+    8,
+    8,
+    16,
+    16
+  ],
+  "background": "rgb(18,96,144)",
+  "cases": [
+    {
+      "name": "linearGradient-zero-fill",
+      "kind": "linearGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "linearGradient-zero-stroke",
+      "kind": "linearGradient",
+      "slot": "stroke",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "linearGradient-visible-fill",
+      "kind": "linearGradient",
+      "slot": "fill",
+      "alpha": 0.5,
+      "blend": "normal",
+      "construct": 1
+    },
+    {
+      "name": "linearGradient-zero-mask",
+      "kind": "linearGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "maskAlpha",
+      "construct": 1
+    },
+    {
+      "name": "radialGradient-zero-fill",
+      "kind": "radialGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "radialGradient-zero-stroke",
+      "kind": "radialGradient",
+      "slot": "stroke",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "radialGradient-visible-fill",
+      "kind": "radialGradient",
+      "slot": "fill",
+      "alpha": 0.5,
+      "blend": "normal",
+      "construct": 1
+    },
+    {
+      "name": "radialGradient-zero-mask",
+      "kind": "radialGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "maskAlpha",
+      "construct": 1
+    },
+    {
+      "name": "conicGradient-zero-fill",
+      "kind": "conicGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "conicGradient-zero-stroke",
+      "kind": "conicGradient",
+      "slot": "stroke",
+      "alpha": 0,
+      "blend": "normal",
+      "construct": 0
+    },
+    {
+      "name": "conicGradient-visible-fill",
+      "kind": "conicGradient",
+      "slot": "fill",
+      "alpha": 0.5,
+      "blend": "normal",
+      "construct": 1
+    },
+    {
+      "name": "conicGradient-zero-mask",
+      "kind": "conicGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "blend": "maskAlpha",
+      "construct": 1
+    },
+    {
+      "name": "linearGradient-partial-fill",
+      "kind": "linearGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "alpha2": 0.5,
+      "blend": "normal",
+      "construct": 1
+    },
+    {
+      "name": "radialGradient-partial-fill",
+      "kind": "radialGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "alpha2": 0.5,
+      "blend": "normal",
+      "construct": 1
+    },
+    {
+      "name": "conicGradient-partial-fill",
+      "kind": "conicGradient",
+      "slot": "fill",
+      "alpha": 0,
+      "alpha2": 0.5,
+      "blend": "normal",
+      "construct": 1
+    }
+  ]
+}

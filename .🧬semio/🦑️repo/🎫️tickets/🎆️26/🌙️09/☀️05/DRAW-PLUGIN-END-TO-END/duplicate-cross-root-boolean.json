@@ -1,0 +1,178 @@
+[
+  {
+    "name": "copied sibling operand",
+    "roots": [
+      {
+        "id": "p",
+        "kind": "path",
+        "name": "Path",
+        "segments": []
+      },
+      {
+        "id": "b",
+        "kind": "boolean",
+        "name": "Boolean",
+        "children": [
+          "p",
+          "external"
+        ]
+      }
+    ],
+    "assignments": [
+      [
+        {
+          "source": "p",
+          "target": "p2"
+        }
+      ],
+      [
+        {
+          "source": "b",
+          "target": "b2"
+        }
+      ]
+    ],
+    "expected": [
+      "p2",
+      "external"
+    ],
+    "gap": true
+  },
+  {
+    "name": "uncopied operand",
+    "roots": [
+      {
+        "id": "b",
+        "kind": "boolean",
+        "name": "Boolean",
+        "children": [
+          "p",
+          "external"
+        ]
+      }
+    ],
+    "assignments": [
+      [
+        {
+          "source": "b",
+          "target": "b2"
+        }
+      ]
+    ],
+    "expected": [
+      "p",
+      "external"
+    ],
+    "gap": false
+  },
+  {
+    "name": "internal subtree operand",
+    "roots": [
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "Group",
+        "children": [
+          {
+            "id": "p",
+            "kind": "path",
+            "name": "Path",
+            "segments": []
+          },
+          {
+            "id": "b",
+            "kind": "boolean",
+            "name": "Boolean",
+            "children": [
+              "p",
+              "external"
+            ]
+          }
+        ]
+      }
+    ],
+    "assignments": [
+      [
+        {
+          "source": "g",
+          "target": "g2"
+        },
+        {
+          "source": "p",
+          "target": "p2"
+        },
+        {
+          "source": "b",
+          "target": "b2"
+        }
+      ]
+    ],
+    "expected": [
+      "p2",
+      "external"
+    ],
+    "gap": false
+  },
+  {
+    "name": "mixed local and selected external operands",
+    "roots": [
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "Group",
+        "children": [
+          {
+            "id": "inner",
+            "kind": "path",
+            "name": "Inner",
+            "segments": []
+          },
+          {
+            "id": "b",
+            "kind": "boolean",
+            "name": "Boolean",
+            "children": [
+              "inner",
+              "sibling",
+              "other"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sibling",
+        "kind": "path",
+        "name": "Sibling",
+        "segments": []
+      }
+    ],
+    "assignments": [
+      [
+        {
+          "source": "g",
+          "target": "g2"
+        },
+        {
+          "source": "inner",
+          "target": "inner2"
+        },
+        {
+          "source": "b",
+          "target": "b2"
+        }
+      ],
+      [
+        {
+          "source": "sibling",
+          "target": "sibling2"
+        }
+      ]
+    ],
+    "expected": [
+      "inner2",
+      "sibling2",
+      "other"
+    ],
+    "gap": true
+  }
+]

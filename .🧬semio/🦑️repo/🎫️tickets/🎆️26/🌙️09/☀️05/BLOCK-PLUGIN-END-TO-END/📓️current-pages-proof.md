@@ -237,3 +237,39 @@ The [paged retained catalog plan checkpoint](./📓️block5d-puzzle5d-media.md)
 The [streamed catalog admission repair](./📓️portable-catalog-cap-audit.md) verifies four real Shell intake paths with a 4 MiB mesh and packaging/import above the old 3 MiB cap in Chrome and IndexedDB. These source results do not replace the installed Pages proof. The authoritative fresh release remains queued.
 
 Installed loopback routes Block2D, Block3D and Block5D each served HTTP 200 again in 20270101T131413134Z-32419-1ns1xe. Both registered fresh jobs remained in memory admission under active swap when sampled, with 1,792 MiB for catalog staging and 6,549 MiB for the native Rust test. The installed build is still the earlier verified proof.
+
+The [signed import result recovery](./📓️browser-original-media-replay.md) verifies that a lost Complete reply is recovered from the same Store mutation. The fresh Pages release is still in memory admission.
+
+The [World demand redraw and transform checkpoint](./📓️world-demand-draw-and-transform.md) verifies a correlated GLB frame after delayed lane verification and an indexed lookup for large transform selections. The fresh Pages candidate remains queued.
+
+The [World lane continuation benchmark](./📓️world-lane-continuation-performance.md) measures the retained verifier independently of GLB loading and GPU draws. Local release admission and the exact import-to-draw handoff remain open.
+
+The [retained mesh opening checkpoint](./📓️retained-mesh-opening.md) covers implicit mesh identity and retained loading through viewport detachment. The current-source Pages release remains queued.
+
+The [saved World opening checkpoint](./📓️world-opening-draw-readiness.md) verifies the live canvas and first GLB draw for retained-only saved scenes. The matched BRep receipt cohort remains staged, and local fresh release admission is pending.
+
+The [exact GLB draw checkpoint](./📓️world-exact-glb-draw-watch.md) verifies single-model saved opening and the current renderer watch against a real headless Chrome WebGL draw. The import witness cohort still needs integration and the fresh Pages release is still queued.
+
+The [staged renderer preview handoff](./📓️renderer-preview-landing.md) links the proposed signed receipt to the exact World draw and covers preview supersession. The current-source release is still in host memory admission.
+
+The [committed World identity checkpoint](./📓️world-commit-frontier.md) verifies that the staged typed scene and renderer preserve the exact revision, Store generation and document incarnation. The installed Pages receipt was unchanged and its root served HTTP 200. Native build admission and the signed mounted gate remain pending.
+
+Run 20270101T161342571Z-96633-f1kiun served HTTP 200 on the same installed root and all three Block entry routes. The [spawned window checkpoint](./📓️renderer-preview-landing.md) checks the correction for namespaced windows in the staged renderer. No latest-source Pages replacement has been installed.
+
+The live release queue still required 1,792 MiB of headroom while showing -2,241 MiB and hard disk pressure. The installed Pages proof remains runnable. The [mounted picker pilot audit](./📓️spawned-picker-mounted-pilot.md) identifies the exact authenticated evidence still required for the fresh candidate.
+
+## Resumed worktree release guard
+
+The managed release still waits for memory and writable disk. Managed cleanup completed and reclaimed zero bytes, including zero retired dependency generations, Vite units or test runs. The Block Vite receipt now requires 16 authored inputs, including the World lane verifier, demand draw device and exact renderer receipt. The Puzzle3D guest source cut now requires 11 inputs, including the exact representation selector, paid mounted admission cursor, document field and inverse. The source-cut fixture and staged descriptor proof passed in 20270101T162653734Z-52373-sabiyp. The first Vite run exposed an ordering assumption in the existing fixture when source names reached double digits. The test now compares by actual source name, and the real Vite fixture passed in 20270101T162709721Z-53432-hymg10. These receipt checks do not prove that the queued candidate has been built.
+
+The live signed protocol source cut still passed its seven-file preflight, and the installed receipt served all four HTTP routes again in 20270101T163059792Z-69508-9l3jq7. The fresh source-matched release is still queued. Managed capacity most recently reported -2,236 MiB and hard disk pressure. Host admission is recorded as blocker g1-m16-1246.
+
+## BRep custody and release handoff
+
+The live Block composition registers exact picker custody for Block3D World and Block5D Board and World. The strict release validates those three addresses, checks the Block component's authored source cut, and asks the browser smoke test to use the offline raw BRep picker and require the pending preview. The current Puzzle handoff verifies the guest sources before and after the mounted scenarios, and the final promotion checks those sources again.
+
+The producer now builds in a temporary directory, validates the candidate, then moves it into a unique handoff directory and prints the receipt. A refused smoke or changed site receipt produces no installable candidate. Retrying the same component receipt produces an independent candidate. The normal promotion uses exact current browser and guest source receipts and can publish browser-only changes with the same Wasm digest.
+
+The early gate passed eight controlled producer cases in 20270101T164425556Z-25039-yuxx19. The combined receipt, Puzzle source and nested producer suites passed in 20270101T164523362Z-29039-u9oiu9. The 12 descriptor vectors passed the live custody check and the independent Ajv oracle in 20270101T164036451Z-9312-fx0wmx. The native Block composition test is authored and unrun. The signed published receipt and its paid Source handoff remain staged.
+
+The current earlier proof still serves all four routes, with the same installed receipt. Its fresh producer remained live in admission at -2,308 MiB with hard disk pressure.

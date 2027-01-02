@@ -1,0 +1,5 @@
+# Browser gradient color audit
+
+The actual bundled Canvas2dHost painter was checked in system Chrome against independently issued native Canvas commands using `gradient-color-audit.json` and `gradient-color-audit.ts`. The fixtures cover a transparent red-to-opaque blue gradient, two differently colored stops at the same offset, and reversed source stop order. Chrome run `20270101T180245095Z-80387-gz0vo9` produced pixel-identical full canvases for all three and the expected center samples within one channel unit. The transparent midpoint was `[126,0,126,128]`, the repeated-stop sample `[0,0,255,255]`, and the reversed-stop sample `[127,0,127,255]`.
+
+The Draw model accepts unordered stops and its paid sampler sorts them by offset and original order; Canvas also produced the expected ordering for these samples. This is a focused renderer comparison, not a held-pointer Draw journey or proof covering every blend mode. No new correctness defect was established and no production code was changed in this audit. No native build ran.

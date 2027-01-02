@@ -17,4 +17,5 @@ pub struct Nest3dConfig {
     pub section_axis: String,
     pub section_fraction: f64,
     pub load_step: u64,
+    pub target_reveal: String,
 }

@@ -11,7 +11,7 @@ pub fn fill_document_object(object: &EngineSceneObject) -> Option<semio_s_artifa
         Some(value) => Some(<Puzzle3dScale as semio_framework_value::FromValue>::from_value(value.clone()).ok()?),
         None => None,
     };
-    Some(semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+    Some(semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: object.representation_id.clone(),
         id: object.id.clone(),
         label: None,
         object_kind: object.object_kind.clone(),

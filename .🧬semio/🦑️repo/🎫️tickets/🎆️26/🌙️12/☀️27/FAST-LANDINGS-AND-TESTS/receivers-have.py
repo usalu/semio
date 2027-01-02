@@ -21,6 +21,11 @@ def lazy(path,text):
 def late(path,text):
     """🕰️ Files a text loads by `require` inside a function that catches: it has an answer of its own while the file is missing (live-is-whole's deletion query, 1 January 2027, 14:10). Said, not demanded; whether the answer is a good one is for the reader."""
     return {os.path.normpath(os.path.join(os.path.dirname(path),x)) for x in re.findall(r"""\btry\s*\{[^{}]*?\brequire\(\s*["'](\.[^"']+)["']\s*\)[^{}]*\}\s*catch""",text)}
+def proven(wait,d,now):
+    """📜️ The files of `wait` that stay a stop. `orderProven` in the stage.json answers it for named files only: `whose` (the coordinating session's word, beginning with its name), `atMs` of that word, not older than two hours, `reason` with what was run, and `files`, whole paths (door, step 3, 1 January 2027: restart asks late for parts of its own stage and judges each by a mark)."""
+    y=d.get("orderProven")
+    ok=isinstance(y,dict) and str(y.get("whose","")).startswith("coordinating session") and len(str(y.get("reason","")))>=40 and 0<=now*1000-(y.get("atMs") or 0)<=7200e3
+    return [w for w in wait if not ok or w not in (y.get("files") or [])]
 def gives(text):
     """🎁️ The names a file exports."""
     return set(re.findall(r"^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|enum)\s+([\w$]+)",text,re.M))|{n.split(" as ")[-1].strip() for g in re.findall(r"^\s*export\s*\{([^}]*)\}",text,re.M) for n in g.split(",") if n.strip()}
@@ -76,6 +81,7 @@ def test():
     assert news("d/f.ts",old,old+';import type {U} from "./u.ts";import {type V} from "./x.ts"')=={},"types are gone at run time";assert news("d/f.ts",old,'import {a} from "./x.ts"')=={};assert news("d/f.ts","",'export {q} from "./q.ts"')=={"d/q.ts":["q"]};assert news("d/f.ts",old,old+';import{q}from"./q.ts";import z,{w as v}from"../w.ts";export*from"./e.ts"')=={"d/q.ts":["q"],"w.ts":["w"],"d/e.ts":[]},"without spaces";assert news("d/f.ts",old,old+';import type{U}from"./u.ts"')=={};assert news("d/f.ts",old,old+';import type from "./t.ts"')=={"d/t.ts":[]}
     assert news("d/f.ts",old,old+';function f(){const{q,w:v}=await import("./l.ts")};(await import("./m.ts")).run()')=={"d/l.ts":["q","w"],"d/m.ts":["run"]},"names of files loaded late";assert gives("export async function a(){}\nexport const b=1;\nexport{c as d,e};\nexport type T=1")=={"a","b","d","e"}
     x='import {a} from "./a.ts";const f=()=>{try{return require("./k.ts") as typeof import("./k.ts");}catch(e){throw e;}};const b=await import("./b.ts");const c=require("./c.ts");';assert late("d/x.ts",x)=={"d/k.ts"} and set(asks("d/x.ts",x))=={"d/a.ts","d/b.ts"}
+    y={"orderProven":{"whose":"coordinating session, 16:40","atMs":1000_000,"reason":"x"*40,"files":["a"]}};assert proven(["a","b"],y,1001)==["b"] and proven(["a"],y,9000)==["a"] and proven(["a"],{},1001)==["a"] and proven(["a"],{"orderProven":{**y["orderProven"],"whose":"fast-landings"}},1001)==["a"]
     global SEEN,L
     keep=SEEN,L
     with tempfile.TemporaryDirectory() as d:
@@ -113,6 +119,10 @@ def main(s):
     if absent:
         for to,m in absent:print("NOT ON LIVE YET, another stage must land first:",", ".join(m),"|",to[-90:])
         return 2
+    left=proven(wait,json.load(open(S+s+"/stage.json",encoding="utf8")),time.time())
+    for w in wait:
+        if w not in left:print("ORDER PROVEN, by a named word:",w[-95:])
+    wait=left
     if wait:print("TWO LANDINGS: the stage brings this itself and it is not on live yet:",*wait,sep="\n  ");return 2
     out=[twin(l,sorted(need)) for l in answers(sorted(need))];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
     print(macs.said())

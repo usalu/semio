@@ -21,3 +21,7 @@ semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵�
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-retained-command-operation = { path = "../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}
+
+[dev-dependencies]
+serde_json.workspace = true
+semio-plugin-mounted-owner = { path = "../../../../../🏇️mounted-owner/📦️packages/🦀️rust" }

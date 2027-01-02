@@ -7,7 +7,8 @@
   "required": [
     "mutation",
     "name",
-    "key"
+    "key",
+    "reportingFrequency"
   ],
   "properties": {
     "mutation": {
@@ -46,6 +47,47 @@
         "group": "output",
         "order": 20
       }
+    },
+    "reportingFrequency": {
+      "enum": [
+        "Timestep",
+        "Hourly",
+        "Daily",
+        "Monthly",
+        "RunPeriod"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Reporting frequency",
+          "de": "Berichtsintervall"
+        },
+        "options": {
+          "Timestep": {
+            "en": "Every timestep",
+            "de": "Jeder Zeitschritt"
+          },
+          "Hourly": {
+            "en": "Hourly",
+            "de": "Stündlich"
+          },
+          "Daily": {
+            "en": "Daily",
+            "de": "Täglich"
+          },
+          "Monthly": {
+            "en": "Monthly",
+            "de": "Monatlich"
+          },
+          "RunPeriod": {
+            "en": "Run period",
+            "de": "Simulationszeitraum"
+          }
+        },
+        "group": "output",
+        "order": 30
+      }
     }
   },
   "x-semio-energy-operation": {
@@ -53,7 +95,8 @@
     "intent": "remove",
     "identity": [
       "name",
-      "key"
+      "key",
+      "reporting_frequency"
     ],
     "row": "StateOutputVariableSpec",
     "branchType": "ModelOutputState",
@@ -78,7 +121,7 @@
       "duplicate": {
         "level": "fatal",
         "code": "mutation.duplicate-id",
-        "message": "The output variable is already registered for this key."
+        "message": "The output variable is already registered for this key and reporting frequency."
       },
       "missing": {
         "level": "error",

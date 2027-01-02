@@ -1,7 +1,7 @@
 /** 🔖️ Entity ids reach every instance that draws them, in the chrome and under a live gumball drag. */
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceIdSet } from "../../🧱️instance-layers/🔖️instance-aliases/🟦️.ts";
+import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceByIdV1, worldInstanceIdSet } from "../../🧱️instance-layers/🔖️instance-aliases/🟦️.ts";
 import { createWorldInstanceChromeStore } from "../../🧱️instance-layers/🪟️instance-chrome-store/🟦️.ts";
 import fixture from "../../🧫️fixtures/🔖️instance-aliases.json";
 
@@ -55,4 +55,35 @@ test("resolves a large selection once for all draw membership lookups", () => {
   const picked = worldInstanceIdSet(aliases, selected());
   expect(values.every(value => picked.has(value))).toBe(true);
   expect(visits).toBe(fixture.lookupCount);
+});
+
+test("group previews index each exact instance once for a large selection", () => {
+  const { count, selected, duplicate, absent, aliased } = fixture.exactRoster;
+  let visited = 0;
+  const records = Array.from({ length: count }, (_, index) => {
+    const value = "part-" + index;
+    return {
+      get id() { visited++; return value; },
+      label: String(index),
+      ...(index === 0 ? { interactionId: aliased } : {}),
+    };
+  });
+  const roster = Object.freeze([...records, { id: duplicate, label: "later" }]);
+  const ids = Array.from({ length: selected }, (_, index) => "part-" + (count - 1 - index));
+  expect(ids.map(id => worldInstanceByIdV1(roster, id)?.label)).toEqual(ids.map(id => id.slice(5)));
+  expect(ids.map(id => worldInstanceByIdV1(roster, id)?.label)).toHaveLength(selected);
+  expect(visited).toBe(count);
+  expect(worldInstanceByIdV1(roster, absent)).toBeUndefined();
+  expect(worldInstanceByIdV1(roster, aliased)).toBeUndefined();
+
+  using db = new Database(":memory:");
+  db.exec("CREATE TABLE draw(id TEXT, label TEXT)");
+  const insert = db.prepare("INSERT INTO draw VALUES (?, ?)");
+  insert.run(duplicate, String(count - 1));
+  insert.run(duplicate, "later");
+  const byId = db.prepare<{ label: string }, [string]>("SELECT label FROM draw WHERE id = ? ORDER BY rowid LIMIT 1");
+  expect(worldInstanceByIdV1(roster, duplicate)?.label).toBe(byId.get(duplicate)?.label);
+  const updated = Object.freeze([{ id: duplicate, label: "changed" }, ...roster]);
+  expect(worldInstanceByIdV1(updated, duplicate)?.label).toBe("changed");
+  expect(worldInstanceByIdV1(roster, duplicate)?.label).toBe(String(count - 1));
 });

@@ -1,0 +1,104 @@
+{
+  "publicationGraceMs": 3000,
+  "cases": [
+    {
+      "name": "command accepted before page publication",
+      "steps": [
+        "accept",
+        "press",
+        "publish",
+        "press"
+      ],
+      "calls": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "busy": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "publication arrives before command acceptance",
+      "steps": [
+        "publish",
+        "press",
+        "accept",
+        "press"
+      ],
+      "calls": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "busy": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "a different outline releases the previous request",
+      "steps": [
+        "replace",
+        "press",
+        "acceptFirst"
+      ],
+      "calls": [
+        1,
+        2,
+        2
+      ],
+      "busy": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "accepted request without publication can be retried",
+      "steps": [
+        "accept",
+        "press",
+        "expire",
+        "press"
+      ],
+      "calls": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "busy": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "escape frees a pending request and ignores its late reply",
+      "steps": [
+        "escape",
+        "press",
+        "acceptFirst"
+      ],
+      "calls": [
+        1,
+        2,
+        2
+      ],
+      "busy": [
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "accepted": [
+    {
+      "operation": "7",
+      "generation": "42",
+      "revision": "0101010101010101010101010101010101010101010101010101010101010101",
+      "replacement": {
+        "incarnation": "9",
+        "id": "mesh:primary"
+      }
+    },
+    {
+      "operation": "0",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": null
+    },
+    {
+      "operation": "18446744073709551615",
+      "generation": "18446744073709551615",
+      "revision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "replacement": {
+        "incarnation": "18446744073709551615",
+        "id": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "operation": "01",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": null
+    },
+    {
+      "operation": "0",
+      "generation": "0",
+      "revision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "replacement": null
+    },
+    {
+      "operation": "0",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": {
+        "incarnation": "0",
+        "id": ""
+      }
+    },
+    {
+      "operation": "0",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": {
+        "incarnation": "0",
+        "id": "é"
+      }
+    },
+    {
+      "operation": "0",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": null,
+      "extra": true
+    },
+    {
+      "operation": "18446744073709551616",
+      "generation": "0",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replacement": null
+    }
+  ]
+}

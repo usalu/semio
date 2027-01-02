@@ -7,9 +7,11 @@
   "dryRun",
   "applied",
   "removePath",
+  "indexedIllegalPath",
   "skipped"
  ],
  "properties": {
+  "indexedIllegalPath": {"type": "string", "minLength": 1},
   "version": {
    "const": 1
   },

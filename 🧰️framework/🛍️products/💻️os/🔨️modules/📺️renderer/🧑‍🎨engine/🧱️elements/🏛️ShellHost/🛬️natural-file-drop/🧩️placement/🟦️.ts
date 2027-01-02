@@ -40,9 +40,9 @@ export async function planDroppedFilesV1(files: readonly File[], point: DroppedP
   const single: File[] = [];
   let bytes = 0;
   for (const file of files) {
-    const svg = markup && file.type === SVG_MEDIA_TYPE;
+    const svg = markup && (file.type === SVG_MEDIA_TYPE || (file.type === "" && file.name.toLowerCase().endsWith(".svg")));
     let text: string | undefined;
-    if (svg) text = await file.text();
+    if (svg && file.size <= textBound - bytes + 3) text = await file.text();
     else if (markup && files.length > 1 && file.type === WRAPPABLE_MEDIA_TYPE && file.size <= DROPPED_MARKUP_BYTES_V1) text = await wrappedRaster(file, await measure(file));
     if (text !== undefined && (svg || bytes + byteLength(text) <= DROPPED_MARKUP_BYTES_V1) && bytes + byteLength(text) <= textBound) {
       shared.push(text);
@@ -52,6 +52,9 @@ export async function planDroppedFilesV1(files: readonly File[], point: DroppedP
   const steps: DroppedPlacementStepV1[] = [];
   if (shared.length > 0)
     steps.push({ kind: "paste", texts: shared, ...(point === undefined ? {} : single.length > 0 ? { position: [point.x - DROPPED_GAP_V1, point.y, 0] as const, anchor: "topRight" as const } : { position: [point.x, point.y, 0] as const, anchor: "middle" as const }) });
+  if (single.length === 1 && shared.length === 0) {
+    return [{ kind: "import", file: single[0]!, ...(point === undefined ? {} : { args: point }) }];
+  }
   let left: number | undefined;
   for (const file of single) {
     if (point === undefined) {

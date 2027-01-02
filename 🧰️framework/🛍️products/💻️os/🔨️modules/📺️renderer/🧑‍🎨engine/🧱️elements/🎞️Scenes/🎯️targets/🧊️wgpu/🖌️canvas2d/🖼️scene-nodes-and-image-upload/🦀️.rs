@@ -81,6 +81,23 @@ fn scene_paint(theme: &Theme, color: Option<&[f64]>, ink: Option<&CanvasInkJson>
     ink.map_or_else(|| scene_rgba(color, opacity), |ink| scene_ink(theme, ink, opacity))
 }
 
+pub(super) fn constant_scene_gradient(fill: &CanvasFillJson, opacity: f32) -> Option<Rgba> {
+    let degenerate = match fill.kind.as_deref() {
+        Some("linearGradient") => fill.x1 == fill.x2 && fill.y1 == fill.y2,
+        Some("radialGradient") => fill.r <= 0.0,
+        _ => return None,
+    };
+    match fill.stops.as_slice() {
+        [] => Some(scene_rgba(Some(&[0.0; 4]), opacity)),
+        [stop] => stop.color.as_deref().map(|channels| scene_rgba(Some(channels), opacity)),
+        stops if degenerate => stops.iter()
+            .reduce(|last, stop| if stop.offset >= last.offset { stop } else { last })
+            .and_then(|stop| stop.color.as_deref())
+            .map(|channels| scene_rgba(Some(channels), opacity)),
+        _ => None,
+    }
+}
+
 pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
     points.iter().map(|point| [point[0] as f32, point[1] as f32]).collect()
 }
@@ -188,7 +205,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &Canv
     let rows = (f64::from(window.y), f64::from(window.y + window.h));
     let [fill_tile, stroke_tile] = tiles;
     if let Some(fill) = &layer.fill {
-        if fill.kind.as_deref() == Some("pattern") {
+        if fill.ink.is_none() && fill.kind.as_deref() == Some("pattern") {
             if let Some(key) = fill_tile {
                 let covered = crate::canvas2d_paint::fill_trapezoids(&contours, FillRule::of(layer.fill_rule.as_deref()), rows);
                 layer_order.quad(ctx.draw);
@@ -209,8 +226,14 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &Canv
             miter_limit: stroke.miter_limit.unwrap_or(crate::canvas2d_paint::MITER_LIMIT),
         };
         let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
-        let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity));
-        match stroke.paint.as_ref().filter(|paint| matches!(paint.kind.as_deref(), Some("pattern" | "linearGradient" | "radialGradient" | "conicGradient"))) {
+        let paint = stroke.paint.as_ref().filter(|_| stroke.ink.is_none());
+        let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(
+            ctx.theme,
+            paint.and_then(|paint| paint.color.as_deref()).or(stroke.color.as_deref()),
+            stroke.ink.as_ref().or_else(|| paint.and_then(|paint| paint.ink.as_ref())),
+            opacity,
+        ));
+        match paint.filter(|paint| paint.ink.is_none() && matches!(paint.kind.as_deref(), Some("pattern" | "linearGradient" | "radialGradient" | "conicGradient"))) {
             Some(paint) => {
                 let covered: Vec<_> = affine_stroke_polygons(&contours, &geometry, &map)
                     .into_iter()
@@ -239,11 +262,18 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &Canv
         let size = layer.text.as_ref().and_then(|text| text.size).unwrap_or(14.0);
         let text_scale=map.line_scale();
         let pixels = (size * text_scale) as f32;
-        let paint = match &layer.fill {
-            Some(fill) if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient" | "conicGradient")) && !fill.stops.is_empty() => Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity)),
-            Some(fill) if fill.color.is_some() || fill.ink.is_some() => Some(scene_paint(ctx.theme, fill.color.as_deref(), fill.ink.as_ref(), opacity)),
-            _ => stroke.map(|stroke| scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity)),
-        };
+        let paint = layer.fill.as_ref().and_then(|fill| {
+            if let Some(ink) = &fill.ink {
+                return Some(scene_ink(ctx.theme, ink, opacity));
+            }
+            if let Some(color) = constant_scene_gradient(fill, opacity) {
+                return Some(color);
+            }
+            if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient" | "conicGradient")) && !fill.stops.is_empty() {
+                return Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity));
+            }
+            fill.color.as_deref().map(|color| scene_rgba(Some(color), opacity))
+        }).or_else(|| stroke.map(|stroke| scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity)));
         if let Some(color) = paint.filter(|_| pixels.is_finite() && pixels >= CANVAS_TEXT_MIN_PIXELS && text_scale.is_finite() && text_scale > 0.0) {
             layer_order.quad(ctx.draw);
             let color = canvas_apply_blend_mode(blend, backdrop, color);
@@ -281,20 +311,24 @@ fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, theme: &The
 }
 
 /// 🌈️ Paints screen trapezoids with a fill or stroke paint: a solid colour as one fan per trapezoid; a linear, radial or
-/// conic gradient (layer units) as small pieces, each coloured at its centre. A linear or radial gradient whose ends
-/// coincide paints nothing, as on the platform canvas.
+/// conic gradient (layer units) as small pieces, each coloured at its centre. Degenerate gradients use the shared solid colour rule.
 #[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
 pub(super) fn push_scene_paint(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, trapezoids: &[crate::canvas2d_paint::Trapezoid], fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
+    let constant = match fill.ink.as_ref() {
+        Some(ink) => Some(scene_ink(theme, ink, opacity)),
+        None => constant_scene_gradient(fill, opacity),
+    };
     let kind = fill.kind.as_deref().filter(|kind| matches!(*kind, "linearGradient" | "radialGradient" | "conicGradient") && !fill.stops.is_empty());
-    let Some(kind) = kind else {
-        if fill.color.is_some() || fill.ink.is_some() {
-            let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(theme, fill.color.as_deref(), fill.ink.as_ref(), opacity));
+    if constant.is_some() || kind.is_none() {
+        if let Some(color) = constant.or_else(|| fill.color.as_deref().map(|color| scene_rgba(Some(color), opacity))) {
+            let color = canvas_apply_blend_mode(blend, backdrop, color);
             for trapezoid in trapezoids {
                 draw.push_triangle_fan(&screen_points(&trapezoid.corners()), color);
             }
         }
         return;
-    };
+    }
+    let kind = kind.expect("varying scene paint has a gradient kind");
     let Some(inverse) = map.inverse() else { return };
     let (start, end, center) = ([fill.x1, fill.y1], [fill.x2, fill.y2], [fill.cx, fill.cy]);
     let span = [end[0] - start[0], end[1] - start[1]];
@@ -538,6 +572,17 @@ fn refuse_raster_admission(surface_id: &str, reject: impl FnOnce(PreparedRasterR
 #[cfg(test)]
 mod image_reference_tests {
     use super::*;
+
+    #[test]
+    fn canvas_linear_and_radial_gradients_share_constant_paint_rules() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎨️paint/gradient-constant.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let layer: CanvasLayer = serde_json::from_value(serde_json::json!({"fill": row["fill"]})).unwrap();
+            let expected: Option<Vec<f64>> = serde_json::from_value(row["expected"].clone()).unwrap();
+            let actual = constant_scene_gradient(layer.fill.as_ref().unwrap(), 1.0);
+            assert_eq!(actual, expected.as_deref().map(|rgba| scene_rgba(Some(rgba), 1.0)), "{}", row["id"]);
+        }
+    }
 
     #[test]
     fn canvas_image_reference_is_a_scene_node() {

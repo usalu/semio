@@ -277,3 +277,7 @@ impl<S:IncrementalMediaExportSpec> IncrementalMediaExportJob<S>{
     }
 }
 impl<S:IncrementalMediaExportSpec> ArtifactReservedJob for IncrementalMediaExportJob<S>{}
+
+#[path = "file-page.rs"]
+mod file_page;
+pub use file_page::{NaturalFileFragment,NaturalFileProof,NaturalFilePage};

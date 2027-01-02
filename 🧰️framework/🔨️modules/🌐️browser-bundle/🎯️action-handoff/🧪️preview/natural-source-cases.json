@@ -1,0 +1,16 @@
+{
+  "valid": {"extent": 65537, "first": 0, "lengths": [65536, 1]},
+  "invalid": [
+    {"name": "sequence beyond u64", "seq": "18446744073709551616"},
+    {"name": "negative page index", "first": -1},
+    {"name": "wrong page count", "cursor": {"pageCount": 1}},
+    {"name": "wrong command count", "cursor": {"commandCount": 0}},
+    {"name": "wrong command index", "cursor": {"commandIndex": 1}},
+    {"name": "wrong item count", "cursor": {"itemCount": 2}},
+    {"name": "short full page", "lengths": [1, 1]},
+    {"name": "widened final page", "lengths": [65536, 2]},
+    {"name": "out of range generation", "generation": "-1"},
+    {"name": "mixed generation", "lastGeneration": "2"},
+    {"name": "mixed extent", "lastExtent": 65538}
+  ]
+}

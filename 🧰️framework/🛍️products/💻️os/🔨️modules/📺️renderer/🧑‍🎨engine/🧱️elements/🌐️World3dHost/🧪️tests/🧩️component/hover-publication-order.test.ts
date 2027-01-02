@@ -7,12 +7,12 @@ afterEach(cleanup);
 for (const row of fixture) it(row.id, async () => {
   const events: unknown[][] = [];
   const requests: (() => void)[] = [];
-  const instances = [
+  const instances = row.instances ?? [
     { id:"shape@mesh#0", meshId:"shape", interactionId:"shape@mesh#0" },
     { id:"other@mesh#0", meshId:"other", interactionId:"other@mesh#0" },
   ];
   const core = {
-    activeUtility:"select", brushMode:false, interactionGranularity:"object", interactionDomainId:"components", windowInstanceId:"world:preview",
+    activeUtility:"select", brushMode:false, interactionGranularity:"object", interactionDomainId:row.domain ?? "components", windowInstanceId:"world:preview",
     selection:{}, selectionMode:"object", vortices:[],
     geometryRevisionRef:{ current:{revision:1} },
     hostRef:{ current:null }, instances, instancesRef:{ current:instances }, meshesRef:{ current:[] },
@@ -29,8 +29,8 @@ for (const row of fixture) it(row.id, async () => {
     await act(async () => {
       switch (step) {
         case "face": hook.result.current.dispatchComponentHover({ objectId:"shape@mesh#0", mode:"face", id:Number(id) }); break;
-        case "instance": hook.result.current.handleInstancePointerMove("shape@mesh#0"); break;
-        case "other": hook.result.current.handleInstancePointerMove("other@mesh#0"); break;
+        case "instance": hook.result.current.handleInstancePointerMove(instances[0]!.id); break;
+        case "other": hook.result.current.handleInstancePointerMove(instances[1]!.id); break;
         case "leave": hook.result.current.releaseLocalHover(); break;
         case "newGeometry": hook.rerender({ next:{...core,geometryRevisionRef:{current:{revision:2}} } }); break;
         case "newDomain": hook.rerender({ next:{...core,interactionDomainId:"graph"} }); break;

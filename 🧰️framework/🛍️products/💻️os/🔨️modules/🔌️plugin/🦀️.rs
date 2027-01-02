@@ -114,6 +114,7 @@ pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,Origin
 pub use semio_plugin_decl_emission::ProvisionalChildLeaf;
 pub mod app {
     //! 🧩️ The crate's public app vocabulary: declarative app builder, plugin traits and runtime types, composed from the facet modules that own them.
+    pub use semio_plugin_decl_app::LiveParentRequirement;
     pub use semio_plugin_decl_media::OriginalDownloadPages;
     pub use semio_plugin_operation::{maintenance_stage_census, typed_operation_unit_census, TypedOperationUnitCensus};
     pub use semio_plugin_time_travel as time_travel;
@@ -431,6 +432,7 @@ pub use app::{
     NaturalFileCodec,
     declare_natural_open_extensions,
     admit_buffered_natural_decode,
+    admit_cancellable_buffered_natural_decode,
     build_buffered_natural_decode,
     admit_streamed_natural_decode,
     build_streamed_natural_decode,

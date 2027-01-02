@@ -14,7 +14,7 @@ from threading import Thread
 import time
 
 TICKET = Path(__file__).resolve().parent
-STAGE = "20270101T105400628Z-14209-0d3qnd"
+STAGE = os.environ.get("SEMIO_DRAW_STAGE_RUN", "20270101T105400628Z-14209-0d3qnd")
 CANDIDATE = TICKET / "🗑️generated" / "r0548"
 BASELINE = Path.home() / "Documents" / "draw.semio-tech.com"
 BASELINE_PIN = (
@@ -85,11 +85,12 @@ def raster_handoff_command(origin: str, candidate: Path, output: Path, pin: tupl
     return raster_journey_command("draw-raster-handoff-journey-dec30.mjs", origin, candidate, output, pin)
 
 
-def journey_command(origin: str, output: Path, pin: tuple[str, str], journey: str, *, locale: str = "en") -> list[str]:
+def journey_command(origin: str, output: Path, pin: tuple[str, str], journey: str, *, locale: str = "en", engine: str = "chromium") -> list[str]:
     return [
         "repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
         "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs", "--serve", origin, "--locale", locale, "--output", str(output),
         "--journey", journey, "--release-version", pin[0], "--manifest-sha256", pin[1], "--blank-start",
+        *(["--browser", engine] if engine != "chromium" else []),
     ]
 
 
@@ -194,6 +195,25 @@ def probe_pattern_preview(workspace: Path) -> None:
                            cwd=workspace, env=env, check=True)
 
 
+def probe_crop(workspace: Path) -> None:
+    verified_candidate(CANDIDATE, workspace)
+    pin = candidate_pin(CANDIDATE)
+    output = CANDIDATE.parent / "r0548-crop"
+    env = browser_env(workspace)
+    failed = []
+    with serve_pages(CANDIDATE, CANDIDATE) as origin:
+        for path, locale, engine in (("cropRaster", "en", "chromium"), ("cropRasterPicker", "de", "webkit")):
+            command = journey_command(origin, output / locale, pin, path, locale=locale, engine=engine)
+            if subprocess.run(command, cwd=workspace, env=env, check=False).returncode:
+                failed.append(f"{path} ({locale}, {engine})")
+    verified_candidate(CANDIDATE, workspace)
+    if candidate_pin(CANDIDATE) != pin:
+        raise ValueError("The Draw candidate changed during browser crop verification")
+    if failed:
+        raise ValueError("Draw browser crop verification failed for " + ", ".join(failed))
+    print(f"Draw browser crop verification passed for {pin[0]} ({pin[1]})", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--watch-stage", action="store_true")
@@ -202,6 +222,8 @@ def main() -> None:
                         help="Run the forced-recovery journey on the verified candidate")
     probes.add_argument("--pattern-preview", dest="probe", action="store_const", const=probe_pattern_preview,
                         help="Check pattern preview and application on the verified candidate")
+    probes.add_argument("--crop", dest="probe", action="store_const", const=probe_crop,
+                        help="Check crop through native drop and picker on the verified candidate")
     args = parser.parse_args()
     workspace = Path.cwd()
     if not TICKET.is_relative_to(workspace):

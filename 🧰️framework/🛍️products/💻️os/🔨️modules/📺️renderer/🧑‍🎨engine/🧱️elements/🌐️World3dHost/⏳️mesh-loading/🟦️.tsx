@@ -74,38 +74,44 @@ type MeshAssetProps = MeshFaultProps & {
   readonly openSource?: (url: string) => { readonly ready: Promise<unknown>; readonly release: () => void } | undefined;
 };
 
-/** 🛟️ Confines a mesh load failure and scopes cancellation to the current source and World. */
+const subscribeIdle = () => () => {};
+const neverPaused = () => false;
+
+/** 🛟️ Confines failures and carries a World source's pause across the canvas handover. */
 export function WorldMeshAsset(props: MeshAssetProps) {
-  return <WorldMeshAttempt key={props.url} {...props} />;
+  return <WorldMeshSource key={props.url} {...props} />;
 }
 
-function WorldMeshAttempt({ url, children, resetCache, retainSource, canCancelSource, fallback, openSource }: MeshAssetProps) {
+function WorldMeshSource(props: MeshAssetProps) {
+  const { url, fallback } = props;
   const loading = useContext(WorldMeshLoadingContext);
-  const [cancelled, setCancelled] = useState(false);
+  const readPaused = useCallback(() => loading?.sourcePaused(url) ?? false, [loading, url]);
+  const paused = useSyncExternalStore(loading?.subscribe ?? subscribeIdle, readPaused, neverPaused);
+  useLayoutEffect(() => loading?.holdSource(url), [loading, url]);
+  const cancel = useCallback(() => loading?.setSourcePaused(url, true), [loading, url]);
+  const resume = useCallback(() => loading?.setSourcePaused(url, false), [loading, url]);
+  if (paused) return <><WorldMeshReport url={url} outcome="cancelled" action={resume} />{fallback}</>;
+  return <WorldMeshAttempt {...props} cancel={cancel} />;
+}
+
+function WorldMeshAttempt({ url, children, resetCache, retainSource, canCancelSource, fallback, openSource, cancel }: MeshAssetProps & { readonly cancel: () => void }) {
+  const loading = useContext(WorldMeshLoadingContext);
   const [generation, setGeneration] = useState(0);
   const [sourceState, setSourceState] = useState<"pending" | "ready" | "failed">(openSource ? "pending" : "ready");
-  const cancel = useCallback(() => setCancelled(true), []);
-  const resume = useCallback(() => {
-    if (openSource) setSourceState("pending");
-    setCancelled(false);
-  }, [openSource]);
   useLayoutEffect(() => {
-    if (cancelled || !openSource) return;
+    if (!openSource) return;
     let active = true;
     const source = openSource(url);
     if (!source) { setSourceState("ready"); return; }
     setSourceState("pending");
     void source.ready.then(() => { if (active) setSourceState("ready"); }, error => { if (active) setSourceState(error instanceof WorldMeshHttpStatusError ? "failed" : "ready"); });
     return () => { active = false; source.release(); };
-  }, [url, openSource, generation, cancelled]);
+  }, [url, openSource, generation]);
   useLayoutEffect(() => {
-    if (sourceState !== "failed" || cancelled) return;
+    if (sourceState !== "failed") return;
     return loading?.offerRetry(url, { resetCache: () => resetCache(url), restart: () => { setSourceState("pending"); setGeneration(value => value + 1); } });
-  }, [sourceState, cancelled, loading, resetCache, url]);
-  useLayoutEffect(() => {
-    if (!cancelled) return retainSource?.(url);
-  }, [retainSource, url, cancelled]);
-  if (cancelled) return <><WorldMeshReport url={url} outcome="cancelled" action={resume} />{fallback}</>;
+  }, [sourceState, loading, resetCache, url]);
+  useLayoutEffect(() => retainSource?.(url), [retainSource, url]);
   if (sourceState === "failed") return <><WorldMeshReport url={url} outcome="failed" />{fallback}</>;
   if (sourceState === "pending") return <><WorldMeshReport url={url} outcome="pending" action={canCancelSource?.(url) ? cancel : undefined} />{fallback}</>;
   return (

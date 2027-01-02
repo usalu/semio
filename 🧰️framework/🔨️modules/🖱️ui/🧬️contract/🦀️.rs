@@ -1,4 +1,7 @@
 //! 📃️ Canonical flat semantic documents, exact resident custody, assembly and paged patches.
+#[path = "staged-metadata.rs"]
+mod staged_metadata;
+pub use staged_metadata::{staged_form_status_metadata, STAGED_FORM_ROOT_KEY, STAGED_FORM_STATUS_EXTENSION, STAGED_FORM_STATUS_KEY};
 pub use semio_ui_contract_values::*;
 pub use semio_ui_contract_actions::*;
 pub use semio_ui_contract_presentation::*;

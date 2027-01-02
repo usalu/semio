@@ -2,6 +2,9 @@
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::{geometry, snapshot::IfcSnapshot};
 use semio_plugin::{world3d_camera_json, world3d_selection_json_with_granularity, BuiltNode, MeshWindowKit, ViewModel, WindowKit, WindowResourceRequests};
 use semio_plugin::app::SurfaceKind;
+#[path = "retained-binding.rs"]
+mod retained_binding;
+pub use retained_binding::{Ifc4RenderMeshBinding, Ifc4RenderMeshTransfer, Ifc4RenderMeshTransferParts, Mesh3dResourceOwner};
 
 #[cfg(test)]
 #[path = "scene-resource-tests.rs"]

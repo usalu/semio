@@ -50,7 +50,14 @@ impl BoardFocusState {
 
 impl BoardOutboxState {
     pub(super) fn reserve_selection_event(&mut self, kind: BoardEventKind, ids: &[String], anchor_ids: Option<&[String]>, removed_ids: Option<&[String]>, gesture: Option<&str>) -> Option<BoardEventReservation> {
-        self.reserve_owned_event(BoardOwnedEvent::selection(kind, ids, anchor_ids, removed_ids, gesture))
+        match BoardOwnedEvent::selection(kind, ids, anchor_ids, removed_ids, gesture, self.extended_selection_enabled) {
+            Ok(event) => self.events.reserve_event(event).ok(),
+            Err(BoardEventFault::ByteCredits | BoardEventFault::ItemCredits) => None,
+            Err(_) => {
+                self.event_schema_fault = true;
+                None
+            }
+        }
     }
 
     pub fn reserve_owned_event(&mut self, event: Result<BoardOwnedEvent, BoardEventFault>) -> Option<BoardEventReservation> {
@@ -64,6 +71,7 @@ impl BoardOutboxState {
         match self.events.reserve_event(event) {
             Ok(reservation) => Some(reservation),
             Err(event) => {
+                if event.is_extended() { return None; }
                 if self.event_overflow.is_none() {
                     self.event_overflow = Some(event);
                 } else {

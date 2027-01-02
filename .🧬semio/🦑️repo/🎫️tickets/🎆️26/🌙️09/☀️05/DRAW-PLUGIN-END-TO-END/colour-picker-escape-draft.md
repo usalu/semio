@@ -1,0 +1,5 @@
+# Colour picker Escape retains an abandoned draft
+
+The normal mounted `ColourPicker` production import reproduces this: open a `#ff0000` picker, enter `#00ff00` in the colour text field without submitting, press Escape, then reopen. The picker still shows the green draft while its actual selected colour is red. `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🟦️.tsx:53–70,95–102` keeps `draft` and `unreadable` in the still-mounted owner; on close it resets only a pointer gesture. The React interpreter uses this control for Draw paint inputs.
+
+The independent mounted probe `popover-focus-handoff.test.tsx`, with `popover-focus-vitest.mjs`, is red on this case: run `20270101T103424336Z-84160-o02nkw` reports expected `rgb(255 0 0)`, received `#00ff00`. The two other cases pass: outside focus remains on the next control and Escape does not itself commit the unfinished text. A fix should clear or restore the text draft and invalid state when the picker closes while preserving committed values, previews, cancellation and existing Enter/blur behavior; re-run the probe and normal ColourPicker suite.

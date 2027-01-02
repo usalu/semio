@@ -29,6 +29,12 @@ pub struct MapSyncCache {
 
 #[derive(Default)]
 pub struct BoardSyncCache {
+    pub selection_action_owner: Option<(EngineSurfaceId, EngineSurfaceId, EngineSurfaceId, EngineSurfaceId)>,
+    pub selection_revision: u64,
+    pub selection_recovery_evaluated: bool,
+    pub accepted_selection_ids: Option<std::sync::Arc<Vec<String>>>,
+    pub retiring_selection_ids: Option<Vec<String>>,
+    pub retiring_selection_arc: Option<std::sync::Arc<Vec<String>>>,
     /// 🎯️ `Board2dScene.domain_id` — the framework interaction domain this board's hovers belong to.
     /// An app that declares none publishes NO `interactionHover`, exactly like React's
     /// `if (!interactionDomainId) return undefined` (`🖥️Board2dHost/🟦️.tsx:777`). Carried here
@@ -63,6 +69,52 @@ pub struct BoardSyncCache {
     pub tool_run_trace_window_id: Option<String>,
     /// 💡️ The open handle-suggestions menu as the scene published it, `None` while it is closed: its window gates the pane's Tab chord (React's `board2dSuggestionMenuOwnsWindow`) and the shell's "suggest" submenu lists its candidates.
     pub suggestion_menu_json: Option<String>,
+}
+
+impl BoardSyncCache {
+    /// 🚦️ Reports a new selection that must wait for the displaced descriptor's retirement lane.
+    pub fn selection_sync_blocked(&self, snapshot_json: &str, selection_json: &str, recovery_enabled: bool) -> bool {
+        self.accepted_selection_ids.is_some()
+            && (self.retiring_selection_arc.is_some() || self.retiring_selection_ids.is_some())
+            && (self.selection_json.as_deref() != Some(selection_json)
+                || !recovery_enabled && self.snapshot_json.as_deref() != Some(snapshot_json))
+    }
+}
+
+/// 🗑️ Retires one accepted selection allocation after claiming its physical release budget.
+pub fn retire_board_selection_step(cache: &mut BoardSyncCache, context: &mut semio_framework_job::StepContext<'_>) -> bool {
+    if context.should_yield() { return false; }
+    if let Some(ids) = cache.retiring_selection_ids.as_mut() {
+        let bytes = ids.last().map_or_else(|| ids.capacity().saturating_mul(std::mem::size_of::<String>()), String::capacity);
+        if !matches!(context.charge_retained_item(0, 0, bytes), Ok(true)) { return false; }
+        if ids.pop().is_none() { cache.retiring_selection_ids = None; }
+        context.consume_fuel(1);
+        return cache.retiring_selection_arc.is_none() && cache.retiring_selection_ids.is_none();
+    }
+    if let Some(ids) = cache.retiring_selection_arc.as_ref() {
+        if std::sync::Arc::strong_count(ids) != 1 || std::sync::Arc::weak_count(ids) != 0 { return false; }
+        let bytes = std::mem::size_of::<Vec<String>>() + 2 * std::mem::size_of::<usize>();
+        if !matches!(context.charge_retained_item(0, 0, bytes), Ok(true)) { return false; }
+        let ids = cache.retiring_selection_arc.take().expect("owned Board selection retirement");
+        match std::sync::Arc::try_unwrap(ids) {
+            Ok(ids) => cache.retiring_selection_ids = Some(ids),
+            Err(ids) => cache.retiring_selection_arc = Some(ids),
+        }
+        context.consume_fuel(1);
+        return false;
+    }
+    true
+}
+
+/// 🧹️ Gives background selection retirement a bounded turn without waiting for unavailable resources.
+pub fn retire_board_selection_slice(cache: &mut BoardSyncCache, context: &mut semio_framework_job::StepContext<'_>) {
+    const MAX_RETIREMENTS_PER_SLICE: usize = 64;
+    for _ in 0..MAX_RETIREMENTS_PER_SLICE {
+        let before = context.fuel_remaining();
+        if retire_board_selection_step(cache, context) || context.fuel_remaining() == before {
+            break;
+        }
+    }
 }
 
 /** 🖌️ The last `Paint2dScene` fields pushed into this surface's [`RasterHost`] — the wgpu twin of
@@ -168,7 +220,11 @@ pub(super) fn map_sync_terminal(cache: &MapSyncCache) -> bool {
 }
 
 pub(super) fn board_sync_terminal(cache: &BoardSyncCache) -> bool {
-    cache.snapshot_json.is_none()
+    cache.selection_action_owner.is_none()
+        && cache.accepted_selection_ids.is_none()
+        && cache.retiring_selection_ids.is_none()
+        && cache.retiring_selection_arc.is_none()
+        && cache.snapshot_json.is_none()
         && cache.glyph_catalogs_json.is_none()
         && cache.placement_compatibility_json.is_none()
         && cache.selection_json.is_none()
@@ -209,6 +265,7 @@ pub fn empty_engine_surface(pw: u32, ph: u32) -> EngineSurface {
         board_retiring_events: None,
         board_pointer_inside: false,
         board_pointer_claim: None,
+        board_pointer_owned_claim: None,
         board_pointer_controller_id: None,
         board_hover_published: None,
         board_trace: tool_run_trace::ToolRunTraceLayer::default(),

@@ -1,6 +1,13 @@
 //! 🌬️ Turns one inspector edit into an atomic whole-design event.
 
-use crate::{model::{AirCoolingCoilDesign, AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, SetpointManagerKind}, mutations::ConfigureAirSystem, snapshot::state::{EnergyModelView, StateAirSystemDesign}, EnergyModelMutation};
+use semio_s_plugin_energy_engine_model as model;
+use semio_s_artifact_energy_model_mutations as mutations;
+use semio_s_artifact_energy_model_snapshot as snapshot;
+use semio_s_artifact_energy_model_editor_interaction as editor_interaction;
+use semio_s_artifact_energy_model_editor_commands::refusal;
+use mutations::EnergyModelMutation;
+
+use crate::{model::{AirCoolingCoilDesign, AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, SetpointManagerKind}, mutations::ConfigureAirSystem, snapshot::state::{EnergyModelView, StateAirSystemDesign}};
 use semio_framework::Fault;
 
 fn invalid() -> Fault {
@@ -151,7 +158,7 @@ fn edit(view: &EnergyModelView<'_>, design: &mut AirSystemDesign, field: &str, v
 }
 
 /// 💾️ Commits a single valid inspector change or removes the design without affecting the loop.
-pub(super) fn set(view: &EnergyModelView<'_>, target: &str, field: &str, value: &str) -> Result<Vec<EnergyModelMutation>, Fault> {
+pub fn set(view: &EnergyModelView<'_>, target: &str, field: &str, value: &str) -> Result<Vec<EnergyModelMutation>, Fault> {
     let air_loop_id = entity(target)?;
     let current = view.air_system_designs.iter().find(|row| row.air_loop_id == air_loop_id);
     let design = match (field, current) {

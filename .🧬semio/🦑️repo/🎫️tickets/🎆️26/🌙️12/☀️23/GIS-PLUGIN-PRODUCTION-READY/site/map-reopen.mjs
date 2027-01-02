@@ -1,6 +1,7 @@
 /** 🗺️ Verifies a large saved map after Chromium reopens it and records startup timings. */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./tests/browser.mjs";
@@ -14,12 +15,23 @@ const count = Number(rawCount), edits = Number(rawEdits);
 if (!folder || !Number.isInteger(count) || count < 1 || count > 4000 || !Number.isInteger(edits) || edits < 1 || edits > 10 || (chooseFile && chooseFile !== "--choose-file")) {
   throw Error("Usage: map-reopen.mjs <assembled site> [port] [points per edit, 1–4000] [edits, 1–10] [--choose-file]");
 }
+const releaseStage = fileURLToPath(new URL("../🗑️generated/site/n5", import.meta.url));
+const isReleaseGate = resolve(folder) === resolve(releaseStage) && count === 4000 && edits === 1 && chooseFile === "--choose-file";
+const receiptScript = fileURLToPath(new URL("./large-map-receipt.py", import.meta.url));
+const receipt = (operation, before, measurement) => {
+  const result = spawnSync("repo", ["tools", "exec", "--light", "python", "--", "-I", receiptScript, operation, folder, ...(before ? [before] : []), ...(measurement ? [JSON.stringify(measurement)] : [])], { encoding: "utf8" });
+  if (result.status !== 0) throw Error(`Large Map receipt ${operation} failed: ${result.stderr}`);
+  const value = result.stdout.trim();
+  if (operation === "start" && !/^[0-9a-f]{64}$/u.test(value)) throw Error("Invalid large Map stage identity");
+  return value;
+};
+const before = isReleaseGate ? receipt("start") : null;
 const serverPath = fileURLToPath(new URL("./serve.py", import.meta.url));
 const server = spawn("repo", ["tools", "exec", "--light", "python", "--", "-I", serverPath, folder, port, "", "--ready"], { stdio: ["ignore", "pipe", "pipe"] });
 const origin = `http://localhost:${port}`;
 const features = points(count, 0);
 
-let browser;
+let browser, releaseResult;
 try {
   await serverReady(server);
   browser = await launchBrowser();
@@ -82,6 +94,7 @@ try {
   };
   const initialDocument = await readActiveDocument(page);
   const initial = await exportMap();
+  if (isReleaseGate) assert.equal(initial.features.length, 305, "Release Map baseline must contain 305 features");
   const beforeImport = performance.now();
   await importPoints(features);
   await awaitContent(features);
@@ -108,6 +121,7 @@ try {
   const reopenReadyMs = Math.round(performance.now() - beforeReload);
   const exported = await exportMap();
   reconcile(initial.features, batches, exported);
+  if (isReleaseGate) assert.equal(exported.features.length, 4305, "Release Map must contain 4,305 features");
   const mapCanvas = page.locator('canvas[role="application"][aria-label="Map"]');
   const reopenAndExportMs = Math.round(performance.now() - beforeReload);
   assert.equal((await readActiveDocument(page)).id, initialDocument.id, "Reload did not reopen the same saved Map");
@@ -127,7 +141,9 @@ try {
   await mapCanvas.waitFor({ timeout: 15000 });
   const clearSelectionMs = Math.round(performance.now() - clearStart);
 
-  console.log(JSON.stringify({ count, edits, documentId: saved.id, savedRevision: saved.changed, expectedCount: initial.features.length + count * edits, coldMs, importAndValidateMs, firstDurableRevisionMs, selectAllMs, clearSelectionMs, reopenReadyMs, reopenAndExportMs }));
+  releaseResult = { initialCount: initial.features.length, actualCount: exported.features.length, coldMs, importAndValidateMs, firstDurableRevisionMs, selectAllMs, clearSelectionMs, reopenReadyMs, reopenAndExportMs };
+  console.log(JSON.stringify({ count, edits, documentId: saved.id, savedRevision: saved.changed, expectedCount: initial.features.length + count * edits, ...releaseResult }));
 } finally {
   try { await browser?.close(); } finally { await stopOwnedChild(server); }
 }
+if (isReleaseGate) receipt("finish", before, releaseResult);

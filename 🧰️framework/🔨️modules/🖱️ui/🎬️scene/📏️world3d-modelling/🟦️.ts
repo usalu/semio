@@ -45,7 +45,7 @@ export type World3dPickGranularity = "shape" | "face" | "edge" | "vertex";
 export type World3dPickTargets = { readonly mesh: boolean; readonly face: boolean; readonly edge: boolean; readonly vertex: boolean };
 
 /** 📑️ A section plane through `origin`; geometry on the side `normal` points to is removed. */
-export type World3dSection = { readonly origin: World3dVec3; readonly normal: World3dVec3; readonly cap?: { readonly tone: World3dTone; readonly color?: string } };
+export type World3dSection = { readonly origin: World3dVec3; readonly normal: World3dVec3; readonly cap?: { readonly tone: World3dTone; readonly color?: string; readonly opacity?: number } };
 
 export type World3dSubElementStyle = { readonly hover?: World3dTone; readonly selected?: World3dTone; readonly widthPx?: number };
 export type World3dHighlight = { readonly face?: World3dSubElementStyle; readonly edge?: World3dSubElementStyle; readonly vertex?: World3dSubElementStyle };
@@ -196,10 +196,11 @@ function section(value: unknown): World3dSection | null {
   const normal = entries ? vec(entries.normal, 3) : null;
   if (!entries || !origin || !normal || !nonZero(normal)) return null;
   if (entries.cap === undefined) return { origin, normal };
-  const cap = record(entries.cap, ["tone", "color"]);
+  const cap = record(entries.cap, ["tone", "color", "opacity"]);
   const capTone = cap ? tone(cap.tone, "neutral") : null;
   const paint = cap ? authored(cap.color) : null;
-  return capTone && paint ? { origin, normal, cap: { tone: capTone, ...paint } } : null;
+  if (!cap || !capTone || !paint || (cap.opacity !== undefined && (!finite(cap.opacity) || cap.opacity < 0 || cap.opacity > 1))) return null;
+  return { origin, normal, cap: { tone: capTone, ...paint, ...(cap.opacity === undefined ? {} : { opacity: cap.opacity as number }) } };
 }
 
 function subElementStyle(value: unknown): World3dSubElementStyle | null {
@@ -332,8 +333,11 @@ export function world3dPickTargets(filter: World3dPickGranularity | undefined): 
 
 /** ✂️ The plane `[nx, ny, nz, constant]` in three.js clipping convention (negative signed distance is clipped), for geometry on the side `section.normal` points to. */
 export function world3dSectionClipPlane(value: World3dSection): readonly [number, number, number, number] {
-  const length = Math.hypot(value.normal[0], value.normal[1], value.normal[2]);
-  const normal = [value.normal[0] / length, value.normal[1] / length, value.normal[2] / length] as const;
+  const [nx, ny, nz] = value.normal;
+  const scale = Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz));
+  const x = nx / scale, y = ny / scale, z = nz / scale;
+  const length = Math.hypot(x, y, z);
+  const normal = [x / length, y / length, z / length] as const;
   const constant = normal[0] * value.origin[0] + normal[1] * value.origin[1] + normal[2] * value.origin[2];
   return [-normal[0], -normal[1], -normal[2], constant];
 }

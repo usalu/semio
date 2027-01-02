@@ -40,7 +40,7 @@ Nothing looks empty, nothing begins at 1. The rows with the new program are shar
 **Days before**
 1. Landing step 1 (4 files: size of a part, two warnings, test cases). Nobody uses them yet. Wait until every running Mac has them.
 2. The new program is compiled from live plus step 2, tested on a worker and sealed, not published.
-3. The unsent entries are fetched from Macs that hold some. On 31 December these were **g1-m05, m06 and m22** (their own board file differed from everything sent). g1-m05 has no file on the hub at all.
+3. The unsent entries are fetched from Macs that hold some. On 31 December these were **g1-m05, m06 and m22** (their own board file differed from everything sent). g1-m05 has no file on the hub at all. **Corrected on 2 January by `fast-landings`:** ten Macs are concerned: m22 (92 lines, copied), m02, m06, m08 (too large to read, not fetched), m03, m11, m12, m17, m20 (not known), m05 (does not answer). No day is named before these are settled.
 
 **The evening before**
 
@@ -74,7 +74,7 @@ Automatic reporters try a report once. If it is refused, some only write a line 
 
 ## Way back
 
-For each machine the parts are joined in order into the single file again, in place of the mark: the same bytes, also with what was written meanwhile. Plus the old texts of the 19 files and the old program.
+For each machine the parts are joined in order into the single file again, in place of the mark: the same bytes, also with what was written meanwhile. Plus the old texts (`board-in-small-files-landing-2-ROLLBACK-stage`) and the old program.
 
 ## Afterwards
 

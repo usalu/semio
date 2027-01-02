@@ -37,8 +37,8 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🧷️ Borrows a bounded picker replacement ID from one actual typed mutation, if supported.
     fn original_picker_replacement_id<'a>(_tool: &str, _mutation: &'a Self::Mutation) -> Option<&'a str> { None }
-    /// 🔎️ Examines one row for a picker replacement ID; outer None marks the end.
-    fn original_picker_replacement_row(_snapshot: &Self::Snapshot, _row: usize, _id: &str) -> Option<Option<bool>> { None }
+    /// 🔎️ Checks the committed location of a previously projected picker replacement ID.
+    fn original_picker_replacement_present(_snapshot: &Self::Snapshot, _id: &str) -> bool { false }
     /// 🔎️ Offers an opt-in bounded query against the committed snapshot at its content revision.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
@@ -186,6 +186,8 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 🧭️ Declares whether a command depends on the current child content frontier.
     fn command_reads_child_content(_verb: &str) -> bool { false }
+    /// 🎫️ Declares when this command captures its exact live solver parent.
+    fn command_live_parent_requirement(_verb: &str) -> LiveParentRequirement { LiveParentRequirement::None }
     /// 🔑️ Identifies the child inputs for a tool run, or declares no child dependency.
     fn tool_run_child_input_key(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<[u8; 32]> { None }
     /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
@@ -318,11 +320,6 @@ pub trait ArtifactApp: Default + Send + 'static {
 
     /// 🔗️ Borrows ArtifactLink JSON for a port whose producer accepts a resolved Pack.
     fn media_export_link<'a>(_port: &str, _variant: u32, _window: &'a crate::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, semio_framework_value::ValueError> {
-        Ok(None)
-    }
-
-    /// 🔗️ Names an optional artifact snapshot read by a window-scoped media exporter.
-    fn media_export_link(_port: &str, _variant: u32, _window: &crate::media_contract::WindowConfigBorrow<'_>) -> Result<Option<String>, MediaError> {
         Ok(None)
     }
 

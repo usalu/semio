@@ -438,3 +438,54 @@ fn paged_board_fixture_reaches_the_native_engine_with_cycles_and_parallel_edges(
     assert_eq!(host.scene.edges.values().filter(|edge| edge.source == "a_out" && edge.target == "b_in").count(), 2);
     assert_eq!(host.scene.edges.values().filter(|edge| edge.source == "b_out" && edge.target == "a_in").count(), 1);
 }
+
+#[test]
+fn board_sync_retains_only_valid_bounded_recovery_selection() {
+    let mut board = semio_ui_scene_plane::Board2dScene::base(json!({ "schema": "board.ports.directed.v1", "nodes": [], "edges": [] }).to_string(), json!({ "x": 0.0, "y": 0.0, "zoom": 1.0 }).to_string(), true);
+    board.selection_action = Some("applyBoardSelection".into());
+    let (mut host, mut cache) = (infinite_canvas::BoardHost::default(), BoardSyncCache::default());
+    board.selection_json = r#"["a","b"]"#.into();
+    sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap();
+    let accepted = cache.accepted_selection_ids.as_ref().unwrap().clone();
+    assert_eq!(accepted.as_ref(), &vec!["a".to_string(), "b".to_string()]);
+    let revision = cache.selection_revision;
+    board.selection_json = "[invalid".into();
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).is_err());
+    assert_eq!(cache.selection_revision, revision);
+    assert!(std::sync::Arc::ptr_eq(cache.accepted_selection_ids.as_ref().unwrap(), &accepted));
+    board.selection_json = r#"["c"]"#.into();
+    sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap();
+    assert_ne!(cache.selection_revision, revision);
+    let retained = cache.accepted_selection_ids.as_ref().unwrap().clone();
+    assert_eq!(retained.as_ref(), &vec!["c".to_string()]);
+    let before_snapshot_change = cache.selection_revision;
+    board.snapshot_json = format!(" {}", board.snapshot_json);
+    assert!(!cache.selection_sync_blocked(&board.snapshot_json, &board.selection_json, true));
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    assert_eq!(cache.selection_revision, before_snapshot_change.wrapping_add(1));
+    assert!(std::sync::Arc::ptr_eq(cache.accepted_selection_ids.as_ref().unwrap(), &retained));
+    assert!(std::sync::Arc::ptr_eq(cache.retiring_selection_arc.as_ref().unwrap(), &accepted));
+    drop(retained);
+    board.selection_json = serde_json::to_string(&(0..8193).map(|i| format!("id-{i}")).collect::<Vec<_>>()).unwrap();
+    let retained_revision = cache.selection_revision;
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).is_err());
+    assert_eq!(cache.selection_revision, retained_revision);
+    drop(accepted);
+    let retired = std::sync::Arc::try_unwrap(cache.retiring_selection_arc.take().unwrap()).unwrap();
+    assert_eq!(retired, vec!["a".to_string(), "b".to_string()]);
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).is_ok());
+    assert!(cache.accepted_selection_ids.is_none());
+    let pending = cache.retiring_selection_arc.as_ref().unwrap().clone();
+    assert_eq!(pending.as_ref(), &vec!["c".to_owned()]);
+    board.selection_json = r#"["d"]"#.into();
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    assert_eq!(cache.accepted_selection_ids.as_ref().unwrap().as_ref(), &vec!["d".to_owned()]);
+    assert!(std::sync::Arc::ptr_eq(cache.retiring_selection_arc.as_ref().unwrap(), &pending));
+    board.selection_json = r#"["e"]"#.into();
+    assert!(cache.selection_sync_blocked(&board.snapshot_json, &board.selection_json, true));
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).is_err());
+    cache.retiring_selection_arc.take();
+    assert!(!cache.selection_sync_blocked(&board.snapshot_json, &board.selection_json, true));
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    assert_eq!(cache.accepted_selection_ids.as_ref().unwrap().as_ref(), &vec!["e".to_owned()]);
+}

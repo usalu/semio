@@ -1,0 +1,7 @@
+# VP8 resumable header and macroblock entropy
+
+VP8 header parsing now retains the original Bool coder while processing at most 32 of 1,056 coefficient probabilities per step. The header completion predicate remains false until the skip field is parsed. The top-level owner routes repeated `lossy-header` turns until completion.
+
+Macroblock mode selection, DC entropy, each of 24 coefficient blocks, and final reconstruction are separate private phases. The existing predictor, coefficient math, filtering and final publication order are retained; intermediate fields and both entropy cursors remain in the decoder across turns. With a 12-unit maximum-size original paged-source lookup, the header prelude quotes 7,168 work units, a probability batch 4,480, macroblock setup 4,096 and one entropy block 4,224. These all fit the 16,384-work natural verifier. Setup and reconstruction copy grants are 1,024 to cover their working writes.
+
+Two focused Rust tests exercise paged versus contiguous header state and five neutral non-alpha VP8 fixtures with exact Sharp RGBA under those per-phase source bounds. They are written but not compiled or run. The independent Rust grammar parsed both updated files (`20270101T181334885Z-14213-9mwaym`); the existing Sharp reference fixture suite passed 18 cases (`20270101T181122785Z-7932-fe9zah`). This is not a native decode result. No duplicate heavy run was started. The funding accuracy of predictor/filter CPU work beyond these source-read bounds and large contiguous plane allocations remain separate work.

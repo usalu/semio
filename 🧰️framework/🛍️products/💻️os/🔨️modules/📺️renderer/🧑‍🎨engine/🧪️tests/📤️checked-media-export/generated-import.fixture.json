@@ -1,0 +1,44 @@
+{
+  "format": {
+    "formatKind": "example.image@1",
+    "extension": ".img",
+    "mediaType": "image/example",
+    "binary": true
+  },
+  "cases": [
+    {
+      "id": "exact-editor",
+      "expected": true
+    },
+    {
+      "id": "viewer",
+      "role": "viewer",
+      "expected": false
+    },
+    {
+      "id": "wrong-kind",
+      "formatKind": "example.other@1",
+      "expected": false
+    },
+    {
+      "id": "wrong-media",
+      "mediaType": "image/other",
+      "expected": false
+    },
+    {
+      "id": "open-save-disagree",
+      "openMediaType": "image/other",
+      "expected": false
+    },
+    {
+      "id": "text-only",
+      "binary": false,
+      "expected": false
+    },
+    {
+      "id": "not-importable",
+      "importable": false,
+      "expected": false
+    }
+  ]
+}

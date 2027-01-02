@@ -97,10 +97,9 @@ pub(crate) fn push_select_event(focus: &mut BoardFocusState, outbox: &mut BoardO
     outbox.last_select_emit_sig = None;
     let mut sorted: Vec<_> = focus.selection.iter().cloned().collect();
     sorted.sort();
-    let Some(reservation) = outbox.reserve_selection_event(BoardEventKind::Select, &sorted, None, None, None) else {
-        return;
-    };
-    outbox.publish_event_reservation(reservation);
+    if let Some(reservation) = outbox.reserve_owned_event(BoardOwnedEvent::selection(BoardEventKind::Select, &sorted, None, None, None, outbox.extended_selection_enabled)) {
+        outbox.publish_event_reservation(reservation);
+    }
 }
 
 pub fn set_selection_ids(scene: &mut BoardSceneState, focus: &mut BoardFocusState, outbox: &mut BoardOutboxState, ids: &[String]) {
@@ -183,15 +182,15 @@ pub fn board_apply_area_preselect(scene: &mut BoardSceneState, focus: &mut Board
     if focus.preselect == next && outbox.last_preselect_emit_sig.as_ref() == Some(&sig) {
         return;
     }
-    let Some(reservation) = outbox.reserve_selection_event(BoardEventKind::Preselect, &sorted, None, Some(&removed), gesture) else {
-        return;
-    };
-    outbox.last_preselect_emit_sig = Some(sig);
+    let reservation = outbox.reserve_selection_event(BoardEventKind::Preselect, &sorted, None, Some(&removed), gesture);
     focus.preselect = next;
-    focus.preselect_removed = anchor_ids.difference(&focus.preselect).cloned().collect();
+    focus.preselect_removed = removed.into_iter().collect();
     focus.set_hovered_id_silent(None);
     sync_selection_flags_to_objects(scene, focus);
-    outbox.publish_event_reservation(reservation);
+    if let Some(reservation) = reservation {
+        outbox.last_preselect_emit_sig = Some(sig);
+        outbox.publish_event_reservation(reservation);
+    }
 }
 
 /// 🧿️ Ends a rectangle/lasso cycle: commits `selection`, clears preselect (highlight only lives in preselect).
@@ -199,17 +198,23 @@ pub fn commit_area_select_from_initial(scene: &mut BoardSceneState, focus: &mut 
     let next: BTreeSet<String> = ids.iter().cloned().collect();
     let sorted = sorted_selection_ids(&next);
     let anchor = sorted_selection_ids(initial_ids);
-    let gesture_owned = gesture.map(ToOwned::to_owned);
-    let Some(reservation) = outbox.reserve_selection_event(BoardEventKind::Select, &sorted, Some(&anchor), None, gesture) else {
-        return;
-    };
-    outbox.last_select_emit_sig = None;
-    outbox.last_preselect_emit_sig = None;
+    let committed = outbox.reserve_selection_event(BoardEventKind::Select, &sorted, Some(&anchor), None, gesture);
+    let had_remote_preview = outbox.last_preselect_emit_sig.take().is_some();
     focus.preselect.clear();
     focus.preselect_removed.clear();
-    focus.selection_exit_highlight.clear();
-    focus.selection = next;
+    let publication = if committed.is_some() {
+        outbox.last_select_emit_sig = None;
+        focus.selection_exit_highlight.clear();
+        focus.selection = next;
+        committed
+    } else if had_remote_preview {
+        let cancel = BoardOwnedEvent::id_list(BoardEventKind::PreselectCancel, "ids", focus.selection.iter().map(String::as_str));
+        cancel.ok().and_then(|event| outbox.reserve_owned_event(Ok(event)))
+    } else {
+        None
+    };
     sync_selection_flags_to_objects(scene, focus);
-    let _ = gesture_owned;
-    outbox.publish_event_reservation(reservation);
+    if let Some(reservation) = publication {
+        outbox.publish_event_reservation(reservation);
+    }
 }

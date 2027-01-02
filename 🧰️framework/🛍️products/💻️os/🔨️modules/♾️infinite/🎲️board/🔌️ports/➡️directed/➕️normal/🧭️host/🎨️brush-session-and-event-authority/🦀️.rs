@@ -245,6 +245,10 @@ impl BoardHost {
             }
             return if self.commit.pending_delete_operation.is_some() { BoardAuthorityStep::Pending } else { BoardAuthorityStep::Complete };
         }
+        if self.commit.retired_selection_ids.pop_first().is_some() {
+            context.consume_fuel(1);
+            return BoardAuthorityStep::Pending;
+        }
         BoardAuthorityStep::Complete
     }
 

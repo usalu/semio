@@ -23,9 +23,10 @@ path = "../../🦀️.rs"
 doctest = false
 
 [features]
-testkit = ["semio-plugin-host-guest-runtime/testkit", "semio-plugin-host-process-transport/testkit"]
+testkit = ["semio-plugin-host-guest-runtime/testkit", "semio-plugin-host-process-transport/testkit", "semio-plugin-host-shard-custody/testkit"]
 
 [dependencies]
+semio-plugin-host-shard-custody = { path = "../../📨️custody/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
 semio-ui-runtime = { path = "../../../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust" }
@@ -60,5 +61,6 @@ semio-plugin-host-process-transport = { path = "../../🚚️process-transport/�
 semio-os-kernel = { workspace = true }
 
 [dev-dependencies]
+semio-plugin-host-shard-custody = { path = "../../📨️custody/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
 semio-plugin-host-operation = { path = "../../../🚪️io/🎛️operation/📦️packages/🦀️rust", features = ["testkit"] }

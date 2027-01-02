@@ -394,6 +394,13 @@
             "color": {
               "$ref": "#/$defs/color",
               "description": "An authored solid RGB color, taking precedence over tone."
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 1,
+              "description": "Cut-face opacity. Does not affect clipping or outlines."
             }
           },
           "additionalProperties": false

@@ -24,6 +24,8 @@ mod brush_session_and_event_authority;
 
 #[path = "🪝️pointer-commit-steps/🦀️.rs"]
 mod pointer_commit_steps;
+#[path = "🪝️pointer-commit-steps/retained-selection-rollback.rs"]
+mod retained_selection_rollback;
 pub(crate) use pointer_commit_steps::step_pointer_commit_operation;
 
 #[path = "🧹️host-default-and-close/🦀️.rs"]

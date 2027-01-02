@@ -32,7 +32,7 @@ const TABLES: [(&str, usize); 24] = [
     ("puzzle3_cable_kind", 7),
     ("puzzle3_attraction_kind", 6),
     ("puzzle3_compatibility", 9),
-    ("puzzle3_object", 31),
+    ("puzzle3_object", 32),
     ("puzzle3_object_scale", 15),
     ("puzzle3_vortex", 29),
     ("puzzle3_attraction", 30),
@@ -550,6 +550,7 @@ fn to_sqlite_database(&self, c: &mut SqliteSnapshotControl<'_>) -> Result<Sqlite
             row.xyz(o.origin);
             row.orientation(o.orientation);
             row.push(optional_text(&o.mesh_url));
+            row.push(optional_text(&o.representation_id));
             row.push(Cell::Integer(i64::from(o.hidden)));
             row.push(Cell::Integer(i64::from(o.locked)));
             let id = row.insert(&mut out, 15)?;
@@ -842,6 +843,7 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
         let origin = value.xyz()?;
         let orientation = value.orientation()?;
         let mesh_url = value.optional_text()?;
+        let representation_id = value.optional_text()?;
         let hidden = value.boolean()?;
         let locked = value.boolean()?;
         value.done()?;
@@ -861,7 +863,7 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
             });
             value.done()?;
         }
-        objects.push(Puzzle3dObject { id, label, object_kind, anchor, origin, orientation, scale, mesh_url, vortices, hidden, locked });
+        objects.push(Puzzle3dObject { representation_id, id, label, object_kind, anchor, origin, orientation, scale, mesh_url, vortices, hidden, locked });
     }
     for row in rows.take(18, doc.rowid, c)? {
         let mut value = Cursor::new(row, 3, c);

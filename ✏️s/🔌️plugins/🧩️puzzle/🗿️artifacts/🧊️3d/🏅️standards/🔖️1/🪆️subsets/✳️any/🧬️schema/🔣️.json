@@ -152,6 +152,16 @@
         },
         "locked": {
           "type": "boolean"
+        },
+        "representationId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

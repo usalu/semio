@@ -51,7 +51,8 @@ fn take(&mut self,length:usize)->Result<&'a[u8],JsonPackError>{let end=self.at.c
 fn byte(&mut self)->Result<u8,JsonPackError>{Ok(self.take(1)?[0])}
 fn wide(&mut self)->Result<u64,JsonPackError>{let mut value=0u64;let mut shift=0u32;loop{let byte=self.byte()?;if shift>=64||shift==63&&byte>1{return Err(JsonPackError::Overflow);}value|=u64::from(byte&127)<<shift;if byte<128{return Ok(value);}shift+=7;}}
 fn index(&mut self)->Result<usize,JsonPackError>{usize::try_from(self.wide()?).map_err(|_|JsonPackError::Overflow)}
-fn count(&mut self)->Result<usize,JsonPackError>{let count=self.index()?;if count>self.bytes.len()-self.at{return Err(JsonPackError::Truncated);}Ok(count)}
+fn count(&mut self)->Result<usize,JsonPackError>{self.count_with_minimum(1)}
+fn count_with_minimum(&mut self,minimum_bytes:usize)->Result<usize,JsonPackError>{let count=self.index()?;if count>(self.bytes.len()-self.at)/minimum_bytes{return Err(JsonPackError::Truncated);}Ok(count)}
 fn value(&mut self,strings:&[&'a str],depth:usize)->Result<Json<'a>,JsonPackError>{
 if depth>MAXIMUM_DEPTH{return Err(JsonPackError::Depth);}
 let string=|cursor:&mut Self|-> Result<&'a str,JsonPackError>{strings.get(cursor.index()?).copied().ok_or(JsonPackError::Index)};
@@ -63,7 +64,7 @@ UNSIGNED=>Ok(Json::Int(i64::try_from(self.wide()?).map_err(|_|JsonPackError::Ove
 NEGATIVE=>Ok(Json::Int(-i64::try_from(self.wide()?).map_err(|_|JsonPackError::Overflow)?-1)),
 STRING=>Ok(Json::Str(string(self)?)),
 ARRAY=>{let count=self.count()?;let mut items=Vec::with_capacity(count);for _ in 0..count{items.push(self.value(strings,depth+1)?);}Ok(Json::Arr(items))}
-OBJECT=>{let count=self.count()?;let mut members=Vec::with_capacity(count);for _ in 0..count{let key=string(self)?;members.push((key,self.value(strings,depth+1)?));}Ok(Json::Obj(members))}
+OBJECT=>{let count=self.count_with_minimum(2)?;let mut members=Vec::with_capacity(count);for _ in 0..count{let key=string(self)?;members.push((key,self.value(strings,depth+1)?));}Ok(Json::Obj(members))}
 _=>Err(JsonPackError::Tag),
 }
 }

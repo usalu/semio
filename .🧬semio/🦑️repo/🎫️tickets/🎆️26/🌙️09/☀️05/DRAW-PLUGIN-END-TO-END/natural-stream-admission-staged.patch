@@ -1,0 +1,253 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -721,6 +721,11 @@
+     ) -> Result<Option<bool>, OriginalTurnFailure> { Ok(None) }
+ 
+     /// 🫴️ Reads a picked file in chunks and yields snapshot mutations; the file itself reaches no event.
++    /// 📐️ Quotes the concrete parser frame for an action before creating the stream.
++    fn file_action_stream_frame_bytes(_action: &str) -> Option<usize> {
++        None
++    }
++
+     fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin_decl_app::NaturalFileStream<Vec<Self::Mutation>>>, MediaError> {
+         Err(MediaError::NotImplemented)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🪟️editor-and-viewer-fixtures/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🪟️editor-and-viewer-fixtures/🦀️.rs
+@@ -57,6 +57,10 @@
+ 
+     const FILE_ACTIONS: &'static [crate::app_contract::FileActionSpec] = &[SURFACE_FILE_ACTION];
+ 
++    fn file_action_stream_frame_bytes(_action: &str) -> Option<usize> {
++        Some(std::mem::size_of::<SurfaceCountsStream>())
++    }
++
+     fn file_action_stream(_action: &str, args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {
+         surface_file_action_stream(args)
+     }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -334,6 +334,15 @@
+     const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[semio_s_artifact_draw_drawing_editor_io_commands::image_stream::FILE_ACTION, semio_s_artifact_draw_drawing_editor_io_commands::document_stream::FILE_ACTION];
+ 
+     /// 🫴️ The reader of one paged file.
++    fn file_action_stream_frame_bytes(action: &str) -> Option<usize> {
++        use semio_s_artifact_draw_drawing_editor_io_commands::{document_stream, image_stream};
++        match action {
++            image_stream::ACTION => Some(std::mem::size_of::<image_stream::ImageStream>()),
++            document_stream::ACTION => Some(std::mem::size_of::<document_stream::DocumentStream>()),
++            _ => None,
++        }
++    }
++
+     fn file_action_stream(action: &str, args: Option<&semio_plugin::DslValue>, snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {
+         use semio_s_artifact_draw_drawing_editor_io_commands::{document_stream, image_stream};
+         match action {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -340,6 +340,11 @@
+ 
+     const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues::FILE_ACTION];
+ 
++    fn file_action_stream_frame_bytes(action: &str) -> Option<usize> {
++        use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues;
++        (action == import_issues::ACTION).then_some(std::mem::size_of::<import_issues::IssueStream>())
++    }
++
+     fn file_action_stream(action: &str, _args: Option<&DslValue>, snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin::NaturalFileStream<Vec<Self::Mutation>>>, semio_plugin::MediaError> {
+         use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues;
+         match action {
+@@ -365,13 +370,13 @@
+     }
+ 
+     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
++        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, std::mem::size_of::<semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::IfcStream>(), semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
+     }
+ 
+     const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::PAGED_MAXIMUM_BYTES;
+ 
+     fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
++        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, std::mem::size_of::<semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::IfcStream>(), semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
+     }
+ 
+     fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -555,9 +555,9 @@
+ /// 🚰️ Moves the contiguous or the paged original source into a streamed decoder once the scheduler funds its frame.
+ pub fn admit_streamed_natural_decode<T: Send + 'static>(
+     bytes: &mut Option<Vec<u8>>, paged: &mut Option<NaturalFilePagedSource>, contract: semio_framework::ToolExecutionContract,
+-    stream: impl FnOnce() -> Box<dyn NaturalFileStream<T>>, receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
++    stream_frame_bytes: usize, stream: impl FnOnce() -> Box<dyn NaturalFileStream<T>>, receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
+ ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+-    match try_admit_streamed_natural_decode(bytes, paged, contract, || Ok::<_, std::convert::Infallible>(stream()), receiving, context)? {
++    match try_admit_streamed_natural_decode(bytes, paged, contract, stream_frame_bytes, || Ok::<_, std::convert::Infallible>(stream()), receiving, context)? {
+         StreamedNaturalAdmission::Pending => Ok(false),
+         StreamedNaturalAdmission::Admitted => Ok(true),
+         StreamedNaturalAdmission::Refused(never) => match never {},
+@@ -574,7 +574,7 @@
+ /// 🏗️ Builds a fallible stream only after its original input and frame admission have been checked.
+ pub fn try_admit_streamed_natural_decode<T: Send + 'static, E>(
+     bytes: &mut Option<Vec<u8>>, paged: &mut Option<NaturalFilePagedSource>, contract: semio_framework::ToolExecutionContract,
+-    stream: impl FnOnce() -> Result<Box<dyn NaturalFileStream<T>>, E>, receiving: &mut Option<NaturalFileDecodeOwner<T>>,
++    stream_frame_bytes: usize, stream: impl FnOnce() -> Result<Box<dyn NaturalFileStream<T>>, E>, receiving: &mut Option<NaturalFileDecodeOwner<T>>,
+     context: &mut semio_framework_job::StepContext<'_>,
+ ) -> Result<StreamedNaturalAdmission<E>, semio_framework_job::OriginalTurnFailure> {
+     use semio_framework_value::ValueRefusalKind;
+@@ -591,10 +591,15 @@
+         (Some(_), Some(_)) => return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "two original natural-file sources").into()),
+         (None, None) => return Err(missing().into()),
+     };
+-    let capacity = size_of::<StreamedNaturalDecodeCursor<T>>();
+-    let copy = capacity + size_of::<NaturalFileDecodeOwner<T>>();
++    let overflow = || ValueError::literal(ValueRefusalKind::InvalidValue, "natural-file stream construction size overflow");
++    let capacity = size_of::<StreamedNaturalDecodeCursor<T>>().checked_add(stream_frame_bytes).ok_or_else(overflow)?;
++    let copy = capacity.checked_add(size_of::<NaturalFileDecodeOwner<T>>()).ok_or_else(overflow)?;
+     let grant = context.retained_grant();
+-    if context.should_yield() || context.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes {
++    if context.should_yield() || context.is_cancelled() {
++        return Ok(StreamedNaturalAdmission::Pending);
++    }
++    context.admit_supply(RetirementDemand { copy_bytes: copy, capacity_bytes: capacity, depth: 1, ..Default::default() })?;
++    if grant.maximum_items == 0 || grant.maximum_depth == 0 || copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes {
+         return Ok(StreamedNaturalAdmission::Pending);
+     }
+     context.consume_fuel(1);
+@@ -602,6 +607,9 @@
+         Ok(stream) => stream,
+         Err(error) => return Ok(StreamedNaturalAdmission::Refused(error)),
+     };
++    if std::mem::size_of_val(&*stream) != stream_frame_bytes {
++        return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "natural-file stream frame differs from its construction quote").into());
++    }
+     context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
+     *receiving = Some(NaturalFileDecodeOwner::Controlled(Box::new(StreamedNaturalDecodeCursor::new(bytes.take(), paged.take(), length, contract, stream))));
+     Ok(StreamedNaturalAdmission::Admitted)
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs
+@@ -63,7 +63,7 @@
+     }
+ 
+     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, natural_file::stream, receiving, cx)
++        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, std::mem::size_of::<natural_file::ImportStream>(), natural_file::stream, receiving, cx)
+     }
+ 
+     const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = natural_file::PAGED_MAXIMUM_BYTES;
+@@ -80,7 +80,7 @@
+     }
+ 
+     fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, natural_file::stream, receiving, cx)
++        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, std::mem::size_of::<natural_file::ImportStream>(), natural_file::stream, receiving, cx)
+     }
+ 
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -605,19 +605,32 @@
+                 if admitted { job.action_args = None; }
+                 return Ok(None);
+             }
+-            let args = match job.action_args.as_deref() {
+-                Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some)
+-                    .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error))),
+-                _ => Ok(None),
++            use semio_plugin_decl_app::StreamedNaturalAdmission;
++            let Some(frame) = E::file_action_stream_frame_bytes(&job.port) else {
++                let error = MediaError::NotImplemented;
++                job.action_args = None;
++                job.refuse(&error.to_string(), NaturalFileNotice::refusal(&error));
++                return Ok(None);
+             };
+-            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
+-                Ok(mut stream) => {
+-                    if let Some(extent) = request.extent { stream.measured(extent); }
+-                    if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
+-                        job.action_args = None;
+-                    }
+-                }
+-                Err((detail, notice)) => {
++            let port = &job.port;
++            let construct = || {
++                let args = if bytes.is_empty() {
++                    None
++                } else {
++                    Some(store::pack_rt::decode_wire_value(bytes)
++                        .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error)))?)
++                };
++                let mut stream = E::file_action_stream(port, args.as_ref(), &request.snapshot)
++                    .map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))?;
++                if let Some(extent) = request.extent { stream.measured(extent); }
++                Ok(stream)
++            };
++            match semio_plugin_decl_app::try_admit_streamed_natural_decode(
++                &mut job.pending_bytes, &mut job.pending_paged, job.contract, frame, construct, &mut job.action_decoder, cx,
++            )? {
++                StreamedNaturalAdmission::Pending => {}
++                StreamedNaturalAdmission::Admitted => job.action_args = None,
++                StreamedNaturalAdmission::Refused((detail, notice)) => {
+                     job.action_args = None;
+                     job.refuse(&detail, notice);
+                 }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs
+@@ -223,3 +223,45 @@
+         caller.retire(grant());
+     }
+ }
++
++#[test]
++fn streamed_parser_is_born_only_after_both_frames_are_funded() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚰️streamed-decode/birth.json")).unwrap();
++    let frame = size_of::<Counted>();
++    let cursor = size_of::<StreamedNaturalDecodeCursor<usize>>();
++    let capacity = cursor + frame;
++    let copy = capacity + size_of::<NaturalFileDecodeOwner<usize>>();
++    let input = law["input"].as_u64().unwrap() as usize;
++    let contract = semio_framework::ToolExecutionContract::resumable(1, 8_192, input as u64, 1 << 25, 7_500, 1, 1);
++    let mut caller = caller();
++    for row in law["cases"].as_array().unwrap() {
++        let missing_capacity = row["missingCapacity"].as_u64().unwrap() as usize;
++        let missing_copy = row["missingCopy"].as_u64().unwrap() as usize;
++        let turn_grant = RetainedCloneGrant {
++            maximum_capacity_bytes: capacity - missing_capacity,
++            maximum_copy_bytes: copy - missing_copy,
++            ..grant()
++        };
++        let success = row["admitted"].as_bool().unwrap();
++        let mut constructed = 0;
++        let mut bytes = Some(vec![7; input]);
++        let mut receiving = None;
++        caller.turn(grant(), |cx| {
++            cx.narrow_original_work_budget(semio_framework_job::StepBudget::new(cx.fuel_remaining(), cx.deadline_us(), turn_grant))?;
++            let result = admit_streamed_natural_decode(
++                &mut bytes, &mut None, contract, frame,
++                || {
++                    constructed += 1;
++                    Box::new(Counted(Arc::new(AtomicUsize::new(0)), 1))
++                },
++                &mut receiving, cx,
++            )?;
++            assert_eq!(result, success);
++            Ok::<(), OriginalTurnFailure>(())
++        }).unwrap();
++        assert_eq!(constructed, row["factoryCalls"].as_u64().unwrap() as usize);
++        assert_eq!(receiving.is_some(), success);
++        assert_eq!(bytes.as_ref().map(Vec::len), (!success).then_some(input));
++    }
++    caller.retire(grant());
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧫️fixtures/🚰️streamed-decode/birth.json
+@@ -0,0 +1,8 @@
++{
++  "input": 32,
++  "cases": [
++    { "missingCapacity": 1, "missingCopy": 0, "factoryCalls": 0, "admitted": false },
++    { "missingCapacity": 0, "missingCopy": 1, "factoryCalls": 0, "admitted": false },
++    { "missingCapacity": 0, "missingCopy": 0, "factoryCalls": 1, "admitted": true }
++  ]
++}

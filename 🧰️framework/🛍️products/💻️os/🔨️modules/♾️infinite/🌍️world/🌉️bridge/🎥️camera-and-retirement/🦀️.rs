@@ -187,6 +187,18 @@ pub fn orbit_camera_action(session_state: &WorldSessionState, camera_state: &Wor
     }
 }
 
+/// 🧾️ Compares a received resource with the exact actor-issued patch and UI revision.
+pub fn world3d_native_mesh_binding_matches(binding:semio_ui_runtime::UiNativeMeshMessageBinding,receipt:semio_framework::kernel::ActorUiPatchReceipt,revision:WorldNativeUiRevision)->bool{
+    receipt.is_valid() && revision.0!=0 && binding.patch.activation_generation==receipt.lifetime.activation_generation && binding.patch.instance_id==receipt.lifetime.instance_id && binding.patch.guest_lifetime==receipt.lifetime.guest_lifetime && binding.patch.patch_sequence==receipt.patch_sequence && binding.patch.revision==revision.0
+}
+
+/// 📥️ Admits a completed receiver only under its exact published patch identity.
+pub fn world3d_admit_received_native_mesh_step(session_state:&mut WorldSessionState,interaction_state:&mut WorldInteractionState,scene_state:&mut WorldSceneState,receiver:&mut semio_ui_runtime::UiNativeMeshReceiving,receipt:semio_framework::kernel::ActorUiPatchReceipt,revision:WorldNativeUiRevision,grant:RetainedCloneGrant)->Result<(bool,RetainedCloneProgress),WorldNativeMeshFailure>{
+    let binding=receiver.binding();
+    if !receiver.is_complete() || !world3d_native_mesh_binding_matches(binding,receipt,revision){return Err(WorldNativeMeshFailure::Binding)}
+    world3d_admit_native_mesh_step(session_state,interaction_state,scene_state,receiver.destination_donor(),receipt,revision,binding.resource_ordinal,grant)
+}
+
 /// 📥️ Borrows the validated host destination without moving its owner or reconstructing geometry.
 pub fn world3d_admit_native_mesh_step(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState,donor:&mut Option<WorldNativeMeshResource>,receipt:semio_framework::kernel::ActorUiPatchReceipt,revision:WorldNativeUiRevision,resource_ordinal:usize,grant:RetainedCloneGrant)->Result<(bool,RetainedCloneProgress),WorldNativeMeshFailure>{
     let Some(row)=donor.as_ref()else{return Err(WorldNativeMeshFailure::Binding)};

@@ -1,0 +1,5 @@
+# Offline cancellation and single-flight test synchronization
+
+The previous 24-file Bun stage `20270101T154850206Z-7131-rrdo9h` failed eight assertions that assumed fixed microtask timing and no takeover of an unverified low-priority flight. Only the offline cancellation and single-flight test files changed. The tests now wait for actual transport start and, when needed, the registered subscriber count; they separately assert the foreground takeover abort before pause, the remaining offline transfer abort at pause, a surviving verified foreground response, two foreground transfers, one publication and SHA-256 integrity.
+
+Focused red reproduction `20270101T154952379Z-14459-niuvqw`: 4 passed, 8 failed. Focused green `20270101T155119065Z-24851-3co6k4`: 12 passed. Offline directory `20270101T155135345Z-26730-9pauod`: 79 passed. The matching 24-file stage `20270101T155229099Z-31731-w2e6bb`: 131 passed, zero failed; its artifact directory was within this ticket. No worker production code was changed.

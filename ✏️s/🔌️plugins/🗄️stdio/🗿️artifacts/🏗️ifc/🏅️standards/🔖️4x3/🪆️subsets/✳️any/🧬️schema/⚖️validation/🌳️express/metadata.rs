@@ -1,5 +1,6 @@
 //! 🧊 Borrowed complete declaration metadata: the retained released catalog projected once into immutable statics, so no request-time parser exists and lookups never allocate.
 use semio_s_artifact_stdio_ifc4x3_add2_catalog as ifc4x3_add2_catalog;
+pub use ifc4x3_add2_catalog::root_name_role;
 use semio_s_artifact_stdio_ifc_declarations::{IfcAttributeDeclaration, IfcDetailsTypeMetadata, IfcTypeExpression, IfcTypeProjection};
 use semio_s_artifact_stdio_ifc_json_pack::Leaker;
 use std::sync::OnceLock;

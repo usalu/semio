@@ -73,7 +73,7 @@ pub use original_source_binding::OriginalSourceBinding;
 
 #[path="🎟️source/🦀️.rs"]
 mod owned_source;
-pub use owned_source::{OriginalCallerCloseReturn,OriginalCallerSourceParent,OriginalCallerSourceLoan,ORIGINAL_NATIVE_SOURCE_CAPACITY,OriginalNativeLease,OriginalNativeRetirement,OriginalNativeBorrow,OriginalNativeBorrowed,OriginalNativeRecipientIdentity,OriginalNativeRecipientClosed,OriginalNativeRetiredWitness};
+pub use owned_source::{OriginalCallerCloseReturn,OriginalCallerSourceParent,OriginalCallerSourceLoan,ORIGINAL_NATIVE_SOURCE_CAPACITY,OriginalNativeLease,OriginalNativeRetirement,OriginalNativeBorrow,OriginalNativeBorrowed,OriginalNativeRecipientIdentity,OriginalNativeRecipientClosed,OriginalNativeRetiredWitness,OriginalNativeRetirementScope};
 #[path="🛬️owned/🦀️.rs"]
 mod original_job_decoder;
 pub use original_job_decoder::{OriginalJobDecodeOwner,OriginalCreditedOutput};

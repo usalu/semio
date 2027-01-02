@@ -11,7 +11,7 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 protocol::retained_empty_option_patch!(Puzzle3dDiff { artifact, schema, domain, meta, objects, attractions, target_volumes, references });
 protocol::retained_empty_option_patch!(Puzzle3dMetaPatch { kind_catalogs, kind_compatibility });
 protocol::retained_empty_option_patch!(Puzzle3dVortexPatch { vortex_kind, label, position, direction, radius, hidden, locked });
-protocol::retained_empty_option_patch!(Puzzle3dObjectPatch { label, object_kind, anchor, origin, orientation, scale, mesh_url, vortices, hidden, locked });
+protocol::retained_empty_option_patch!(Puzzle3dObjectPatch { label, object_kind, anchor, origin, orientation, scale, mesh_url, representation_id, vortices, hidden, locked });
 protocol::retained_empty_option_patch!(Puzzle3dAttractionPatch { attracting, attracted, gap, shift, rise, rotation, turn, tilt, x, y });
 protocol::retained_empty_option_patch!(Puzzle3dTargetVolumePatch { origin, orientation, scale, hidden, locked });
 protocol::retained_empty_option_patch!(Puzzle3dReferencePatch { source, origin, width_world, locked, hidden });
@@ -19,7 +19,7 @@ protocol::retained_empty_option_patch!(Puzzle3dKindCompatibilityPatch { bidirect
 protocol::retained_row_patch!(pub retained_domain_fields for Puzzle3dDiff => Puzzle3dSnapshot { domain: String });
 protocol::retained_row_patch!(pub retained_meta_fields for Puzzle3dMetaPatch => Puzzle3dMeta { kind_catalogs: Option<Puzzle3dKindCatalogs> });
 protocol::retained_row_patch!(pub retained_vortex_fields for Puzzle3dVortexPatch => Puzzle3dVortex { vortex_kind: Option<String>, label: Option<String>, position: [f64;3], direction: Option<[f64;3]>, radius: Option<f64>, hidden: bool, locked: bool });
-protocol::retained_row_patch!(pub retained_object_fields for Puzzle3dObjectPatch => Puzzle3dObject { label: Option<String>, object_kind: Option<String>, anchor: Puzzle3dObjectAnchor, origin: [f64;3], orientation: Option<[f64;4]>, scale: Option<Puzzle3dScale>, mesh_url: Option<String>, hidden: bool, locked: bool } nested{vortices: Puzzle3dVorticesDelta => Puzzle3dVortex, Vec<Puzzle3dVortex>});
+protocol::retained_row_patch!(pub retained_object_fields for Puzzle3dObjectPatch => Puzzle3dObject { label: Option<String>, object_kind: Option<String>, anchor: Puzzle3dObjectAnchor, origin: [f64;3], orientation: Option<[f64;4]>, scale: Option<Puzzle3dScale>, mesh_url: Option<String>, representation_id: Option<String>, hidden: bool, locked: bool } nested{vortices: Puzzle3dVorticesDelta => Puzzle3dVortex, Vec<Puzzle3dVortex>});
 protocol::retained_row_patch!(pub retained_attraction_fields for Puzzle3dAttractionPatch => Puzzle3dAttraction { attracting: String, attracted: String, gap: f64, shift: f64, rise: f64, rotation: f64, turn: f64, tilt: f64, x: f64, y: f64 });
 protocol::retained_row_patch!(pub retained_target_volume_fields for Puzzle3dTargetVolumePatch => Puzzle3dTargetVolume { origin: [f64;3], orientation: Option<[f64;4]>, scale: Option<Puzzle3dScale>, hidden: bool, locked: bool });
 protocol::retained_row_patch!(pub retained_reference_fields for Puzzle3dReferencePatch => Puzzle3dReference { source: Puzzle3dReferenceSource, origin: [f64;3], width_world: f64, locked: bool, hidden: bool });

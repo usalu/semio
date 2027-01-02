@@ -27,10 +27,9 @@ pub const RUN_JOB_KIND: &str = "s.nest.nest3d.nest.run";
 pub const REVALIDATE_JOB_KIND: &str = "s.nest.nest3d.nest.revalidate";
 /// 🚫️ A single layout row exceeds the publication operation limit.
 pub const REASON_LAYOUT_TOO_LARGE: u16 = 0;
-/// 🗳️ A target mesh child cannot be used.
-pub const REASON_TARGET_MESH_UNAVAILABLE: u16 = 1;
-/// 📦️ A part mesh child cannot be used.
-pub const REASON_PART_MESH_UNAVAILABLE: u16 = 2;
+#[path = "🚨️reasons/🦀️.rs"]
+mod reasons;
+pub use reasons::{REASON_PART_MESH_UNAVAILABLE, REASON_TARGET_MESH_UNAVAILABLE};
 /// 🧮️ The solver cannot admit the authored instance count.
 pub const REASON_TOO_MANY_INSTANCES: u16 = 3;
 /// 🧾️ The JSON schema of the preview payload.
@@ -108,10 +107,16 @@ pub fn active_kind(run: Option<&semio_plugin::OriginalToolRunView<'_>>) -> Optio
 /// 👁️ The preview of the nest run a window shows, once a whole payload has arrived.
 pub fn run_view(run: Option<semio_plugin::OriginalToolRunView<'_>>, revision: Option<[u8; 32]>) -> Option<Nest3dRunView> {
     let run = run.filter(|run| (run.tool_id == TOOL_ID || run.tool_id == FILL_TOOL_ID) && run.state != ToolRunState::Finalized)?;
+    let payload = run.payload?;
+    if !preview_source_matches(run.identity.id, payload.source_identity(), revision) { return None; }
     let mut text = String::new();
-    std::io::Read::read_to_string(&mut run.payload?.reader()?, &mut text).ok()?;
+    std::io::Read::read_to_string(&mut payload.reader()?, &mut text).ok()?;
     let view: Nest3dRunView = semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
     preview_revision_matches(view.source_revision, revision).then_some(view)
+}
+
+fn preview_source_matches(id: semio_framework_tool_run::ToolRunId, source: semio_framework_tool_run::ToolRunIdentity, revision: Option<[u8; 32]>) -> bool {
+    source.id == id && revision.is_none_or(|requested| source.base_revision == requested)
 }
 
 fn preview_revision_matches(source: Option<[u8; 32]>, current: Option<[u8; 32]>) -> bool {

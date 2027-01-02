@@ -94,14 +94,26 @@ pub enum TrinityRewritingCommand {
     ImportGraph { name: String, payload: String },
     #[dsl(key = "delete-working-selection")]
     DeleteWorkingSelection { revision: String, nodes: Vec<String>, edges: Vec<String> },
+    #[dsl(key = "apply-board-selection")]
+    ApplyBoardSelection { surface_id: String, window_id: String, merge: bool, ids: Vec<String>, removed_ids: Vec<String>, anchor_ordinals: Vec<u32> },
 }
 
 impl TrinityRewritingCommand {
+    /// 🪟️ Provides the concrete surface and window for retained Board selection authority.
+    pub fn board_selection_window(&self) -> Option<(&str, Option<&str>)> {
+        match self {
+            Self::ApplyBoardEvents { surface_id, window_id, .. } => Some((surface_id, window_id.as_deref())),
+            Self::ApplyBoardSelection { surface_id, window_id, .. } => Some((surface_id, Some(window_id))),
+            _ => None,
+        }
+    }
+
     /// 🏷️ The action id the command is declared under.
     pub const fn action_id(&self) -> &'static str {
         match self {
             Self::ApplyBoardEvents { .. } => "applyBoardEvents",
             Self::DeleteWorkingSelection { .. } => "deleteWorkingSelection",
+            Self::ApplyBoardSelection { .. } => "applyBoardSelection",
             Self::SetViewport { .. } => "setCamera",
             Self::SetLodMode { .. } => "setLodMode",
             Self::ResetRule => "resetRule",
@@ -170,7 +182,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["applyBoardEvents", "setCamera", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addNode", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph", "deleteWorkingSelection"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["applyBoardEvents", "setCamera", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addNode", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph", "deleteWorkingSelection", "applyBoardSelection"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;

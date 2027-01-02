@@ -52,6 +52,7 @@ pub trait StagedFormBindingSource: Send + Sync {
     fn source_identity(&self) -> usize { self as *const Self as *const () as usize }
     fn token(&self) -> &StagedFormToken;
     fn layout(&self) -> StagedFormLayout;
+    fn text_prefill(&self) -> Result<Option<StagedTextParts<'_>>, ValueError> { Ok(None) }
     fn edits(&self) -> usize;
     fn edit(&self, index: usize) -> Result<StagedBindingEditView<'_>, ValueError>;
 }
@@ -60,6 +61,9 @@ fn resource() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLim
 impl StagedFormBindingSource for StagedFormBinding {
     fn token(&self) -> &StagedFormToken { &self.token }
     fn layout(&self) -> StagedFormLayout { self.layout }
+    fn text_prefill(&self) -> Result<Option<StagedTextParts<'_>>, ValueError> {
+        self.text_prefill.as_deref().map(|parts|StagedTextParts::from_parts(parts).ok_or_else(resource)).transpose()
+    }
     fn edits(&self) -> usize { self.edits.len() }
     fn edit(&self, index: usize) -> Result<StagedBindingEditView<'_>, ValueError> {
         Ok(match self.edits.get(index).ok_or_else(invalid)? {
@@ -82,6 +86,7 @@ impl<'a> StagedBindingEditView<'a> {
 pub fn validate_staged_binding_source(source: &dyn StagedFormBindingSource) -> Result<(), ValueError> {
     if !source.token().admitted() || source.edits() == 0 || source.edits() > 8 { return Err(invalid()); }
     if source.layout() == StagedFormLayout::Preserve && (source.edits() != 1 || !matches!(source.edit(0)?, StagedBindingEditView::Text { .. })) { return Err(invalid()); }
+    if source.text_prefill()?.is_some() && source.layout() != StagedFormLayout::Preserve { return Err(invalid()); }
     let mut inputs = 0;
     for index in 0..source.edits() {
         let edit = source.edit(index)?;

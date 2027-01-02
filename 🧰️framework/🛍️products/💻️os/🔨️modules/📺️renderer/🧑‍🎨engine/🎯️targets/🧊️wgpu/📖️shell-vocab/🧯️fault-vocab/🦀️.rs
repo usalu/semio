@@ -14,10 +14,15 @@ const FAULTS: &[(&str, &str, &str)] = &[
     ("open-file.no-document-identity", "Open File did not create a document identity", "Datei öffnen hat keine Dokumentidentität erzeugt"),
     ("open-file.lost-declared-editor", "Open File lost its declared editor", "Datei öffnen hat den deklarierten Editor verloren"),
     ("open-file.archive-unverified", "Open File could not verify the local document archive", "Datei öffnen konnte das lokale Dokumentarchiv nicht prüfen"),
+    ("file-import.ifc4x3.invalid-utf8", "The IFC file is not valid UTF-8.", "Die IFC-Datei ist kein gültiges UTF-8."),
     ("open-file.inadmissible-extent", "Open File has an inadmissible input extent", "Datei öffnen hat einen unzulässigen Eingabeumfang"),
     ("open-file.input-cap-exceeded", "Open File exceeded its input cap", "Datei öffnen hat sein Eingabelimit überschritten"),
     ("open-file.size-changed", "Open File changed size while being read", "Die Datei hat beim Lesen ihre Größe geändert"),
+    ("open-file.modified-during-read", "The selected file was modified while being read.", "Die ausgewählte Datei wurde beim Lesen verändert."),
     ("open-file.content-check-unsettled", "Open File content check did not settle", "Die Inhaltsprüfung von Datei öffnen wurde nicht abgeschlossen"),
+    ("open-file.content-probe-unavailable", "The selected file's format could not be verified.", "Das Format der ausgewählten Datei konnte nicht überprüft werden."),
+    ("open-file.content-probe-mismatch", "The selected file does not declare a supported edition.", "Die ausgewählte Datei deklariert keine unterstützte Ausgabe."),
+    ("open-file.declared-revision-unavailable", "This installation has no editor for the file's declared edition.", "Diese Installation enthält keinen Editor für die deklarierte Ausgabe der Datei."),
     ("open-file.read-not-base64", "Open File read answer is not base64", "Die Leseantwort von Datei öffnen ist kein Base64"),
     ("form-page.needs-address", "Form page needs an address", "Die Formularseite braucht eine Adresse"),
     ("form-page.needs-window", "Form page needs a window", "Die Formularseite braucht ein Fenster"),
@@ -39,4 +44,14 @@ const FAULTS: &[(&str, &str, &str)] = &[
 /// 🧯️ The reader text of one fault `code` in the shell's language; `None` for a text that is no fault code of this table.
 pub fn shell_fault_text(code: &str, is_de: bool) -> Option<&'static str> {
     FAULTS.iter().find(|(known, _, _)| *known == code).map(|(_, en, de)| if is_de { *de } else { *en })
+}
+
+#[cfg(test)]
+mod ifc_import_notice_tests {
+    #[test]
+    fn invalid_utf8_is_localized_in_both_shell_languages() {
+        let code = "file-import.ifc4x3.invalid-utf8";
+        assert_eq!(super::shell_fault_text(code, false), Some("The IFC file is not valid UTF-8."));
+        assert_eq!(super::shell_fault_text(code, true), Some("Die IFC-Datei ist kein gültiges UTF-8."));
+    }
 }

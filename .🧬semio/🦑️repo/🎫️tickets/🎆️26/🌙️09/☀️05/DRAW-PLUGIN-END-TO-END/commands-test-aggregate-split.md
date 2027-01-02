@@ -1,0 +1,7 @@
+# Commands source-file aggregate
+
+The commands test unit exceeded its source-file limit at 40 / 32. Four public tests (artboard, view-window, layer-flags and import-image placement) and the existing new-drawing test now mount in the existing commands companion. New-drawing uses a testkit-only re-export of already-public functions and request types, without adding a runtime export. The commands-2 text-style fixture test also moves into the companion. All tests remain at their original taxonomy paths and all 18 companion test mounts resolve. The style-transfer test and its selector stay in the original crate.
+
+Three small window-option command modules (grid snapping, object snapping and keeping tools active) now mount in commands-2 and are re-exported by the existing commands facade, preserving client paths. Their production source files did not move. The companion adds its existing-workspace `semio-framework-pack-json` dev dependency; the parent worker handled the Draw lock entry.
+
+Scoped `repo limits --json --language=en` now reports 0 over findings; both commands crates are exactly 32 / 32 source files. The metadata privacy test used TRACE-prefixed sentinel strings rather than debug statements; consistent PRIVATE-prefixed names removed the marker findings without changing the assertions. Its two Bun tests passed, run `20270101T062938025Z-39017-r0ubzb`. Native compilation and remounted test execution were not run.

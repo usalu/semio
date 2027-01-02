@@ -4,16 +4,11 @@ name = "semio-hub-inference-routes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Hub HTTP routes for GIS map inference jobs"
+description = "Hub inference job routes"
 
 [package.metadata.semio]
 role = "hub"
 id = "hub-inference-routes"
-
-[package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 262144
-maxSourceFiles = 32
-maxActiveLines = 4000
 
 [lints]
 workspace = true
@@ -22,7 +17,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-axum = "0.8"
+axum = { version = "0.8" }
 directory = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel" }
 semio-hub-directory = { workspace = true }
 semio-hub-inference-runtime = { workspace = true }

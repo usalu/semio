@@ -1,6 +1,10 @@
 //! 🌧️ Bounded projection of a captured EPW source into numerical weather.
 
 use super::*;
+
+#[path = "🌧️station-scan.rs"]
+mod station_scan;
+pub use station_scan::StationScan;
 use semio_framework_value::retained_clone::allocation::backing::{allocate_exact_string, allocate_exact_vector, exact_vector_bytes};
 use semio_s_artifact_stdio_epw::standards::energyplus::subsets::any::io::{parse_location_fields, parse_record_fields};
 use semio_s_plugin_energy_engine_site::{WeatherCalendar, chronology::admit_row};

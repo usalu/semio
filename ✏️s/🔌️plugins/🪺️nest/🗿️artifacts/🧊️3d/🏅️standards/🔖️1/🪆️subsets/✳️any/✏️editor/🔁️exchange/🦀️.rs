@@ -43,7 +43,7 @@ pub fn import(document: &Nest3dSnapshot, format: &str, content: &str, id: &str, 
         _ => return Err(refusal("nest3d.import.refused", "the format is json, stl or obj")),
     };
     let binary = (format == "stl").then(|| base64_codec::base64_standard_decode(content.trim()).ok()).flatten();
-    let options = ImportOptions { id: import::free_part_id(document, id), label: None, quantity: u32::try_from(quantity).unwrap_or(u32::MAX), scale };
+    let options = ImportOptions { id: import::free_part_id(document, id), label: None, quantity: super::dispatch_commands::inventory_create_quantity(quantity, locale)?, scale };
     let part = decode(binary.as_deref().unwrap_or(content.as_bytes()), &options).map_err(|error| refusal("nest3d.import.refused", language("", locale).map_or_else(|_| error.to_string(), |language| error.message(language))))?;
     Ok(vec![Nest3dMutation::CreatePart(CreatePart { part, placements: Vec::new(), counterpart_sources: Vec::new(), reservations: Vec::new() })])
 }

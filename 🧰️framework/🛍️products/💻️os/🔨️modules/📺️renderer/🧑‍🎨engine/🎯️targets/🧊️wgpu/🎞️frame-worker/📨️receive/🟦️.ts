@@ -1,4 +1,5 @@
-import { bindings, closed, closing, failed, frameTurns, interactiveJobs, lifecycle, mediaRegistry, quarantined, runtime, setFrameInput, setHubPluginDiscoveryAvailable } from "../🧵️state/🟦️.ts";
+import { bindings, closed, closing, failed, frameTurns, interactiveJobs, lifecycle, quarantined, runtime, setFrameInput, setHubPluginDiscoveryAvailable } from "../🧵️state/🟦️.ts";
+import { mediaRegistry } from "../🎬️keep-artifact/🏃️runtime/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 import { boot } from "../🔌️boot-and-plugins/🟦️.ts";
 import { beginClose, fault } from "../🧯️close-and-fault/🟦️.ts";

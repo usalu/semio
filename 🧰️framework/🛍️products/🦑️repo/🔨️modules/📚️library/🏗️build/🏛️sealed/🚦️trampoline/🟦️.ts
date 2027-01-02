@@ -8,8 +8,11 @@ import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../📥️
 import{spawn}from"node:child_process";
 import{backgroundPromotionV1,backgroundRefreshCommandV1,withBackgroundPromotionCapacityV1}from"./🌡️background/🟦️.ts";
 import{runSealedDoorV1,type SealedDoorNotStartedV1}from"./🚀️launch/🟦️.ts";
+/** 🚶️ The variables of waiting outside, spelled as its policy spells them (a law compares them), so that only a start that carries one of the first two loads the module. `door` is the word of this process to its command that it can wait outside: its own number, so nobody below mistakes it for the word of another door. */
+export const TRAMPOLINE_OUTSIDE_V1=Object.freeze({ticket:"SEMIO_HOST_QUEUE_TICKET",offer:"SEMIO_HOST_QUEUE_OFFER",round:"SEMIO_HOST_QUEUE_ROUND",since:"SEMIO_HOST_QUEUE_SINCE",door:"SEMIO_HOST_QUEUE_DOOR"});
+const outsideV1=()=>import("../../🚪️door/🚶️outside/🟦️.ts");
 import{replacementEnvironmentV1,superviseWorkersV1}from"../../🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs";
-import{closeSync,fstatSync,openSync,rmSync}from"node:fs";
+import{closeSync,existsSync,fstatSync,openSync,rmSync}from"node:fs";
 import{realpath}from"node:fs/promises";
 import{fileURLToPath}from"node:url";
 import{repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1,repositoryCommandPartitionPlanV1}from"../../⌨️command/🧭️selection/🟦️.ts";
@@ -350,17 +353,19 @@ async function startStoredV1(root:string,argv:readonly string[],environment:Node
  finally{if(pin)releasePartitionPinV1(owner,pin,policy);}
 }
 
-/** 🛰️ Starts the front door and supervises its restarts: this process is the one restart loop of the command, so a worker that yielded to a moved implementation (it ends with the restart exit code and leaves a request) is replaced by the next start of the same command in this process, which promotes the current implementation again, instead of starting a door below the door. The chain stays this process and one worker however often the implementation changes, and the replacement is never a door for a command that already has one.
+/** 🛰️ Starts the front door and supervises its restarts: this process is the one restart loop of the command, so a worker that yielded to a moved implementation (it ends with the restart exit code and leaves a request) is replaced by the next start of the same command in this process, which promotes the current implementation again, instead of starting a door below the door. The chain stays this process and one worker however often the implementation changes, and the replacement is never a door for a command that already has one. A worker that only waits for host capacity ends with a ticket, and this process then becomes the small program that waits in its place (`🚶️outside`).
  * @see ../../🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs the loop, ../../🧷️format-stamps/🔄️reexec/🟨️.mjs the worker side */
 export async function startImplementationV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,options:TrampolineOptionsV1={}):Promise<void>{
- environment=scopedPinEnvironmentV1(environment) as NodeJS.ProcessEnv;
- const policy=options.policy??sealedPolicyV1;
+ environment={...scopedPinEnvironmentV1(environment)} as NodeJS.ProcessEnv;
+ if(environment[TRAMPOLINE_OUTSIDE_V1.round]?.split(".")[1]!==String(process.pid)){delete environment[TRAMPOLINE_OUTSIDE_V1.round];delete environment[TRAMPOLINE_OUTSIDE_V1.since];}
+ if(existsSync(new URL("../../🚪️door/🚶️outside/📜️script.ts",import.meta.url)))environment[TRAMPOLINE_OUTSIDE_V1.door]=String(process.pid);else delete environment[TRAMPOLINE_OUTSIDE_V1.door];
+ const settleOffer=environment[TRAMPOLINE_OUTSIDE_V1.offer]===undefined?undefined:(await outsideV1()).watchHostQueueOfferV1(environment),policy=options.policy??sealedPolicyV1;
  const once=async(next:readonly string[],env:NodeJS.ProcessEnv)=>{
   if(sealedRunsStoredV1(root,env,policy)){await startStoredV1(root,next,env,options);return;}
   if(!automaticReinstallV1(next,env)&&!(env[policy.modeVariable]==="promote"&&backgroundPromotionV1(env))){await startOnceV1(root,next,env,options);return;}
   try{await(options.backgroundAdmission??withBackgroundPromotionCapacityV1)(env,policy.promotion.verify.stageMegabytes,(admitted,admittedMode="full",stop)=>startOnceV1(root,next,admitted,{...options,promotionCapacity:options.promotionCapacity??admittedPromotionCapacityV1(admittedMode,stop)}));}
   catch(error){process.stderr.write(sealedErrorTextV1(error,sealedLanguagesV1(env,policy))+"\n");process.exitCode=automaticReinstallV1(next,env)?75:1;}
  };
- const code=await superviseWorkersV1({argv,environment,run:async(next,env)=>{process.exitCode=undefined;await once(next,env as NodeJS.ProcessEnv);return typeof process.exitCode==="number"?process.exitCode:undefined;}});
- process.exitCode=code;
+ const code=await superviseWorkersV1({argv,environment,run:async(next,env)=>{process.exitCode=undefined;await once(next,(env[TRAMPOLINE_OUTSIDE_V1.ticket]===undefined?env:(await outsideV1()).standOutsideV1(next,env)) as NodeJS.ProcessEnv);return typeof process.exitCode==="number"?process.exitCode:undefined;}});
+ settleOffer?.();process.exitCode=code;
 }

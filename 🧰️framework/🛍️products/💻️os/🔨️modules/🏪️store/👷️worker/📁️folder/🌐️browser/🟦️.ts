@@ -8,23 +8,29 @@ export const BROWSER_DATA_DIR = "/@browser";
 export const BROWSER_DOCUMENT_FORMAT = 1;
 export const BROWSER_DOCUMENT_CHANNEL = "semio-browser-documents";
 
-export type BrowserDocumentHeadV1 = Readonly<{ key: string; path: string; documentId: string; format: number; bytes: number; savedAtMs: number; generation?: string; pendingPublication?: string; publicationState?: "prepared" | "pending" }>;
+export type BrowserDocumentHeadV1 = Readonly<{ key: string; path: string; documentId: string; format: number; bytes: number; savedAtMs: number; generation?: string; pendingPublication?: string; publicationState?: "prepared" | "pending" | "published" }>;
 export type BrowserDocumentEventV1 = Readonly<{ kind: "renamed"; key: string; name: string; atMs: number } | { kind: "removed"; key: string; atMs: number }>;
 export type BrowserDocumentListingV1 = BrowserDocumentHeadV1 & Readonly<{ name: string | null }>;
 export type BrowserSavedCopyV1 = Readonly<{ head: BrowserDocumentHeadV1; archive: Uint8Array }>;
 export const BROWSER_REMOVAL_PREFLIGHT_BYTES_V1 = 1024 * 1024;
 
+function sameBrowserSavedHeadV1(head: BrowserDocumentHeadV1 | undefined, wanted: BrowserDocumentHeadV1): boolean {
+  return head !== undefined && head.key === wanted.key && head.path === wanted.path && head.documentId === wanted.documentId
+    && head.format === wanted.format && head.bytes === wanted.bytes && head.savedAtMs === wanted.savedAtMs
+    && head.generation === wanted.generation && head.pendingPublication === wanted.pendingPublication && head.publicationState === wanted.publicationState;
+}
+
 /** ⚖️ A deletion applies only to the same stored head and exact archive observed before confirmation. */
 export function sameBrowserSavedCopyV1(head: BrowserDocumentHeadV1 | undefined, archive: Uint8Array | undefined, expected: BrowserSavedCopyV1): boolean {
-  const wanted = expected.head;
-  return head !== undefined && archive !== undefined && head.key === wanted.key && head.path === wanted.path && head.documentId === wanted.documentId && head.format === wanted.format && head.bytes === wanted.bytes && head.savedAtMs === wanted.savedAtMs && head.generation === wanted.generation && head.pendingPublication === wanted.pendingPublication && head.publicationState === wanted.publicationState && archive.length === expected.archive.length && archive.every((byte, index) => byte === expected.archive[index]);
+  return sameBrowserSavedHeadV1(head, expected.head) && archive !== undefined
+    && archive.length === expected.archive.length && archive.every((byte, index) => byte === expected.archive[index]);
 }
 
 /** 🗄️ The storage port; `commit` and `remove` are each one atomic transaction. */
 export type BrowserDocumentRecordsV1 = Readonly<{
   head(key: string): Promise<BrowserDocumentHeadV1 | undefined>;
   heads(): Promise<readonly BrowserDocumentHeadV1[]>;
-  headPage?(after: string | null, limit: number): Promise<readonly BrowserDocumentHeadV1[]>;
+  headPage?(prefix: string, after: string | null, limit: number): Promise<readonly BrowserDocumentHeadV1[]>;
   archive(key: string): Promise<Uint8Array | undefined>;
   commit(head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<void>;
   commitIfAbsent?(head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<boolean>;
@@ -149,6 +155,21 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
     if (message.kind === "ask") for (const [key, known] of clients) for (const [client, writer] of known) if (writer !== undefined) channel.post({ kind: "writer", key, client, writer });
   });
 
+  const completePublication = async (receipt: Pick<BrowserSavedCopyV1, "head">): Promise<boolean> => {
+      const { key, path, documentId, generation, pendingPublication, publicationState } = receipt.head;
+      if (!locks || !records.advancePublication || !generation || !pendingPublication || publicationState !== "pending" || !isBrowserFolderPathV1(path) || browserDocumentKeyV1(path, documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
+      removing.add(key);
+      try {
+        if (!(await lock(key))) return false;
+        try {
+          if (clients.has(key)) return false;
+          const completed = await records.advancePublication(key, generation, pendingPublication, "pending");
+          if (completed) channel.post({ kind: "changed", key });
+          return completed;
+        } finally { unlock(key); }
+      } finally { removing.delete(key); }
+  };
+
   return {
     claim,
 
@@ -176,7 +197,7 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
         if (init?.method === "PUT") {
           if (!writer) return new Response(null, { status: 423 });
           const archive = new Uint8Array(init.body as ArrayBuffer).slice();
-          await commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now() }, archive);
+          await commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now(), ...(head?.publicationState === "published" && head.generation ? { generation: head.generation, publicationState: "published" as const } : {}) }, archive);
           channel.post({ kind: "changed", key });
           return new Response(null, { status: 200 });
         }
@@ -298,7 +319,7 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       signal.throwIfAborted();
       if (!locks || !records.headPage) throw new Error("browser-folder.cleanup-unavailable");
       if (!isBrowserFolderPathV1(pathPrefix) || !Number.isInteger(limit) || limit < 1 || limit > 128) throw new Error("browser-folder.cleanup-invalid");
-      const prefix = pathPrefix.replace(/\/+$/u, ""), page = await records.headPage(after, limit);
+      const prefix = pathPrefix.replace(/\/+$/u, ""), page = await records.headPage(prefix, after, limit);
       let removed = 0;
       for (const head of page) {
         signal.throwIfAborted();
@@ -309,7 +330,7 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
           if (!(await lock(key))) continue;
           try {
             signal.throwIfAborted();
-            if (clients.has(key)) continue;
+            if (clients.has(key) || !sameBrowserSavedHeadV1(await records.head(key), head)) continue;
             const archive = await records.archive(key);
             signal.throwIfAborted();
             if (archive && await records.removeIfUnchanged({ kind: "removed", key, atMs: now() }, { head, archive })) {
@@ -322,33 +343,65 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       return { examined: page.length, removed, next: page.length === limit ? page[page.length - 1]!.key : null };
     },
 
-    /** 🔎️ Lists generated archives ready for catalog recovery under a folder prefix. */
-    async pendingPublications(pathPrefix: string): Promise<readonly BrowserDocumentHeadV1[]> {
-      if (!isBrowserFolderPathV1(pathPrefix)) return [];
+    /** 🧾️ Reads the exact scoped pending publication for one freshly admitted artifact. */
+    async pendingPublication(path: string, documentId: string): Promise<BrowserDocumentHeadV1 | null> {
+      if (!isBrowserFolderPathV1(path) || !documentId) return null;
+      const key = browserDocumentKeyV1(path, documentId);
+      const head = await records.head(key);
+      return head?.key === key && head.path === path && head.documentId === documentId && head.format === BROWSER_DOCUMENT_FORMAT
+        && head.publicationState === "pending" && !!head.pendingPublication && !!head.generation ? head : null;
+    },
+
+    /** 🔎️ Reads generated archives ready for recovery in bounded pages under the requested folder. */
+    async *pendingPublications(pathPrefix: string, signal?: AbortSignal): AsyncGenerator<BrowserDocumentHeadV1> {
+      if (!isBrowserFolderPathV1(pathPrefix)) return;
+      if (!records.headPage) throw new Error("browser-folder.publication-scan-unavailable");
       const prefix = pathPrefix.replace(/\/+$/u, "");
-      return (await records.heads()).filter(head => (head.path === prefix || head.path.startsWith(prefix + "/")) && head.publicationState === "pending" && !!head.pendingPublication && !!head.generation);
+      const limit = 32;
+      let after: string | null = null;
+      do {
+        signal?.throwIfAborted();
+        const page = await records.headPage(prefix, after, limit);
+        for (const head of page) {
+          signal?.throwIfAborted();
+          if ((head.path === prefix || head.path.startsWith(prefix + "/")) && head.format === BROWSER_DOCUMENT_FORMAT
+            && head.publicationState === "pending" && !!head.pendingPublication && !!head.generation && browserDocumentKeyV1(head.path, head.documentId) === head.key) yield head;
+        }
+        after = page.length === limit ? page[page.length - 1]!.key : null;
+      } while (after !== null);
     },
 
     /** ✅️ Acknowledges only the exact pending generation after catalog publication. */
-    async completePublication(receipt: Pick<BrowserSavedCopyV1, "head">): Promise<boolean> {
-      const { key, path, documentId, generation, pendingPublication, publicationState } = receipt.head;
-      if (!locks || !records.advancePublication || !generation || !pendingPublication || publicationState !== "pending" || !isBrowserFolderPathV1(path) || browserDocumentKeyV1(path, documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
-      removing.add(key);
+    completePublication,
+
+    /** 🤝️ Serializes publication and recognizes a previously completed exact generation. */
+    async publishPending(path: string, documentId: string, generation: string, publish: (pendingHead: BrowserDocumentHeadV1) => Promise<boolean>, signal?: AbortSignal): Promise<boolean> {
+      if (!locks || !records.advancePublication || !isBrowserFolderPathV1(path) || !documentId || !generation || signal?.aborted) return false;
+      const key = browserDocumentKeyV1(path, documentId);
+      let entered = false;
       try {
-        if (!(await lock(key))) return false;
-        try {
-          if (clients.has(key)) return false;
-          const completed = await records.advancePublication(key, generation, pendingPublication, "pending");
-          if (completed) channel.post({ kind: "changed", key });
-          return completed;
-        } finally { unlock(key); }
-      } finally { removing.delete(key); }
+        return await locks.request(BROWSER_DOCUMENT_CHANNEL + ":publication:" + key, { ...(signal ? { signal } : {}) }, async granted => {
+          if (!granted || signal?.aborted) return false;
+          entered = true;
+          const head = await records.head(key);
+          if (signal?.aborted || !head || head.key !== key || head.path !== path || head.documentId !== documentId || head.format !== BROWSER_DOCUMENT_FORMAT || head.generation !== generation) return false;
+          if (head.publicationState === "published" && head.pendingPublication === undefined) return true;
+          if (head.publicationState !== "pending" || !head.pendingPublication) return false;
+          if (!await publish(head)) return false;
+          if (await completePublication({ head })) return true;
+          const latest = await records.head(key);
+          return !!latest && latest.key === key && latest.path === path && latest.documentId === documentId && latest.format === BROWSER_DOCUMENT_FORMAT && latest.generation === generation && latest.publicationState === "published" && latest.pendingPublication === undefined;
+        });
+      } catch (error) {
+        if (!entered && signal?.aborted) return false;
+        throw error;
+      }
     },
 
     /** 🧾️ Compensates only the exact fresh archive named by its generation and bytes. */
     async removeFresh(receipt: BrowserSavedCopyV1): Promise<boolean> {
       const key = receipt.head.key;
-      if (!locks || !receipt.head.generation || !isBrowserFolderPathV1(receipt.head.path) || browserDocumentKeyV1(receipt.head.path, receipt.head.documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
+      if (!locks || !receipt.head.generation || receipt.head.publicationState === "pending" || receipt.head.publicationState === "published" || !isBrowserFolderPathV1(receipt.head.path) || browserDocumentKeyV1(receipt.head.path, receipt.head.documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
       removing.add(key);
       try {
         if (!(await lock(key))) return false;
@@ -367,6 +420,7 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       const mine = held.has(key);
       if (!(await lock(key))) return false;
       try {
+        if ((await records.head(key))?.pendingPublication !== undefined) return false;
         await records.remove({ kind: "removed", key, atMs: now() });
         await forget?.(key);
       } finally {

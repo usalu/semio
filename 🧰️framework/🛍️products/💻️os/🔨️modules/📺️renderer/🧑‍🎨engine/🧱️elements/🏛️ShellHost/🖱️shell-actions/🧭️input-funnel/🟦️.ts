@@ -43,6 +43,7 @@ import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellH
 import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
 import { documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { droppedSizeV1, planDroppedFilesV1, type DroppedPointV1 } from "../../🛬️natural-file-drop/🧩️placement/🟦️.ts";
+import { commandWireMarkupBytesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/command-wire.ts";
 import { abortExtensionRequestsForActor, isDeclaredSurfaceCancelAction } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { OPERATION_ALREADY_FINISHED_CODE_V1, operationDocumentCancellationTargetV1, typedOperationCancellationOwnerIsCurrentV1 } from "../../🏁️operation-settle/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../🗄️shell-uri-documents/🟦️.ts";
@@ -67,7 +68,7 @@ const HISTORY_WAITS_FOR_EDITS_MS = 800;
 /** 🚦️ Runs one shell input through the funnel stages and answers its ledger outcome; a throw is mapped by the caller. */
 export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "clipboardFragmentRef" | "primaryPluginId" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "session" | "hubIdentityGateRef" | "showTransientNoticeRef" | "uiLocaleRef" | "hubIdentitySettleRef" | "spawnedIdsRef" | "panel" | "loadedPlugins" | "extraWindowInstancesRef" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "captureEffectOwner" | "startTutorialRef" | "toggleTutorialRecordingRef" | "tutorialPlayingRef" | "tutorialDrivenRef" | "tutorialRecordingRef" | "tutorialRecorderRef" | "completeIntroductionInteraction" | "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "writeToolRegister" | "uiTerminologyRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects" | "dispatchCheckpointRef" | "browseSyncBackbonePath" | "syncCardKind" | "syncDraftPath" | "attachSyncTarget" | "detachSyncBackbone" | "hostMode" | "hostControllerId" | "spacePrograms" | "spawnProgram" | "hostApp" | "updateSpacePanel" | "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker" | "directBrowserActorForSession" | "dropForSealedInstance" | "uiLocale" | "uiTerminology" | "identityRef" | "treeWindowSchedulerRef" | "dispatchDirectBrowserActorCommand" | "sessionWorkRef" | "historyStore" | "exampleOptionsRef" | "defaults" | "refreshHistorySnapshot" | "observeLocalInteraction" | "awaitOperationSettle" | "dropForRetiredInstance"> & {
   readonly requested: ShellInputActionV1;
-  readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level?: "warning" | "debug") => InputOutcomeV1;
+  readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level?: "warning" | "debug" | "silent") => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
   readonly entry: ReturnType<ShellCoreAfterShellUriAndDocuments["inputLedgerRef"]["current"]["issue"]>;
   readonly submittedOrigin: ShellDialogOriginV1 | undefined;
@@ -243,7 +244,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       const single = routed.groups.filter((entry) => entry.port.maximumCount === undefined).flatMap((entry) => entry.files.map((file) => ({ file, port: entry.port })));
       const steps = place !== undefined
         ? single.map((entry) => ({ kind: "import" as const, file: entry.file, args: place }))
-        : await planDroppedFilesV1(single.map((entry) => entry.file), point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)));
+        : await planDroppedFilesV1(single.map((entry) => entry.file), point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)), commandWireMarkupBytesV1(dispatchTarget.targetSession.pluginId));
       const imports = [
         ...routed.groups.filter((entry) => entry.port.maximumCount !== undefined).map((entry) => ({ port: entry.port, files: entry.files, args: point })),
         ...steps.flatMap((step) => step.kind === "import" ? [{ port: single.find((entry) => entry.file === step.file)!.port, files: [step.file], args: step.args }] : []),
@@ -630,6 +631,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   const result=await core.stagedActions.open({
     owner:{token:{action:action.action,window:dispatchWindowId,generation:"0",revision:originalRevision.documentRevision},locale:uiLocale,controllerId:action.controllerId},
     surface,
+    revisionPolicy:staged.revisionPolicy??"refresh",
     current:()=>windowIsCurrent()&&sourceOwner.active&&isCurrentEffectOwner(actionOwner)&&isCurrentDialogOrigin(actionOrigin)&&uiLocaleRef.current===uiLocale,
     revision:()=>revisionSource.read(sourceOwner,plugin)?.documentRevision??null,
     subscribe:listener=>{
@@ -653,5 +655,5 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       committed=outcome;
     },
   },typeof action.args==="object"&&action.args!==null&&!Array.isArray(action.args)?action.args as import("@semio-tech/framework/manifest/staging").StagedArgs:{});
-  return result==="executed"&&committed?committed:refuse("not-applied","staged action cancelled",true,undefined,"discard");
+  return result==="executed"&&committed?committed:refuse("not-applied","staged action cancelled",true,undefined,"discard","silent");
 }

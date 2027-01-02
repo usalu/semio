@@ -81,6 +81,16 @@ pub fn parse_key(id: &str) -> Option<PlacementKey> {
     Some(PlacementKey { part_id: part.to_string(), copy: copy.parse().ok()? })
 }
 
+/// 🎯️ The exact target copy in the shared selection domain.
+pub fn target_copy_id(container: &str, copy: u32) -> String { format!("target-copy:{container}#{copy}") }
+
+/// 🔎️ Parses an exact target copy without restricting the target identifier.
+pub fn parse_target_copy(id: &str) -> Option<(&str, u32)> {
+    let (container, copy) = id.strip_prefix("target-copy:")?.rsplit_once('#')?;
+    if container.is_empty() || copy.is_empty() || !copy.bytes().all(|byte| byte.is_ascii_digit()) || (copy.len() > 1 && copy.starts_with('0')) { return None; }
+    Some((container, copy.parse().ok()?))
+}
+
 /// 🧱️ Stable obstacle identity without restricting either ID's characters.
 pub fn obstacle_key(container: &str, obstacle: &str) -> String {
     format!("obstacle:{}:{}{}", container.len(), container, obstacle)
@@ -100,6 +110,8 @@ pub fn selection_granularity(id: &str) -> &'static str {
         "obstacle"
     } else if id.starts_with("part:") {
         "part"
+    } else if id.starts_with("target-copy:") {
+        "target-copy"
     } else if id.starts_with("container:") {
         "container"
     } else {
@@ -197,6 +209,22 @@ pub fn bins_for_with(document: &Nest3dSnapshot, rows: &[Placement3d], children: 
         }
     }
     out
+}
+
+/// 🧭️ Adds at most one requested target copy without moving the base layout or waiting row.
+pub fn bins_for_reveal(document: &Nest3dSnapshot, rows: &[Placement3d], children: Option<&ViewerChildMeshes>, reveal: Option<&str>) -> Vec<Bin> {
+    let mut bins = bins_for_with(document, rows, children);
+    let Some((id, copy)) = reveal.and_then(parse_target_copy) else { return bins };
+    if document.container(id).is_none_or(|container| copy >= container.quantity) || bins.iter().any(|bin| bin.container_id == id && bin.copy == copy) { return bins; }
+    let Some(mut extra) = bins.iter().find(|bin| bin.container_id == id).cloned() else { return bins };
+    let top = bins.iter().map(|bin| bin.max[1]).fold(0.0, f64::max) + GAP;
+    let shift = top - extra.min[1];
+    extra.copy = copy;
+    extra.offset[1] += shift;
+    extra.min[1] += shift;
+    extra.max[1] += shift;
+    bins.push(extra);
+    bins
 }
 
 /// 🔎️ The container copy a placement lies in.

@@ -21,7 +21,7 @@ pub(crate) use surface_state_and_retirement::SceneValueRetirement;
 #[path = "🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs"]
 mod canvas_gestures_input_kit_and_chrome;
 pub use canvas_gestures_input_kit_and_chrome::{
-    canvas_active_utility, canvas_ruler_at, canvas_shows_rulers, CANVAS_RULER_THICKNESS_PX, canvas_pen_pressure, canvas_space_held, set_canvas_pen_pressure, render_placeholder, request_canvas_pointer_gesture_cancel_for_host, set_canvas_space_held,
+    canvas_active_utility, canvas_ruler_at, canvas_shows_rulers, CANVAS_RULER_THICKNESS_PX, canvas_pen_pressure, canvas_space_held, set_canvas_pen_pressure, render_placeholder, request_canvas_pointer_gesture_cancel_for_component, request_canvas_pointer_gesture_cancel_for_host, set_canvas_space_held,
     retire_tiled_map_scene_identity, write_scene_action_batch, BlockListChromeLabels,
     CanvasCatalogueHover, CanvasClick, CanvasGesture, CanvasGestureKind, CanvasGestureSlots, CanvasPickDrag,
     IconRenderChromeLabels, MapChromeLabels, SceneChromeLabels, SceneEngineHosts, SceneListHit,

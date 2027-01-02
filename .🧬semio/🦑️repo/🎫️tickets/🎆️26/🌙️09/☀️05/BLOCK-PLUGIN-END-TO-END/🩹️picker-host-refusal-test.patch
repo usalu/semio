@@ -1,0 +1,21 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -579,6 +579,18 @@
+ 
+ 
+     #[test]
++    fn published_receipt_requires_funded_host_admission() {
++        let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
++        let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack: None, window_selection_ack: None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
++            loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
++            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None, commit: None,
++            published: Some(wit_reactor::OriginalMediaPublished { operation: 9, generation: 10, revision: vec![1; 32], replacement: None }),
++            custody: None, preview: None, result: wit_reactor::OriginalMediaResult::Accepted,
++        }) };
++        assert!(matches!(wit_command_ingress_to_kernel(status), semio_framework::kernel::CommandIngressStatus::Fault { .. }));
++    }
++
++    #[test]
+     fn commit_receipt_survives_wit_conversion() {
+         let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
+         let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, mounted_download_ack:None, window_selection_ack:None, original_media_ack: Some(wit_reactor::OriginalMediaAck {

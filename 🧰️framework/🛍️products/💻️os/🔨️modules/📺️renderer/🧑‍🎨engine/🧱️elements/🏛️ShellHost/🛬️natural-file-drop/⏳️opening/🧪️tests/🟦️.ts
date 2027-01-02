@@ -1,3 +1,5 @@
+import ownership from "../🧫️fixtures/target-ownership.json";
+import { droppedOpeningCodeV1, retainedDropOwnerV1 } from "../🟦️.ts";
 import { expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import { droppedFilesHeldV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../🟦️.ts";
@@ -50,4 +52,18 @@ it.each(fixture.kept)("$name", async ({ files, placed, expected }) => {
   deliver!();
   await new Promise((resolve) => setTimeout(resolve));
   expect(got).toEqual(expected);
+});
+
+
+for (const row of ownership) it(row.name, () => {
+  let live = false, refusals = 0;
+  const check = retainedDropOwnerV1(() => live, () => { refusals++; });
+  expect(row.live.map(value => { live = value; return check(); })).toEqual(row.continues);
+  expect(refusals).toBe(row.refusals);
+});
+
+it("names an unavailable target in both supported locales without naming a changed document", () => {
+  expect(droppedOpeningCodeV1("target-unavailable")).toBe("shell.fileDrop.target-unavailable");
+  expect(droppedOpeningTextV1("target-unavailable", "unrelated.png", "en")).toBe("The drop could not finish because its target window is unavailable.");
+  expect(droppedOpeningTextV1("target-unavailable", "unrelated.png", "de")).toBe("Die Ablage konnte nicht abgeschlossen werden, weil das Zielfenster nicht verfügbar ist.");
 });

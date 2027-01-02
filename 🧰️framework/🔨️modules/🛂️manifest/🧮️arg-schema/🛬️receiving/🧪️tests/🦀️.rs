@@ -4,9 +4,10 @@ use semio_framework_value_native_owned::native_decoding::{NativeReceive, NativeR
 
 #[test]
 fn recursive_action_inputs_have_a_controlled_native_receiver() {
-    let mut receiver = <Vec<ActionArgDef> as NativeReceive<dyn NativeValueSource>>::receiver();
-    receiver.begin_close();
-    assert!(receiver.terminal_is_empty());
+    let receiver = <Vec<ActionArgDef> as NativeReceive<dyn NativeValueSource>>::receiver();
+    assert!(!receiver.is_closing());
+    assert!(receiver.begin_close_demand().is_ok());
+    assert!(receiver.begin_close_work_demand().is_ok());
 }
 
 #[test]

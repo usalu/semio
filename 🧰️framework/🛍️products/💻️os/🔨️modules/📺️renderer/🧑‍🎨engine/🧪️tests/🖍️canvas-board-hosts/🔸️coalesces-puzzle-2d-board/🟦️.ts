@@ -1,6 +1,6 @@
 /** 🔸️ The coalesces puzzle 2d board tests of the framework renderer hosts suite. */
 import { expect, it } from "vitest";
-import { collectBoardLiveMirrorMutations, board2dGranularityById, board2dHoverActionArgs, latestBoard2dHoverId, parseBoard2dSuggestionMenu, board2dSuggestionMenuOwnsWindow, board2dSuggestionMenuItems, coalesceBoard2dEvents, parseBoard2dTransformFlags, board2dStatusJson } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { collectBoardLiveMirrorMutations, board2dGranularityById, board2dHoverActionArgs, latestBoard2dHoverId, parseBoard2dSuggestionMenu, board2dSuggestionMenuOwnsWindow, board2dSuggestionMenuItems, coalesceBoard2dEventRows, parseBoard2dTransformFlags, board2dStatusJson } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 
 /** 🔹 Registers the coalesces puzzle 2d board tests of the framework renderer hosts suite. */
 export function registerCoalescesPuzzle2dBoardTests(): void {
@@ -12,17 +12,17 @@ export function registerCoalescesPuzzle2dBoardTests(): void {
       { name: "camera", payload: { x: 2, y: 2, zoom: 1.5 } },
       { name: "nodeMove", payload: { id: "beta", x: 5, y: 5 } },
     ];
-    const { flushNow, eventsJson, camera } = coalesceBoard2dEvents(rows);
+    const { flushNow, rows: events, camera } = coalesceBoard2dEventRows(rows);
     expect(flushNow).toBe(false);
-    expect(JSON.parse(eventsJson)).toEqual([]);
+    expect(events).toEqual([]);
     expect(camera).toEqual({x:2,y:2,zoom:1.5});
   });
 it("keeps hover out of the board-events batch — it travels on the framework interactionHover lane instead", () => {
-    const { eventsJson, flushNow } = coalesceBoard2dEvents([
+    const { rows: events, flushNow } = coalesceBoard2dEventRows([
       { name: "hover", payload: { id: "alpha", kind: null } },
       { name: "camera", payload: { x: 0, y: 0, zoom: 1 } },
     ]);
-    expect(JSON.parse(eventsJson) as { name: string }[]).not.toContainEqual(expect.objectContaining({ name: "hover" }));
+    expect(events).not.toContainEqual(expect.objectContaining({ name: "hover" }));
     expect(flushNow).toBe(false);
   });
   it("reads the LAST hover row of a batch — a string id hovers, an empty/absent id clears, no row leaves it alone", () => {
@@ -84,16 +84,16 @@ it("keeps hover out of the board-events batch — it travels on the framework in
   it("coalesces puzzle 2d board events: one drag is its tagged select plus its gesture record, frames dropped", () => {
     const select = { name: "select", payload: { ids: ["alpha"], exitHighlightIds: [], gestureId: "gesture-1" } };
     const record = { name: "gesture", payload: { gestureId: "gesture-1", kind: "drag", targets: ["alpha"], dx: 10, dy: 0, proximity: [] } };
-    const { eventsJson, flushNow } = coalesceBoard2dEvents([select, { name: "nodeMove", payload: { id: "alpha", x: 10, y: 10 } }, record]);
+    const { rows: events, flushNow } = coalesceBoard2dEventRows([select, { name: "nodeMove", payload: { id: "alpha", x: 10, y: 10 } }, record]);
     expect(flushNow).toBe(true);
-    expect(JSON.parse(eventsJson)).toEqual([select, record]);
-    expect(coalesceBoard2dEvents([select]).flushNow).toBe(false);
+    expect(events).toEqual([select, record]);
+    expect(coalesceBoard2dEventRows([select]).flushNow).toBe(false);
   });
   it("flushes puzzle 2d board events immediately for gesture/select/brushPlace/edge/delete/region rows, not for camera/nodeMove alone", () => {
-    expect(coalesceBoard2dEvents([{ name: "camera", payload: { x: 0, y: 0, zoom: 1 } }]).flushNow).toBe(false);
-    expect(coalesceBoard2dEvents([{ name: "nodeMove", payload: { id: "alpha", x: 0, y: 0 } }]).flushNow).toBe(false);
+    expect(coalesceBoard2dEventRows([{ name: "camera", payload: { x: 0, y: 0, zoom: 1 } }]).flushNow).toBe(false);
+    expect(coalesceBoard2dEventRows([{ name: "nodeMove", payload: { id: "alpha", x: 0, y: 0 } }]).flushNow).toBe(false);
     for (const name of ["gesture", "select", "preselectCancel", "brushCandidates", "brushPlace", "edgeCreate", "edgeDelete", "nodeDelete", "regionCreate", "regionResize"]) {
-      expect(coalesceBoard2dEvents([{ name, payload: {} }]).flushNow).toBe(true);
+      expect(coalesceBoard2dEventRows([{ name, payload: {} }]).flushNow).toBe(true);
     }
   });
   it("collects live mirror mutations: coalesces nodeMove to the latest per id, ignores unrelated rows", () => {
@@ -113,14 +113,13 @@ it("keeps hover out of the board-events batch — it travels on the framework in
     expect(mutations.clearPreselect).toBe(false);
   });
   it("board 2d gumball: a rotate record flushes at once and its live preview frames never reach the guest", () => {
-    const { flushNow, eventsJson } = coalesceBoard2dEvents([
+    const { flushNow, rows: events } = coalesceBoard2dEventRows([
       { name: "transformPreview", payload: { moves: [{ id: "alpha", x: 1, y: 1 }] } },
       { name: "gesture", payload: { gestureId: "gesture-2", kind: "rotate", targets: ["alpha"], pivotX: 0, pivotY: 0, angle: 0.5, proximity: [] } },
     ]);
     expect(flushNow).toBe(true);
-    const events = JSON.parse(eventsJson) as { name: string }[];
     expect(events.map((event) => event.name)).toEqual(["gesture"]);
-    expect(coalesceBoard2dEvents([{ name: "transformPreview", payload: { moves: [] } }]).flushNow).toBe(false);
+    expect(coalesceBoard2dEventRows([{ name: "transformPreview", payload: { moves: [] } }]).flushNow).toBe(false);
   });
   it("board 2d gumball: transformPreview frames mirror into sibling panes exactly like a drag's final moves", () => {
     const mutations = collectBoardLiveMirrorMutations([

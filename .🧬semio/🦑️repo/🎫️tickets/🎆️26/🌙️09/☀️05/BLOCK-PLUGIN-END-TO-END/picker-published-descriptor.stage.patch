@@ -1,0 +1,190 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs
+@@ -744,6 +744,9 @@
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     #[value(default, skip_serializing_if = "Vec::is_empty")]
+     pub picker_custody_receipts: Vec<MountedActionReceiptCapability>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub picker_published_receipts: Vec<MountedActionReceiptCapability>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub commit_witness_version: Option<u16>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🦀️.rs
+@@ -12,6 +12,7 @@
+ pub components: Vec<ComponentDeclaration>,
+ pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++pub picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ /// 📇️ Authoring data retained by a fluent plugin builder until assembly.
+ #[derive(Default)]
+@@ -25,6 +26,7 @@
+ components: Vec<(String,usize)>,
+ window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ impl PluginDescriptorRegistration{
+ pub fn activation(&mut self,event:ActivationEvent){if !self.activation_events.contains(&event){self.activation_events.push(event)}}
+@@ -36,10 +38,11 @@
+ pub fn component(&mut self,id:String,first_app:usize){self.components.push((id,first_app))}
+ pub fn window_selection_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.window_selection_receipts.push(capability)}
+ pub fn picker_custody_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.picker_custody_receipts.push(capability)}
++pub fn picker_published_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.picker_published_receipts.push(capability)}
+ pub fn declares_components(&self)->bool{!self.components.is_empty()}
+ pub fn into_parts(self,app_ids:&[String])->Result<PluginDescriptorParts,String>{
+- for rows in [&self.window_selection_receipts,&self.picker_custody_receipts]{if rows.len()>64{return Err("too many mounted receipt capabilities".into())}for (i,c) in rows.iter().enumerate(){if c.version!=1||!app_ids.contains(&c.app_id)||c.window_kind_id.is_empty()||c.action_id.is_empty()||c.app_id.len()>1024||c.window_kind_id.len()>1024||c.action_id.len()>1024||c.app_id.chars().chain(c.window_kind_id.chars()).chain(c.action_id.chars()).any(char::is_control)||rows[..i].contains(c){return Err("invalid mounted receipt capability".into())}}}
+- let components=component_declarations(self.components,app_ids)?;Ok(PluginDescriptorParts{activation_events:self.activation_events,capability_requests:self.capability_requests,extension_points:self.extension_points,execution:self.execution,quotas:self.quotas,assets:self.assets,components,window_selection_receipts:self.window_selection_receipts,picker_custody_receipts:self.picker_custody_receipts})
++ for rows in [&self.window_selection_receipts,&self.picker_custody_receipts,&self.picker_published_receipts]{if rows.len()>64{return Err("too many mounted receipt capabilities".into())}for (i,c) in rows.iter().enumerate(){if c.version!=1||!app_ids.contains(&c.app_id)||c.window_kind_id.is_empty()||c.action_id.is_empty()||c.app_id.len()>1024||c.window_kind_id.len()>1024||c.action_id.len()>1024||c.app_id.chars().chain(c.window_kind_id.chars()).chain(c.action_id.chars()).any(char::is_control)||rows[..i].contains(c){return Err("invalid mounted receipt capability".into())}}}
++ let components=component_declarations(self.components,app_ids)?;Ok(PluginDescriptorParts{activation_events:self.activation_events,capability_requests:self.capability_requests,extension_points:self.extension_points,execution:self.execution,quotas:self.quotas,assets:self.assets,components,window_selection_receipts:self.window_selection_receipts,picker_custody_receipts:self.picker_custody_receipts,picker_published_receipts:self.picker_published_receipts})
+ }
+ }
+ /// 🧩️ Every app registered from one `component` call to the next belongs to that component; a package that declares components
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs
+@@ -642,6 +642,10 @@
+ pub fn picker_custody_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
+  self.descriptor.picker_custody_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
+ }
++/// 🪪️ Declares one app-owned exact Picker published receipt channel.
++pub fn picker_published_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
++ self.descriptor.picker_published_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
++}
+ 
+ pub fn component(mut self, id: impl Into<String>) -> Self {
+         let first_app = self.app_defs.len();
+@@ -854,8 +858,8 @@
+             return Err(PluginAssemblyError::new("plugin-assembly.surface-dependency-gate", breach));
+         }
+         semio_plugin_decl_registry::artifact_registration::host_foreign_surface_kinds(&mut plugin.manifest);
+-        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components,window_selection_receipts,picker_custody_receipts}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
+-        for capability in window_selection_receipts.iter().chain(&picker_custody_receipts) {
++        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components,window_selection_receipts,picker_custody_receipts,picker_published_receipts}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
++        for capability in window_selection_receipts.iter().chain(&picker_custody_receipts).chain(&picker_published_receipts) {
+             let app=plugin.manifest.apps.iter().find(|app|app.id==capability.app_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt app is absent"))?;
+             let resolved=plugin.manifest.resolved_app(app);
+             let window=resolved.window_kinds.iter().find(|window|window.id==capability.window_kind_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt window is absent"))?;
+@@ -864,7 +868,7 @@
+         let assembly = semio_framework_schema_registry::assembly::begin().map_err(|error| PluginAssemblyError::new("plugin-assembly.unavailable", error.to_string()))?;
+         semio_plugin_decl_registry::artifact_registration::commit_artifact_registration_plan(&assembly, registry_plan)?;
+         plugin.commit_original_producers();
+-        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components, window_selection_receipts, picker_custody_receipts }))
++        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components, window_selection_receipts, picker_custody_receipts, picker_published_receipts }))
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🛬️lifted/🏃️runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🛬️lifted/🏃️runtime/🦀️.rs
+@@ -60,12 +60,15 @@
+     pub components: Vec<ComponentDeclaration>,
+     pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+     pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++    pub picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ impl PluginDescriptorExtras {
+     /// 🪟️ Whether the descriptor declares a window-selection receipt for exactly this mounted action.
+     pub fn admits_window_selection(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.window_selection_receipts, address) }
+     /// 🎟️ Whether the descriptor declares a picker-custody receipt for exactly this mounted action.
+     pub fn admits_picker_custody(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.picker_custody_receipts, address) }
++    /// 🎟️ Whether the descriptor declares a published receipt for exactly this mounted action.
++    pub fn admits_picker_published(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.picker_published_receipts, address) }
+     fn admits(rows: &[semio_framework::MountedActionReceiptCapability], address: &semio_framework::manifest::ActionAddress) -> bool {
+         rows.iter().any(|row| row.version == 1 && row.app_id == address.app_id && row.window_kind_id == address.window_kind_id && row.action_id == address.action_id)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs
+@@ -193,6 +193,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
+         window_selection_receipts: extras.window_selection_receipts,
+         picker_custody_receipts: extras.picker_custody_receipts,
++        picker_published_receipts: extras.picker_published_receipts,
+         commit_witness_version: semio_framework::GUEST_COMMIT_WITNESS_VERSION,
+         components: extras.components,
+         quotas: extras.quotas,
+@@ -347,6 +348,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: kernel::QuotaSchema::default(),
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️package-descriptor-value-codec/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️package-descriptor-value-codec/🦀️.rs
+@@ -28,6 +28,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: 14 },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: QuotaSchema::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🧱️source-builders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🧱️source-builders/🦀️.rs
+@@ -122,6 +122,7 @@
+         execution_protocol: manifest::ExecutionProtocol { app_channel_version: semio_os_kernel::os_spr::CHANNEL_VERSION },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: Default::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
+@@ -95,7 +95,11 @@
+               "type": "array",
+               "maxItems": 256,
+               "uniqueItems": true,
+-              "items": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
++              "items": {
++                "type": "string",
++                "maxLength": 256,
++                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
++              }
+             },
+             "label": {
+               "$ref": "#/$defs/RegistryLocalizedLabel"
+@@ -431,6 +435,41 @@
+               }
+             }
+           }
++        },
++        "pickerPublishedReceipts": {
++          "type": "array",
++          "maxItems": 64,
++          "uniqueItems": true,
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "version",
++              "appId",
++              "windowKindId",
++              "actionId"
++            ],
++            "properties": {
++              "version": {
++                "const": 1
++              },
++              "appId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              },
++              "windowKindId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              },
++              "actionId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              }
++            }
++          }
+         }
+       }
+     }

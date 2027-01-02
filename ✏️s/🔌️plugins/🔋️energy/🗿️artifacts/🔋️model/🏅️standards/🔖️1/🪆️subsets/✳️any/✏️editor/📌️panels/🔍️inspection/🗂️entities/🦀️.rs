@@ -107,7 +107,7 @@ fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Fam
         }
         InputType::Number | InputType::Integer => {
             if let (Some(dimension), Some(held)) = (dimension, field.value.as_f64()) {
-                return units::number_row(&suffix, &named(), dimension, (held * input.factor * 1e9).round() / 1e9, 1.0, Trigger::Commit, target);
+                return if input.ty == InputType::Number { units::number_row_exact(&suffix, &named(), dimension, held * input.factor, 1.0, Trigger::Commit, target, Some(held)) } else { units::number_row(&suffix, &named(), dimension, (held * input.factor * 1e9).round() / 1e9, 1.0, Trigger::Commit, target) };
             }
             let value = field.value.as_f64().map(|value| shown_number(value * input.factor)).unwrap_or_default();
             typed_row(&suffix, &label, InputKind::Number, &value, action, &field.name, id)
@@ -250,6 +250,58 @@ fn ventilation_section(builder: PanelTreeBuilder, view: &EnergyModelView<'_>, in
         push(&mut rows, read_only_row("ventilation.zone-missing", say(locale, "Zone", "Zone"), say(locale, "Zone volume is missing or invalid", "Zonenvolumen fehlt oder ist ungültig").to_string()))?;
     }
     builder.section(format!("{ROOT}.ventilation"), Some(ui_label(say(locale, "At full schedule · design estimate", "Bei vollem Zeitplan · Auslegungswert"))?), true, rows)
+}
+
+/// 🧱 Measures the eligible outdoor outlines without allocating projected geometry.
+fn infiltration_gross_area(view: &EnergyModelView<'_>, zone: crate::model::EntityId, wall_only: bool) -> Option<f64> {
+    if view.surfaces.len() > 1024 || !view.doors.is_empty() {
+        return None;
+    }
+    let mut remaining_vertices = 16_384usize;
+    let mut total = 0.0;
+    for surface in view.surfaces.iter().filter(|row| row.zone_id == zone) {
+        if *surface.outside_boundary_condition.get() != crate::model::OutsideBoundary::OutdoorAir
+            || wall_only && *surface.class.get() != crate::model::SurfaceClass::ExteriorWall {
+            continue;
+        }
+        let vertices = surface.vertices_m.get();
+        remaining_vertices = remaining_vertices.checked_sub(vertices.len())?;
+        let area = crate::geometry::planar_surface_area_m2(vertices);
+        if !area.is_finite() || area <= 0.0 {
+            return None;
+        }
+        total += area;
+    }
+    total.is_finite().then_some(total)
+}
+
+pub(super) fn infiltration_design_section(builder: PanelTreeBuilder, view: &EnergyModelView<'_>, index: usize, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
+    use crate::air_exchange::InfiltrationMethod;
+    let entry = view.infiltrations.get(index).ok_or_else(|| ui_error("ui.document"))?;
+    let wall_only = match entry.method.get() {
+        InfiltrationMethod::PerExteriorWallArea => true,
+        InfiltrationMethod::PerExteriorArea => false,
+        _ => return Ok(builder),
+    };
+    let area_label = if wall_only { say(locale, "Gross exterior wall area", "Brutto-Außenwandfläche") }
+        else { say(locale, "Gross exterior area", "Brutto-Außenfläche") };
+    let volume = if view.zones.len() <= 1024 {
+        view.zones.iter().find(|zone| zone.id == entry.zone_id).map(|zone| zone.volume_m3)
+    } else {
+        None
+    };
+    let area = volume.and_then(|_| infiltration_gross_area(view, entry.zone_id, wall_only));
+    let rate = entry.flow_per_exterior_area_m3_s_m2;
+    let flow = area.filter(|_| rate.is_finite() && rate >= 0.0).map(|area| rate * area * 3600.0).filter(|flow| flow.is_finite());
+    let ach = flow.zip(volume.filter(|value| value.is_finite() && *value > 0.0)).map(|(flow, volume)| flow / volume).filter(|ach| ach.is_finite());
+    let unavailable = say(locale, "Unavailable", "Nicht verfügbar");
+    let measure = |value: Option<f64>, dimension| value.map(|value| shown_number(system.convert(dimension, value)))
+        .unwrap_or_else(|| unavailable.to_string());
+    let mut rows = UiFixedList::default();
+    push(&mut rows, read_only_row("infiltration.design.area", &units::caption(area_label, Dimension::Area, system), measure(area, Dimension::Area)))?;
+    push(&mut rows, read_only_row("infiltration.design.flow", &units::caption(say(locale, "Design infiltration flow", "Infiltrationsvolumenstrom bei Auslegung"), Dimension::AirFlowHourly, system), measure(flow, Dimension::AirFlowHourly)))?;
+    push(&mut rows, read_only_row("infiltration.design.ach", &format!("{} (1/h)", say(locale, "Design air changes", "Auslegungs-Luftwechsel")), ach.map(shown_number).unwrap_or_else(|| unavailable.to_string())))?;
+    builder.section(format!("{ROOT}.infiltration.design"), Some(ui_label(say(locale, "From drawn surfaces at full schedule", "Aus gezeichneten Flächen bei vollem Zeitplan"))?), true, rows)
 }
 
 /// 🚦️ The note a family carries while a run does not take all of it at face value.

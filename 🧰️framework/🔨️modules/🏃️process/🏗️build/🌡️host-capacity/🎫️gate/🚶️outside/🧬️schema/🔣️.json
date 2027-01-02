@@ -9,11 +9,12 @@
    "additionalProperties": false,
    "required": ["version", "directory", "request", "arrivedAtMs"],
    "properties": {
-    "version": {"const": 1},
+    "version": {"const": 2},
     "directory": {"type": "string", "minLength": 1},
     "request": {"type": "object", "required": ["id", "operation"], "properties": {"id": {"type": "string"}, "operation": {"type": "string"}}},
     "arrivedAtMs": {"type": "integer", "minimum": 0},
-    "session": {"type": "object", "additionalProperties": false, "required": ["address", "weight"], "properties": {"address": {"type": "string"}, "weight": {"type": "integer", "minimum": 1}}}
+    "session": {"type": "object", "additionalProperties": false, "required": ["address", "weight"], "properties": {"address": {"type": "string"}, "weight": {"type": "integer", "minimum": 1}}},
+    "warden": {"const": true, "description": "The request asks the memory warden before it is admitted."}
    }
   },
   "LeaveCase": {

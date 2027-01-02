@@ -143,3 +143,33 @@ fn cost_without_recorded_basis_is_not_ranked() {
     for locale in [Locale::En, Locale::De] { assert!(best_table(&queue, &labels, sort, 3, si(locale)).is_none()); assert!(ranked_table(&queue, &labels, sort, si(locale)).title.contains(if locale == Locale::En { "unavailable" } else { "nicht verfügbar" })); }
     assert_eq!(Sort::parse("12").figure, 0);
 }
+
+#[test]
+fn stale_baseline_never_enters_either_comparison_after_incomplete_replay() {
+    use super::journal::{self, JournalReadRefusal};
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/stale-baseline.json")).unwrap();
+    let old = [fixture["oldRevision"].as_u64().unwrap() as u8; 32];
+    let new = [fixture["newRevision"].as_u64().unwrap() as u8; 32];
+    let events = [
+        QueueEvent::Queued { plan: fixture_plan(3), base_revision: old, queue: 1 },
+        QueueEvent::Requested { index: 0 }, QueueEvent::Bound { index: 0, run: 1 }, QueueEvent::Completed { index: 0, outcome: figures(1.0) },
+        QueueEvent::Requested { index: 1 }, QueueEvent::Bound { index: 1, run: 2 }, QueueEvent::Completed { index: 1, outcome: figures(2.0) },
+        QueueEvent::Requested { index: 2 }, QueueEvent::Ended { end: QueueEnd::Superseded },
+        QueueEvent::Continued { base_revision: new }, QueueEvent::Requested { index: 1 }, QueueEvent::Bound { index: 1, run: 3 }, QueueEvent::Completed { index: 1, outcome: figures(3.0) },
+    ];
+    let text = journal::append("", &events).unwrap();
+    assert_eq!(journal::read_checked(&text).err(), Some(JournalReadRefusal::Sequence));
+    let mut queue = journal::read(&text).unwrap();
+    assert!(queue.stale(0));
+    assert!(!queue.stale(1));
+    let labels = texts(&fixture["labels"]);
+    assert!(comparison(&queue, &labels).is_none());
+    for locale in [Locale::En, Locale::De] {
+        assert!(best_table(&queue, &labels, Sort::default(), 3, si(locale)).is_none());
+        assert!(status_table(&queue, &labels, locale).rows[0][1].contains(if locale == Locale::En { "earlier model" } else { "früheres Modell" }));
+    }
+    queue.apply(QueueEvent::Completed { index: 0, outcome: figures(4.0) });
+    assert!(!queue.stale(0));
+    assert_eq!(comparison(&queue, &labels).unwrap().1.len(), 1);
+    assert!(best_table(&queue, &labels, Sort::default(), 3, si(Locale::En)).is_some());
+}

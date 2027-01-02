@@ -45,6 +45,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         let input_rect = rect_for(kind.input_id());
         let list_rect = dialog_rect.zip(input_rect).map(|(dialog, input)| Rect::new(dialog.x, input.y + input.h, dialog.w, (dialog.y + dialog.h - input.y - input.h).max(0.0)));
         let basic = |key: String, role: &str, depth: usize, label: Option<String>, description: Option<String>, rect: Option<Rect>| ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -222,6 +223,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     let selected = names.get(id).and_then(|name| name.selected).or_else(|| self.chrome_accessibility_selected(id, &hit.kind));
                     let focusable = !matches!(role, "tabpanel" | "note");
                     ui_contract::AccessibilityProjectionNode {
+                        language: None,
                         value_step: None,
                         invalid: false,
                         set_size: None,
@@ -318,6 +320,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                             continue;
                         }
                         nodes.push(ui_contract::AccessibilityProjectionNode {
+                            language: None,
                             value_step: None,
                             invalid: false,
                             set_size: None,

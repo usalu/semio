@@ -24,12 +24,12 @@ impl TimestepWork {
         self.zone_cursor += 1;
     }
 
-    pub(super) fn step_plant_bounded(&mut self, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel) {
+    pub(super) fn step_plant_bounded(&mut self, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel) -> Result<(), TimestepFault> {
         let Some(plant) = model.plant_loops.get(self.secondary_cursor) else {
             self.secondary_cursor = 0;
             self.plant_work = None;
             self.stage = TimestepStage::SecondaryServiceHotWater;
-            return;
+            return Ok(());
         };
         let work = self.plant_work.get_or_insert(PlantWork { plant_index: self.secondary_cursor, stage: PlantStage::ReduceZoneLoad, zone_cursor: 0, equipment_cursor: 0, total_load_w: 0.0, remaining_load_w: 0.0, first_load_w: 0.0 });
         match work.stage {
@@ -68,13 +68,14 @@ impl TimestepWork {
                 let pump = Pump { design_head_pa: 200_000.0, design_flow_kg_s: plant.design_flow_kg_s, motor_efficiency: 0.85, part_load_curve: PerformanceCurve::Constant(1.0) };
                 let loop_simulation =
                     PlantLoopSimulation { supply: PlantStream::new(plant.supply_temperature_c, plant.design_flow_kg_s), return_stream: PlantStream::new(plant.return_temperature_c, plant.design_flow_kg_s), pump, glycol_fraction: 0.0 };
-                let output = loop_simulation.simulate(work.first_load_w);
+                let output = loop_simulation.simulate_water_checked(work.first_load_w).map_err(|_| TimestepFault::PlantFluid { entity: plant.id.0 })?;
                 state.delivered_total.pump_w += output.electrical_power_w;
                 state.plant_supply_c = output.outlet.temperature_c;
                 self.secondary_cursor += 1;
                 self.plant_work = None;
             }
         }
+        Ok(())
     }
 
     pub(super) fn step_pv(&mut self, model: &Model, state: &mut SimulationModel) {

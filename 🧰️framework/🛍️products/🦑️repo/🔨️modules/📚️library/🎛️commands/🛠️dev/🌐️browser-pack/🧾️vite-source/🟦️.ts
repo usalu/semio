@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, IFC_VITE_WITNESS_INPUTS, IFC_VITE_WITNESS_OWNER, isDrawViteSourcePath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, IFC_VITE_WITNESS_INPUTS, IFC_VITE_WITNESS_OWNER, isDrawViteInputPath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import type { Release } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏷️release/🟦️.ts";
 import schema from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🔣️.schema.json" with { type: "json" };
 
@@ -40,7 +40,7 @@ export async function verifyDrawViteSourcesV2(workspace: string, viteOutput: str
   const assets = new Map(outputs.map(row => [row.path, row]));
   if (!startup.length || startup.some((path, i) => !assets.has(path) || (i > 0 && order(startup[i - 1]!, path) >= 0))) throw Error("Draw Vite witness startup set is invalid");
   const paths = inputs.map(row => row.path);
-  if (paths.some((path, i) => !isDrawViteSourcePath(path) || (i > 0 && order(paths[i - 1]!, path) >= 0))) throw Error("Draw Vite witness source set is invalid");
+  if (paths.some((path, i) => !isDrawViteInputPath(path) || (i > 0 && order(paths[i - 1]!, path) >= 0))) throw Error("Draw Vite witness source set is invalid");
   const present = new Set(paths);
   if (required.some(path => !present.has(path))) throw Error("Draw Vite witness is missing a required source");
   const physicalRoot = await realpath(root);

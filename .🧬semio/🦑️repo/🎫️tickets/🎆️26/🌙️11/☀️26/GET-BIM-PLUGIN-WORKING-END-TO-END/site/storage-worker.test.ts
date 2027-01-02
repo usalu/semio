@@ -6,18 +6,19 @@ import { readFileSync } from "node:fs";
 import texts from "./texts.json";
 import savedCases from "./storage-worker-saved-page.cases.json";
 import cacheTimeoutCases from "./storage-worker-cache-timeout.cases.json";
-import { parseRange, rangeResponse, responseLength } from "./range.mjs";
+import cachePathCases from "./storage-worker-cache-path.cases.json";
+import { declaredResponseLength, maximumPagesAssetBytes, parseRange, rangeResponse, responseLength } from "./range.mjs";
 
 const workerSource = readFileSync(new URL("./storage-worker.ts", import.meta.url), "utf8")
   .replace('import { blake3Hex } from "semio:blake3";', "")
   .replace('import texts from "./texts.json";', "")
-  .replace('import { parseRange, rangeResponse, responseLength } from "./range.mjs";', "");
-const loadWorker = new Function("SEMIO_RELEASE", "texts", "parseRange", "rangeResponse", "responseLength", "blake3Hex", "setTimeout", "clearTimeout",
+  .replace('import { declaredResponseLength, maximumPagesAssetBytes, parseRange, rangeResponse, responseLength } from "./range.mjs";', "");
+const loadWorker = new Function("SEMIO_RELEASE", "texts", "parseRange", "rangeResponse", "responseLength", "declaredResponseLength", "maximumPagesAssetBytes", "blake3Hex", "setTimeout", "clearTimeout",
   new Bun.Transpiler({ loader: "ts" }).transformSync(workerSource));
 
 /** 🧪️ Loads a fresh worker over the test's browser API adapters and the real byte-range implementation. */
 function startWorker(release: unknown = { trees: [], large: {} }, schedule: unknown = setTimeout, cancel: unknown = clearTimeout): void {
-  loadWorker(release, texts, parseRange, rangeResponse, responseLength, () => "", schedule, cancel);
+  loadWorker(release, texts, parseRange, rangeResponse, responseLength, declaredResponseLength, maximumPagesAssetBytes, () => "", schedule, cancel);
 }
 
 test("two tabs: the second writer of an unseen version is refused, a re-read lets it through, a restarted worker refuses until a read", async () => {
@@ -552,4 +553,37 @@ test("a startup cache receipt checks immutable keys and byte lengths without rea
   expect(await send([{path:"/tree/core",size:40}])).toEqual([]);
   expect(await send([{path:"/unpublished/core",size:41}])).toEqual([]);
   expect(await send([{path:"/tree/core?preview=1",size:41}])).toEqual([]);
+});
+
+test("malformed URL escapes cannot stop release cache eviction or intercept a request", async () => {
+  const handlers: Record<string, (event: any) => void> = {};
+  const rows = new Set(cachePathCases.map(row => row.url));
+  const reference = new JSDOM("").window;
+  try {
+    for (const row of cachePathCases) expect(new reference.URL(row.url).pathname).toBe(row.pathname);
+  } finally { reference.close(); }
+  Object.assign(globalThis, {
+    addEventListener: (type: string, handler: (event: any) => void) => handlers[type] = handler,
+    location: new URL("https://site.test/"),
+    clients: { claim: async () => {} },
+    caches: { open: async () => ({
+      keys: async () => [...rows].map(url => new Request(url)),
+      delete: async (request: Request) => rows.delete(request.url),
+      match: async () => new Response(null, { headers: { "content-length": "0" } }),
+    }) },
+  });
+  startWorker({ trees: ["/current/"], large: {} });
+  let activated!: Promise<unknown>;
+  handlers.activate!({ waitUntil: (result: Promise<unknown>) => { activated = result; } });
+  await activated;
+  expect([...rows]).toEqual(cachePathCases.filter(row => row.retained).map(row => row.url));
+  for (const row of cachePathCases) {
+    let routed: Promise<Response> | undefined;
+    handlers.fetch!({
+      request: new Request(row.url, { method: "HEAD" }),
+      respondWith: (response: Promise<Response>) => { routed = response; },
+    });
+    expect(routed !== undefined).toBe(row.routed);
+    await routed;
+  }
 });

@@ -202,3 +202,35 @@ fn xlsx_iso_date_cells_preserve_unrepresentable_precision_and_timezone() {
     }
     assert_eq!(losses.into_vec(), vec![Loss::new(LossKind::DateReadAsText, "dates", 3)]);
 }
+
+#[test]
+fn single_rectangular_csv_and_html_borrow_original_and_match_alignment() {
+    let tables = fixture();
+    let single = &tables[..1];
+    let borrowed = borrow_single_rectangular(single).expect("fixture is rectangular");
+    assert!(std::ptr::eq(borrowed, &single[0]));
+    assert!(borrow_single_rectangular(&[]).is_none());
+    assert!(borrow_single_rectangular(&tables).is_none());
+    let mut ragged = single.to_vec();
+    ragged[0].rows[0].pop();
+    assert!(borrow_single_rectangular(&ragged).is_none());
+    for input in [single, ragged.as_slice()] {
+        for format in [TableFormat::Csv, TableFormat::Html] {
+            let mut losses = Losses::default();
+            let aligned = align(&input[0], &mut losses);
+            let bytes = match format {
+                TableFormat::Csv => delimited::write_csv(Some(&aligned), &mut losses),
+                TableFormat::Html => html::write(std::slice::from_ref(&aligned), &mut losses),
+                _ => unreachable!(),
+            };
+            assert_eq!(export_tables(input, format).unwrap(), Exported { bytes, losses: losses.into_vec() });
+        }
+    }
+    let csv = export_tables(single, TableFormat::Csv).unwrap();
+    assert_eq!(oracle_delimited(&csv.bytes, b',', true), expected_text()[0].1);
+    let html = export_tables(single, TableFormat::Html).unwrap();
+    let dom = html5ever::parse_document(RcDom::default(), Default::default()).one(std::str::from_utf8(&html.bytes).unwrap());
+    let mut seen = Vec::new();
+    collect(&dom.document, &mut seen);
+    assert_eq!(seen, expected_text()[..1]);
+}

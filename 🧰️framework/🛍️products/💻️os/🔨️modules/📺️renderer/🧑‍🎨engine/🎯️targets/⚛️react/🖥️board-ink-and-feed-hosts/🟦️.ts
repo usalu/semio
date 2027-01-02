@@ -1,7 +1,7 @@
 /** 🖥️ Board, ink and feed host exports of the renderer entry: the board 2d host, the icon render host, the ink canvas host and the graph timeline, block list, diff view and event feed hosts. */
 import { Board2dHost } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost";
 import { board2dCameraActionArgs, parseBoardCatalogueDragPayload, parseBoard2dTransformFlags, parseBoard2dAreaBrushSize, board2dStatusJson, type Board2dStatus, board2dGranularityById, board2dHoverActionArgs, latestBoard2dHoverId, parseBoard2dSuggestionMenu, board2dSuggestionMenuOwnsWindow, board2dSuggestionMenuItems, type Board2dSuggestionMenu, type Board2dSuggestionCandidate } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost/board-parsing";
-import { coalesceBoard2dEvents, type BoardLiveMirrorMutations, collectBoardLiveMirrorMutations } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost/board-events";
+import { coalesceBoard2dEventRows, type BoardLiveMirrorMutations, collectBoardLiveMirrorMutations } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost/board-events";
 import { boardDropPreviewJson, boardScreenToWorld, boardWorldToScreen } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost/drop-and-camera";
 import { registerBoard2dPeer, unregisterBoard2dPeer, board2dPeers, beginBoardPeerGesture, endBoardPeerGesture, boardPeerOwnsGesture, pushBoardLiveMirrorMutations, notifyBoardPeersGestureEnded, pushBoardDropPreview, applyBoard2dHighlightedIds } from "@semio-tech/framework-os/modules/renderer/engine/elements/Board2dHost/session-sync";
 import { IconRenderHost } from "@semio-tech/framework-os/modules/renderer/engine/elements/IconRenderHost";
@@ -19,7 +19,7 @@ import { EventFeedHost } from "@semio-tech/framework-os/modules/renderer/engine/
 export {
   board2dCameraActionArgs,
   parseBoardCatalogueDragPayload,
-  coalesceBoard2dEvents,
+  coalesceBoard2dEventRows,
   parseBoard2dTransformFlags,
   parseBoard2dAreaBrushSize,
   board2dStatusJson,

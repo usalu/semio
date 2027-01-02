@@ -389,7 +389,7 @@ pub mod patch_shots {
             "fov" => Some(camera.fov),
             "eyeX" | "eyeY" | "eyeZ" => Some(camera.position[axis]),
             "targetX" | "targetY" | "targetZ" => Some(camera.target[axis]),
-            "upX" | "upY" | "upZ" => Some(camera.up.unwrap_or([0.0, 0.0, 1.0])[axis]),
+            "upX" | "upY" | "upZ" => Some(PatchShotCamera::editable_up(camera)[axis]),
             _ => None,
         }
     }
@@ -409,7 +409,8 @@ pub mod patch_shots {
                 } else if field.starts_with("target") {
                     &mut camera.target
                 } else {
-                    camera.up.get_or_insert([0.0, 0.0, 1.0])
+                    let up = PatchShotCamera::editable_up(camera);
+                    camera.up.get_or_insert(up)
                 };
                 coordinates[axis] = number;
             }

@@ -106,3 +106,6 @@ fn stroke_paint_lends_all_variants_and_independent_indexed_stops() {
  }
  for field in ["stroke","paint"] {let mut document=fixture["base"].clone();let attributes=document["layers"][0]["children"][0]["attributes"].as_object_mut().unwrap();if field=="stroke"{attributes.remove("stroke");}else{attributes.get_mut("stroke").unwrap().as_object_mut().unwrap().remove("paint");}let source=FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(document).unwrap());let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();let graph=read.graph.unwrap();let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();assert!(descriptor.paint.stroke().and_then(|v|v.paint).is_none());assert_eq!(descriptor.paint.stroke_stop_count(),0);assert!(descriptor.paint.stroke_stop(0).is_none());assert_eq!(descriptor.paint.stop_count(),2);}
 }
+
+#[test]
+fn picture_media_does_not_relabel_unknown_as_jpeg(){let f:serde_json::Value=serde_json::from_str(include_str!("picture-media.json")).unwrap();for row in f["cases"].as_array().unwrap(){assert_eq!(picture_media_type(row["input"].as_str().unwrap()),row["expected"].as_str().unwrap());}}

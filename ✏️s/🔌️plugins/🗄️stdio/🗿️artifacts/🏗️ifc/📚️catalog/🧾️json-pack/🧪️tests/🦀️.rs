@@ -109,3 +109,15 @@ fn leaker_shares_equal_text_and_leaves_empty_slices_static() {
     assert_eq!(leak.optional(Some(&Json::Str("x"))).unwrap(), Some("x"));
     assert_eq!(leak.texts(Some(&Json::Arr(vec![Json::Str("a"), Json::Str("b")]))).unwrap(), &["a", "b"]);
 }
+
+#[test]
+fn literal_pack_keys_and_unicode_round_trip() {
+    with_json_pack(include_bytes!("🧫️fixtures/literal-keys.ifcj"), |root| {
+        let fields = root.object(&["__proto__", "\u{feff}name", "safeMinimum", "safeMaximum"])?;
+        assert_eq!(fields.require("__proto__")?.object(&["kind"])?.require("kind")?.string()?, "ordinary JSON member");
+        assert_eq!(fields.require("\u{feff}name")?.string()?, "\u{feff}value");
+        assert_eq!(fields.require("safeMinimum")?.integer()?, -9_007_199_254_740_991);
+        assert_eq!(fields.require("safeMaximum")?.integer()?, 9_007_199_254_740_991);
+        Ok(())
+    }).unwrap();
+}

@@ -557,18 +557,23 @@ impl KernelPoolState {
     pub(super) fn serve<'a>(&'a mut self, request: KernelRequest, slot: &Arc<ResponseSlot>) -> Pin<Box<dyn Future<Output = Option<KernelOutcome>> + Send + 'a>> {
         let cancellable = matches!(request, KernelRequest::CreateApp { .. } | KernelRequest::PreflightComponent { .. } | KernelRequest::ActivateExtension { .. });
         self.serving.push((slot.clone(), cancellable));
+        let response = slot.clone();
         Box::pin(async move {
-            let outcome = self.serve_request(request).await;
+            let outcome = self.serve_request(request, &response).await;
             self.serving.pop();
             outcome
         })
     }
 
-    async fn serve_request(&mut self, request: KernelRequest) -> Option<KernelOutcome> {
+    async fn serve_request(&mut self, request: KernelRequest, slot: &Arc<ResponseSlot>) -> Option<KernelOutcome> {
         Some(match request {
             KernelRequest::PreflightComponent { owner, component_sha256, expected_bytes, generation } => KernelOutcome::Preflighted(self.preflight_component(owner, component_sha256, expected_bytes, generation).await),
-            KernelRequest::CreateApp { owner, purpose, component_sha256, generation } => {
-                KernelOutcome::Created(self.create_app(owner, purpose, component_sha256, generation).await)
+            KernelRequest::CreateApp { owner, purpose, component_sha256, generation, close_preparation } => {
+                let result = self.create_app(owner, purpose, component_sha256, generation, close_preparation).await.map(|(instance, close)| {
+                    slot.state.lock().expect("response slot lock").prepared_close = close;
+                    instance
+                });
+                KernelOutcome::Created(result)
             }
             KernelRequest::ActivateExtension { owner, activation, component_sha256, generation } => KernelOutcome::Created(self.activate_extension_live(owner, activation, component_sha256, generation).await),
             KernelRequest::DestroyApp { owner } => {

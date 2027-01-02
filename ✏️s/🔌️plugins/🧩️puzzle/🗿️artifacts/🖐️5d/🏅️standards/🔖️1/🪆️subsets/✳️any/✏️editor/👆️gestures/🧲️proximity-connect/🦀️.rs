@@ -8,7 +8,7 @@ use semio_plugin::Emit;
 use semio_plugin::Fault;
 use semio_framework_pack_json::Value;
 use crate::editor::puzzle5d::interaction::Puzzle5dEditor;
-use crate::editor::puzzle5d::entities::{PUZZLE5D_PROXIMITY_RADIUS, puzzle5d_editor_projection, puzzle5d_grip_full_id, puzzle5d_value_as_f64_3, puzzle5d_value_as_f64_4, quat_rotate_vector};
+use crate::editor::puzzle5d::entities::{PUZZLE5D_PROXIMITY_RADIUS, puzzle5d_editor_projection, puzzle5d_grip_full_id, puzzle5d_value_as_f64_3, puzzle5d_value_as_f64_4, scale_json, transform_grip_point};
 use semio_framework_job::StepContext;
 use crate::editor::puzzle5d::interaction::{Puzzle5dCommand};
 
@@ -91,8 +91,8 @@ impl Puzzle5dProximityConnectWork {
         let origin = part.get("3d").and_then(|part| part.get("origin")).and_then(puzzle5d_value_as_f64_3).unwrap_or_default();
         let orientation = part.get("3d").and_then(|part| part.get("orientation")).and_then(puzzle5d_value_as_f64_4).unwrap_or([0.0, 0.0, 0.0, 1.0]);
         let position = grip.get("3d").and_then(|grip| grip.get("position")).and_then(puzzle5d_value_as_f64_3).unwrap_or_default();
-        let rotated = quat_rotate_vector(orientation, position);
-        [origin[0] + rotated[0], origin[1] + rotated[1], origin[2] + rotated[2]]
+        let scale = scale_json(part.get("3d").and_then(|part| part.get("scale")));
+        transform_grip_point(origin, orientation, scale, position)
     }
 
     fn clear_candidate(&mut self) {
@@ -314,3 +314,24 @@ impl Puzzle5dProximityConnectWork {
     }
 }
 
+
+#[cfg(test)]
+mod scaled_grip_tests {
+    use super::*;
+    use crate::editor::puzzle5d::entities::{Puzzle5dGrip, Puzzle5dPart, world_grip_position};
+
+    #[test]
+    fn world_markers_and_retained_proximity_share_scaled_positions() {
+        let rows: Value = semio_framework_pack_json::from_json_str(include_str!("../../🧩️entities/scaled-grip.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for row in rows.as_array().unwrap() {
+            let part = row.get("part").unwrap();
+            let grip = row.get("grip").unwrap();
+            let typed_part: Puzzle5dPart = semio_framework_pack_json::from_json_str(&part.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let typed_grip: Puzzle5dGrip = semio_framework_pack_json::from_json_str(&grip.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let expected = row.get("expected").and_then(puzzle5d_value_as_f64_3).unwrap();
+            for actual in [world_grip_position(&typed_part, &typed_grip), Puzzle5dProximityConnectWork::world_position(part, grip)] {
+                for axis in 0..3 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); }
+            }
+        }
+    }
+}

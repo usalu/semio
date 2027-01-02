@@ -49,7 +49,8 @@ import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentI
 import { WORLD3D_TOOL_PICK_TOLERANCE_PX } from "../🎯️tool-pick/🟦️.ts";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
 import { type resolveWorld3dToneHex, world3dSectionPlane } from "../📏️modelling/🟦️.tsx";
-import { SECTION_CUT_TOLERANCE, raycastSurfaceHit } from "../📐️working-plane/🧱️surface/🟦️.ts";
+import { raycastSurfaceHit } from "../📐️working-plane/🧱️surface/🟦️.ts";
+import { SECTION_CUT_TOLERANCE } from "../📐️working-plane/🧱️surface/✂️cut-tolerance.ts";
 export { rayTriangleDistance } from "../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dAxisPointerV1 } from "../🧲️handle-drag/🟦️.ts";
 import { localizedLabelTextV1, localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";

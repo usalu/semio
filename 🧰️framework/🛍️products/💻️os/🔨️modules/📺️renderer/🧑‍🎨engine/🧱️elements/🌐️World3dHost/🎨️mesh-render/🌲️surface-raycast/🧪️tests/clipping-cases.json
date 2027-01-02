@@ -1,0 +1,47 @@
+[
+  {
+    "point": [
+      1,
+      1,
+      0
+    ],
+    "intersection": false,
+    "kept": true
+  },
+  {
+    "point": [
+      -1,
+      1,
+      0
+    ],
+    "intersection": false,
+    "kept": false
+  },
+  {
+    "point": [
+      -1,
+      1,
+      0
+    ],
+    "intersection": true,
+    "kept": true
+  },
+  {
+    "point": [
+      -1,
+      -1,
+      0
+    ],
+    "intersection": true,
+    "kept": false
+  },
+  {
+    "point": [
+      0,
+      -1,
+      0
+    ],
+    "intersection": true,
+    "kept": true
+  }
+]

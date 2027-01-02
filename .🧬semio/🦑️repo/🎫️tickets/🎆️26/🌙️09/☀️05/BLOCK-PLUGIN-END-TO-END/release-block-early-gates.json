@@ -1,0 +1,69 @@
+[
+  {
+    "name": "legacy diagnostic",
+    "smoke": false,
+    "missing": null,
+    "source": false,
+    "browserCalls": 0
+  },
+  {
+    "name": "refuse a stale declaration before smoke",
+    "smoke": true,
+    "missing": "block5d",
+    "source": true,
+    "browserCalls": 0,
+    "failure": "omits the capability-gated original BRep picker"
+  },
+  {
+    "name": "refuse an unregistered capability before smoke",
+    "smoke": true,
+    "missing": null,
+    "uncustodied": "block5d",
+    "source": true,
+    "browserCalls": 0,
+    "failure": "picker is absent from pickerCustodyReceipts"
+  },
+  {
+    "name": "refuse missing Board custody before smoke",
+    "smoke": true,
+    "missing": null,
+    "uncustodied": "board",
+    "source": true,
+    "browserCalls": 0,
+    "failure": "picker is absent from pickerCustodyReceipts"
+  },
+  {
+    "name": "refuse a stale compiled guest before smoke",
+    "smoke": true,
+    "missing": null,
+    "source": false,
+    "browserCalls": 0,
+    "failure": "Component source changed since the guest build"
+  },
+  {
+    "name": "source-matched strict smoke",
+    "smoke": true,
+    "missing": null,
+    "source": true,
+    "browserCalls": 8,
+    "attempts": 2
+  },
+  {
+    "smoke": true,
+    "missing": null,
+    "source": true,
+    "browserCalls": 4,
+    "name": "failed smoke leaves no candidate receipt",
+    "fail": "retained-brep",
+    "failure": "Candidate smoke refused retained-brep"
+  },
+  {
+    "smoke": true,
+    "missing": null,
+    "source": true,
+    "browserCalls": 4,
+    "name": "changed site receipt leaves no candidate receipt",
+    "mutate": "persistence",
+    "failure": "receipt changed during smoke verification"
+  }
+]

@@ -2,6 +2,9 @@
 //!
 //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_program_bridge::{NativeFundedWindowScope, NativeStagedFrontierReceipt, NativeStagedSeed, NativeStagedSeedWire};
+
 extern crate infinite_canvas as infinite_world;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store_sync;
@@ -58,6 +61,10 @@ mod staged_pointer__tutorial_runtime;
 mod staged_pointer__theme_file_import_and_accessibility;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs"]
 mod staged_pointer__shell_actions;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_pointer__shell_actions::BorrowedFrameStagedInput;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_pointer__shell_actions::NativeStagedFramePreparation;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🏛️space-admin-and-settle/🦀️.rs"]
 mod staged_pointer__space_admin_and_settle;
 pub use staged_pointer__space_admin_and_settle::*;

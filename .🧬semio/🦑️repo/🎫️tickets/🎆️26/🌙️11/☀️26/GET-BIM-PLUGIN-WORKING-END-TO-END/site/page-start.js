@@ -74,26 +74,6 @@ export async function startPage(window, texts, load, fetchFirst, trees = []) {
   }
   const kept = Boolean(store?.controller);
   const warmup = kept && (!trees.length || warmWorker === store.controller);
-  /* Without a store the documents of earlier visits cannot be read, so what the shell remembers of them is set aside until a visit that can. */
-  try {
-    const memory = window.localStorage, aside = "semio.site.remembered", config = "semio.os.config", folders = "os.config.local-folders", last = "semio.lastDocument.";
-    if (kept) {
-      const held = JSON.parse(memory.getItem(aside) ?? "null");
-      if (held) {
-        for (const [key, value] of Object.entries(held.last)) memory.setItem(key, value);
-        const now = JSON.parse(memory.getItem(config) ?? "null") ?? { version: 1, preferences: {} };
-        if (held.folders === null) delete now.preferences[folders]; else now.preferences[folders] = held.folders;
-        memory.setItem(config, JSON.stringify(now));
-        memory.removeItem(aside);
-      }
-    } else {
-      const now = JSON.parse(memory.getItem(config) ?? "null"), names = Object.keys(memory).filter(key => key.startsWith(last));
-      if (memory.getItem(aside) === null) memory.setItem(aside, JSON.stringify({ last: Object.fromEntries(names.map(key => [key, memory.getItem(key)])), folders: now?.preferences?.[folders] ?? null }));
-      for (const key of names) memory.removeItem(key);
-      if (now?.preferences && folders in now.preferences) { delete now.preferences[folders]; memory.setItem(config, JSON.stringify(now)); }
-      for (const key of Object.keys(window.sessionStorage)) if (key.startsWith(last)) window.sessionStorage.removeItem(key);
-    }
-  } catch {}
   try {
     const session = window.sessionStorage;
     if (kept) session.removeItem(mark);
@@ -173,6 +153,12 @@ export async function startPage(window, texts, load, fetchFirst, trees = []) {
 export async function fetchFirst(window, texts, languages, kept, files, stall = 30000, controller) {
   const { document, location } = window;
   if (!files.length) return;
+  const refreshKey = "semio.site.asset-reload";
+  const releaseIdentity = () => JSON.stringify(files.map(file => file.path).sort());
+  const refreshedRelease = () => {
+    try { return window.sessionStorage.getItem(refreshKey); }
+    catch { return null; }
+  };
   const element = (tag, attributes, text) => {
     const made = document.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
@@ -231,7 +217,7 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
       stop.signal.throwIfAborted();
       lastActivity = clock.now();
       if (!reply.ok) {
-        await reply.body?.cancel().catch(() => {});
+        void reply.body?.cancel().catch(() => {});
         throw Object.assign(new Error(`${reply.status} ${file.path}`), { gone: reply.status === 404 || reply.status === 410 });
       }
       const reader = reply.body.getReader();
@@ -274,6 +260,7 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
     complete.add(file.path);
     completedWire += file.wire;
   }
+  let focusTransferControl = false;
   while (kept && complete.size < files.length) {
     const broken = new window.AbortController(), queue = files.filter(file => !complete.has(file.path));
     received.clear();
@@ -282,26 +269,57 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
     const transfers = Array.from({ length: 6 }, async () => {
       for (let file; (file = queue.shift()); ) await one(file, broken.signal);
     });
+    const pause = element("button", { id: "semio-download-pause", type: "button", style: "font:inherit;padding:0.5rem 1rem" }, joined(texts.pause));
+    panel.appendChild(pause);
+    if (focusTransferControl) pause.focus?.();
+    let requestedPause = false;
+    const paused = new Promise((_, reject) => {
+      pause.addEventListener("click", () => {
+        requestedPause = true;
+        const reason = new Error("Asset downloads paused");
+        reject(reason);
+        broken.abort(reason);
+      }, { once: true });
+    });
     try {
-      await Promise.all(transfers);
+      await Promise.race([Promise.all(transfers), paused]).finally(() => pause.remove());
       estimate = total;
       flush();
       break;
     } catch (error) {
       broken.abort();
+      if (requestedPause) estimate = completedWire;
+      else window.console.error("[site] loading broke off", error);
       flush();
-      window.console.error("[site] loading broke off", error);
-      const alert = element("div", { role: "alert" }), again = element("button", { type: "button", style: "font:inherit;padding:0.5rem 1rem" }, joined(texts.again));
-      for (const language of languages) alert.appendChild(element("p", { lang: language, style: "margin:0 0 0.5rem" }, texts.broken[language]));
+      if (error.gone && refreshedRelease() === releaseIdentity()) {
+        await Promise.allSettled(transfers);
+        throw error;
+      }
+      const alert = element("div", { role: requestedPause ? "status" : "alert" });
+      const again = element("button", { type: "button", style: "font:inherit;padding:0.5rem 1rem" }, joined(requestedPause ? texts.resume : texts.again));
+      const message = requestedPause ? texts.paused : texts.broken;
+      for (const language of languages) alert.appendChild(element("p", { lang: language, style: "margin:0 0 0.5rem" }, message[language]));
       alert.appendChild(again); panel.appendChild(alert);
       again.focus?.();
       await new Promise(resolve => again.addEventListener("click", resolve, { once: true }));
       again.disabled = true;
       await Promise.allSettled(transfers);
-      /* A file the host no longer has means a newer deployment: only a new page knows its names. */
-      if (error.gone) { location.reload(); return null; }
+      if (error.gone) {
+        const release = releaseIdentity();
+        try { window.sessionStorage.setItem(refreshKey, release); }
+        catch { throw error; }
+        if (refreshedRelease() !== release) throw error;
+        location.reload();
+        return null;
+      }
       alert.remove();
+      focusTransferControl = true;
     }
+  }
+  const refreshed = kept ? refreshedRelease() : null;
+  if (refreshed && refreshed === releaseIdentity()) {
+    try { window.sessionStorage.removeItem(refreshKey); }
+    catch {}
   }
   status.textContent = joined(texts.starting);
   for (const name of ["aria-valuenow", "aria-valuetext"]) bar.removeAttribute(name);

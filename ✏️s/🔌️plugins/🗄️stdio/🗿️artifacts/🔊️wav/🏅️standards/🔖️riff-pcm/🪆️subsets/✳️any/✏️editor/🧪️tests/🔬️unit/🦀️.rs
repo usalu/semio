@@ -353,3 +353,48 @@ async fn natural_file_route_uses_plugin_media_and_isolates_fresh_owner_history()
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<WavEditor>>(create_wav_editor).await;
 }
+
+#[test]
+fn native_snapshot_manifest_and_projection_follow_the_shared_law() {
+    use semio_framework_dsl_record::{DslField, native_encoding::FieldProjectionView as V};
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📸️snapshot-export.json")).unwrap();
+    let definition = create_wav_editor();
+    let command = definition.commands.iter().find(|command| command.id == law["action"].as_str().unwrap()).unwrap();
+    assert_eq!(command.category, law["category"].as_str().unwrap());
+    for (argument, key) in [("outputPort", "port"), ("filename", "filename"), ("mediaType", "mediaType"), ("formatKind", "formatKind")] {
+        assert_eq!(command.args.iter().find(|arg| arg.id == argument).unwrap().default.as_ref().and_then(|value| value.as_str()), law[key].as_str());
+    }
+    assert!(definition.io.ports.iter().any(|port| port.id == law["port"].as_str().unwrap()));
+    for case in law["samples"].as_array().unwrap() {
+        let data = match case["kind"].as_str().unwrap() {
+            "pcm16" => WavData::Pcm16(vec![-32768, 123, 32767]),
+            "pcm8" => WavData::Pcm8(vec![0, 128, 255]),
+            "float32" => WavData::Float32(vec![-1.0, 0.0, 0.5]),
+            "raw" => WavData::Raw(vec![1, 2, 3]),
+            _ => unreachable!(),
+        };
+        assert!(matches!(DslField::projection_view(&data, &[]).unwrap(), V::Record(&[1, 2, 3, 4, 5])));
+        assert!(matches!(DslField::projection_view(&data, &[0]).unwrap(), V::Enum(n) if u64::from(n) == case["ordinal"].as_u64().unwrap()));
+        let slot = case["slot"].as_u64().unwrap() as usize;
+        assert!(matches!(DslField::projection_view(&data, &[slot]).unwrap(), V::List(3)));
+        for index in 0..3 {
+            let actual = match DslField::projection_view(&data, &[slot, index]).unwrap() {
+                V::Int(v) => v as f64, V::UInt(v) => v as f64, V::Float(v) => v, _ => panic!("expected sample"),
+            };
+            assert_eq!(actual, case["values"][index].as_f64().unwrap());
+        }
+    }
+}
+
+#[test]
+fn chunk_order_projection_preserves_variant_and_index() {
+    use crate::standards::riff_pcm::subsets::any::schema::snapshot::WavChunkRef;
+    use semio_framework_dsl_record::{DslField, native_encoding::FieldProjectionView as V};
+    for (item, kind, index) in [(WavChunkRef::Format, 0, None), (WavChunkRef::Samples, 1, None), (WavChunkRef::Other(42), 2, Some(42))] {
+        assert!(matches!(DslField::projection_view(&item, &[]).unwrap(), V::Record(&[1, 2])));
+        assert!(matches!(DslField::projection_view(&item, &[0]).unwrap(), V::Enum(actual) if actual == kind));
+        match (DslField::projection_view(&item, &[1]).unwrap(), index) {
+            (V::Absent, None) => {}, (V::UInt(actual), Some(expected)) => assert_eq!(actual, expected), _ => panic!("unexpected chunk index"),
+        }
+    }
+}

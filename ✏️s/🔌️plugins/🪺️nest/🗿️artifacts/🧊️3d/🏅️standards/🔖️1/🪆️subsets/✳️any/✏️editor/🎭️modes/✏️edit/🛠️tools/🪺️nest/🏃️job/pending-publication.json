@@ -3,5 +3,7 @@
   "nextRevisionByte": 2,
   "partId": "cube",
   "targetId": "box",
-  "expectedPhase": "preparing"
+  "expectedPhase": "preparing",
+  "heldCopy": 1,
+  "heldX": 20.0
 }

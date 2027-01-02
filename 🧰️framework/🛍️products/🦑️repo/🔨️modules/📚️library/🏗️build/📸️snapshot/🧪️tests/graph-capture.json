@@ -1,0 +1,24 @@
+{
+  "graphPaths": [
+    "package.json",
+    "✏️s/Cargo.toml"
+  ],
+  "steps": [
+    {
+      "path": "",
+      "content": ""
+    },
+    {
+      "path": "",
+      "content": ""
+    },
+    {
+      "path": "🧰️framework/a/x.ts",
+      "content": "export const graphNeutral = 1;"
+    },
+    {
+      "path": "package.json",
+      "content": "{\"name\":\"updated\"}"
+    }
+  ]
+}

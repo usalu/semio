@@ -47,3 +47,17 @@ fn preview_remap_keeps_ordered_cutter_labels_and_duplicate_rims() {
         for (index, label) in expected.into_iter().enumerate() { assert_eq!(remap.ordinal(domain, label), Some(index as u32)); }
     }
 }
+
+#[test]
+fn preview_remap_rejects_unbounded_label_text() {
+    let source = ComponentReferenceTable::from_entries(vec![
+        ("face".into(), vec!["000000000000000000001".into()]),
+        ("edge".into(), vec![]), ("vertex".into(), vec![]),
+    ]);
+    let mut remap = PreviewComponentRemap::default();
+    remap.begin(&source, 1).unwrap();
+    let d = remap.demand();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: d.copy_bytes, maximum_capacity_bytes: d.capacity_bytes,
+        maximum_release_bytes: d.release_bytes, maximum_depth: d.depth };
+    assert!(remap.step(&source, 1, grant).is_err());
+}

@@ -1,5 +1,6 @@
 //! 🧺️ A paid single original-turn range effect, without storage or publication authority.
-use super::{Effect, ExchangeOutcome};
+use semio_framework::kernel::Effect;
+use semio_renderer_wgpu_kernel_protocol::ExchangeOutcome;
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetireOwned, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::{OriginalSourceTurnIdentity, OriginalSourceTurnWitness, RetainedCloneClose};
 use std::{mem::{size_of, ManuallyDrop}, thread};

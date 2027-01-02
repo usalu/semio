@@ -303,12 +303,16 @@ fn zone_instance(target_id: &str, mesh_id: &str, label: &str, selected: bool, ho
 /// member surface (which therefore draws no volume) and for one whose corner count exceeds
 /// [`ENERGY_SCENE_ZONE_HULL_MAXIMUM_POINTS`].
 pub fn zone_hull_points(model: &impl EnergySceneModel, zone: EntityId) -> Vec<[f64; 3]> {
-    let mut points: Vec<[f64; 3]> = Vec::new();
-    for surface in model.surfaces().filter(|surface| surface.zone_id == zone) {
-        if points.len() + surface.vertices_m.len() > ENERGY_SCENE_ZONE_HULL_MAXIMUM_POINTS {
+    hull_points(model.surfaces().filter(|surface| surface.zone_id == zone).map(|surface| surface.vertices_m))
+}
+
+fn hull_points<'a>(polygons: impl Iterator<Item = &'a [[f64; 3]]>) -> Vec<[f64; 3]> {
+    let mut points = Vec::new();
+    for vertices in polygons {
+        if vertices.len() > ENERGY_SCENE_ZONE_HULL_MAXIMUM_POINTS - points.len() {
             return Vec::new();
         }
-        points.extend_from_slice(&surface.vertices_m);
+        points.extend_from_slice(vertices);
     }
     points
 }
@@ -466,10 +470,12 @@ fn face_sees(points: &[[f64; 3]], face: [usize; 3], point: [f64; 3]) -> f64 {
 pub fn energy_model_scene_parts(model: &impl EnergySceneModel, style: &EnergySceneStyle<'_>) -> (String, String) {
     let mut meshes: Vec<Value> = Vec::new();
     let mut instances: Vec<Value> = Vec::new();
+    let mut zone_polygons: HashMap<u32, Vec<_>> = HashMap::new();
     let mut hosts = HashMap::new();
 
     for surface in model.surfaces() {
         hosts.entry(surface.id.0).or_insert(surface.vertices_m);
+        zone_polygons.entry(surface.zone_id.0).or_default().push(surface.vertices_m);
         let target_id = energy_scene_target_id(surface.id);
         let color = style.paint(surface.id, &target_id, surface_class_color(surface.class));
         let mesh_id = format!("{ENERGY_SCENE_SURFACE_MESH_PREFIX}{}", surface.id.0);
@@ -523,7 +529,8 @@ pub fn energy_model_scene_parts(model: &impl EnergySceneModel, style: &EnergySce
     }
 
     for zone in model.zones() {
-        let Some(triangles) = convex_hull_triangles(&zone_hull_points(model, zone.id)) else { continue };
+        let Some(polygons) = zone_polygons.get(&zone.id.0) else { continue };
+        let Some(triangles) = convex_hull_triangles(&hull_points(polygons.iter().copied())) else { continue };
         let target_id = energy_scene_target_id(zone.id);
         let color = style.paint(zone.id, &target_id, ENERGY_SCENE_ZONE_COLOR);
         let mesh_id = format!("{ENERGY_SCENE_ZONE_MESH_PREFIX}{}", zone.id.0);
@@ -633,7 +640,10 @@ fn hash_vertices<H: std::hash::Hasher>(vertices: &[[f64; 3]], hasher: &mut H) {
 /// 📐️ Longest bounding-box edge, used to place the default camera at a sane distance for models
 /// whose scale varies wildly between examples. `1.0` for a model with no geometry.
 pub fn energy_model_extent(model: &impl EnergySceneModel) -> f64 {
-    let Some((min, max)) = energy_model_bounds(model) else { return 1.0 };
+    energy_model_bounds(model).map_or(1.0, |(min, max)| bounds_extent(min, max))
+}
+
+fn bounds_extent(min: [f64; 3], max: [f64; 3]) -> f64 {
     let span = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
     span.iter().fold(0.0_f64, |longest, value| longest.max(*value)).max(1.0)
 }
@@ -642,7 +652,7 @@ pub fn energy_model_extent(model: &impl EnergySceneModel) -> f64 {
 /// re-frames it anyway, this is only what a host without fit support would show.
 pub fn energy_model_camera_json(model: &impl EnergySceneModel) -> String {
     let (centre, distance) = match energy_model_bounds(model) {
-        Some((min, max)) => ([(min[0] + max[0]) / 2.0, (min[1] + max[1]) / 2.0, (min[2] + max[2]) / 2.0], energy_model_extent(model) * 1.8),
+        Some((min, max)) => ([(min[0] + max[0]) / 2.0, (min[1] + max[1]) / 2.0, (min[2] + max[2]) / 2.0], bounds_extent(min, max) * 1.8),
         None => ([0.0, 0.0, 0.0], 8.0),
     };
     semio_ui_declaration::ui::world3d_camera_json([centre[0] + distance, centre[1] - distance, centre[2] + distance * 0.7], centre, 45.0)
@@ -652,9 +662,14 @@ pub fn energy_model_camera_json(model: &impl EnergySceneModel) -> String {
 /// declares the interaction domain (the editor); the read-only viewer passes `None` and the react
 /// host leaves the window on the OS's own world board with no plugin-owned picking.
 pub fn energy_model_scene(model: &impl EnergySceneModel, style: &EnergySceneStyle<'_>, domain: Option<(&str, &str)>) -> semio_plugin_window_kits_rich::world3d_host::World3dScene {
-    let (meshes_json, instances_json) = energy_model_scene_parts(model, style);
+    energy_model_scene_for_view(model, model, style, domain)
+}
+
+/// 🪟️ Builds the visible geometry while keeping the camera and fit revision of the framing model.
+pub fn energy_model_scene_for_view(framing: &impl EnergySceneModel, geometry: &impl EnergySceneModel, style: &EnergySceneStyle<'_>, domain: Option<(&str, &str)>) -> semio_plugin_window_kits_rich::world3d_host::World3dScene {
+    let (meshes_json, instances_json) = energy_model_scene_parts(geometry, style);
     let mut scene = semio_plugin_window_kits::world3d_sun::world3d_scene(
-        energy_model_camera_json(model),
+        energy_model_camera_json(framing),
         meshes_json,
         instances_json,
         semio_plugin_window_kits_rich::world3d_host::world3d_selection_json("rectangle", style.selected_ids, style.hovered_ids.first().map(String::as_str)),
@@ -664,7 +679,7 @@ pub fn energy_model_scene(model: &impl EnergySceneModel, style: &EnergySceneStyl
         scene.domain_id = Some(domain_id.to_string());
         scene.domain_granularity_id = Some(granularity_id.to_string());
     }
-    scene.fit_json = Some(semio_ui_declaration::ui::world3d_fit_json(energy_model_fit_revision(model), ENERGY_SCENE_FIT_PADDING, None));
+    scene.fit_json = Some(semio_ui_declaration::ui::world3d_fit_json(energy_model_fit_revision(framing), ENERGY_SCENE_FIT_PADDING, None));
     scene
 }
 //#endregion 🔖️Scene

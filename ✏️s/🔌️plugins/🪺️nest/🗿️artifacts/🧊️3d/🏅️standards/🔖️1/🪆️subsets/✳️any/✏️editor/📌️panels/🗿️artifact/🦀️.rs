@@ -14,7 +14,7 @@ pub const CONTROLLER_ID: &str = "s.nest.nest3d@1/*#editor";
 /// 🕹️ The one selection domain: placed copies are `partId#copy`, parts `part:id`, containers `container:id`.
 pub const DOMAIN: &str = "nest3d";
 /// 🎯️ The granularities of the domain: `(id, English, German, icon)`.
-pub const GRANULARITIES: [(&str, &str, &str, &str); 4] = [("instance", "Part copy", "Teilstück", "box"), ("part", "Part", "Teil", "puzzle"), ("container", "Container", "Behälter", "box"), ("obstacle", "Obstacle", "Hindernis", "box")];
+pub const GRANULARITIES: [(&str, &str, &str, &str); 5] = [("instance", "Part copy", "Teilstück", "box"), ("part", "Part", "Teil", "puzzle"), ("container", "Container", "Behälter", "box"), ("target-copy", "Target copy", "Zielkopie", "box"), ("obstacle", "Obstacle", "Hindernis", "box")];
 const NAMESPACE: &str = "nest-nest3d-artifact";
 
 /// 🧱️ The panel tab.
@@ -35,11 +35,15 @@ pub fn interaction() -> InteractionDefinition {
 }
 
 /// 🧭️ Every selectable id in tree order.
-pub fn interaction_topology(document: &Nest3dSnapshot) -> InteractionTopology {
+pub fn interaction_topology(document: &Nest3dSnapshot) -> InteractionTopology { interaction_topology_with_reveal(document, "") }
+
+/// 🎯️ Includes one validated requested target copy in the selection universe.
+pub fn interaction_topology_with_reveal(document: &Nest3dSnapshot, reveal: &str) -> InteractionTopology {
     let node = |id: String| TopologyNode { granularity: selection_granularity(&id).into(), id, parent: None };
     let placed: std::collections::BTreeSet<_> = document.placements.iter().map(|row| row.placement_key()).collect();
     let ordered = document.parts.iter().map(|part| node(format!("part:{}", part.id)))
         .chain(document.containers.iter().map(|container| node(format!("container:{}", container.id))))
+        .chain(crate::scene::parse_target_copy(reveal).filter(|(id, copy)| document.container(id).is_some_and(|container| *copy < container.quantity)).map(|_| node(reveal.to_string())))
         .chain(document.containers.iter().flat_map(|container| container.obstacles.iter().map(move |obstacle| node(obstacle_key(&container.id, &obstacle.id)))))
         .chain(document.placements.iter().map(|row| node(key_id(&row.placement_key()))))
         .chain(document.parts.iter().flat_map(|part| (0..part.quantity).map(move |copy| crate::schema::snapshot::PlacementKey { part_id: part.id.clone(), copy })).take(semio_s_plugin_nest_spatial::problem::INSTANCE_LIMIT as usize).filter(|key| !placed.contains(key)).map(|key| node(key_id(&key))))

@@ -157,6 +157,7 @@ try {
     const measured = await assertDrawRasterOrientationV1(page, {
       exportCommand: fixture.exportCommand, locale, waitForImport: () => waitLayers(count => count === 1),
       waitForRestore: () => waitLayers(count => count === 0),
+      ...(process.env.SEMIO_DRAW_WEBP_ACCEPTANCE === "1" ? { format: "webp", reload: reloadDraw } : {}),
       output: failureScreenshot ? join(dirname(failureScreenshot), `orientation-${channel}.png`) : undefined,
     });
     steps.push({ name: "raster-orientation", ...measured });

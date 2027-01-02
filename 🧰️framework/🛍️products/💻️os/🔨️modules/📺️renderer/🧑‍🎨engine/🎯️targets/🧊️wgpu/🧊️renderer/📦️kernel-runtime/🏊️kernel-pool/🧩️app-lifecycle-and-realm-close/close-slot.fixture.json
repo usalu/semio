@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "id": "full",
+      "present": true,
+      "slots": [
+        true,
+        true
+      ],
+      "outcome": "blocked",
+      "retained": true
+    },
+    {
+      "id": "available",
+      "present": true,
+      "slots": [
+        true,
+        false
+      ],
+      "outcome": "claimed",
+      "index": 1,
+      "retained": false
+    },
+    {
+      "id": "absent",
+      "present": false,
+      "slots": [
+        true
+      ],
+      "outcome": "absent",
+      "retained": false
+    },
+    {
+      "id": "empty",
+      "present": true,
+      "slots": [],
+      "outcome": "blocked",
+      "retained": true
+    }
+  ]
+}

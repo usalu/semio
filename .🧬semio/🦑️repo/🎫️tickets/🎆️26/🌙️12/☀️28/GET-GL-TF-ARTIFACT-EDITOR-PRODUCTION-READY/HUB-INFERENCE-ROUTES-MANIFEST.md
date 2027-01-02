@@ -1,0 +1,5 @@
+# Hub inference route manifest
+
+The workspace and document-routes consumer already named `semio-hub-inference-routes`, and the existing hub Cargo.lock recorded its exact 12 direct dependencies. Its source was present at `🌎️hub/🏗️bootstrap/💡️inference/🦀️.rs`, but the package manifest was absent from the live tree and HEAD. The workspace, source and consumer showed concurrent modifications; the replica dry-run reported no missing authored record.
+
+Created `🌎️hub/🏗️bootstrap/💡️inference/📦️packages/🦀️rust/Cargo.toml` exclusively, mounting the existing library and using the sibling workspace conventions and lockfile dependency set. No source, lockfile or feature declarations changed. A light offline locked Cargo metadata invocation with `--no-deps` succeeded (20270101T080809987Z-37880-tkkp68); its package entry reports the intended target and 12 dependencies. A separate TOML and path check verified the workspace, library, directory alias and all inherited dependency keys (20270101T080828071Z-62682-b5uaj8). This does not compile the crate or prove full dependency resolution.

@@ -42,5 +42,12 @@
   "payloadStress": {
     "edgeCount": 4200,
     "labelBytes": 1024
-  }
+  },
+  "ruleAction": [
+    {"nodes":["z","a","b"],"visible":[],"selectedCount":0,"expected":{"mode":"disabled"}},
+    {"nodes":["z","a","b"],"visible":["edge:z:b"],"selectedCount":1,"expected":{"mode":"disabled"}},
+    {"nodes":["z","a","b"],"visible":["edge:z:b","a"],"selectedCount":2,"expected":{"mode":"current"}},
+    {"nodes":["z","a","b"],"visible":["a","edge:z:b","z","a"],"selectedCount":5,"expected":{"mode":"page","ids":["z","a"]}},
+    {"nodes":["z","a","b"],"visible":["edge:z:b"],"selectedCount":3,"expected":{"mode":"disabled"}}
+  ]
 }

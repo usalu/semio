@@ -201,7 +201,7 @@ pub trait PointerKeyboard {
     async fn open_world3d_suggestions_at(&mut self, x: f32, y: f32) -> Result<bool, String>;
 
     /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
-    async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String>;
+    async fn handle_touch_gesture(&mut self, window_id: &str, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String>;
 
     /// ⌨️ One Tab step: to the next control of the focused surface, else one stop along the ring — onto a chrome control
     /// (the accessibility focus the platform adapter and the mirror set, painted as the focus ring), a window's own stop,
@@ -1179,17 +1179,16 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
     }
 
     /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
-    async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String> {
-        let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
+    async fn handle_touch_gesture(&mut self, window_id: &str, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String> {
+        let Some(session) = self.dock.input_session(self.docs, Some(window_id), &self.plugins) else { return Ok(()) };
         let (plugin_id, controller_id) = (session.plugin_id.clone(), session.app.controller_id.clone());
         let owner = (session.plugin_id.clone(), session.instance_id);
-        let scope = self.windows.active_window_id.clone().unwrap_or_default();
-        match self.dock.shell_hooks.handle_touch(&plugin_id, &scope, gesture, f64::from(x), f64::from(y)) {
+        match self.dock.shell_hooks.handle_touch(&plugin_id, window_id, gesture, f64::from(x), f64::from(y)) {
             semio_framework::ShellKeyOutcome::Consumed => {
                 self.settle.owe_settle();
             }
             semio_framework::ShellKeyOutcome::Action { action } => {
-                if self.dispatch_app_keybinding(ActionDescriptor { controller_id, action, args: None }).await? {
+                if self.dispatch_app_keybinding_for_window(ActionDescriptor { controller_id, action, args: None }, Some(window_id.to_owned())).await? {
                     self.as_actions().drain_gesture_bound_work().await;
                     self.settle.owe_settle();
                 }
@@ -1197,12 +1196,18 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             semio_framework::ShellKeyOutcome::Select { domain_id, targets, merge } => {
                 let targets = serde_json::to_string(&targets).unwrap_or_else(|_| "[]".to_owned());
                 let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": merge, "method": "pick" });
-                self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }, Some(owner)).await?;
+                let mut descriptor = ActionDescriptor { controller_id, action: "interactionSelect".into(), args };
+                scope_action_to_window(&mut descriptor, window_id);
+                self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                 self.settle.owe_settle();
             }
             semio_framework::ShellKeyOutcome::Verb { action, args } => {
                 let args = serde_json::to_value(&args).ok().map(semio_framework::DslValue::from);
-                self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action, args }, Some(owner)).await?;
+                let mut descriptor = ActionDescriptor { controller_id, action, args };
+                if self.dock.window_declares_action(&self.docs, &self.plugins, window_id, &descriptor.action) {
+                    scope_action_to_window(&mut descriptor, window_id);
+                }
+                self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                 self.settle.owe_settle();
             }
             semio_framework::ShellKeyOutcome::Ignored => {}

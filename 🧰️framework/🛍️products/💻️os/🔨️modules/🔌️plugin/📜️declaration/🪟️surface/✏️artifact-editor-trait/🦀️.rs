@@ -2,6 +2,8 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
+use semio_framework_job::{OriginalConstructionAdmission, OriginalTurnFailure, StepContext};
+use semio_framework_value::{RetainedAllocationEffect, ValueError};
 
 pub trait ArtifactEditor: Default + Send + 'static {
     /// 🗂️ Enumerates byte-file roots of one retained typed snapshot; unsupported owners refuse.
@@ -10,14 +12,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🧷️ Borrows a bounded picker replacement ID from one actual typed mutation, if supported.
     fn original_picker_replacement_id<'a>(_tool: &str, _mutation: &'a Self::Mutation) -> Option<&'a str> { None }
-    /// 🔎️ Examines one row for a picker replacement ID; outer None marks the end.
-    fn original_picker_replacement_row(_snapshot: &Self::Snapshot, _row: usize, _id: &str) -> Option<Option<bool>> { None }
+    /// 🔎️ Checks the committed location of a previously projected picker replacement ID.
+    fn original_picker_replacement_present(_snapshot: &Self::Snapshot, _id: &str) -> bool { false }
     /// 🔎️ Offers an opt-in query against this editor’s committed snapshot.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
-    fn completion_retirement_demand(value:&ArtifactToolCompletionValue<EditorApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
+    fn completion_retirement_demand(value:&ArtifactToolCompletionValue<EditorApp<Self>>)->Result<semio_framework_value::RetirementDemand,ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
     /// 🎟️ Retains the editor completion on every unsupported or unfunded cleanup admission.
-    fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<EditorApp<Self>>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{semio_plugin_decl_app::completion_retirement::derived_admit_completion_retirement(value,effect)}
+    fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<EditorApp<Self>>>,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{semio_plugin_decl_app::completion_retirement::derived_admit_completion_retirement(value,effect)}
     /// 📐️ Declares the physical authority frame needed to retain this editor's original mutation batch.
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { None }
 
@@ -41,26 +43,26 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 📏️ Quotes the app-owned structural demand; no producer is available by default.
     fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
     /// 🧺️ Selects one row in the caller's scoped frame; undeclared producers refuse.
-    fn child_restore_row_scoped<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+    fn child_restore_row_scoped<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, _effect: &mut RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, ValueError> {
         *progress = semio_framework_value::RetainedCloneProgress::default();
-        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a scoped child projection")), work: 0 }
+        semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a scoped child projection")), work: 0 }
     }
     /// 🧺️ Selects one row in the caller's paged frame; undeclared producers refuse.
-    fn child_restore_row_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+    fn child_restore_row_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, _effect: &mut RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, ValueError> {
         *progress = semio_framework_value::RetainedCloneProgress::default();
-        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a paged child projection")), work: 0 }
+        semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a paged child projection")), work: 0 }
     }
     /// 📏️ Quotes the lifetime-free paged selector; undeclared producers refuse.
     fn owned_child_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
     /// 🧺️ Selects one typed row without retaining its snapshot borrow in the page owner.
-    fn child_restore_row_owned_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+    fn child_restore_row_owned_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, _effect: &mut RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, ValueError> {
         *progress = semio_framework_value::RetainedCloneProgress::default();
-        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an owned paged child projection")), work: 0 }
+        semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an owned paged child projection")), work: 0 }
     }
     /// 🎟️ Explicit Original-funded child projection; undeclared producers refuse.
-    fn child_restore_projection_paid<'a>(_snapshot: &'a Self::Snapshot, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+    fn child_restore_projection_paid<'a>(_snapshot: &'a Self::Snapshot, _effect: &mut RetainedAllocationEffect<'_>, _progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, ValueError> {
         *_progress = semio_framework_value::RetainedCloneProgress::default();
-        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an Original child projection")), work: 0 }
+        semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an Original child projection")), work: 0 }
     }
     /// 🌱️ The editor's derivable-child genesis — see `ArtifactApp::genesis_child_pack`.
     fn genesis_child_pack(_snapshot: &Self::Snapshot, _slot: &str, _child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
@@ -116,13 +118,19 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 📬️ Consumes the matching panel request after the host admits its scope.
     fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel: &'static str) -> bool { false }
 
+    /// 🎫️ Opts in to receiving exact live-parent child publication receipts.
+    fn mounted_child_receipt_enabled() -> bool { false }
+
+    /// 📮️ Acknowledges a committed child result within the operation's original retained turn.
+    fn mounted_child_receipt(_owner: &ArtifactInstanceOperationOwnerHandle, _receipt: &semio_plugin_decl_app::MountedChildPublishedReceipt, _cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> { Ok(true) }
+
     /// 🪙️ Enables retained artifact receipt delivery and pre-commit cancellation cleanup.
     fn mounted_artifact_commit_enabled() -> bool { false }
 
     /// 🧾️ Settles an exact committed artifact receipt before its result page may advance.
     /// A stale call may carry the admission frontier and must retire pending work; a settled receipt must remain idempotent on every retry.
     /// A stale retry after successful delivery must not remove the already acknowledged result.
-    fn mounted_artifact_commit(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _operation: u64, _generation: u64, _revision: &[u8; 32], _incarnation: Option<u64>, _stale: bool, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Ok(true) }
+    fn mounted_artifact_commit(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _operation: u64, _generation: u64, _revision: &[u8; 32], _incarnation: Option<u64>, _stale: bool, _cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> { Ok(true) }
 
     /// 📏️ Quotes a pending preparation retry; unconfigured editors have no retry demand.
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
@@ -130,7 +138,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 🧹️ Whether this mounted editor retains deferred retirement work.
     fn mounted_deferred_retirement_pending(_instance_id: u32) -> bool { false }
 
-    fn mounted_job_maintenance_step(_instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,_grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    fn mounted_job_maintenance_step(_instance_id: u32,cx:&mut StepContext<'_>,_grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         Ok(PluginLifecycleStep::Complete(RetainedCloneProgress::default()))
     }
 
@@ -138,7 +146,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(RetirementDemand::default())
     }
 
-    fn mounted_job_close_step(_instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,_grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    fn mounted_job_close_step(_instance_id: u32,cx:&mut StepContext<'_>,_grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         Ok(PluginLifecycleStep::Complete(RetainedCloneProgress::default()))
     }
 
@@ -151,7 +159,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
 
     /// 🔗️ Prepares with the pending owner under the original caller turn.
-    fn mounted_job_prepare_snapshot_read_with_owner(_owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, _incarnation: u64, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    fn mounted_job_prepare_snapshot_read_with_owner(_owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, _incarnation: u64, grant: RetainedCloneGrant, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         Ok(Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)?)
     }
 
@@ -166,6 +174,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     /// 🧭️ Declares whether a command depends on the current child content frontier.
     fn command_reads_child_content(_verb: &str) -> bool { false }
+    /// 🎫️ Declares when this command captures its exact live solver parent.
+    fn command_live_parent_requirement(_verb: &str) -> semio_plugin_decl_app::LiveParentRequirement { semio_plugin_decl_app::LiveParentRequirement::None }
     /// 🔑️ Identifies the child inputs for a tool run, or declares no child dependency.
     fn tool_run_child_input_key(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<[u8; 32]> { None }
     /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
@@ -274,17 +284,17 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
 
     /// 🏗️ Author-owned payload builder paired with `register_tool_job_factories`.
-    fn build_tool_job(_request:&mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>,_output:&mut Option<semio_framework::ErasedToolJob>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered surface tool lacks its original source-preserving producer").into())
+    fn build_tool_job(_request:&mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>,_output:&mut Option<semio_framework::ErasedToolJob>,_construction:&mut OriginalConstructionAdmission,_cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered surface tool lacks its original source-preserving producer").into())
     }
 
     /// 📥️ Supplies the framework-owned bounded natural-file importer while leaving every other
     /// reserved route to the editor. Editors with a richer media route may override this method.
-    fn build_reserved_tool_job(request:&mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    fn build_reserved_tool_job(request:&mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut OriginalConstructionAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         if request.as_ref().is_some_and(|original|matches!(original.tool_id.as_str(),"copy"|"cut"|"paste")&&matches!(original.input,Some(ArtifactReservedToolInput::Action{..}))){
             return semio_plugin_decl_app::tool_contract::admit_reserved_work::<EditorApp<Self>,crate::clipboard_work::EditorClipboardWork<Self>>(request,body,construction,cx)
         }
-        if let Some(original)=request.as_ref(){let natural=matches!(&original.input,Some(ArtifactReservedToolInput::Media{port,..})if port==NATURAL_FILE_PORT)&&Self::natural_file_codec().is_some();if !natural||!original.raw_wire.is_empty(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"natural-file import requires its owned declared media and no wire").into())}}
+        if let Some(original)=request.as_ref(){let natural=matches!(&original.input,Some(ArtifactReservedToolInput::Media{port,..})if port==NATURAL_FILE_PORT)&&Self::natural_file_codec().is_some();if !natural||!original.raw_wire.is_empty(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"natural-file import requires its owned declared media and no wire").into())}}
         semio_plugin_decl_app::tool_contract::admit_reserved_work::<EditorApp<Self>,crate::natural_file_import::NaturalFileImportWork<Self>>(request,body,construction,cx)
     }
 
@@ -292,22 +302,22 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn build_original_picker_job(
         _request: &mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>,
         _body: &mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,
-        _construction: &mut semio_framework_job::OriginalConstructionAdmission,
-        _cx: &mut semio_framework_job::StepContext<'_>,
-    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        Err(semio_framework_value::ValueError::literal(
+        _construction: &mut OriginalConstructionAdmission,
+        _cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        Err(ValueError::literal(
             semio_framework_value::ValueRefusalKind::UnsupportedOwner,
             "This editor has no registered Original picker format",
         ).into())
     }
 
     /// 🔗️ Borrows the mounted window's ArtifactLink JSON for an eligible producer.
-    fn media_export_link<'a>(_port: &str, _variant: u32, _window: &'a semio_plugin_decl_app::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, semio_framework_value::ValueError> {
+    fn media_export_link<'a>(_port: &str, _variant: u32, _window: &'a semio_plugin_decl_app::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, ValueError> {
         Ok(None)
     }
 
-    fn build_media_export_job(_request:&mut Option<ArtifactMediaExportJobRequest<EditorApp<Self>>>,_body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_plugin_decl_app::media_contract::MediaConstruction,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered media surface lacks its concrete source-preserving producer").into())
+    fn build_media_export_job(_request:&mut Option<ArtifactMediaExportJobRequest<EditorApp<Self>>>,_body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_plugin_decl_app::media_contract::MediaConstruction,_cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered media surface lacks its concrete source-preserving producer").into())
     }
 
     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
@@ -553,13 +563,13 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 🪟️ Permits direct rendering of an explicit noncanonical override.
     fn allows_direct_render_override(_body_key: &str) -> bool { false }
     /// 🙆️ Retains only the original donor accepted for this exact window render work.
-    fn receive_render_work_request(_work:&mut Self::RenderWork,_request:&mut Option<semio_framework::action_staging::StagedFormRequest>,_view:&ViewModel,_cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"staging.render-request-unsupported").into())}
+    fn receive_render_work_request(_work:&mut Self::RenderWork,_request:&mut Option<semio_framework::action_staging::StagedFormRequest>,_view:&ViewModel,_cx:&mut StepContext<'_>)->Result<Option<()>,OriginalTurnFailure>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"staging.render-request-unsupported").into())}
     /// 🆕️ Creates only the work admitted and receipted by this original turn.
-    fn begin_render_work(_body_key: &str, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Self::RenderWork>, semio_framework_job::OriginalTurnFailure> {
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "artifact did not declare retained render work").into())
+    fn begin_render_work(_body_key: &str, _cx: &mut StepContext<'_>) -> Result<Option<Self::RenderWork>, OriginalTurnFailure> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "artifact did not declare retained render work").into())
     }
     /// 📏️ Quotes the next original query action before the scheduler lends its independent physical currencies.
-    fn render_work_demand(_work:&Self::RenderWork,_maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
+    fn render_work_demand(_work:&Self::RenderWork,_maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(Default::default())}
     /// 🪢️ Advances the same query owner; a completed tree remains private until retirement.
     fn render_with_work_context(
         _work: &mut Self::RenderWork,
@@ -571,9 +581,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
         _view_state: &ViewModel,
         _transient: &TransientView<'_, Self::Transient>,
         _interaction: &InteractionView<'_>,
-        _cx: &mut semio_framework_job::StepContext<'_>,
+        _cx: &mut StepContext<'_>,
     ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "artifact did not implement retained render work").into())
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "artifact did not implement retained render work").into())
     }
     /// 👥️ Renders with the last broadcast peer presence; defaults to [`Self::render_with_request_context`] without peers.
     fn render_with_peers(
@@ -585,7 +595,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         transient: &TransientView<'_, Self::Transient>,
         interaction: &InteractionView<'_>,
         peers: &PresencePeersView<'_, Self::Presence>,
-        cx:&mut semio_framework_job::StepContext<'_>,
+        cx:&mut StepContext<'_>,
     ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
         let _ = peers;
         Self::render_with_request_context(owner, body_key, doc, cfg, view_state, transient, interaction, cx)
@@ -598,7 +608,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         view_state: &ViewModel,
         transient: &TransientView<'_, Self::Transient>,
         interaction: &InteractionView<'_>,
-        cx:&mut semio_framework_job::StepContext<'_>,
+        cx:&mut StepContext<'_>,
     ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
         let rendered:crate::UiAssemblyResult<semio_ui_runtime::ComponentTree>=(||{
         let _ = (transient, interaction);
@@ -683,9 +693,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn begin_original_archive_media(
         _target: semio_plugin_decl_app::OriginalMediaArchiveTarget<'_>, _media: &Media,
         _receiver: &mut Option<Box<dyn semio_plugin_decl_app::OriginalMediaArchiveProducer>>,
-        _cx: &mut semio_framework_job::StepContext<'_>,
-    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "archive input has no declared producer").into())
+        _cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "archive input has no declared producer").into())
     }
 
     /// 🧊️ Transfers owned natural bytes into this format's decoder. The explicit
@@ -707,8 +717,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
         _action: &str, _args: &[u8], _snapshot: &Self::Snapshot,
         _source: &mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,
         _receiving: &mut Option<NaturalFileDecodeOwner<Vec<Self::Mutation>>>,
-        _cx: &mut semio_framework_job::StepContext<'_>,
-    ) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> { Ok(None) }
+        _cx: &mut StepContext<'_>,
+    ) -> Result<Option<bool>, OriginalTurnFailure> { Ok(None) }
 
     /// 🫴️ Reads a picked file in chunks and yields snapshot mutations; the file itself reaches no event.
     fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin_decl_app::NaturalFileStream<Vec<Self::Mutation>>>, MediaError> {
@@ -720,9 +730,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
         _source: &mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,
         _contract: semio_framework::ToolExecutionContract,
         _receiving: &mut Option<NaturalFileDecodeOwner<Self::Snapshot>>,
-        _cx: &mut semio_framework_job::StepContext<'_>,
-    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,
+        _cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,
             "natural-file format has no original paged decoder").into())
     }
 
@@ -731,8 +741,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
         bytes: &mut Option<Vec<u8>>,
         contract: semio_framework::ToolExecutionContract,
         receiving: &mut Option<NaturalFileDecodeOwner<Self::Snapshot>>,
-        cx: &mut semio_framework_job::StepContext<'_>,
-    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
         use semio_framework_value::{ValueError, ValueRefusalKind};
         if !Self::SINGLE_TURN_NATURAL_DECODE {
             return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "natural-file format has no original controlled decoder").into());

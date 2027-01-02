@@ -51,5 +51,85 @@
       "commitArgs": "4",
       "allowed": false
     }
+  ],
+  "executionCases": [
+    {
+      "id": "ready",
+      "ready": true,
+      "args": "valid",
+      "revision": "r1",
+      "allowed": true
+    },
+    {
+      "id": "not-ready",
+      "ready": false,
+      "args": "valid",
+      "revision": "r1",
+      "allowed": false
+    },
+    {
+      "id": "missing-args",
+      "ready": true,
+      "args": "missing",
+      "revision": "r1",
+      "allowed": false
+    },
+    {
+      "id": "malformed-args",
+      "ready": true,
+      "args": "invalid",
+      "revision": "r1",
+      "allowed": false
+    },
+    {
+      "id": "changed-revision",
+      "ready": true,
+      "args": "valid",
+      "revision": "r2",
+      "allowed": false
+    },
+    {
+      "id": "missing-revision",
+      "ready": true,
+      "args": "valid",
+      "revision": null,
+      "allowed": false
+    },
+    {
+      "id": "stale-generation",
+      "ready": true,
+      "args": "valid",
+      "revision": "r1",
+      "tokenField": "generation",
+      "tokenValue": "2",
+      "allowed": false
+    },
+    {
+      "id": "other-action",
+      "ready": true,
+      "args": "valid",
+      "revision": "r1",
+      "tokenField": "action",
+      "tokenValue": "removeItem",
+      "allowed": false
+    },
+    {
+      "id": "other-window",
+      "ready": true,
+      "args": "valid",
+      "revision": "r1",
+      "tokenField": "window",
+      "tokenValue": "canvas",
+      "allowed": false
+    },
+    {
+      "id": "other-revision",
+      "ready": true,
+      "args": "valid",
+      "revision": "r1",
+      "tokenField": "revision",
+      "tokenValue": "r2",
+      "allowed": false
+    }
   ]
 }

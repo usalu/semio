@@ -112,6 +112,7 @@ fn text_editor_space_reaches_the_focused_editor_before_the_runtime_pan_modifier(
         pointer_down: false,
         pointer_button: 0,
         pointer_capture: Default::default(),
+        pending_board_pointer: None,
         modifiers: Default::default(),
         space_pressed: false,
         wheel_zoom_deadline_ms: 0.0,

@@ -181,7 +181,7 @@ async fn browser_picker(
         if cancel.is_cancelled_now() { return Ok(false); }
         if !program.supports_browser_natural_action() { return Err("natural-source.owner-unavailable".into()); }
         let op = if multiple { "request-picked-files" } else { "request-picked-file" };
-        let answer = host_io_call(&serde_json::json!({ "op": op, "accept": spec.accept.join(",") }).to_string(), None).await?;
+        let answer = host_io_call(&serde_json::json!({ "op": op, "accept": spec.browser_accept() }).to_string(), None).await?;
         let files = if multiple {
             serde_json::from_str::<Vec<BrowserPickedFile>>(&answer).map_err(|error| error.to_string())?
         } else {

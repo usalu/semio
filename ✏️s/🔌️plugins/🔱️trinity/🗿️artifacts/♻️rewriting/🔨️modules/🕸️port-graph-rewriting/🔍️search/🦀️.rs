@@ -6,7 +6,7 @@ use std::task::Poll;
 use crate::diagnose::{diagnose, Diagnostic, DiagnosticCode, Severity};
 use crate::expression::{finite, Elements, Expression};
 use crate::graph::PortGraph;
-use crate::model::{Dangling, Domain, Edge, Endpoint, Match, Node, PatternGraph, PatternNode, PatternPort, Port, PortDirection, Properties, Rule, Value};
+use crate::model::{Dangling, Domain, Edge, Endpoint, Match, Node, ElementBindings, PatternGraph, PatternNode, PatternPort, Port, PortBindings, PortDirection, Properties, Rule, Value};
 
 #[derive(Clone)]
 pub(crate) struct Link {
@@ -81,7 +81,7 @@ impl Pattern {
     }
 
     /// 🌰️ The ports an outer match already bound to the slots.
-    fn seeds(&self, bound: &BTreeMap<(String, String), String>) -> Vec<Option<String>> {
+    fn seeds(&self, bound: &PortBindings) -> Vec<Option<String>> {
         self.slots.iter().map(|&(node, port)| bound.get(&(self.nodes[node].var.clone(), self.nodes[node].ports[port].id.clone())).cloned()).collect()
     }
 
@@ -235,12 +235,12 @@ impl Program {
     }
 
     /// 🏷️ The port id a port name of a variable stands for in a match.
-    pub(crate) fn port<'a>(ports: &'a BTreeMap<(String, String), String>, var: &str, name: &'a str) -> &'a str {
+    pub(crate) fn port<'a>(ports: &'a PortBindings, var: &str, name: &'a str) -> &'a str {
         ports.get(&(var.to_string(), name.to_string())).map_or(name, String::as_str)
     }
 
     /// ✂️ Whether applying a match takes a port of a node away.
-    fn removes(&self, ports: &BTreeMap<(String, String), String>, nodes: &BTreeMap<String, String>, end: &Endpoint) -> bool {
+    fn removes(&self, ports: &PortBindings, nodes: &ElementBindings, end: &Endpoint) -> bool {
         let Some(port) = &end.port else { return false };
         self.removed_ports.iter().any(|(index, names)| {
             let var = &self.left.nodes[*index].var;
@@ -666,7 +666,7 @@ pub(crate) struct Binding {
 
 impl Binding {
     pub(crate) fn new(current: Match) -> Self {
-        Self { nodes: current.nodes.clone(), edges: current.edges.clone(), current, reused: BTreeSet::new(), values: Vec::new() }
+        Self { nodes: current.nodes.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), edges: current.edges.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), current, reused: BTreeSet::new(), values: Vec::new() }
     }
 
     /// 🧮️ Reads the next assignment value from the graph before the step; `false` once all are read.
@@ -699,8 +699,9 @@ impl Binding {
                 }
                 let mut matcher = Matcher::new(pattern, graph, seeds, vec![None; pattern.edges.len()], pattern.seeds(&self.current.ports));
                 if injective {
-                    let taken = |ids: &BTreeMap<String, String>, matched: &BTreeMap<String, String>| ids.values().cloned().chain(matched.values().cloned()).collect();
-                    matcher.exclude(taken(&self.nodes, &self.current.nodes), taken(&self.edges, &self.current.edges));
+                    let nodes = self.nodes.values().cloned().chain(self.current.nodes.values().cloned()).collect();
+                    let edges = self.edges.values().cloned().chain(self.current.edges.values().cloned()).collect();
+                    matcher.exclude(nodes, edges);
                 }
                 Box::new(Reuse { matcher, best: None })
             }
@@ -893,7 +894,7 @@ struct Trace {
 }
 
 /// ❓️ Why a rule has no match.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
 pub enum MissReason {
     NoCandidate,
     KindMissing,
@@ -914,7 +915,7 @@ pub struct Explanation {
     pub reason: MissReason,
 }
 
-fn pairs<'a>(vars: impl Iterator<Item = &'a String>, ids: &[Option<String>]) -> BTreeMap<String, String> {
+fn pairs<'a, M: FromIterator<(String, String)>>(vars: impl Iterator<Item = &'a String>, ids: &[Option<String>]) -> M {
     vars.zip(ids).filter_map(|(var, id)| Some((var.clone(), id.clone()?))).collect()
 }
 
@@ -1108,7 +1109,7 @@ fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) 
                     };
                     let port = |var: &str, name: &str| {
                         let key = (var.to_string(), name.to_string());
-                        named(&forbidden.pattern, &inner.images()).ports.remove(&key).or_else(|| named(&program.left, &matcher.images()).ports.remove(&key))
+                        named(&forbidden.pattern, &inner.images()).ports.get(&key).cloned().or_else(|| named(&program.left, &matcher.images()).ports.get(&key).cloned())
                     };
                     let view = View { graph, node: &node, port: &port, edge: &edge };
                     let holds = forbidden.condition.as_ref().is_none_or(|condition| condition.evaluate(&program.bindings, &view) == Value::Bool(true));
@@ -1126,7 +1127,7 @@ fn check(program: &Program, graph: &PortGraph, matcher: &Matcher, stage: Stage) 
             let Some(condition) = &program.rule.condition else { return Verdict::Continue(Stage::Identification) };
             let node = |var: &str| program.left.node(var).and_then(|index| matcher.nodes[index].clone());
             let edge = |var: &str| program.left.edge(var).and_then(|index| matcher.edges[index].clone());
-            let port = |var: &str, name: &str| named(&program.left, &matcher.images()).ports.remove(&(var.to_string(), name.to_string()));
+            let port = |var: &str, name: &str| named(&program.left, &matcher.images()).ports.get(&(var.to_string(), name.to_string())).cloned();
             if condition.evaluate(&program.bindings, &View { graph, node: &node, port: &port, edge: &edge }) == Value::Bool(true) {
                 Verdict::Continue(Stage::Identification)
             } else {

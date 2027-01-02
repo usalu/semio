@@ -226,7 +226,13 @@ impl ArtifactEditor for Ifc4AnyEditor {
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         registry.register(Ifc4AnyEditorExampleFactory::new(registry.controller_id()))?;
-        editing::register_snapshot_edit_tool_factory::<Self>(registry)
+        editing::register_snapshot_edit_tool_factory::<Self>(registry)?;
+        let controller = registry.controller_id().to_string();
+        registry.register(natural_job::IfcNaturalMediaFactory::new(&controller))
+    }
+
+    fn build_media_export_job(request:&mut Option<semio_plugin::ArtifactMediaExportJobRequest<semio_plugin::EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_plugin::MediaConstruction,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        natural_job::IfcNaturalMediaJob::admit_original(request,body,construction,cx)
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -348,6 +354,8 @@ pub fn create_ifc4_any_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
         ;
     let mut definition=editing::snapshot_edit_commands_with(builder).build_definition();
+    definition.io.ports.push(semio_plugin::MediaPortSpec { id: semio_plugin::NATURAL_FILE_PORT.into(), label: semio_ui_locale::LocalizedLabel::native("IFC document","IFC-Dokument"), direction: semio_plugin::MediaPortDirection::Out, media_type: definition.io.artifact_media_type, kind_id: Some(NATURAL_FORMAT_KIND.into()), required: false, multiplicity: semio_plugin::PortMultiplicity::Many });
+    definition.commands.push(semio_plugin::plugin_app_close_prelude::media_file_export_command_definition(semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Export IFC file","IFC-Datei exportieren"), semio_plugin::NATURAL_FILE_PORT, "document.ifc", NATURAL_MIME_TYPE, NATURAL_FORMAT_KIND).with_in_palette(false));
     crate::standards::v4::subsets::any::io::inspector::install_interaction(&mut definition);
     definition
 }
@@ -361,6 +369,18 @@ mod tests;
 
 #[cfg(test)]
 mod artifact_tree_contract {
+    /// 🧪️ Retained IFC4 Save uses the exact text-file declaration.
+    #[test]
+    fn retained_natural_save_declaration_matches_text_codec() {
+        use semio_plugin::ArtifactEditor;
+        let definition=super::create_ifc4_any_editor();
+        let codec=super::Ifc4AnyEditor::natural_file_codec().unwrap();
+        assert_eq!((codec.format_kind,codec.extension,codec.media_type,codec.binary),("s.stdio.ifc@4",".ifc","application/x-ifc",false));
+        assert_eq!(definition.io.ports.iter().filter(|port|port.id==semio_plugin::NATURAL_FILE_PORT).count(),1);
+        assert_eq!(definition.io.ports.iter().filter(|port|port.id==semio_plugin::NATURAL_FILE_PORT&&port.direction==semio_plugin::MediaPortDirection::Out).count(),1);
+        assert_eq!(definition.commands.iter().filter(|command|command.id==semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID).count(),1);
+    }
+
     /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
     #[test]
     fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
@@ -371,3 +391,24 @@ mod artifact_tree_contract {
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
     }
 }
+
+#[path = "natural-saver.rs"]
+mod natural_saver;
+
+type NaturalEditor=Ifc4AnyEditor;
+use natural_saver::Ifc4NaturalSaver as IfcNaturalSaver;
+const NATURAL_DOCUMENT_SCHEMA:&str=IFC4_ANY_DOCUMENT_SCHEMA;
+const NATURAL_JOB_SCHEMA:&str="s.stdio.ifc4.natural-export.v1";
+const NATURAL_FORMAT_KIND:&str="s.stdio.ifc@4";
+const NATURAL_MIME_TYPE:&str="application/x-ifc";
+fn natural_saver_admission_demand()->(semio_framework_value::RetirementDemand,u64){IfcNaturalSaver::admission_demand()}
+fn admit_natural_saver(source:&std::sync::Arc<IfcSnapshot>,maximum:usize,receiver:&mut Option<IfcNaturalSaver>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_value::RetainedCloneProgress>,semio_framework_value::ValueError>{IfcNaturalSaver::admit(source,maximum,receiver,effect)}
+fn close_natural_saver(saver:&mut IfcNaturalSaver,source:&std::sync::Arc<IfcSnapshot>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{saver.close(source,effect)}
+#[path = "natural-request-shared.rs"]
+mod natural_request;
+#[path = "natural-job-shared.rs"]
+mod natural_job;
+
+#[cfg(test)]
+#[path = "native-actor-save-tests.rs"]
+mod native_actor_save_tests;

@@ -7,6 +7,7 @@ import previewDemand from "./🔣️preview-demand.json";
 import assetOriginal from "./🔣️asset-original.json";
 import originalSize from "./🔣️original-size.json";
 import supersession from "./🔣️original-supersession.json";
+import reentry from "./🔣️original-reentry.json";
 
 const h = vi.hoisted(() => ({ pending: new Map<string, () => void>(), refused: new Map<string, () => void>(), opened: [] as string[], requests: [] as {side: number | undefined; signal: AbortSignal; complete(): void}[], stamps: [] as string[], sharpDraws: 0, imageSize: { width: 1, height: 1 } }));
 vi.mock("../../📦️original-port/🟦️.ts", () => ({
@@ -373,4 +374,24 @@ it("keeps cancelled decodes charged to their worker slots until they settle", as
     decodes[0]!();
     await vi.waitFor(() => expect(h.opened).toEqual([...retiring,waiting]));
   } finally { live.detachGpu(); for (const decode of decodes) decode(); create.mockRestore(); revoke.mockRestore(); vi.unstubAllGlobals(); }
+});
+
+it("retries a failed original after it leaves and re-enters view",async()=>{
+ h.pending.clear();h.refused.clear();h.opened=[];
+ vi.stubGlobal("Image",class{decoding="";src="";naturalWidth=1;naturalHeight=1;decode(){return Promise.resolve();}});
+ const create=vi.spyOn(URL,"createObjectURL").mockReturnValue("blob:reentry"),revoke=vi.spyOn(URL,"revokeObjectURL").mockImplementation(()=>{});
+ const context=new Proxy({}, {get:()=>()=>{},set:()=>true});
+ const layer={documentOriginal:{linkId:reentry.linkId,hash:reentry.hash},x:0,y:0,width:reentry.width,height:reentry.height};
+ const shared={...layer,x:reentry.sharedX};
+ const live=new JsonLayersCanvasSession(()=>JSON.stringify([layer,shared]),reentry.visibleCamera,()=>{},undefined,undefined,undefined,undefined,{isCurrent:()=>true} as never);
+ try{
+  await live.attachCanvas(canvasWithContext(context),reentry.viewport[0]!,reentry.viewport[1]!,1);
+  expect(h.opened.filter(id=>id===reentry.linkId)).toHaveLength(reentry.initialReads);
+  h.refused.get(reentry.linkId)!();await vi.waitFor(()=>expect((live as any).failedOriginals.size).toBe(1));
+  live.renderFrame();expect(h.opened.filter(id=>id===reentry.linkId)).toHaveLength(reentry.initialReads);
+  live.updateCamera(reentry.sharedCamera);live.renderFrame();expect(h.opened.filter(id=>id===reentry.linkId)).toHaveLength(reentry.initialReads);
+  live.updateCamera(reentry.awayCamera);live.renderFrame();live.updateCamera(reentry.visibleCamera);live.renderFrame();
+  expect(h.opened.filter(id=>id===reentry.linkId)).toHaveLength(reentry.reenteredReads);
+  h.pending.get(reentry.linkId)!();await vi.waitFor(()=>expect((live as any).originalCacheKeys.size).toBe(1));
+ }finally{live.disposeOriginals();create.mockRestore();revoke.mockRestore();vi.unstubAllGlobals();}
 });

@@ -36,6 +36,7 @@ pub(super) struct SectionSettings {
     pub seen: bool,
     pub hatch: IconRenderHatch,
     pub ink: Option<[u8; 3]>,
+    pub opacity: f32,
     pub blank: [u8; 3],
     pub surfaced: bool,
     pub spacing: f64,
@@ -381,7 +382,7 @@ impl Pass {
     /// 🧢️ One cut face: its section lines, and for a viewer on the removed side its occluders, the boundaries of its
     /// areas, their paint and their hatch. Answers the cost.
     fn cap(&mut self, cut: &FrameCut, index: usize) -> usize {
-        let CutFace { target, ink, opacity, ref members } = self.cuts[index];
+        let CutFace { target, ink, opacity, ink_visible, ref members } = self.cuts[index];
         let Some(section) = self.settings.section.as_ref() else { return 1 };
         let bodies = || members.iter().map(|&body| &cut.bodies[body as usize]);
         let single = (!cut.united.contains_key(members)).then(|| &cut.bodies[members[0] as usize]);
@@ -404,7 +405,7 @@ impl Pass {
                 }
             }
         }
-        if !section.seen || opacity <= 0.0 || whole.is_none() && united.is_empty() {
+        if !section.seen || !ink_visible || whole.is_none() && united.is_empty() {
             return cost;
         }
         let projected = |points: &[[f64; 3]]| {
@@ -458,10 +459,10 @@ impl Pass {
                     self.hatching.extend(angles.iter().map(|&angle| (path, Hatching::new(loops.clone(), section.spacing, angle, [-width, -height, width, height]))));
                 }
             }
-            if !thin.is_empty() {
+            if opacity > 0.0 && !thin.is_empty() {
                 self.caps.push(CutPath { target, color: ink, opacity, loops: thin });
             }
-            if !loops.is_empty() && (solid || section.surfaced) {
+            if opacity > 0.0 && !loops.is_empty() && (solid || section.surfaced) {
                 self.caps.push(CutPath { target, color: if solid { ink } else { section.blank }, opacity, loops });
             }
         }

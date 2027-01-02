@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import fixture from "../🧫️fixtures/📕️pdf/🔣️.json";
-import { iconPdfPage, writeIconPdf, writeIconPdfCooperatively } from "../../📤️export/📕️pdf/🟦️.ts";
+import { iconPdfPage, iconPdfPageCooperatively, writeIconPdf, writeIconPdfCooperatively } from "../../📤️export/📕️pdf/🟦️.ts";
 import { writeSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/📤️svg/🟦️.ts";
 
 const FILLS = new Set<number>([OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke]);
@@ -40,6 +40,17 @@ describe("Icon PDF export", () => {
     const states = list.fnArray.flatMap((operation, index) => operation === OPS.setGState ? [Object.fromEntries(list.argsArray[index][0])] : []);
     expect(states.map((state) => [state.ca, state.CA])).toEqual(fixture.alpha.expected);
     await document.destroy();
+  });
+
+  it("builds the same vector page in cancellable scan and draw steps", async () => {
+    const { svg } = fixture.alpha;
+    const controller = new AbortController();
+    let yields = 0;
+    const page = await iconPdfPageCooperatively(svg, { signal: controller.signal, yieldToHost: async () => { yields++; } });
+    expect(page).toEqual(iconPdfPage(svg));
+    expect(yields).toBeGreaterThan(2);
+    const interrupted = new AbortController();
+    await expect(iconPdfPageCooperatively(svg, { signal: interrupted.signal, yieldToHost: async () => interrupted.abort() })).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("assembles identical PDF bytes cooperatively and stops on cancellation", async () => {

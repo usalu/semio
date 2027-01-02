@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-terminal-test.rs
+@@ -68,6 +68,16 @@
+             assert_eq!(hold.field(2), Some(revision.iter().map(|byte| format!("{byte:02x}")).collect::<String>().as_str()));
+             assert_eq!(hold.field(3), commit.replacement.as_ref().map(|replacement| replacement.incarnation().to_string()).as_deref());
+             assert_eq!(hold.field(4), commit.replacement.as_ref().map(|replacement| replacement.id()));
++            let revision_owner = hold.field(2).unwrap().as_ptr();
++            let id_owner = hold.field(4).map(str::as_ptr);
++            assert!(!caller.turn(short, |cx| hold.prepare_wit(cx)).unwrap());
++            assert_eq!(hold.field(2).unwrap().as_ptr(), revision_owner);
++            for _ in 0..10000 { if caller.turn(grant(), |cx| hold.prepare_wit(cx)).unwrap() { break; } }
++            let prepared = hold.prepared().unwrap();
++            assert_eq!(prepared.revision.as_ptr(), revision_owner);
++            assert_eq!(prepared.revision.as_slice(), &revision);
++            assert_eq!((prepared.operation, prepared.generation), (commit.operation, commit.generation));
++            assert_eq!(prepared.replacement.as_ref().map(|item| item.id.as_ptr()), id_owner);
+         }
+         if let Some(replacement) = terminal.and_then(|(_, commit)| commit).and_then(|commit| commit.replacement) {
+             assert_eq!(replacement.id(), law["representationId"].as_str().unwrap());

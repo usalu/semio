@@ -1,5 +1,9 @@
 /** 🧪️ A saved document gets a small picture: bounded, one at a time, once per revision, cancellable. */
 import { describe, expect, it, vi } from "vitest";
+import { act, render } from "@semio-tech/ui-react/test";
+import { Blob as PlatformBlob } from "node:buffer";
+import { DocumentThumbnailRowV1, thumbnailVisibilityV1 } from "../../../🖼️thumbnail/📇️row/🟦️.tsx";
+import previewScroll from "../../🧫️fixtures/preview-scroll-budget.json" with { type: "json" };
 import { PNG } from "pngjs";
 import { SemioFaultError } from "@semio-tech/framework";
 import { createThumbnailKeeperV1, pictureOutputV1, THUMBNAIL_POLICY_V1, thumbnailV1, type PicturePainterV1, type ThumbnailPortsV1 } from "../../../🖼️thumbnail/🟦️.ts";
@@ -213,4 +217,39 @@ describe("createThumbnailKeeperV1", () => {
     expect(await idle()).toBe(false);
     expect(ports.picture).not.toHaveBeenCalled();
   });
+});
+
+it("bounds unfinished thumbnail reads when a row repeatedly reenters view", async () => {
+  const pending = Array.from({length: previewScroll.reentries + 1}, () => Promise.withResolvers<{bytes: Uint8Array; revision: number}>());
+  let reads = 0;
+  const thumbnail = vi.fn(() => pending[reads++]!.promise);
+  const library = {thumbnail, subscribe: () => () => {}} as never;
+  let deliver: IntersectionObserverCallback = () => {};
+  vi.stubGlobal("IntersectionObserver", function (notify: IntersectionObserverCallback) {
+    deliver = notify;
+    return {observe() {}, unobserve() {}, disconnect() {}};
+  });
+  vi.stubGlobal("Blob", PlatformBlob);
+  const createObjectURL = vi.fn((_blob: Blob) => "blob:scroll/visible");
+  vi.stubGlobal("URL", class extends URL { static createObjectURL = createObjectURL; static revokeObjectURL = vi.fn(); });
+  const view = render(<DocumentThumbnailRowV1 library={library} id={previewScroll.id} observe={thumbnailVisibilityV1()} />);
+  const old = {bytes: bytes(previewScroll.obsoleteResult), revision: 1};
+  try {
+    const target = view.container.querySelector('[data-semio-document-thumbnail]')!;
+    const visible = (isIntersecting: boolean) => act(() => deliver([{target, isIntersecting} as IntersectionObserverEntry], {} as IntersectionObserver));
+    for (let turn = 0; turn < previewScroll.reentries; turn++) {
+      visible(true);
+      if (turn < previewScroll.reentries - 1) visible(false);
+    }
+    expect(thumbnail).toHaveBeenCalledTimes(previewScroll.maximumUnsettledReads);
+    await act(async () => { pending[0]!.resolve(old); });
+    expect(thumbnail).toHaveBeenCalledTimes(previewScroll.maximumUnsettledReads + 1);
+    expect(createObjectURL).not.toHaveBeenCalled();
+    await act(async () => {
+      pending[previewScroll.maximumUnsettledReads]!.resolve({bytes: bytes(previewScroll.visibleResult), revision: 2});
+    });
+    await act(async () => { pending[1]!.resolve(old); });
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(await createObjectURL.mock.calls[0]![0].text()).toBe(previewScroll.visibleResult);
+  } finally { view.unmount(); vi.unstubAllGlobals(); }
 });

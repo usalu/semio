@@ -959,7 +959,7 @@ pub fn requested(rows: u32) -> ViewModel {
                 revision: "9007199254740993".into(),
                 generation: "9007199254740995".into(),
                 variant: u32::MAX,
-            }),
+                    }),
             capability: MediaCapabilityStatus::Loading,
             capability_reason: None,
             host_content_height: 360.0,

@@ -14,3 +14,13 @@ test("the captured source of the inventory module imports without a file locatio
  }finally{captured.release();}
  expect(bytes.toString("utf8").match(/^\s*import[^;\n]*from\s*["']\.{1,2}\//gmu)??[]).toEqual([]);
 });
+
+
+test("portable captured bytes have the same behavior and source identity",async()=>{
+ const bytes=readFileSync(source),captured=runtimeSourceUrlV1(bytes,{portable:true});
+ try{
+  const module=await import(captured.url);
+  expect([captured.url, "file:///"+captured.url]).toContain(module.loadedSourceInventoryURLV1);
+  expect(typeof module.createSourceInventoryDataV1).toBe("function");
+ }finally{captured.release();}
+});

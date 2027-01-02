@@ -7,6 +7,7 @@ import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
 import type {TestFileEnvironmentV1} from "../🧭️runner/🟦️.ts";
 import {cachedTestFileVitestLoadV1} from "./🧠️selection-cache/🟦️.ts";
+import {TEST_FILE_VITEST_SELECTION_PREFIX} from "./selection-result.ts";
 import {exactTestFileVitestOwnerV1,testFileVitestDeclarationsV1,testFileVitestReasonV1,type TestFileVitestOwnerV1,type VitestDeclarationCacheV1} from "./📍️declarations/🟦️.ts";
 
 /** 📍️ The declaration scan lives in the declarations module so build snapshots may depend on it alone; the Vitest module exports it as well for every importer of either.
@@ -45,7 +46,9 @@ const evaluateSelection:TestFileVitestLoadV1=async(checkout,project,config)=>{
  try{
   const child=runToolSyncV1("node",[fileURLToPath(new URL("./📜️load/🟦️.ts",import.meta.url)),path,directory],{root:checkout,cwd:directory,encoding:"utf8",maxBuffer:67108864});
   if(child.status!==0)throw Error((lines=>lines.find(line=>/^error:/u.test(line.trim()))??lines.find(line=>line.trim()!==""))(child.stderr.split("\n"))??"exit "+String(child.status),{cause:child.error});
-  const loaded=JSON.parse(child.stdout.trim().split("\n").at(-1)??"null") as object|null;
+  const records=child.stdout.split("\n").filter(line=>line.startsWith(TEST_FILE_VITEST_SELECTION_PREFIX));
+  if(records.length!==1)throw refuseBuildV1("invalid","test-file.vitest-configuration-was-not-loaded");
+  const loaded=JSON.parse(records[0]!.slice(TEST_FILE_VITEST_SELECTION_PREFIX.length)) as object|null;
   if(loaded===null)throw refuseBuildV1("invalid","test-file.vitest-configuration-was-not-loaded");
   const resolved=loaded as {root?:string;test:{root?:string;dir?:string;include:readonly string[];includeSource?:readonly string[];exclude:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
   const selectionRoot=resolve(directory,resolved.test?.dir??resolved.test?.root??resolved.root??".");

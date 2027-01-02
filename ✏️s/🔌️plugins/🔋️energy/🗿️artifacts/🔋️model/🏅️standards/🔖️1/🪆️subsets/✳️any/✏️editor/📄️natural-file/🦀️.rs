@@ -14,6 +14,8 @@ pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.idf
 pub const OPEN_EXTENSIONS: &[&str] = &[".epjson", ".gbxml", ".xml", ".json", ".txt", ".energy", ".zip"];
 /// 📏️ The largest file taken through the paged route.
 pub const PAGED_MAXIMUM_BYTES: u32 = 64 * 1024 * 1024;
+/// 🚫️ The declared reason for a natural IDF Save that would lose authored data.
+pub const NATURAL_IDF_LOSS_CODE: &str = "energy.export.natural-idf-loss";
 /// 🔑️ The fault-notice code of an import that skipped or approximated something.
 pub const REPORT_CODE: &str = "energy.import.report";
 /// 🪟️ The natural-file notice for omitted or approximated openings.
@@ -30,6 +32,7 @@ const NOT_UTF8_CODE: &str = "energy.import.not-utf8";
 pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
         vec![
+            (NATURAL_IDF_LOSS_CODE, LocalizedLabel::native("The IDF file was not saved because it would omit or change model settings or links. Use Export model to review the IDF conversion or choose JSON.", "Die IDF-Datei wurde nicht gespeichert, weil dabei Modelleinstellungen oder Verknüpfungen verloren gehen oder geändert würden. Prüfen Sie unter Modell exportieren die IDF-Umwandlung oder wählen Sie JSON.")),
             (FAN_EFFICIENCY_CODE, LocalizedLabel::native(FAN_EFFICIENCY_EN, FAN_EFFICIENCY_DE)),
             (THERMOSTAT_THROTTLE_CODE, LocalizedLabel::native(THERMOSTAT_THROTTLE_EN, THERMOSTAT_THROTTLE_DE)),
             (STALE_INPUT_CODE, LocalizedLabel::native(STALE_INPUT_EN, STALE_INPUT_DE)),

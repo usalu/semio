@@ -4,6 +4,7 @@ use crate::editor::shooting::ui_helpers_and_io::{paper_name, rounded_text, secti
 use crate::editor::shooting::config::ShootingConfig;
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{ShootingModelLayers, ShootingTransient};
+use crate::mutations::patch_shot_camera::PatchShotCamera;
 use crate::standards::v1::subsets::any::io::text::snapshot::shooting_shot_assets;
 use crate::editor::shooting::ui_helpers_and_io::{shooting_action, ui_capacity_error, ui_label, ui_text, ui_value_list, ui_value_map, ui_value_text};
 use semio_plugin::ui_node_list;
@@ -414,9 +415,9 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
             placed("targetZ", labels.target_z.as_str(), |camera| camera.target[2]),
         ].into_iter().flatten())
         .chain([
-            coordinate("upX", labels.up_x.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[0]),
-            coordinate("upY", labels.up_y.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[1]),
-            coordinate("upZ", labels.up_z.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[2]),
+            coordinate("upX", labels.up_x.as_str(), |camera| PatchShotCamera::editable_up(camera)[0]),
+            coordinate("upY", labels.up_y.as_str(), |camera| PatchShotCamera::editable_up(camera)[1]),
+            coordinate("upZ", labels.up_z.as_str(), |camera| PatchShotCamera::editable_up(camera)[2]),
         ])
         .chain(framed.then(|| note_row(&format!("{ROOT}.projection.framed"), labels.camera_framed_note.as_str()))))?;
     let projection_count = projection.len();

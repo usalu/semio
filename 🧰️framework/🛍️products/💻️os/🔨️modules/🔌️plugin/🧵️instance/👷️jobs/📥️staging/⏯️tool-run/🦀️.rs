@@ -17,18 +17,19 @@ use crate::jobs_components::ToolOperations;
 use semio_ui_contract::*;
 use semio_plugin_tool_run::*;
 use std::sync::Arc;
-use semio_plugin_decl_app::tool_run_contract::ToolRunJobRequest;
+use semio_plugin_decl_app::tool_run_contract::{ToolRunJobAdmission, ToolRunJobRequest};
 use semio_os_kernel::{MemberFactory, ReferenceSpaceMember};
 use semio_plugin_decl_views::tool_run_contract::ToolRunJobPurpose;
 
 impl<A: ArtifactApp> ToolOperations<A> {
     /// 🧵️ Builds the run's job for `purpose`: the app's retargetable job when it builds one, else its plain job.
-    pub fn build_tool_run_job_slot<M: ReferenceSpaceMember + MemberFactory + 'static>(&self, stores: &InstanceStores<A>, child_composition: &ChildComposition<M>, entry: &ToolRunEntry<A>, purpose: ToolRunJobPurpose) -> Result<Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>, Fault> {
+    pub fn build_tool_run_job_slot<M: ReferenceSpaceMember + MemberFactory + 'static>(&self, stores: &InstanceStores<A>, child_composition: &ChildComposition<M>, entry: &ToolRunEntry<A>, purpose: ToolRunJobPurpose, admission: ToolRunJobAdmission) -> Result<Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>, Fault> {
         let request = || ToolRunJobRequest::<A> {
             receiving: &entry.definition.receiving,
             tool_id: &entry.tool_id,
             definition: &entry.definition,
             purpose,
+            admission,
             identity: entry.identity,
             snapshot: match purpose {
                 ToolRunJobPurpose::Run => Arc::clone(&entry.base),

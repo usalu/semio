@@ -35,16 +35,22 @@ pub trait EnumChildOps<I:NativeValueSource+?Sized,N>{
  fn view_mut(&mut self)->&mut dyn RecordSlotView;
 }
 
+#[inline(never)]
+fn plan_enum_child_stage(phase:u8,slot:&dyn NativeFieldPlanSlot,placed:usize,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
+ match phase{
+  2=>Ok((slot.plan_demands(child,body,maximum)?,1,3)),
+  3=>{let mut d=slot.plan_take_demand()?;d.copy_bytes=d.copy_bytes.checked_add(placed).ok_or_else(invalid)?;Ok((d,tree::work_sum(slot.plan_take_work_demand()?,2)?,4))},
+  4=>Ok((fixed(placed),3,4)),
+  5=>if slot.plan_terminal_is_empty(){Ok((fixed(size_of::<u8>()),1,4))}else if !slot.plan_is_closing(){Ok((slot.plan_begin_close_demand()?,slot.plan_begin_close_work_demand()?,9))}else{Ok((slot.plan_close_demands(body)?,slot.plan_close_work_demand(body)?,5))},
+  _=>Err(invalid())}
+}
+
 impl<I:NativeValueSource+?Sized,N,T:RetireOwned,P:RecordSlot<T>+NativeFieldPlanSlot> EnumChildOps<I,N> for EnumChild<P,T,N>{
  fn nests(&self)->bool{self.slot.slot_nests()}
  fn plan(&self,c:&NativeEnumCore<I,N>,_:usize,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
   let slot=&self.slot;let placed=size_of::<Option<T>>()+size_of::<Option<N>>()+size_of::<u8>();
-  match c.phase{
-   2=>if slot.plan_ready(){if c.selector.settled(){Ok((fixed(size_of::<u8>()),1,4))}else{Ok((c.selector.settlement_demand(body)?,c.selector.settlement_work_demand(body)?,8))}}else{Ok((slot.plan_demands(child,body,maximum)?,1,3))},
-   3=>{let mut d=slot.plan_take_demand()?;d.copy_bytes=d.copy_bytes.checked_add(placed).ok_or_else(invalid)?;Ok((d,tree::work_sum(slot.plan_take_work_demand()?,2)?,4))},
-   4=>Ok((fixed(placed),3,4)),
-   5=>if slot.plan_terminal_is_empty(){Ok((fixed(size_of::<u8>()),1,4))}else if !slot.plan_is_closing(){Ok((slot.plan_begin_close_demand()?,slot.plan_begin_close_work_demand()?,9))}else{Ok((slot.plan_close_demands(body)?,slot.plan_close_work_demand(body)?,5))},
-   _=>Err(invalid())}
+  if c.phase==2&&slot.plan_ready(){return if c.selector.settled(){Ok((fixed(size_of::<u8>()),1,4))}else{Ok((c.selector.settlement_demand(body)?,c.selector.settlement_work_demand(body)?,8))}}
+  plan_enum_child_stage(c.phase,slot,placed,child,body,maximum)
  }
  fn apply(&mut self,c:&mut NativeEnumCore<I,N>,effect:&mut RetainedAllocationEffect<'_>,work:&mut u128)->Result<Option<Option<Step>>,OriginalReceivingPrimary>{
   match c.phase{
@@ -227,3 +233,7 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeR
 }
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> Drop for NativeEnumReceiver<I,N,S>{fn drop(&mut self){assert!(std::thread::panicking()||self.empty(),"native enum receiving requires funded original custody closure")}}
+
+#[cfg(test)]
+#[path = "🧪️tests/child-plan.rs"]
+mod child_plan_tests;

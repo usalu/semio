@@ -1,0 +1,7 @@
+# Packed strokes keyboard focus
+
+The textured-strokes fixture contains point and line primitives under the same selected glTF node. Scene assembly emits each primitive's accessor into the normal `positions` member, including lines (`scene-assembly/🧵️body/🦀️.rs`); glTF lines do not produce the separate `edgePositions` representation that exposed the focus defect. Consequently this packed check exercises keyboard focus for actual point and line preview, but is not a regression that fails on the previous edge-only implementation. The edge-only and mixed lane regression is covered by the neutral mounted bounds tests in `focus-edge-only-fix.md`.
+
+The smoke selects the fixture node, pans away, presses Shift+2 on the world host, and waits up to 15 seconds for the target to converge to the fixture bounds center before confirming the model export is unchanged. The event binding checks Shift and `Digit2` and uses selection scope. `pages-stroke-focus.json` records the primitive coordinates and expected scene bounds; Three.js transforms float32 positions from the glTF frame and validates those bounds before computing the expected center.
+
+Fixture generation and validator roundtrip passed with target approximately [0.05, 0, 0]; Bun parsed the smoke script. Runtime verification in the packed browser remains pending the existing release smoke. No native build or additional browser was started.

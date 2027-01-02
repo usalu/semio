@@ -6,7 +6,7 @@ mod portable_capture_laws {
     use semio_plugin::original_media::natural_source::{NaturalFileSourceGuest, NaturalSourceStatus as Status};
     use semio_plugin::original_media::natural_source_gate::{NATURAL_SOURCE_COMMAND_KIND, NATURAL_SOURCE_PAGE_BYTES, NaturalSourceBegin, NaturalSourceOffer, NaturalSourceOperation};
 
-    async fn receive_epw(app: &mut EnergyEditorApp, text: &str, address: &str, pin: &str, size: u64, cancel_during_decode: bool) -> Status {
+    async fn receive_epw(app: &mut EnergyEditorApp, text: &str, address: &str, pin: &str, size: u64, cancel_during_decode: bool, wire: Option<&[u8]>) -> Status {
         let policy = laws::fixture_mounted_policy();
         let fuel = laws::OriginalFixtureCaller::turn_fuel();
         let (grant, _) = app.1.cx().original_turn_ceiling();
@@ -29,7 +29,7 @@ mod portable_capture_laws {
         let mut slot = None;
         settle!(NaturalFileSourceGuest::prepare(live, true, declaration, maximum, seq, NaturalSourceOffer { declaration, extent }, &mut slot, app.1.cx()).unwrap(), Status::Accepted);
         let args = DslValue::object([("value".into(), DslValue::String(address.into())), ("hash".into(), DslValue::String(pin.into())), ("size".into(), DslValue::uint(size))]);
-        app.0.retain_file_action(Some((ACTION.into(), store::pack_rt::encode_wire_value(&args))));
+        app.0.retain_file_action(Some((ACTION.into(), wire.map(|bytes| bytes.to_vec()).unwrap_or_else(|| store::pack_rt::encode_wire_value(&args)))));
         let source = slot.as_mut().unwrap();
         let control = NaturalSourceBegin { loan: source.loan(), owner: u64::from(instance), seq, kind: NATURAL_SOURCE_COMMAND_KIND, extent };
         settle!(source.begin(control, live, true, app.1.cx()).unwrap(), Status::Accepted);
@@ -73,7 +73,7 @@ mod portable_capture_laws {
         let pin = "79".repeat(32);
         let mut app = dispatchable_app().await;
         let prior = app.snapshot().unwrap().weather_link.get().clone();
-        assert_eq!(receive_epw(&mut app, &epw, authored, &pin, 1234, false).await, Status::Accepted);
+        assert_eq!(receive_epw(&mut app, &epw, authored, &pin, 1234, false, None).await, Status::Accepted);
         let assert_weather = |app: &EnergyEditorApp| {
             let snapshot = app.snapshot().unwrap();
             let capture = snapshot.selected_portable_weather().expect("the exact authored pin and source were published");
@@ -105,7 +105,7 @@ mod portable_capture_laws {
         let mut app = dispatchable_app().await;
         let prior = app.snapshot().unwrap().weather_link.get().clone();
         let malformed = "LOCATION,Bad Station,CO,USA,TMY3,725650,NaN,-104.65,-7.0,1650.0\r\n";
-        assert_eq!(receive_epw(&mut app, malformed, "invalid!s.stdio.epw@energyplus/*", &"ab".repeat(32), 1234, false).await, Status::Refused);
+        assert_eq!(receive_epw(&mut app, malformed, "invalid!s.stdio.epw@energyplus/*", &"ab".repeat(32), 1234, false, None).await, Status::Refused);
         let snapshot = app.snapshot().unwrap();
         assert_eq!(snapshot.weather_link.get(), &prior);
         assert!(snapshot.selected_portable_weather().is_none());
@@ -118,11 +118,84 @@ mod portable_capture_laws {
         let epw = include_str!("../../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
         let mut app = dispatchable_app().await;
         let prior = app.snapshot().unwrap().weather_link.get().clone();
-        assert_eq!(receive_epw(&mut app, epw, "interrupted!s.stdio.epw@energyplus/*", &"78".repeat(32), 1234, true).await, Status::Accepted);
+        assert_eq!(receive_epw(&mut app, epw, "interrupted!s.stdio.epw@energyplus/*", &"78".repeat(32), 1234, true, None).await, Status::Accepted);
         let snapshot = app.snapshot().unwrap();
         assert_eq!(snapshot.weather_link.get(), &prior);
         assert!(snapshot.selected_portable_weather().is_none());
         drop(snapshot);
         close(app);
     }
+
+    #[semio_framework_async_macros::async_test]
+    async fn javascript_receipt_pack_reaches_the_paged_weather_publication() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🌧️capture-epw-wire.json")).unwrap();
+        let decode_hex = |key: &str| {
+            let text = fixture[key].as_str().unwrap();
+            assert_eq!(text.len() % 2, 0);
+            text.as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect::<Vec<_>>()
+        };
+        let wire = decode_hex("uintHex");
+        let value = store::pack_rt::decode_wire_value(&wire).unwrap();
+        assert_eq!(value.get("value").and_then(|v| v.as_str()), fixture["value"].as_str());
+        assert_eq!(value.get("hash").and_then(|v| v.as_str()), fixture["hash"].as_str());
+        assert_eq!(value.get("size").and_then(|v| v.as_u64()), Some(21));
+        let floating = store::pack_rt::decode_wire_value(&decode_hex("floatHex")).unwrap();
+        assert!(floating.get("size").and_then(|v| v.as_u64()).is_none());
+
+        let epw = include_str!("../../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
+        let mut app = dispatchable_app().await;
+        assert_eq!(receive_epw(&mut app, epw, fixture["value"].as_str().unwrap(), fixture["hash"].as_str().unwrap(), 21, false, Some(&wire)).await, Status::Accepted);
+        let snapshot = app.snapshot().unwrap();
+        let capture = snapshot.selected_portable_weather().expect("receipt wire publishes a selected portable source");
+        let store::LinkPin::Snapshot { blob } = &capture.link.pin else { panic!("capture did not publish a snapshot pin") };
+        assert_eq!(blob.hash, fixture["hash"].as_str().unwrap());
+        assert_eq!(blob.size, 21);
+        assert_eq!(capture.link.target.artifact_id, "epw-archive");
+        assert_eq!(capture.link.target.dialect.artifact_kind, "s.stdio.epw");
+        assert_eq!(capture.link.target.dialect.standard, "energyplus");
+        assert_eq!(capture.link.target.dialect.subset, "*");
+        assert_eq!(capture.link.role, "weather");
+        assert!(capture.source.bytes().eq(epw.bytes()));
+        drop(snapshot);
+        close(app);
+    }
+
+
+    #[semio_framework_async_macros::async_test]
+    async fn portable_weather_exports_exact_original_epw_pages() {
+        use semio_plugin::ArtifactMediaExportPoll;
+        let epw = include_str!("../../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw").replacen("DENVER INTL AP", "Zürich private station", 1);
+        let mut app = dispatchable_app().await;
+        assert_eq!(receive_epw(&mut app, &epw, "private!s.stdio.epw@energyplus/*", &"79".repeat(32), 1234, false, None).await, Status::Accepted);
+        let handle = laws::submit_fixture_media_export(&mut app.0, "energy.weather.epw", app.1.cx()).await.expect("submit embedded EPW export");
+        let mut result = None;
+        for _ in 0..100_000 {
+            match laws::poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await.expect("poll embedded EPW export") {
+                ArtifactMediaExportPoll::Running { .. } => (),
+                ArtifactMediaExportPoll::Complete(media) => { result = Some(media); break; },
+                other => panic!("embedded EPW export refused: {other:?}"),
+            }
+        }
+        let media = result.expect("embedded EPW export completes");
+        assert_eq!(media.schema, "energy.weather.epw.v1");
+        assert_eq!(media.mime_type, "application/octet-stream");
+        laws::retain_fixture_media_export_result(&mut app.0, &handle, media, app.1.cx()).await.expect("retain EPW result");
+        let mut bytes = Vec::new();
+        let mut terminal = false;
+        while let Some(page) = laws::take_fixture_media_export_chunk(&mut app.0, &handle, &mut terminal, app.1.cx()).await.expect("read EPW page") { bytes.extend(page); }
+        assert!(terminal);
+        assert_eq!(bytes, epw.as_bytes());
+        close(app);
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn cancelled_portable_weather_export_retires_its_source() {
+        let epw = include_str!("../../../../🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
+        let mut app = dispatchable_app().await;
+        assert_eq!(receive_epw(&mut app, epw, "private!s.stdio.epw@energyplus/*", &"79".repeat(32), 1234, false, None).await, Status::Accepted);
+        let handle = laws::submit_fixture_media_export(&mut app.0, "energy.weather.epw", app.1.cx()).await.expect("submit embedded EPW export");
+        app.0.cancel_media_export(&handle).await.expect("cancel EPW export");
+        close(app);
+    }
+
 }

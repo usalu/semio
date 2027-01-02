@@ -342,18 +342,20 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           onError: (extension: string, error: unknown) => console.error("[os-shell] extension render failed", extension, error),
           hostExtensions: new Set([MEDIA_TRANSPORT_EXTENSION_ID, THEME_SCOPE_EXTENSION_ID]),
         };
+        const stagedExternalSlots = new Map<PluginUiRefreshSectionResponse, { ownerId: string; raw: BuiltNode }>();
         const resolveIfChanged = async (entry: PluginUiRefreshSectionResponse, section: string): Promise<PluginUiRefreshSectionResponse> => {
           const ownerId = `${nextSession.pluginId}:${nextSession.instanceId}:${section}:${entry.key}`;
           const raw = (entry.value as BuiltNode | undefined) ?? externalSlotNodesRef.current.get(ownerId);
           if (!raw) return entry;
-          if (hasExternalSlots(raw)) externalSlotNodesRef.current.set(ownerId, raw);
-          else externalSlotNodesRef.current.delete(ownerId);
           const ownerView = ownerRequests.find(request => (section === "window" ? request.windows : request.panels)?.some(target => target.key === entry.key))?.viewState ?? viewState;
-          return { ...entry, value: await resolveExternalSlots(raw, { ...slotContext, viewState: ownerView, ownerId }) };
+          const resolved = { ...entry, value: await resolveExternalSlots(raw, { ...slotContext, viewState: ownerView, ownerId }) };
+          stagedExternalSlots.set(resolved, { ownerId, raw });
+          return resolved;
         };
-        const accepted = ownerRequests.reduce((reply, ownerRequest) => filterSupersededWindowPagesV1(
+        const acceptedWindowPages = (candidate: typeof response) => ownerRequests.reduce((reply, ownerRequest) => filterSupersededWindowPagesV1(
           ownerRequest, reply, id => treeWindowSchedulerRef.current!.viewStateFields(`window:${id}`),
-        ), response);
+        ), candidate);
+        const accepted = acceptedWindowPages(response);
         const [resolvedWindows, resolvedPanels] = await hopTrace.timeAsync("refresh.slots", { instanceId: nextSession.instanceId, scope: scope.kind }, () =>
           Promise.all([Promise.all((accepted.windows ?? []).map((entry) => resolveIfChanged(entry, "window"))), Promise.all((response.panels ?? []).map((entry) => resolveIfChanged(entry, "panel")))]),
         );
@@ -364,7 +366,14 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           }
         }
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
-        applyUiRefreshResponseToCache(cache, { ...response, windows: resolvedWindows, panels: resolvedPanels });
+        const currentReply = acceptedWindowPages({ ...response, windows: resolvedWindows, panels: resolvedPanels });
+        for (const entry of [...(currentReply.windows ?? []), ...resolvedPanels]) {
+          const slots = stagedExternalSlots.get(entry);
+          if (!slots) continue;
+          if (hasExternalSlots(slots.raw)) externalSlotNodesRef.current.set(slots.ownerId, slots.raw);
+          else externalSlotNodesRef.current.delete(slots.ownerId);
+        }
+        applyUiRefreshResponseToCache(cache, currentReply);
       }
       const publishBodies = (): void => {
         const appliedBodies = windowInstances.map((instance) => [instance.id, cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined] as const);

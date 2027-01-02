@@ -1,7 +1,7 @@
 //! 🚦️ Bounded nonvisual source metadata borrows the neutral status owner without serializing a model.
 use super::{StagedPayloadKind as Kind,StagedPayloadNode as Node,StagedPayloadSource};
-use semio_framework::action_staging::{StagedFormStatus,StagedFormTextFormat};
-use semio_framework_value::{ValueError,ValueRefusalKind};
+use semio_framework::action_staging::{staged_commit_number_tag, StagedFormStatus, StagedFormTextFormat, STAGED_COMMIT_LIST};
+use semio_framework_value::{DslValue,ValueError,ValueRefusalKind};
 pub struct StagedStatusPayload<'a>{pub status:&'a StagedFormStatus}
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"staging.status")}
 fn node<'a>(key:Option<&'a str>,value:Kind<'a>)->Node<'a>{Node{key,value}}
@@ -21,9 +21,41 @@ impl StagedPayloadSource for StagedStatusPayload<'_>{
             [2,index,2,locale]=>{let label=&status.diagnostics.get(*index).ok_or_else(invalid)?.label;let(key,value)=match locale{0=>("en",label.en.as_str()),1=>("de",label.de.as_str()),_=>return Err(invalid())};Ok(node(Some(key),Kind::Text(value)))},
             [3]=>Ok(node(Some("diagnosticOffset"),Kind::Text(&status.diagnostic_offset))),
             [4]=>Ok(node(Some("diagnosticTotal"),Kind::Text(&status.diagnostic_total))),
-            [5]=>Ok(node(Some("commitArgs"),match status.commit_args.as_ref(){Some(value)=>super::payload::dsl_kind(value)?,None=>Kind::Null})),
-            [5,rest @ ..]=>super::payload::dsl_node(status.commit_args.as_ref().ok_or_else(invalid)?,rest),
+            [5]=>Ok(node(Some("commitArgs"),match status.commit_args.as_ref(){Some(DslValue::Object(rows))=>Kind::Map(rows.len()),None=>Kind::Null,_=>return Err(invalid())})),
+            [5,rest @ ..]=>commit_node(status.commit_args.as_ref().ok_or_else(invalid)?,rest),
             _=>Err(invalid()),
+        }
+    }
+}
+
+fn commit_node<'a>(mut value:&'a DslValue, mut path:&[usize])->Result<Node<'a>,ValueError>{
+    let mut key=None;
+    loop {
+        match (value,path) {
+            (DslValue::Object(rows),[])=>return Ok(node(key,Kind::Map(rows.len()))),
+            (DslValue::Object(rows),[index,rest @ ..])=>{
+                let (name,child)=rows.get(*index).ok_or_else(invalid)?;
+                key=Some(name.as_str()); value=child; path=rest;
+            }
+            (DslValue::Array(_),[])=>return Ok(node(key,Kind::List(2))),
+            (DslValue::Array(_),[0])=>return Ok(node(None,Kind::Text(STAGED_COMMIT_LIST))),
+            (DslValue::Array(rows),[1])=>return Ok(node(None,Kind::List(rows.len()))),
+            (DslValue::Array(rows),[1,index,rest @ ..])=>{
+                key=None; value=rows.get(*index).ok_or_else(invalid)?; path=rest;
+            }
+            (DslValue::Number(number),path)=>{
+                let tag=staged_commit_number_tag(*number).ok_or_else(invalid)?;
+                return match path {
+                    []=>Ok(node(key,Kind::List(2))),
+                    [0]=>Ok(node(None,Kind::Text(tag))),
+                    [1]=>Ok(node(None,Kind::NumberWord(*number))),
+                    _=>Err(invalid()),
+                };
+            }
+            (DslValue::Null,[])=>return Ok(node(key,Kind::Null)),
+            (DslValue::Bool(value),[])=>return Ok(node(key,Kind::Bool(*value))),
+            (DslValue::String(value),[])=>return Ok(node(key,Kind::Text(value))),
+            _=>return Err(invalid()),
         }
     }
 }

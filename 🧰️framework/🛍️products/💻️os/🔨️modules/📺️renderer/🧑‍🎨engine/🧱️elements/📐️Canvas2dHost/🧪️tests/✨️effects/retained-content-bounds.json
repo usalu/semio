@@ -81,6 +81,35 @@
         50
       ],
       "sweeps": 6
+    },
+    {
+      "name": "same width with a larger miter limit",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "stroke": 2,
+      "miterLimit": 16,
+      "strokePad": 22.627416997969522,
+      "image": [
+        85,
+        50
+      ],
+      "sweeps": 7
+    },
+    {
+      "name": "same width with a square cap and round joins",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "stroke": 2,
+      "join": "round",
+      "cap": "square",
+      "strokePad": 2.0000000000000004,
+      "image": [
+        85,
+        50
+      ],
+      "sweeps": 8
     }
   ]
 }

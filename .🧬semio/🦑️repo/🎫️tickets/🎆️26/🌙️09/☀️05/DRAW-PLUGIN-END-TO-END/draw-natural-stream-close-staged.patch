@@ -1,0 +1,321 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -7,7 +7,7 @@
+ use semio_framework::kernel::{Effect, UiDirtyScope};
+ use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Severity, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
+ use semio_framework_value::retained_clone::RetainedCloneProgress;
+-use semio_framework_value::{DslValue, RetirementDemand, ValueError};
++use semio_framework_value::{DslValue, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneStep, RetirementDemand, ValueError, retained_clone::retained_clone_grant_admits};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ use semio_plugin_decl_emission::Emit;
+ use semio_plugin_decl_media::media_intrinsic::media_projection_error;
+@@ -84,6 +84,11 @@
+     /// 🚦️ Checks the original source and untouched-turn funding before entering a quoted operation.
+     fn advance_funded(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure> {
+         work_demand::advance_demanded(self, context)
++    }
++
++    /// 🚪️ Settles format-specific scratch before the host may publish a completed decode.
++    fn finish_before_publication(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        Ok(true)
+     }
+ 
+     fn begin_close(&mut self);
+@@ -356,6 +361,16 @@
+ pub trait NaturalFileStream<T>: Send {
+     fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
+     fn finish(&mut self) -> Result<Option<T>, MediaError>;
++    /// 🛑️ Seals the stream after one result, refusal, or cancellation.
++    fn begin_close(&mut self) {}
++    /// 📏️ Quotes the stream’s next original retirement action.
++    fn close_demands(&self, _body:usize) -> Result<RetirementDemand,ValueError> { Ok(Default::default()) }
++    /// ♻️ Releases one funded unit of format-owned parser scratch.
++    fn close_step(&mut self, _body:usize, _effect:&mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++        natural_file_retirement::settled(Ok(RetainedCloneStep::Complete(Default::default())),0)
++    }
++    /// 🏁️ Reports that no format-owned scratch requires further close turns.
++    fn terminal_is_empty(&self) -> bool { true }
+     /// 📐️ Hears the extent of the document before the first chunk of a file action. It holds until the mutations are recorded: they are refused when the document changed in between.
+     fn measured(&mut self, _extent: DocumentExtent) {}
+     /// 🧾️ The one notice of this file, asked once: of its result after the last `finish`, or of its refusal after an error. A refusal without one is told from the error.
+@@ -363,6 +378,8 @@
+         None
+     }
+ }
++
++const NATURAL_STREAM_CLOSE_BODY:usize=65_536;
+ 
+ /// 🚰️ Controlled decoder that feeds a [`NaturalFileStream`] one work slice of its source after another for as long as the step's time and fuel last, checking for cancellation before every slice and every finishing step. A slice and a step cost one unit of fuel each.
+ struct StreamedNaturalDecodeCursor<T> {
+@@ -375,16 +392,45 @@
+     offset: usize,
+     steps: u64,
+     maximum_work_units_per_step: usize,
++    completed: bool,
+     closing: bool,
+ }
+ 
+ impl<T> StreamedNaturalDecodeCursor<T> {
+     fn new(bytes: Option<Vec<u8>>, paged: Option<NaturalFilePagedSource>, length: usize, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> Self {
+-        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
++        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, completed: false, closing: false }
+     }
+ 
+     fn progress(&self) -> NaturalFileDecodeProgress {
+-        NaturalFileDecodeProgress { consumed_input_bytes: self.offset, decoded_items: usize::from(self.stream.is_none()), owned_output_bytes: 0, completed_work_units: self.offset as u64 + self.steps }
++        NaturalFileDecodeProgress { consumed_input_bytes: self.offset, decoded_items: usize::from(self.completed), owned_output_bytes: 0, completed_work_units: self.offset as u64 + self.steps }
++    }
++
++    fn stream_retirement_demand(&self) -> Result<RetirementDemand,ValueError> {
++        let Some(stream) = self.stream.as_ref() else { return Ok(Default::default()); };
++        if stream.terminal_is_empty() {
++            Ok(RetirementDemand { release_bytes: std::mem::size_of_val(&**stream), depth:1, ..Default::default() })
++        } else {
++            stream.close_demands(NATURAL_STREAM_CLOSE_BODY)
++        }
++    }
++
++    fn close_stream(&mut self, effect:&mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++        use natural_file_retirement::settled;
++        let grant = effect.grant();
++        let demand = match self.stream_retirement_demand() { Ok(demand) => demand, Err(error) => return settled(Err(error),0) };
++        let Some(stream) = self.stream.as_mut() else { return settled(Ok(RetainedCloneStep::Complete(Default::default())),0); };
++        if grant.maximum_items == 0 || !retained_clone_grant_admits(grant,demand) {
++            return settled(Ok(RetainedCloneStep::Progress(Default::default())),0);
++        }
++        if !stream.terminal_is_empty() { return stream.close_step(NATURAL_STREAM_CLOSE_BODY,effect); }
++        match effect.performed(1) {
++            Ok(true) => {
++                self.stream = None;
++                settled(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),1)
++            }
++            Ok(false) => settled(Ok(RetainedCloneStep::Progress(Default::default())),0),
++            Err(error) => settled(Err(error),0),
++        }
+     }
+ }
+ 
+@@ -405,6 +451,7 @@
+                 let slice = slice.filter(|slice| !slice.is_empty()).ok_or_else(|| refusal("streamed natural decoder lost its source"))?;
+                 if let Err(error) = stream.push(slice) {
+                     self.notice = stream.take_notice();
++                    self.begin_close();
+                     return Err(error.into());
+                 }
+                 self.offset += slice.len();
+@@ -418,9 +465,17 @@
+             if !matches!(finished, Ok(None)) {
+                 self.notice = stream.take_notice();
+             }
+-            if let Some(snapshot) = finished? {
+-                self.stream = None;
+-                return Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() });
++            match finished {
++                Ok(Some(snapshot)) => {
++                    self.completed = true;
++                    self.begin_close();
++                    return Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() });
++                }
++                Ok(None) => {}
++                Err(error) => {
++                    self.begin_close();
++                    return Err(error.into());
++                }
+             }
+         }
+         Ok(NaturalFileDecodeStep::Progress(self.progress()))
+@@ -431,7 +486,26 @@
+     }
+ 
+     fn begin_close(&mut self) {
++        if self.closing { return; }
+         self.closing = true;
++        if let Some(stream) = self.stream.as_mut() { stream.begin_close(); }
++    }
++
++    fn finish_before_publication(&mut self, context:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
++        if self.stream.is_none() { return Ok(true); }
++        context.set_stage("natural-file-import-retire-parser");
++        self.close_original_step(context)?;
++        Ok(self.stream.is_none())
++    }
++
++    fn original_close_demand(&self) -> Option<RetirementDemand> {
++        self.stream.as_ref().map(|_|self.stream_retirement_demand().unwrap_or_default())
++    }
++
++    fn close_original_step(&mut self, context:&mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
++        self.begin_close();
++        let demand = self.stream_retirement_demand()?;
++        semio_framework_job::close_original_effect_step(context,demand,|effect|self.close_stream(effect))
+     }
+ 
+     fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
+@@ -440,7 +514,10 @@
+             let step = store::os_store::snapshot_read::settle_close_poll(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, body, effect))?;
+             return Ok(PluginLifecycleStep::Progress(step.progress()));
+         }
+-        self.stream = None;
++        if self.stream.is_some() {
++            let step=store::os_store::snapshot_read::settle_close_poll(self.close_stream(effect))?;
++            return Ok(PluginLifecycleStep::Progress(step.progress()));
++        }
+         if let Some(source) = self.paged.as_mut() {
+             let step = store::os_store::snapshot_read::settle_close_poll(source.step(effect.grant().maximum_copy_bytes, effect))?;
+             if source.terminal_is_empty() { self.paged = None; }
+@@ -458,6 +535,7 @@
+ 
+     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+         if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }
++        if self.stream.is_some() { return self.stream_retirement_demand(); }
+         if let Some(source) = self.paged.as_ref() { return source.next_demand(body); }
+         let held = self.bytes.is_some();
+         Ok(RetirementDemand { capacity_bytes: if held { semio_framework_value::retirement::owned_retirement_birth_bytes::<Vec<u8>>() } else { 0 }, depth: usize::from(held), ..Default::default() })
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -157,6 +157,14 @@
+     fn state_notice(&self, notice: &NaturalFileNotice) {
+         if let Some(slot) = self.notice.as_ref() {
+             notice.state(slot);
++        }
++    }
++
++    fn finish_decoder_before_publication(&mut self, cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
++        match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
++            (Some(NaturalFileDecodeOwner::Controlled(owner)), _) => owner.finish_before_publication(cx),
++            (None, Some(NaturalFileDecodeOwner::Controlled(owner))) => owner.finish_before_publication(cx),
++            _ => Ok(true),
+         }
+     }
+ 
+@@ -433,6 +441,7 @@
+                 self.checkpoint();
+             }
+             NaturalFileImportStage::Encode => {
++                if !self.finish_decoder_before_publication(cx)? { return Ok(None); }
+                 cx.set_stage("natural-file-import-encode");
+                 let snapshot = self.pending_snapshot.as_ref().ok_or_else(|| invariant("natural-file import lost its decoded snapshot"))?;
+                 if snapshot.native_pack_source().is_some() {
+@@ -454,6 +463,7 @@
+                 self.note_publication_work(NaturalFileImportStage::AdoptGenesis, before, cx);
+             }
+             NaturalFileImportStage::Publish => {
++                if !self.finish_decoder_before_publication(cx)? { return Ok(None); }
+                 cx.set_stage("natural-file-import-publish");
+                 if !self.completed && self.pending_genesis.is_some() {
+                     let completion = self.completion.as_ref().ok_or_else(|| invariant("natural-file import lost its genesis receiver"))?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs
+@@ -125,3 +125,101 @@
+     }).unwrap();
+     caller.retire(grant());
+ }
++
++struct ClosingStream {
++    mode:String,
++    scratch:Option<Vec<u8>>,
++    trace:Arc<std::sync::Mutex<Vec<&'static str>>>,
++    closing:bool,
++}
++
++impl ClosingStream {
++    fn mark(&self, event:&'static str){self.trace.lock().unwrap().push(event);}
++}
++
++impl Drop for ClosingStream {
++    fn drop(&mut self){self.mark("drop");}
++}
++
++impl NaturalFileStream<usize> for ClosingStream {
++    fn push(&mut self,chunk:&[u8])->Result<(),MediaError>{
++        assert!(!self.closing);
++        self.mark("push");
++        self.scratch=Some(chunk.to_vec());
++        if self.mode=="push-refusal"{return Err(MediaError::Payload("test".into(),"push refusal".into()));}
++        Ok(())
++    }
++    fn finish(&mut self)->Result<Option<usize>,MediaError>{
++        assert!(!self.closing);
++        self.mark("finish");
++        if self.mode=="finish-refusal"{return Err(MediaError::Payload("test".into(),"finish refusal".into()));}
++        Ok(Some(self.scratch.as_ref().unwrap().len()))
++    }
++    fn take_notice(&mut self)->Option<NaturalFileNotice>{self.mark("notice");None}
++    fn begin_close(&mut self){assert!(!self.closing);self.closing=true;self.mark("begin-close");}
++    fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
++        assert_eq!(body,NATURAL_STREAM_CLOSE_BODY);
++        Ok(RetirementDemand{release_bytes:self.scratch.as_ref().map_or(0,Vec::capacity),depth:1,..Default::default()})
++    }
++    fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++        assert!(self.closing);
++        let release_bytes=self.close_demands(body).unwrap().release_bytes;
++        assert!(effect.grant().maximum_release_bytes>=release_bytes);
++        assert!(effect.performed(1).unwrap());
++        self.mark("retire");
++        self.scratch=None;
++        natural_file_retirement::settled(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:release_bytes,..Default::default()})),1)
++    }
++    fn terminal_is_empty(&self)->bool{self.closing&&self.scratch.is_none()}
++}
++
++#[test]
++fn streamed_parser_closes_once_before_publication_or_after_refusal() {
++    let law:serde_json::Value=serde_json::from_str(include_str!("../../🧫️fixtures/🚰️streamed-decode/close.json")).unwrap();
++    let input=law["input"].as_u64().unwrap() as usize;
++    for row in law["cases"].as_array().unwrap(){
++        let mode=row["mode"].as_str().unwrap();
++        let trace=Arc::new(std::sync::Mutex::new(Vec::new()));
++        let mut caller=caller();
++        let mut decoder=StreamedNaturalDecodeCursor::new(
++            Some(vec![7;input]),None,input,semio_framework::ToolExecutionContract::resumable(1,8_192,input as u64,1<<25,7_500,1,1),
++            Box::new(ClosingStream{mode:mode.into(),scratch:None,trace:trace.clone(),closing:false}),
++        );
++        let mut snapshot=None;
++        let mut refused=false;
++        caller.turn(grant(),|cx|cx.with_original_work_loan(64,u64::MAX,|cx|{
++            match decoder.advance(cx){
++                Ok(NaturalFileDecodeStep::Complete{snapshot:value,progress})=>{snapshot=Some(value);assert_eq!(progress.decoded_items,1);}
++                Err(_)=>refused=true,
++                _=>panic!("file did not reach a decisive step"),
++            }
++            Ok::<(),OriginalTurnFailure>(())
++        })).unwrap();
++        assert_eq!(refused,mode!="success");
++        assert_eq!(snapshot,(mode=="success").then_some(input));
++        assert!(decoder.stream.is_some());
++        assert_eq!(decoder.retirement_demands(0).unwrap().release_bytes,input);
++        assert_eq!(decoder.retirement_demands(1024).unwrap().release_bytes,input);
++
++        let denied=RetainedCloneGrant{maximum_release_bytes:0,..grant()};
++        let before=trace.lock().unwrap().clone();
++        caller.turn(denied,|cx|cx.with_original_work_loan(64,u64::MAX,|cx|{
++            if refused{decoder.close_original_step(cx)?;}else{assert!(!decoder.finish_before_publication(cx)?);}
++            Ok::<(),OriginalTurnFailure>(())
++        })).unwrap();
++        assert!(decoder.stream.is_some());
++        assert_eq!(*trace.lock().unwrap(),before);
++
++        for _ in 0..8 {
++            if decoder.stream.is_none(){break;}
++            caller.turn(grant(),|cx|cx.with_original_work_loan(64,u64::MAX,|cx|{
++                if refused{decoder.close_original_step(cx)?;}else{decoder.finish_before_publication(cx)?;}
++                Ok::<(),OriginalTurnFailure>(())
++            })).unwrap();
++        }
++        assert!(decoder.stream.is_none());
++        let expected:Vec<&str>=row["events"].as_array().unwrap().iter().map(|event|event.as_str().unwrap()).collect();
++        assert_eq!(*trace.lock().unwrap(),expected);
++        caller.retire(grant());
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧫️fixtures/🚰️streamed-decode/close.json
+@@ -0,0 +1,8 @@
++{
++  "input": 32,
++  "cases": [
++    {"mode":"success","events":["push","finish","notice","begin-close","retire","drop"]},
++    {"mode":"push-refusal","events":["push","notice","begin-close","retire","drop"]},
++    {"mode":"finish-refusal","events":["push","finish","notice","begin-close","retire","drop"]}
++  ]
++}

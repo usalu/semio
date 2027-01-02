@@ -5,7 +5,37 @@ const MAGIC=[0x49,0x46,0x43,0x4a,1];
 const NULL=0,FALSE=1,TRUE=2,UNSIGNED=3,NEGATIVE=4,STRING=5,ARRAY=6,OBJECT=7;
 export const MAXIMUM_PACK_DEPTH=512;
 class Writer{readonly bytes:number[]=[];varint(value:number):void{if(!Number.isSafeInteger(value)||value<0)throw Error("ifc json pack: unsigned integer expected");for(;value>=128;value=Math.floor(value/128))this.bytes.push(value%128|128);this.bytes.push(value);}byte(value:number):void{this.bytes.push(value);}}
-class Reader{at=0;readonly bytes:Uint8Array;constructor(bytes:Uint8Array){this.bytes=bytes;}byte():number{if(this.at>=this.bytes.length)throw Error("ifc json pack: truncated");return this.bytes[this.at++]!;}varint():number{let value=0,scale=1;for(;;){const b=this.byte();value+=(b&127)*scale;if(b<128)return value;scale*=128;if(scale>2**49)throw Error("ifc json pack: oversized integer");}}take(length:number):Uint8Array{if(this.at+length>this.bytes.length)throw Error("ifc json pack: truncated");const slice=this.bytes.subarray(this.at,this.at+length);this.at+=length;return slice;}}
+const MAXIMUM_PACK_PAYLOAD_BYTES = 1 << 25;
+class Reader {
+  at = 0;
+  constructor(readonly bytes: Uint8Array) {}
+  byte(): number {
+    if (this.at >= this.bytes.length) throw Error("ifc json pack: truncated");
+    return this.bytes[this.at++]!;
+  }
+  varint(): number {
+    let value = 0, scale = 1;
+    for (;;) {
+      const byte = this.byte();
+      value += (byte & 127) * scale;
+      if (!Number.isSafeInteger(value)) throw Error("ifc json pack: oversized integer");
+      if (byte < 128) return value;
+      scale *= 128;
+      if (scale > 2 ** 49) throw Error("ifc json pack: oversized integer");
+    }
+  }
+  count(minimumBytes: number): number {
+    const count = this.varint();
+    if (count > Math.floor((this.bytes.length - this.at) / minimumBytes)) throw Error("ifc json pack: truncated");
+    return count;
+  }
+  take(length: number): Uint8Array {
+    if (length > this.bytes.length - this.at) throw Error("ifc json pack: truncated");
+    const start = this.at;
+    this.at += length;
+    return this.bytes.subarray(start, this.at);
+  }
+}
 /** 🥡️ Encode a JSON value into the language-neutral IFCJ container: interned strings in first-use order, LEB128 integers, object members in source order. */
 export function encodeJsonPayload(root:PackJson):Uint8Array{
  const strings=new Map<string,number>(),body=new Writer();
@@ -26,12 +56,12 @@ export function encodeJsonPayload(root:PackJson):Uint8Array{
  return Uint8Array.from([...head.bytes,...body.bytes]);
 }
 /** 🗜️ Compress the IFCJ payload as one raw DEFLATE stream (RFC 1951) at maximum effort; every committed resource is exactly this output. */
-export const encodeJsonPack=(root:PackJson):Uint8Array=>deflateRawSync(encodeJsonPayload(root),{level:9});
+export const encodeJsonPack=(root:PackJson):Uint8Array=>Uint8Array.from(deflateRawSync(encodeJsonPayload(root),{level:9}));
 /** 🥠️ Independent TypeScript reader of the IFCJ payload, the oracle for the Rust reader. */
 export function decodeJsonPayload(payload:Uint8Array):PackJson{
- const input=new Reader(payload),decoder=new TextDecoder("utf-8",{fatal:true});
+ const input=new Reader(payload),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
  for(const b of MAGIC)if(input.byte()!==b)throw Error("ifc json pack: bad magic");
- const strings=Array.from({length:input.varint()},()=>decoder.decode(input.take(input.varint()))),str=(id:number):string=>strings[id]??(()=>{throw Error("ifc json pack: string index");})();
+ const strings=Array.from({length:input.count(1)},()=>decoder.decode(input.take(input.varint()))),str=(id:number):string=>strings[id]??(()=>{throw Error("ifc json pack: string index");})();
  const read=(depth:number):PackJson=>{
   if(depth>MAXIMUM_PACK_DEPTH)throw Error("ifc json pack: depth");
   switch(input.byte()){
@@ -39,14 +69,31 @@ export function decodeJsonPayload(payload:Uint8Array):PackJson{
    case FALSE:return false;
    case TRUE:return true;
    case UNSIGNED:return input.varint();
-   case NEGATIVE:return -input.varint()-1;
+   case NEGATIVE: {
+     const decoded = -input.varint() - 1;
+     if (!Number.isSafeInteger(decoded)) throw Error("ifc json pack: oversized integer");
+     return decoded;
+   }
    case STRING:return str(input.varint());
-   case ARRAY:return Array.from({length:input.varint()},()=>read(depth+1));
-   case OBJECT:{const result:Record<string,PackJson>={};for(let n=input.varint();n--;){const key=str(input.varint());result[key]=read(depth+1);}return result;}
+   case ARRAY:return Array.from({length:input.count(1)},()=>read(depth+1));
+   case OBJECT: {
+     const result: Record<string, PackJson> = {};
+     for (let count = input.count(2); count--; ) {
+       const key = str(input.varint());
+       if (Object.hasOwn(result, key)) throw Error("ifc json pack: duplicate member");
+       const value = read(depth + 1);
+       if (key === "__proto__") {
+         Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
+       } else {
+         result[key] = value;
+       }
+     }
+     return result;
+   }
    default:throw Error("ifc json pack: tag");
   }
  };
  const root=read(0);if(input.at!==payload.length)throw Error("ifc json pack: trailing bytes");return root;
 }
 /** 📤️ Inflate and decode a committed IFCJ resource. */
-export const decodeJsonPack=(pack:Uint8Array):PackJson=>decodeJsonPayload(inflateRawSync(pack));
+export const decodeJsonPack=(pack:Uint8Array):PackJson=>decodeJsonPayload(inflateRawSync(pack,{maxOutputLength:MAXIMUM_PACK_PAYLOAD_BYTES}));

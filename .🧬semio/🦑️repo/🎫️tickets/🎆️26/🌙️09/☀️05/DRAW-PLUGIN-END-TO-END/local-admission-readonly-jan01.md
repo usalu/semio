@@ -1,0 +1,5 @@
+# Local admission read-only check
+
+At approximately 06:37 UTC, repo capacity and leases reported warden hold with warning memory pressure; capacity evaluation had roughly 274 MiB headroom, no idle grants and no deadlock. Queue decisions were memory or queue-order waits. The Draw native release wrapper was PID 88651 with memory waiter 88657 (1,280 MiB); Vite was PID 88793 with waiter 88798. Both exact receipts were still waiting per coordinator. The separately inspected PID 38798 is an unrelated stdio-mesh describer, and its own lease reported progressing; it is not the Draw producer. The capacity and lease observations are snapshots, not proof that any long-running job is stale.
+
+No authorized owner-advertised release, verified stale ledger entry or immediately available capacity was identified. No producer was restarted and no service or ledger was modified. Awaiting normal admission is the established local route; prior remote readiness did not establish dispatch admission. The independent Draw asset identity issue is recorded in `asset-hash-preview-integrity.md`.

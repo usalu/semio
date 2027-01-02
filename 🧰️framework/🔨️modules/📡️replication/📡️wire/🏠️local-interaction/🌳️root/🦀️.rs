@@ -9,7 +9,7 @@ use semio_framework_value::ValueError;
 mod update;
 pub use update::{LocalInteractionRootPatch,LocalInteractionRootUpdate,LocalInteractionWork};
 
-#[derive(Clone,Default,Debug,PartialEq,Eq)]
+#[derive(Clone,Default,Debug,PartialEq,Eq,semio_framework_value::RetainedClone)]
 pub struct LocalInteractionRoot {
     selection:OrderedMap<DomainSelection>,
     active_mode:OrderedMap<SelectionMode>,

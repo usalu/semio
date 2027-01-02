@@ -14,7 +14,7 @@ import { fixtureOriginalWorkStock } from "@semio-tech/framework/actor/retained-t
 // #region 🔌️Adapters
 import { cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildTaskManagerTableScene, createTaskManagerDispatcher, documentTransferTasksV1, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, operationTasksV1, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
+import { buildTaskManagerTableScene, createTaskManagerDispatcher, documentTransferTasksV1, iconRenderExportTasksV1, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, operationTasksV1, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
 import { type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/💼️job-ledger/🟦️.ts";
 import { type AgentConversationEntry } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import runningTasks from "../🧫️fixtures/🏃️running-tasks.json";
@@ -379,6 +379,17 @@ describe("running tasks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel Reconstruct" }));
     expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label")).filter((name) => name === "Resume Fill" || name === "Suspend Reconstruct")).toEqual([]);
     expect([onSuspend.mock.calls[0]?.[0].id, onResume.mock.calls[0]?.[0].id, onCancel.mock.calls[0]?.[0].id]).toEqual(["toolRun:wfc-2#1", "toolRun:wfc-2#2", "toolRun:wfc-2#2"]);
+  });
+
+  it.each([ ["en", "Image 1 of 2 · 71%"], ["de", "Bild 1 von 2 · 71 %"] ] as const)("exposes image rendering progress to the bar and screen reader in %s", (locale, text) => {
+    const row = { job: 1, owner: "shooting", label: "front.svg", total: 2, completed: 1, work: 1.5, atMs: Date.now(), cancelling: false, stage: "rendering" as const };
+    const { rerender } = render(<TaskManagerTasksPanel tasks={iconRenderExportTasksV1([row], locale)} controls={NO_CONTROLS} />);
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("71");
+    expect(bar.getAttribute("aria-valuetext")).toContain(text);
+    rerender(<TaskManagerTasksPanel tasks={iconRenderExportTasksV1([{ ...row, work: 2, stage: "packaging" }], locale)} controls={NO_CONTROLS} />);
+    expect(bar.getAttribute("aria-valuenow")).toBe("95");
+    expect(bar.getAttribute("aria-valuetext")).toContain(locale === "de" ? "Bilder werden verpackt" : "Packaging images");
   });
 
   it("keeps running tasks available when the actor table folds", () => {

@@ -2,6 +2,20 @@
   "cases": [
     {
       "locale": "en",
+      "key": "ui.common.loadingSurfaceStalled",
+      "options": {},
+      "normal": "Loading is taking longer than expected.",
+      "beginner": "Loading is taking longer than expected."
+    },
+    {
+      "locale": "de",
+      "key": "ui.common.loadingSurfaceStalled",
+      "options": {},
+      "normal": "Das Laden dauert länger als erwartet.",
+      "beginner": "Das Laden dauert länger als erwartet."
+    },
+    {
+      "locale": "en",
       "key": "ui.host.inputDraftConflict",
       "options": {},
       "normal": "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value.",

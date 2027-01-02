@@ -1,0 +1,48 @@
+{
+  "canvas": [
+    120,
+    80
+  ],
+  "background": "#20a050",
+  "shape": [
+    25,
+    20,
+    50,
+    40
+  ],
+  "blur": 3,
+  "cases": [
+    {
+      "name": "invisible normal effect",
+      "opacity": 0,
+      "blend": "normal",
+      "paints": 0,
+      "filters": 0,
+      "clears": false
+    },
+    {
+      "name": "visible normal effect",
+      "opacity": 1,
+      "blend": "normal",
+      "paints": 1,
+      "filters": 1,
+      "clears": false
+    },
+    {
+      "name": "transparent alpha mask",
+      "opacity": 0,
+      "blend": "maskAlpha",
+      "paints": 1,
+      "filters": 0,
+      "clears": true
+    },
+    {
+      "name": "transparent luminance mask",
+      "opacity": 0,
+      "blend": "maskLuminance",
+      "paints": 1,
+      "filters": 0,
+      "clears": true
+    }
+  ]
+}

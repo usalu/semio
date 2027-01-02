@@ -1,0 +1,38 @@
+{
+  "files": {
+    "🖼️assets/🔤️fonts/draw.woff2": "byte fixture font",
+    "🖼️assets/👆️cursor/draw.svg": "<svg></svg>"
+  },
+  "cases": [
+    {
+      "name": "same physical sources and published bytes",
+      "change": "none",
+      "valid": true
+    },
+    {
+      "name": "same-size changed physical source",
+      "change": "source",
+      "valid": false
+    },
+    {
+      "name": "missing physical source",
+      "change": "missing-source",
+      "valid": false
+    },
+    {
+      "name": "published bytes differ from issued copy",
+      "change": "published",
+      "valid": false
+    },
+    {
+      "name": "published asset lacks producer evidence",
+      "change": "unissued",
+      "valid": false
+    },
+    {
+      "name": "issued public asset missing from candidate",
+      "change": "omitted",
+      "valid": false
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 /** 🎨️ The colour of one facet: linear light in, sRGB out, without a filmic curve. */
 import * as THREE from "three";
 import type { IconRenderLights, IconRenderRequest } from "@semio-tech/ui-styling";
+import { iconMaskFade } from "../../🎨️material/mask-fade.ts";
 
 export type Vector = readonly [number, number, number];
 
@@ -27,7 +28,7 @@ export function surfaceColor(material: THREE.Material): SurfaceColor {
     base: color ? linear(color) : [1, 1, 1],
     emissive: emissive ? linear(emissive, emissiveIntensity ?? 1) : [0, 0, 0],
     lit: isMeshBasicMaterial !== true,
-    opacity: material.transparent ? Math.min(1, Math.max(0, material.opacity)) : 1,
+    opacity: iconMaskFade.get(material) ?? (material.transparent ? Math.min(1, Math.max(0, material.opacity)) : 1),
   };
 }
 

@@ -2,7 +2,7 @@
 //! model view that leaves hidden zones out of the scene, of picking and of the gestures. Nothing of it touches the document.
 
 use crate::editor_commands::refusal;
-use crate::scene::{energy_model_scene_parts, EnergySceneDoor, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
+use crate::scene::{energy_model_scene_for_view, EnergySceneDoor, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
 use crate::config::{self, EnergyModelWindowConfig, EnergyModelWindowConfigMutation, SetHiddenZones};
 use semio_plugin::{ActionDefinition, ActionKind, InteractiveJobClassification};
 use semio_ui_locale::{Locale, LocalizedLabel};
@@ -156,11 +156,9 @@ impl<'a, M: EnergySceneModel> Visible<'a, M> {
     pub fn selection(&self, selection: &[u32]) -> Vec<u32> {
         selection.iter().copied().filter(|id| !self.concealed.contains(id)).collect()
     }
-    /// 🧊️ Replaces the geometry of a scene built from the whole model, so its camera and fit stay those of the whole model.
-    pub fn restrict(&self, scene: &mut semio_plugin::World3dScene, style: &EnergySceneStyle<'_>) {
-        if !self.concealed.is_empty() {
-            (scene.meshes_json, scene.instances_json) = energy_model_scene_parts(self, style);
-        }
+    /// 🧊️ Builds the visible geometry with the unfiltered model's camera and fit.
+    pub fn scene(&self, style: &EnergySceneStyle<'_>, domain: Option<(&str, &str)>) -> semio_plugin::World3dScene {
+        energy_model_scene_for_view(self.model, self, style, domain)
     }
     /// 📣️ The line that says something is hidden.
     pub fn notice(&self, locale: Locale) -> Option<String> {

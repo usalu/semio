@@ -1,19 +1,18 @@
-import catalogPolicy from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json";
 import { createGlbStreamFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
 import { BYTE_CHUNK_BYTES, parseByteFileUrl } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { StoredZipStream } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts";
 import { BundleBudget } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts";
-import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX, type SegmentedDownloadSinkFactory } from "../../../../📤️SegmentedDownload/🟦️.ts";
+import { drainSegmentedMediaExport, parseSegmentedDownloadMarker, type SegmentedDownloadSinkFactory } from "../../../../📤️SegmentedDownload/🟦️.ts";
 
+import planSchema from "./🧬️.json" with { type: "json" };
+
+const { segmentedMediaType, maximumInlinePlanBytes, maximumSegmentedPlanBytes } = planSchema.$defs.transport.const;
+export const RETAINED_ZIP_PLAN_MEDIA_TYPE = segmentedMediaType;
 export const RETAINED_ZIP_ENCODING = "retained-zip-v1";
-export const RETAINED_ZIP_PLAN_MEDIA_TYPE = "application/vnd.semio.retained-zip-plan+json";
-export const RETAINED_ZIP_MAXIMUM_BYTES = catalogPolicy.const.streamedArchiveBytes;
-const maximumInlinePlanBytes = 256 * 1024;
-const maximumPagedPlanBytes = 5 * 1024 * 1024;
+export const RETAINED_ZIP_MAXIMUM_BYTES = 3 * 1024 * 1024;
 const maximumInlineMemberBytes = 750_000;
 const utf8 = new TextEncoder();
 const loneSurrogate = /[\uD800-\uDFFF]/u;
-const invalidFilename = /[/\\\u0000-\u001f\u007f-\u009f:]/;
 const invalidArchivePath = /[^A-Za-z0-9._/-]/;
 
 /** 📏 The requested retained archive exceeds the admitted ZIP extent before delivery. */
@@ -36,25 +35,26 @@ type Delivery = Readonly<{
 }>;
 
 function inlineBytes(value: string) {
-  if (value.length > Math.ceil(maximumInlineMemberBytes / 3) * 4) throw new Error("retained-zip.extent");
   const decoded = atob(value);
   if (btoa(decoded) !== value) throw new Error("retained-zip.invalid-base64");
   return Uint8Array.from(decoded, char => char.charCodeAt(0));
 }
 
 /** 📋️ Admits all entries, including the final ZIP framing, before reading or writing any attachment. */
-export function decodeRetainedZipPlan(data: string) {
-  if (data.length > maximumInlinePlanBytes || utf8.encode(data).length > maximumInlinePlanBytes) throw Error("retained-zip.invalid-plan");
-  return decodePlan(data);
+export function decodeRetainedZipPlan(data: string): { revision: string; entries: PlannedEntry[]; archiveBytes: number } {
+  if (data.length > maximumInlinePlanBytes || utf8.encode(data).length > maximumInlinePlanBytes) throw new Error("retained-zip.invalid-plan");
+  return parseRetainedZipPlan(data);
 }
 
-function decodePlan(data: string): { revision: string; entries: PlannedEntry[]; archiveBytes: number } {
+type RetainedZipPlan = ReturnType<typeof parseRetainedZipPlan>;
+
+function parseRetainedZipPlan(data: string): { revision: string; entries: PlannedEntry[]; archiveBytes: number } {
   const invalid = () => new Error("retained-zip.invalid-plan");
   const plan: unknown = JSON.parse(data);
   if (plan === null || typeof plan !== "object" || Object.keys(plan).length !== 3 ||
       !("version" in plan) || plan.version !== 1 || !("revision" in plan) || typeof plan.revision !== "string" ||
-      plan.revision.length !== 64 || !/^[0-9a-f]{64}$/.test(plan.revision) || !("entries" in plan) || !Array.isArray(plan.entries) ||
-      plan.entries.length < 1 || plan.entries.length > catalogPolicy.const.meshCount + 1) throw invalid();
+      !/^[0-9a-f]{64}$/.test(plan.revision) || !("entries" in plan) || !Array.isArray(plan.entries) ||
+      plan.entries.length < 1 || plan.entries.length > 33) throw invalid();
   const paths = new Set<string>();
   const budget = new BundleBudget();
   const entries = plan.entries.map((entry: unknown): PlannedEntry => {
@@ -70,7 +70,6 @@ function decodePlan(data: string): { revision: string; entries: PlannedEntry[]; 
     if ("reference" in entry && typeof entry.reference === "string") {
       const file = parseByteFileUrl(entry.reference);
       if (file === null) throw invalid();
-      if (file.byteSize > catalogPolicy.const.meshBytes) throw Error("retained-zip.member-size");
       planned = { path, size: file.byteSize, reference: entry.reference };
     } else {
       const bytes = "text" in entry && typeof entry.text === "string" && !loneSurrogate.test(entry.text) ? utf8.encode(entry.text)
@@ -85,56 +84,56 @@ function decodePlan(data: string): { revision: string; entries: PlannedEntry[]; 
   return { revision: plan.revision, entries, archiveBytes: budget.archiveBytes() };
 }
 
-/** 🧳️ Writes ZIP records in order and publishes only while the original actor still owns the snapshot. */
-export async function deliverRetainedZipPlan(filename: string, mimeType: string, data: string, delivery: Delivery): Promise<number> {
-  assertZipDownload(filename, mimeType, delivery);
-  return deliverZip(filename, decodeRetainedZipPlan(data), delivery);
-}
-
-/** 📃️ Drains the bounded plan handle before opening the user's ZIP destination. */
-export async function deliverSegmentedRetainedZipPlan(
-  filename: string, operation: string, marker: string | undefined, takeChunk: (operation: bigint) => Promise<Uint8Array | undefined>, delivery: Delivery,
-): Promise<number> {
-  assertZipDownload(filename, "application/zip", delivery);
-  if (marker !== SEGMENTED_DOWNLOAD_MARKER_PREFIX + "identity") throw Error("retained-zip.invalid-plan");
-  const { signal, active } = delivery;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const parts: string[] = [];
-  await drainSegmentedMediaExport(filename, RETAINED_ZIP_PLAN_MEDIA_TYPE, operation, marker, id => {
-    signal.throwIfAborted();
-    if (!active()) throw Error("retained-zip.owner-retired");
-    return takeChunk(id);
-  }, {
-    signal, maximumBytes: maximumPagedPlanBytes,
-    sinkFactory: async () => ({
-      write: async chunk => { parts.push(decoder.decode(chunk, { stream: true })); },
-      close: async () => { parts.push(decoder.decode()); },
-      abort: async () => { parts.length = 0; },
-    }),
-  });
-  const data = parts.join("");
-  parts.length = 0;
-  assertZipActive(delivery);
-  return deliverZip(filename, decodePlan(data), delivery);
-}
-
-function assertZipActive({ signal, active }: Delivery): void {
+function assertRetainedZipOwner({ signal, active }: Delivery) {
   signal.throwIfAborted();
-  if (!active()) throw Error("retained-zip.owner-retired");
+  if (!active()) throw new Error("retained-zip.owner-retired");
 }
 
-function assertZipDownload(filename: string, mimeType: string, delivery: Delivery): void {
-  assertZipActive(delivery);
+function assertRetainedZipFilename(filename: string, mimeType: string) {
   if (mimeType !== "application/zip" || utf8.encode(filename).length > 255 || filename.length <= 4 ||
-      loneSurrogate.test(filename) || !filename.toLowerCase().endsWith(".zip") || invalidFilename.test(filename)) {
-    throw Error("retained-zip.invalid-download");
+      loneSurrogate.test(filename) || !filename.toLowerCase().endsWith(".zip") || /[/\\\u0000-\u001f\u007f-\u009f:]/.test(filename)) {
+    throw new Error("retained-zip.invalid-download");
   }
 }
 
-async function deliverZip(filename: string, plan: ReturnType<typeof decodePlan>, delivery: Delivery): Promise<number> {
+/** 🧳️ Writes an inline retained ZIP plan for the original actor's snapshot. */
+export async function deliverRetainedZipPlan(filename: string, mimeType: string, data: string, delivery: Delivery): Promise<number> {
+  assertRetainedZipOwner(delivery);
+  assertRetainedZipFilename(filename, mimeType);
+  return writeRetainedZip(filename, decodeRetainedZipPlan(data), delivery);
+}
+
+/** 🫙️ Reads a bounded UTF-8 plan from the actor before claiming attachment reads or opening the ZIP sink. */
+export async function deliverSegmentedRetainedZipPlan(
+  filename: string, operation: string, marker: string | undefined,
+  takeChunk: (operation: bigint) => Promise<Uint8Array | undefined>, delivery: Delivery,
+): Promise<number> {
+  assertRetainedZipOwner(delivery);
+  assertRetainedZipFilename(filename, "application/zip");
+  if (parseSegmentedDownloadMarker(marker) !== "identity") throw new Error("retained-zip.invalid-plan");
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  const plan: string[] = [];
+  await drainSegmentedMediaExport(filename, RETAINED_ZIP_PLAN_MEDIA_TYPE, operation, marker, (id) => {
+    assertRetainedZipOwner(delivery);
+    return takeChunk(id);
+  }, {
+    signal: delivery.signal,
+    maximumBytes: maximumSegmentedPlanBytes,
+    sinkFactory: async () => ({
+      write: async (bytes) => { assertRetainedZipOwner(delivery); plan.push(decoder.decode(bytes, { stream: true })); },
+      close: async () => { assertRetainedZipOwner(delivery); plan.push(decoder.decode()); },
+      abort: async () => { plan.length = 0; },
+    }),
+  });
+  const parsed = parseRetainedZipPlan(plan.join(""));
+  plan.length = 0;
+  return writeRetainedZip(filename, parsed, delivery);
+}
+
+async function writeRetainedZip(filename: string, { revision, entries, archiveBytes: total }: RetainedZipPlan, delivery: Delivery): Promise<number> {
   const { beginRead, sinkFactory } = delivery;
-  const assertActive = () => assertZipActive(delivery);
-  const { revision, entries, archiveBytes: total } = plan;
+  const assertActive = () => assertRetainedZipOwner(delivery);
+  assertActive();
   const read = await beginRead(revision);
   assertActive();
   const sink = await sinkFactory(filename, "application/zip");
@@ -144,12 +143,10 @@ async function deliverZip(filename: string, plan: ReturnType<typeof decodePlan>,
     assertActive();
     if (part.length > total - written) throw new Error("retained-zip.extent");
     await sink.write(part);
-    assertActive();
     written += part.length;
     delivery.progress?.(Math.min(written, total - 1), total);
   };
   try {
-    assertActive();
     delivery.progress?.(0, total);
     for (const entry of entries) {
       const frame = entry.path.toLowerCase().endsWith(".glb") ? createGlbStreamFraming(entry.size) : undefined;

@@ -1,10 +1,10 @@
 /** 📬️ Hands a finished image export batch out: one file as it is, several as one ZIP, `.pdf` items as the pages of one
- * document, `.dxf` items as one CAD drawing each, and clipboard items as PNG image and SVG text. Cancellation prevents further delivery. */
+ * document, `.dxf` items as one CAD drawing each, and clipboard items as PNG image and SVG text. A cancelled batch hands out nothing. */
 import type { IconRenderResult } from "@semio-tech/ui-react";
 import { localeLanguageV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { writeZip, writeZipCooperatively } from "../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
+import { writeZip } from "../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { writeIconDxf } from "../📐️dxf/🟦️.ts";
-import { iconPdfPage, writeIconPdf, writeIconPdfCooperatively, type IconPdfPage } from "../📕️pdf/🟦️.ts";
+import { iconPdfPage, writeIconPdf, type IconPdfPage } from "../📕️pdf/🟦️.ts";
 import { iconExportText, runIconExportBatch, type IconExportOutcome } from "../🟦️.ts";
 
 export interface IconExportFile {
@@ -32,19 +32,18 @@ export function dataUrlBytes(dataUrl: string): Readonly<{ mimeType: string; byte
   return { mimeType: match[1]!, bytes };
 }
 
-function iconExportFiles(artifacts: readonly IconExportArtifact[], locale: string): { stem: string; files: IconExportFile[]; pages: Extract<IconExportArtifact, { kind: "page" }>[] } {
+/** 🎁️ The one file a batch of files and pages downloads as, `null` for none. */
+export function bundleIconExports(artifacts: readonly IconExportArtifact[], locale: string): IconExportFile | null {
   iconExportText("done", locale);
   const stem = BUNDLE_STEMS[localeLanguageV1(locale) as keyof typeof BUNDLE_STEMS];
   const pages = artifacts.flatMap((artifact) => (artifact.kind === "page" ? [artifact] : []));
   const files: IconExportFile[] = artifacts.flatMap((artifact) => (artifact.kind === "file" ? [{ filename: artifact.filename, mimeType: artifact.mimeType, bytes: artifact.bytes }] : []));
-  return { stem, files, pages };
-}
-
-function iconZipMembers(files: readonly IconExportFile[]): { name: string; bytes: Uint8Array }[] {
+  if (pages.length > 0) files.push({ filename: pages.length === 1 ? pages[0]!.filename : `${stem}.pdf`, mimeType: "application/pdf", bytes: writeIconPdf(pages.map((entry) => entry.page)) });
+  if (files.length < 2) return files[0] ?? null;
   const memberKey = (name: string) => name.normalize("NFC").toLowerCase().normalize("NFC");
   const reserved = new Set(files.map(file => memberKey(file.filename)));
   const emitted = new Set<string>();
-  return files.map(({ filename, bytes }) => {
+  const members = files.map(({ filename, bytes }) => {
     const key = memberKey(filename);
     if (!emitted.has(key)) {
       emitted.add(key);
@@ -58,21 +57,7 @@ function iconZipMembers(files: readonly IconExportFile[]): { name: string; bytes
     reserved.add(memberKey(name));
     return { name, bytes };
   });
-}
-
-/** 🎁️ The one file a batch of files and pages downloads as, or null for none. */
-export function bundleIconExports(artifacts: readonly IconExportArtifact[], locale: string): IconExportFile | null {
-  const { stem, files, pages } = iconExportFiles(artifacts, locale);
-  if (pages.length) files.push({ filename: pages.length === 1 ? pages[0]!.filename : stem + ".pdf", mimeType: "application/pdf", bytes: writeIconPdf(pages.map(entry => entry.page)) });
-  return files.length < 2 ? files[0] ?? null : { filename: stem + ".zip", mimeType: "application/zip", bytes: writeZip(iconZipMembers(files)) };
-}
-
-async function bundleIconExportsCooperatively(artifacts: readonly IconExportArtifact[], locale: string, signal: AbortSignal, yieldToHost: () => Promise<void>): Promise<IconExportFile | null> {
-  const { stem, files, pages } = iconExportFiles(artifacts, locale);
-  signal.throwIfAborted();
-  if (pages.length) files.push({ filename: pages.length === 1 ? pages[0]!.filename : stem + ".pdf", mimeType: "application/pdf", bytes: await writeIconPdfCooperatively(pages.map(entry => entry.page), { signal, yieldToHost }) });
-  signal.throwIfAborted();
-  return files.length < 2 ? files[0] ?? null : { filename: stem + ".zip", mimeType: "application/zip", bytes: await writeZipCooperatively(iconZipMembers(files), { signal, yieldToHost }) };
+  return { filename: `${stem}.zip`, mimeType: "application/zip", bytes: writeZip(members) };
 }
 
 /** 🧩️ Renders one request into what its delivery needs. */
@@ -100,7 +85,7 @@ export async function deliverIconExport(
     current?: () => boolean;
     render: (request: Request, signal: AbortSignal) => Promise<Rendered>;
     download: (file: IconExportFile) => void;
-    copy: (png: Uint8Array, svg: string) => Promise<void>;
+    copy: (png: Uint8Array, svg: string, signal: AbortSignal) => Promise<void>;
     yieldToHost: () => Promise<void>;
     announce?: (text: string, outcome?: IconExportOutcome, warning?: boolean) => void;
   }>,
@@ -119,8 +104,7 @@ export async function deliverIconExport(
     const notice = notices(locale);
     if (current()) host.announce?.(text + (notice ? " " + notice : ""), state, notice ? true : undefined);
   };
-  let finalized = false;
-  const { outcome } = await runIconExportBatch(items.map((item) => ({ filename: item.filename, request: item })), {
+  const result = await runIconExportBatch(items.map((item) => ({ filename: item.filename, request: item })), {
     owner: host.owner, locale: host.locale,
     render: async (item, signal) => {
       const diagnostics = new Set<Code>();
@@ -136,42 +120,36 @@ export async function deliverIconExport(
     },
     deliver: (_filename, result) => void artifacts.push(result),
     yieldToHost: host.yieldToHost,
+    announce: (text, ended) => {
+      if (ended !== "done" && ended !== "failed" && current()) host.announce?.(text, ended);
+    },
     finalize: async (outcome, reason, signal) => {
       const active = () => !signal.aborted && current();
+      if (!active()) return "cancelled";
       const locale = host.locale();
       try {
-        await host.yieldToHost();
-        if (!active()) return "cancelled";
-        const file = await bundleIconExportsCooperatively(artifacts.map(row => row.artifact), locale, signal, host.yieldToHost);
-        await host.yieldToHost();
-        if (!active()) return "cancelled";
+        const file = bundleIconExports(artifacts.map(row => row.artifact), locale);
+        for (const row of artifacts) {
+          const artifact = row.artifact;
+          if (artifact.kind !== "clipboard") continue;
+          await host.copy(artifact.png, artifact.svg, signal);
+          if (!active()) return "cancelled";
+          for (const code of row.diagnostics) delivered.add(code);
+          if (outcome === "done") announce(iconExportText("copied", locale), "done", locale);
+        }
         if (file) {
           host.download(file);
           for (const row of artifacts) if (row.artifact.kind !== "clipboard") for (const code of row.diagnostics) delivered.add(code);
           if (outcome === "done") announce(iconExportText("delivered", locale).replace("{file}", () => file.filename), "done", locale);
         }
-        for (const row of artifacts) {
-          const artifact = row.artifact;
-          if (artifact.kind !== "clipboard") continue;
-          if (!active()) return "cancelled";
-          await host.copy(artifact.png, artifact.svg);
-          if (!active()) return "cancelled";
-          for (const code of row.diagnostics) delivered.add(code);
-          if (outcome === "done") announce(iconExportText("copied", locale), "done", locale);
-        }
-        if (outcome === "failed") announce(iconExportText("failed", locale) + (reason ? ": " + reason : ""), "failed", locale);
-        finalized = true;
+        if (outcome === "failed") announce(iconExportText("failed", locale) + (reason ? `: ${reason}` : ""), "failed", locale);
         return outcome;
       } catch (error) {
-        if (!active()) return "cancelled";
-        announce(iconExportText(copies ? "copyFailed" : "failed", locale) + ": " + (error instanceof Error ? error.message : String(error)), "failed", locale);
-        finalized = true;
+        if (!active() || (error instanceof DOMException && error.name === "AbortError")) return "cancelled";
+        announce(`${iconExportText(copies ? "copyFailed" : "failed", locale)}: ${error instanceof Error ? error.message : String(error)}`, "failed", locale);
         return "failed";
       }
     },
-    announce: (text, ended) => {
-      if ((!ended || ended === "cancelled" || !finalized) && current()) host.announce?.(text, ended);
-    },
   });
-  return outcome;
+  return result.outcome;
 }

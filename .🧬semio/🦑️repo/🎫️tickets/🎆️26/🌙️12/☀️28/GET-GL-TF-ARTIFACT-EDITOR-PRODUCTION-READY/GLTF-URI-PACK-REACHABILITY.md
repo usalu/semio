@@ -1,0 +1,7 @@
+# Embedded URI and Store Pack reachability
+
+Read-only source trace. `🧬️schema/📸️snapshot/🧳️snapshot-root/🌐️retained-uri/🦀️.rs` exposes PrefixedOctets through `RetainedBufferUriNode` and `BufferObjectUri`. The latter belongs to `RetainedBufferObject` → `RetainedBufferList` → `🚪️io/📤️export/🧩️document-root.rs::RetainedDocumentRoot`. A glTF subtree search found references to that export root only in its definition and tests, not in a production caller.
+
+The persisted `GltfSnapshot` holds a typed document and resolved raw buffers (`snapshot-root/🦀️.rs:12–30`). The editor's `gltfExportFile` is a HostOnly publication contract and its active command calls `export_self_contained(snapshot, format)` (`✏️editor/🦀️.rs:116`, `🎮️commands/🦀️.rs:329`); the editor media export calls the same exporter. The Store operation wire is parameterized by the canonical `GltfMutation` type (`🧬️schema/🧬️mutations/🦀️.rs:151–155`), not the separate retained export overlay. No evidence found that this exact PrefixedOctets node reaches the new operation-wire Pack adapter during normal load, edit or export. This is a source-search conclusion, not an installed runtime proof or a guarantee about other canonical text nodes in mutations.
+
+The bounded canonical JSON writer and `ArtifactCanonicalJsonTextCursor` already stream this representation; export/document-root and retained-uri tests exercise the overlay. They do not provide a borrowed Pack text projection or prove the staged overlay is mounted in the editor. No source changes, tests or builds were made in this audit.

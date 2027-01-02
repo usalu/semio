@@ -64,7 +64,7 @@ fn after_paging_keeps_parallel_edges_and_exact_window_controls() {
         let (nodes, edges) = working_records(&graph);
         let step = std::sync::Arc::new(Step { matches: vec![], effects: vec![Effect::SetProperty { target: Target::Edge(fixture["loop"].as_str().unwrap().into()), property: "weight".into(), value: None }] });
         let (nodes, edges, marks, _) = replay(nodes, edges, &[step], Locale::En);
-        let canvas = Canvas { directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), marks, selection: vec![], editable: false, domain: GRAPH_DOMAIN };
+        let canvas = Canvas { directed_edges: DirectedEdges::All, marks, selection: vec![], editable: false, domain: GRAPH_DOMAIN };
         let (marked, _) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, nodes, edges, (0.0, 0.0, 1.0), &config, canvas, Locale::En, "After", &view, fixture["body"].as_str().unwrap()).unwrap();
         let mut pending = vec![&marked];
         let mut marked_surface = None;
@@ -96,4 +96,27 @@ fn ordinary_after_retains_its_configured_camera_and_interactive_navigation() {
     assert!(scene.interactive && scene.browse);
     let camera: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
     assert_eq!((camera["x"].as_f64().unwrap(), camera["y"].as_f64().unwrap(), camera["zoom"].as_f64().unwrap()), (7.0, 8.0, 2.0));
+}
+
+#[test]
+fn preview_prefix_retains_physical_edges_and_authored_coordinates() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("after-replay.json")).unwrap();
+    let node_rows = |rows: &serde_json::Value| serde_json::from_value::<Vec<(String, f64, f64)>>(rows.clone()).unwrap();
+    let nodes: Vec<_> = node_rows(&fixture["nodes"]).into_iter().map(|(id, x, y)| NodeGraphNodeRecord {
+        id, x, y, ..Default::default()
+    }).collect();
+    let edges: Vec<_> = serde_json::from_value::<Vec<(String, String, String)>>(fixture["edges"].clone()).unwrap()
+        .into_iter().map(|(id, source, target)| edge_record(&id, (&source, None), (&target, None))).collect();
+    let mut steps = Vec::new();
+    for frame in fixture["frames"].as_array().unwrap() {
+        let effect = if let Some(position) = frame["move"].as_array() {
+            Effect::Move { node: "a".into(), x: position[0].as_f64().unwrap(), y: position[1].as_f64().unwrap() }
+        } else {
+            Effect::DeleteEdge(frame["remove"].as_str().unwrap().into())
+        };
+        steps.push(std::sync::Arc::new(Step { matches: vec![], effects: vec![effect] }));
+        let (shown_nodes, shown_edges, _, _) = replay(nodes.clone(), edges.clone(), &steps, Locale::En);
+        assert_eq!(shown_nodes.into_iter().map(|node| (node.id, node.x, node.y)).collect::<Vec<_>>(), node_rows(&frame["nodes"]));
+        assert_eq!(shown_edges.into_iter().map(|edge| edge.id).collect::<Vec<_>>(), serde_json::from_value::<Vec<String>>(frame["edges"].clone()).unwrap());
+    }
 }

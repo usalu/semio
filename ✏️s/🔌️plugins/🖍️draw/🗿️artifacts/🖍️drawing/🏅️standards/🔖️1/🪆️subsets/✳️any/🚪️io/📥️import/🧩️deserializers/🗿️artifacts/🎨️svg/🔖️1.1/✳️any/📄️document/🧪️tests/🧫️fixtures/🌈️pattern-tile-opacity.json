@@ -1,0 +1,41 @@
+{
+  "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=",
+  "rows": [
+    {
+      "name": "direct-image",
+      "kind": "direct",
+      "imageOpacity": 0.5,
+      "useOpacity": 1,
+      "paintOpacity": 1,
+      "property": "fill",
+      "expected": 0.5
+    },
+    {
+      "name": "use-opacity",
+      "kind": "use",
+      "imageOpacity": 1,
+      "useOpacity": 0.5,
+      "paintOpacity": 1,
+      "property": "fill",
+      "expected": 0.5
+    },
+    {
+      "name": "nested-opacity",
+      "kind": "use",
+      "imageOpacity": 0.5,
+      "useOpacity": 0.5,
+      "paintOpacity": 0.5,
+      "property": "fill",
+      "expected": 0.125
+    },
+    {
+      "name": "stroke-opacity",
+      "kind": "use",
+      "imageOpacity": 1,
+      "useOpacity": 0.5,
+      "paintOpacity": 0.5,
+      "property": "stroke",
+      "expected": 0.25
+    }
+  ]
+}

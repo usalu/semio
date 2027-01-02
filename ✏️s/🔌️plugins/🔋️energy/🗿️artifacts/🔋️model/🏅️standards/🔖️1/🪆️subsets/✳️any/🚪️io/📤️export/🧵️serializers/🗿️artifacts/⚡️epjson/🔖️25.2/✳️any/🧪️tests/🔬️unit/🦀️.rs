@@ -465,3 +465,26 @@ fn concave_doors_have_reciprocal_energyplus_openings() {
     model.doors.push(wrong_host);
     assert!(epjson_from_model_json(&semio_framework_pack_json::to_json_string(&model)).is_err());
 }
+
+#[test]
+fn wall_infiltration_exchange_requires_the_same_basis_and_a_fraction() {
+    let source = include_str!("../🧫️fixtures/wall-infiltration-exchange.json");
+    let cases: serde_json::Value = serde_json::from_str(source).unwrap();
+    let model = crate::model::test_model_single_zone();
+    for case in cases.as_array().unwrap() {
+        let surfaces = case["walls"].as_array().unwrap().iter().map(|row| entry(row[0].as_str().unwrap(), [
+            field("surface_type", row[1].as_str().unwrap()),
+            field("outside_boundary_condition", row[2].as_str().unwrap()),
+            field("zone_name", "Zone 1"),
+        ]));
+        let document = Object::from_iter([
+            ("Zone", Value::Object(Object::from_iter([entry("Zone 1", [])]))),
+            ("Schedule:Constant", Value::Object(Object::from_iter([entry("Availability", [field("hourly_value", case["fraction"].as_f64().unwrap())])]))),
+            ("BuildingSurface:Detailed", Value::Object(Object::from_iter(surfaces))),
+        ].into_iter().map(|(key, value)| (key.to_string(), value)));
+        let exchange = WallInfiltrationExchange::from_document(&document).unwrap();
+        let zones = exchange.model_zone_ids(&model, |_| "Zone 1".to_string(), |surface| surface.name.clone());
+        assert_eq!(zones.get("zone 1") == Some(&EntityId(1)), case["basis"].as_bool().unwrap(), "{}", case["name"]);
+        assert_eq!(exchange.supports_schedule("availability"), case["schedule"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}

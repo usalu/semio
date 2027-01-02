@@ -258,6 +258,35 @@ fn window_config_paged_registry_opened_actor_owns_new_and_hydrated_partitions_be
 }
 
 #[test]
+fn media_window_borrow_lends_the_exact_unique_config_partition() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📥️retained-pack-load/media-window.json")).unwrap();
+    semio_framework_async::block_on(async {
+        let mut registry = WindowConfigOwnerRegistry::new(protocol::ActorId("media-read".into()));
+        register_retained_load_owners(&mut registry);
+        for row in law["partitions"].as_array().unwrap() {
+            let kind = row["kind"].as_str().unwrap();
+            let window = row["window"].as_str().unwrap();
+            drop(registry.fixture_partition_authority(kind, window).await.unwrap());
+        }
+        for row in law["lookups"].as_array().unwrap() {
+            let window = row["window"].as_str().unwrap();
+            let media = registry.borrow_media_window(window);
+            if row["ambiguous"].as_bool() == Some(true) {
+                assert!(media.is_err(), "{window}");
+            } else if let Some(kind) = row["kind"].as_str() {
+                let exact = registry.borrow(kind, window).unwrap();
+                let borrowed = media.unwrap().unwrap();
+                assert_eq!((borrowed.window_id, borrowed.window_kind_id, borrowed.authority, borrowed.generation, borrowed.revision), (exact.window_id, exact.window_kind_id, exact.authority, exact.generation, exact.revision));
+                assert!(std::ptr::addr_eq(borrowed.state, exact.state));
+            } else {
+                assert!(media.unwrap().is_none(), "{window}");
+            }
+        }
+        close_retained_load_registry(&mut registry);
+    });
+}
+
+#[test]
 fn window_config_paged_registry_retained_pack_load_current_registry_identity_and_reopen_baseline() {
     let fixture = retained_load_fixture();
     assert_eq!(fixture["budgets"]["typedMutationBytes"], 4_096);

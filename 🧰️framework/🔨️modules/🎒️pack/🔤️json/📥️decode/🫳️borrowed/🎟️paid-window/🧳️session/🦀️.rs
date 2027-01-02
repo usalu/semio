@@ -24,6 +24,12 @@ fn quoted(retained: RetirementDemand, exact_work: Option<u64>) -> Result<JsonPai
     let retained = RetirementDemand { copy_bytes: retained.copy_bytes.checked_add(error_copy).ok_or_else(|| ValueError::invariant("JSON diagnostic quote overflow"))?, depth: retained.depth.max(1), ..retained };
     Ok(JsonPaidSessionDemand { retained, minimum_work, exact_work })
 }
+fn quote_fill<const N: usize, S: JsonReadSource + ?Sized>(window: &JsonPaidReadWindow<N>, source: &S) -> Result<JsonPaidSessionDemand, ValueError> {
+    let (demand, minimum, exact) = window.fill_demand(source)?.ok_or_else(|| ValueError::invariant("JSON window lost its source quote"))?;
+    let mut quote = quoted(demand, Some(minimum))?;
+    quote.exact_work = exact.then_some(minimum);
+    Ok(quote)
+}
 fn phase_demand() -> RetirementDemand { RetirementDemand { copy_bytes: size_of::<Phase>(), depth: 1, ..Default::default() } }
 
 /// 🧳️ Owns the grammar, source windows and completed output until explicit handoff or retirement.
@@ -71,6 +77,12 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
     pub fn phase(&self) -> &'static str { match self.phase { Phase::Window => "window", Phase::FillWindow => "fill-window", Phase::History => "history", Phase::FillHistory => "fill-history", Phase::Execute => "execute", Phase::ClearHistory => "retire-history", Phase::ClearWindow => "retire-window", Phase::Ready => "ready", Phase::Fault => "fault", Phase::Published => "published", Phase::Retired => "retired" } }
 
 
+    /// 🪪️ The original Source of the retained grammar receiver.
+    pub fn source_turn(&self)->Option<semio_framework_value::retained_clone::OriginalSourceTurnIdentity>{self.receiver.as_ref().and_then(JsonPaidGrammarReceiver::source_turn)}
+
+    /// 🛂️ The original grammar duplicate-member policy, while its receiver is retained.
+    pub fn member_policy(&self)->Option<crate::JsonMemberPolicy>{self.receiver.as_ref().map(JsonPaidGrammarReceiver::member_policy)}
+
     /// 🧷️ Checks the source retained by this session without reading its bytes.
     pub fn validate_source<S: JsonReadSource + ?Sized>(&self, source: &S) -> Result<(), ValueError> {
         self.receiver.as_ref().ok_or_else(|| ValueError::invariant("JSON session lost its receiver"))?.validate(source)
@@ -89,7 +101,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
             Phase::FillWindow => {
                 let window = self.current.as_ref().ok_or_else(|| ValueError::invariant("JSON session lost its current window"))?;
                 if window.ready() { quoted(phase, Some(1))? }
-                else { let (demand, work) = window.next_demand(source)?.ok_or_else(|| ValueError::invariant("JSON window lost its source quote"))?; quoted(demand, Some(work))? }
+                else { quote_fill(window, source)? }
             }
             Phase::History => {
                 let receiver = self.receiver.as_ref().ok_or_else(|| ValueError::invariant("JSON session lost its receiver"))?;
@@ -104,7 +116,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
             Phase::FillHistory => {
                 let window = self.history.as_ref().ok_or_else(|| ValueError::invariant("JSON session lost its history"))?;
                 if window.ready() { quoted(phase, Some(1))? }
-                else { let (demand, work) = window.next_demand(source)?.ok_or_else(|| ValueError::invariant("JSON history lost its source quote"))?; quoted(demand, Some(work))? }
+                else { quote_fill(window, source)? }
             }
             Phase::Execute => {
                 let receiver = self.receiver.as_ref().ok_or_else(|| ValueError::invariant("JSON session lost its receiver"))?;
@@ -164,7 +176,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
                 Phase::FillWindow => {
                     let window = self.current.as_mut().ok_or_else(|| ValueError::invariant("JSON session lost its current window"))?;
                     if window.ready() { return self.change(Phase::History, control, effect); }
-                    let turn = window.step(source, control, effect); turn.result?;
+                    let turn = window.fill(source, control, effect); turn.result?;
                     if turn.work == 0 { Ok(JsonPaidSessionStep::Yielded) } else { Ok(JsonPaidSessionStep::Progress(window.progress())) }
                 }
                 Phase::History => {
@@ -185,7 +197,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
                 Phase::FillHistory => {
                     let window = self.history.as_mut().ok_or_else(|| ValueError::invariant("JSON session lost its history"))?;
                     if window.ready() { return self.change(Phase::Execute, control, effect); }
-                    let turn = window.step(source, control, effect); turn.result?;
+                    let turn = window.fill(source, control, effect); turn.result?;
                     if turn.work == 0 { Ok(JsonPaidSessionStep::Yielded) } else { Ok(JsonPaidSessionStep::Progress(window.progress())) }
                 }
                 Phase::Execute => {
@@ -302,6 +314,7 @@ impl<V: JsonParsedValue> JsonPaidGrammarSession<V> {
     /// 📐️ Quotes both retained slots and their phase before a caller-owned output handoff.
     pub fn slot_handoff_demand(&self) -> Result<Option<(RetirementDemand, u64)>, ValueError> {
         if self.phase != Phase::Ready { return Ok(None); }
+        if self.output.is_none() { return Err(ValueError::invariant("JSON session lost its completed output")); }
         let bytes = size_of::<Option<V>>().checked_mul(2).and_then(|bytes| bytes.checked_add(size_of::<Phase>())).ok_or_else(|| ValueError::invariant("JSON output slot quote overflow"))?;
         Ok(Some((RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 2)))
     }

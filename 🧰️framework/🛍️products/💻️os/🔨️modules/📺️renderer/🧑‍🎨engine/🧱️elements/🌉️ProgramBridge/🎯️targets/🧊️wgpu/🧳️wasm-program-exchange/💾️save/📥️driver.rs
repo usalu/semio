@@ -3,6 +3,7 @@
 use super::sink::{NativeDownloadSink, NativeMemorySink};
 use semio_os_kernel::{AppCommand, AppDocumentIdentity, AppFrame, MediaExportHandleWire, MediaExportStateWire, pack_rt};
 use semio_plugin::app::{MediaArtifactDescriptor, MediaWireFormat};
+use semio_renderer_wgpu_contracts::ProgramFault;
 use semio_framework_value::FromValue;
 use std::{path::Path, time::{Duration, Instant}};
 
@@ -38,9 +39,33 @@ pub enum NativeSaveOutcome {
     ReferenceRequired,
 }
 
+pub(super) enum NativeMediaRequestFault {
+    Exchange(ProgramFault),
+    Answer(ProgramFault),
+}
+
+impl NativeMediaRequestFault {
+    pub(super) fn terminal_app_refusal(&self) -> bool {
+        matches!(self, Self::Answer(error) if error.fault.as_ref().is_some_and(|fault|
+            fault.origin == semio_framework::FaultOrigin::App && semio_framework::manifest::is_fault_notice_code(&fault.code.0)
+        ))
+    }
+
+    fn program_fault(self, expose_app_notice: bool) -> ProgramFault {
+        let trusted = expose_app_notice && self.terminal_app_refusal();
+        let mut fault = match self { Self::Exchange(fault) | Self::Answer(fault) => fault };
+        if !trusted { fault.fault = None; }
+        fault
+    }
+}
+
+impl From<NativeMediaRequestFault> for ProgramFault {
+    fn from(error: NativeMediaRequestFault) -> Self { error.program_fault(false) }
+}
+
 pub(super) trait NativeMediaPeer {
     fn next_seq(&mut self) -> u64;
-    async fn request(&mut self, command: AppCommand, sequence: u64) -> Result<AppFrame, String>;
+    async fn request(&mut self, command: AppCommand, sequence: u64) -> Result<AppFrame, NativeMediaRequestFault>;
     async fn current(&mut self, instance: u32) -> Result<AppDocumentIdentity, String>;
 }
 
@@ -60,7 +85,7 @@ pub(super) async fn save(
     duration: Duration,
     cancelled: impl Fn() -> bool,
     mut progress: impl FnMut(u64),
-) -> Result<NativeSaveOutcome, String> {
+) -> Result<NativeSaveOutcome, ProgramFault> {
     let deadline = Instant::now().checked_add(duration).ok_or("invalid Save duration")?;
     let current = || !cancelled() && Instant::now() < deadline;
     let mut observed = 0;
@@ -80,10 +105,18 @@ pub(super) async fn save(
         _ => return Err("Save selection has incomplete window scope".into()),
     };
     let seq = peer.next_seq();
-    let submitted = peer.request(AppCommand::SubmitMediaExport {
+    let submitted = match peer.request(AppCommand::SubmitMediaExport {
         seq, port, expected_parent_document_id: document.into(),
         expected_base_revision: owner.base_revision, checkpoint_id: None, variant: selection.map_or(format.variant, |selected| selected.variant),
-    }, seq).await?;
+    }, seq).await {
+        Ok(frame) => frame,
+        Err(error) => {
+            if error.terminal_app_refusal() && (!current() || peer.current(owner.app_instance_id).await.as_ref() != Ok(owner) || !current()) {
+                return Ok(NativeSaveOutcome::Cancelled);
+            }
+            return Err(error.program_fault(true));
+        }
+    };
     let AppFrame::MediaExportSubmitted { in_reply_to, handle } = submitted else { return Err("invalid Save submission result".into()); };
     if in_reply_to != seq || handle.app_instance_id != owner.app_instance_id || handle.parent_document_id != document
         || handle.base_revision != owner.base_revision || handle.operation_id == 0 || handle.generation == 0
@@ -106,7 +139,10 @@ pub(super) async fn save(
     let stopped = peer.request(AppCommand::CancelMediaExport { seq, handle }, seq).await;
     if !matches!(stopped, Ok(AppFrame::Done { in_reply_to }) if in_reply_to == seq) {
         return match result {
-            Err(reason) => Err(format!("Save cancellation did not settle its operation ({reason})")),
+            Err(mut reason) => {
+                reason.text = format!("Save cancellation did not settle its operation ({reason})");
+                Err(reason)
+            }
             _ => Err("Save cancellation did not settle its operation".into()),
         };
     }
@@ -122,12 +158,23 @@ async fn drive(
     current: &impl Fn() -> bool,
     progress: &mut impl FnMut(u64),
     settled: &mut bool,
-) -> Result<NativeSaveOutcome, String> {
+) -> Result<NativeSaveOutcome, ProgramFault> {
     let mut applied = 0;
     let (total, mime_type, descriptor) = loop {
         if !current() { return Ok(NativeSaveOutcome::Cancelled); }
         let seq = peer.next_seq();
-        let frame = peer.request(AppCommand::PollMediaExport { seq, handle: handle.clone() }, seq).await?;
+        let frame = match peer.request(AppCommand::PollMediaExport { seq, handle: handle.clone() }, seq).await {
+            Ok(frame) => frame,
+            Err(error) => {
+                if error.terminal_app_refusal() {
+                    *settled = true;
+                    if !current() || peer.current(owner.app_instance_id).await.as_ref() != Ok(owner) || !current() {
+                        return Ok(NativeSaveOutcome::Cancelled);
+                    }
+                }
+                return Err(error.program_fault(true));
+            }
+        };
         let AppFrame::MediaExportStatus { in_reply_to, handle: answered, state, applied_progress, mime_type, total_bytes, descriptor, detail, .. } = frame else {
             return Err("invalid Save status result".into());
         };
@@ -140,7 +187,7 @@ async fn drive(
             MediaExportStateWire::Failed => {
                 *settled = true;
                 if total_bytes == 0 && descriptor.is_empty() && detail == DECLINED { return Ok(NativeSaveOutcome::ReferenceRequired); }
-                return Err(detail);
+                return Err(detail.into());
             }
             MediaExportStateWire::Complete => break (total_bytes, mime_type, descriptor),
         }
@@ -189,7 +236,7 @@ async fn drive(
         progress(written.max(applied));
         if terminal {
             if !current() { return Ok(NativeSaveOutcome::Cancelled); }
-            if let Some(error) = refusal { return Err(error); }
+            if let Some(error) = refusal { return Err(error.into()); }
             let active = sink.ok_or("Save lost its staged destination")?;
             match active {
                 SaveSink::File(sink) => {
@@ -208,7 +255,7 @@ async fn drive(
         }
         semio_framework_async::yield_once().await;
     }
-    Err(refusal.unwrap_or_else(|| "Save page sequence has no terminal reply".into()))
+    Err(refusal.unwrap_or_else(|| "Save page sequence has no terminal reply".into()).into())
 }
 
 pub(super) fn descriptor_matches(bytes: &[u8], format: &NativeMediaFormat<'_>) -> bool {
@@ -221,19 +268,19 @@ pub(super) fn descriptor_matches(bytes: &[u8], format: &NativeMediaFormat<'_>) -
 
 /// 🧷 Admits one exact Save reply from the KernelClient's decoded frame batch.
 pub(super) fn one_save_reply(
-    frames: Vec<AppFrame>, sequence: u64, fault: impl FnOnce(&[u8], &[u8]) -> String,
-) -> Result<AppFrame, String> {
+    frames: Vec<AppFrame>, sequence: u64, fault: impl FnOnce(&[u8], &[u8]) -> ProgramFault,
+) -> Result<AppFrame, NativeMediaRequestFault> {
     let mut replies = frames.into_iter().filter(|frame| matches!(frame,
         AppFrame::MediaExportSubmitted { .. } | AppFrame::MediaExportStatus { .. } |
         AppFrame::MediaExportChunk { .. } | AppFrame::Media { .. } | AppFrame::Done { .. } | AppFrame::Error { .. }));
-    let answer = replies.next().ok_or("native Save received no protocol answer")?;
-    if replies.next().is_some() { return Err("native Save received multiple protocol answers".into()); }
+    let answer = replies.next().ok_or_else(|| NativeMediaRequestFault::Exchange("native Save received no protocol answer".into()))?;
+    if replies.next().is_some() { return Err(NativeMediaRequestFault::Exchange("native Save received multiple protocol answers".into())); }
     match &answer {
-        AppFrame::Error { in_reply_to: Some(seq), fault: body, report } if *seq == sequence => Err(fault(body, report)),
+        AppFrame::Error { in_reply_to: Some(seq), fault: body, report } if *seq == sequence => Err(NativeMediaRequestFault::Answer(fault(body, report))),
         AppFrame::MediaExportSubmitted { in_reply_to, .. } | AppFrame::MediaExportStatus { in_reply_to, .. } |
         AppFrame::MediaExportChunk { in_reply_to, .. } | AppFrame::Media { in_reply_to, .. } | AppFrame::Done { in_reply_to }
         if *in_reply_to == sequence => Ok(answer),
-        _ => Err("native Save received a foreign protocol answer".into()),
+        _ => Err(NativeMediaRequestFault::Exchange("native Save received a foreign protocol answer".into())),
     }
 }
 
@@ -248,9 +295,9 @@ mod tests {
     impl NativeMediaPeer for Submission {
         fn next_seq(&mut self) -> u64 { 7 }
 
-        async fn request(&mut self, command: AppCommand, _: u64) -> Result<AppFrame, String> {
+        async fn request(&mut self, command: AppCommand, _: u64) -> Result<AppFrame, NativeMediaRequestFault> {
             self.0 = Some(command);
-            Err("stop after submission".into())
+            Err(NativeMediaRequestFault::Exchange("stop after submission".into()))
         }
 
         async fn current(&mut self, _: u32) -> Result<AppDocumentIdentity, String> {
@@ -274,11 +321,28 @@ mod tests {
     }
 
     #[test]
+    fn native_document_capture_submits_exact_analysis_owner() {
+        let owner = AppDocumentIdentity { app_instance_id: 3, base_revision: 10, parent_document_id: Some("room".into()) };
+        let format = NativeMediaFormat { port: "analysis:out", kind: "s.stdio.csv@rfc4180", mime: "text/csv",
+            media_type: semio_framework::MediaType { class: semio_framework::MediaClass::Data, form: semio_framework::MediaForm::Value },
+            reference: false, variant: 0 };
+        let mut peer = Submission::default();
+        let mut output = None;
+        let reply = pin!(save(&mut peer, &owner, &format, None, SaveDestination::Memory { maximum: 1024, output: &mut output },
+            Duration::from_secs(1), || false, |_| {})).poll(&mut Context::from_waker(Waker::noop()));
+        assert_eq!(reply, Poll::Ready(Err("stop after submission".into())));
+        assert!(matches!(peer.0, Some(AppCommand::SubmitMediaExport {
+            seq: 7, ref port, ref expected_parent_document_id, expected_base_revision: 10, checkpoint_id: None, variant: 0,
+        }) if port == "analysis:out" && expected_parent_document_id == "room"));
+        assert!(output.is_none());
+    }
+
+    #[test]
     fn native_capture_retires_an_owned_submission_with_stale_selection_generation() {
         struct StaleSelection { stopped: bool, next: u64 }
         impl NativeMediaPeer for StaleSelection {
             fn next_seq(&mut self) -> u64 { self.next += 1; self.next }
-            async fn request(&mut self, command: AppCommand, seq: u64) -> Result<AppFrame, String> {
+            async fn request(&mut self, command: AppCommand, seq: u64) -> Result<AppFrame, NativeMediaRequestFault> {
                 match command {
                     AppCommand::SubmitMediaExport { .. } => Ok(AppFrame::MediaExportSubmitted {
                         in_reply_to: seq, handle: MediaExportHandleWire {
@@ -307,6 +371,62 @@ mod tests {
             Duration::from_secs(1), || false, |_| {})).poll(&mut Context::from_waker(Waker::noop()));
         assert_eq!(reply, Poll::Ready(Err("Save submission does not match the mounted selection".into())));
         assert!(peer.stopped && output.is_none());
+    }
+
+    #[test]
+    fn correlated_app_refusals_preserve_the_diagnostic_and_only_transport_failures_cancel() {
+        use semio_framework::{Fault, FaultCode, FaultOrigin};
+        use semio_framework_value::ToValue;
+        use super::super::super::wasm_program_exchange::app_frame_program_fault;
+
+        const CODE: &str = "acoustic.playback.spatial-source-duration-limit";
+        struct Peer { submit_refusal: bool, foreign_poll: bool, stale_revision: bool, cancellations: usize, seq: u64 }
+        impl NativeMediaPeer for Peer {
+            fn next_seq(&mut self) -> u64 { self.seq += 1; self.seq }
+            async fn request(&mut self, command: AppCommand, seq: u64) -> Result<AppFrame, NativeMediaRequestFault> {
+                let frame = match command {
+                    AppCommand::SubmitMediaExport { .. } if !self.submit_refusal => AppFrame::MediaExportSubmitted {
+                        in_reply_to: seq, handle: MediaExportHandleWire {
+                            app_instance_id: 3, parent_document_id: "room".into(), base_revision: 10, operation_id: 4, generation: 11,
+                        },
+                    },
+                    AppCommand::SubmitMediaExport { .. } | AppCommand::PollMediaExport { .. } => {
+                        let fault = Fault::new(FaultOrigin::App, FaultCode::new(CODE), "private producer diagnostic");
+                        AppFrame::Error { in_reply_to: Some(seq + u64::from(self.foreign_poll)), fault: pack_rt::encode_wire_value(&fault.to_value()), report: Vec::new() }
+                    }
+                    AppCommand::CancelMediaExport { handle, .. } => {
+                        assert_eq!((handle.operation_id, handle.generation), (4, 11));
+                        self.cancellations += 1;
+                        AppFrame::Done { in_reply_to: seq }
+                    }
+                    _ => panic!("a refused export must not deliver bytes"),
+                };
+                one_save_reply(vec![frame], seq, app_frame_program_fault)
+            }
+            async fn current(&mut self, _: u32) -> Result<AppDocumentIdentity, String> {
+                Ok(AppDocumentIdentity { app_instance_id: 3, base_revision: 10 + u64::from(self.stale_revision), parent_document_id: Some("room".into()) })
+            }
+        }
+
+        let owner = AppDocumentIdentity { app_instance_id: 3, base_revision: 10, parent_document_id: Some("room".into()) };
+        let format = NativeMediaFormat { port: "playback:out", kind: "s.stdio.wav@riff-pcm", mime: "audio/wav",
+            media_type: semio_framework::MediaType { class: semio_framework::MediaClass::Presentation, form: semio_framework::MediaForm::Sequence },
+            reference: false, variant: 0 };
+        let cases = [(true, false, false), (false, false, false), (false, true, false), (true, false, true), (false, false, true)];
+        for (submit_refusal, foreign_poll, stale_revision) in cases {
+            let mut peer = Peer { submit_refusal, foreign_poll, stale_revision, cancellations: 0, seq: 0 };
+            let mut output = None;
+            let reply = pin!(save(&mut peer, &owner, &format, None, SaveDestination::Memory { maximum: 1024, output: &mut output },
+                Duration::from_secs(1), || false, |_| {})).poll(&mut Context::from_waker(Waker::noop()));
+            if stale_revision {
+                assert_eq!(reply, Poll::Ready(Ok(NativeSaveOutcome::Cancelled)));
+            } else {
+                let Poll::Ready(Err(error)) = reply else { panic!("expected a settled refusal") };
+                assert_eq!(error.fault.as_ref().map(|fault| fault.code.0.as_str()), (!foreign_poll).then_some(CODE));
+            }
+            assert_eq!(peer.cancellations, usize::from(foreign_poll));
+            assert!(output.is_none());
+        }
     }
 
     #[test]

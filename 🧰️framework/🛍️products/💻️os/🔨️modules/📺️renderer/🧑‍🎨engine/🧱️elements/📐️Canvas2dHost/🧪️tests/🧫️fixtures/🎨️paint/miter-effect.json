@@ -1,0 +1,33 @@
+{
+  "canvas": [
+    240,
+    180
+  ],
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        100,
+        140
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        120,
+        70
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        110,
+        140
+      ]
+    }
+  ],
+  "svgPath": "M100 140 L120 70 L110 140",
+  "width": 8,
+  "miterLimit": 30,
+  "minimumTipPixels": 20
+}

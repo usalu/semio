@@ -120,10 +120,6 @@ use semio_framework_manifest_arg_schema::ActionArgControl;
 // #region 🛂️Manifest
 //#region 🔖️Manifest
 #[cfg(test)]
-#[path = "../🧪️tests/🔬️app-label/🦀️.rs"]
-mod app_label_tests;
-
-#[cfg(test)]
 #[path = "../🧪️tests/🔬️example-picker/🦀️.rs"]
 mod example_picker_tests;
 

@@ -1,0 +1,208 @@
+1	✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust/🪞️mirror/🧪️.rs	m07 b814440f 01. 11:18
+2	✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/opening-order.json	m15 3b71a2a0 31. 17:35	m21 eae9e18f 01. 10:35
+2	✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚧️retained-commands/🧬️export-options.json	m01 603a22f7 01. 09:38	m21 9389a5e3 01. 09:54
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/🧪️tests/🔣️.json	m15 c782b534 31. 20:36	m21 d2829596 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🧫️fixtures/concave-scene.json	m15 2116fd1a 31. 17:11	m21 d42c7b5d 01. 10:23
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🧫️fixtures/door-preview.json	m15 1ccef3f3 31. 19:07	m21 d5a1ab58 01. 10:23
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/backing-refusal.json	m15 bd84f294 01. 11:31	m21 85d8be97 01. 12:27
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/door-thermal.fixture.json	m15 bd631e47 31. 18:49	m21 ccf650c5 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/wall-basis.json	m15 f322e031 01. 11:16	m21 1d62f437 01. 12:27
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/mixed-opening-bays.json	m15 e707137a 31. 19:54	m21 2b4914c9 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/opaque-chain.json	m15 61ff3d50 31. 18:59	m21 50dfe692 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/opaque-state-order.json	m15 71a7acf5 31. 20:27	m21 eacc6615 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🧪️tests/🧫️fixtures/window-containment.json	m15 b1e884b8 31. 18:03	m21 bc4a9d2c 01. 10:23
+1	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/🆚️parametric/🚂️driver/🧪️tests/🧫️fixtures/bound-identity.json	m15 2e52fef3 01. 13:07
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/🆚️parametric/🧪️tests/🧫️fixtures/journal-capacity.json	m15 ac7cf490 01. 07:29	m21 97471582 01. 10:21
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/comparison-basis.json	m15 b82ca2ac 01. 07:22	m21 af5a69f7 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/comparison-cost.json	m15 0ad0b8cb 01. 06:53	m21 73ac9987 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/door-selection.json	m15 3ca928de 01. 07:13	m21 cc225c30 01. 12:34
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/infiltration-preview.json	m15 fc504f66 01. 11:49	m21 def6584c 01. 12:27
+1	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/energyplus-notices.json	m15 415b07cd 01. 08:30	m21 415b07cd 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/preview-doors.json	m15 46923045 01. 08:50	m21 cdbbc2d6 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/airflow-receipt.json	m15 e0d7f2d2 01. 11:25	m21 bf012933 01. 12:38
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-envelope.json	m15 3d23c099 31. 19:14	m21 9e9ba15a 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-json-refusal.json	m15 b845ec80 01. 08:35	m21 11e7ba70 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/opening-receipt.json	m15 58e314a4 31. 21:31	m21 6b5aa173 01. 09:58
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/output-cadence.json	m15 34b5c4d7 01. 12:11	m21 dafb023f 01. 12:38
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🎛️simulation-plan/🚦️run-queue/🧪️tests/🧫️fixtures/admission-boundary.json	m15 64cd32d3 01. 14:32	m21 e4e15903 01. 12:23
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🎛️simulation-plan/🚦️run-queue/🧪️tests/🧫️fixtures/identity-boundary.json	m15 c1a8c485 01. 10:48	m21 1121aa24 01. 12:23
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/paired-lookup.json	m15 e92986d2 31. 19:32	m21 1eda6e65 01. 10:23
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/zone-geometry.json	m15 661cd58c 31. 21:57	m21 b28f6078 01. 10:51
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/concave-opening.json	m15 533000c1 31. 18:04	m21 a12b1839 01. 10:37
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️round-trip/🚪️doors.json	m15 67863441 31. 18:50	m21 59b45f18 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-area.json	m15 df57dae1 31. 20:10	m21 15cbef08 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-construction.json	m15 5303f1d8 31. 20:08	m21 a822ac6b 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-identity.json	m15 1f95c3b8 31. 20:10	m21 ab17ee0d 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-interzone.json	m15 fbf2682e 31. 20:10	m21 7a39c032 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-name.json	m15 dd0043ae 31. 20:08	m21 7e472c68 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-overlap.json	m15 d6cfc3f8 31. 20:10	m21 0f91389e 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-polygon.json	m15 7106b1af 31. 20:10	m21 29a4cadf 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/🚪️delete/🧪️native/🧫️fixtures/🚪️doors.json	m15 9b5924a7 31. 20:31	m21 6208d5c2 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/🚪️delete/🧪️native/🧫️fixtures/🚪️other.json	m15 54c85377 31. 20:32	m21 91a78b96 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/🪟️create/🧪️native/🧫️fixtures/🚪️doors.json	m15 ec99573c 31. 20:31	m21 0642d6e4 01. 10:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/🪟️create/🧪️native/🧫️fixtures/🚪️other.json	m15 a952707d 31. 20:32	m21 90096e45 01. 10:46
+1	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧪️tests/🔬️unit/📋️support.rs	m15 93a58807 01. 12:46
+2	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧪️tests/🧫️fixtures/variant-job.json	m15 56c6ae79 01. 14:29	m21 ef28cc3a 01. 10:23
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/edge-retention.json	m07 3508b325 01. 06:42	m21 4dc1d452 01. 10:25
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.json	m07 b47c764a 01. 08:30	m21 4fa4315b 01. 10:25
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/port-replacement.json	m07 bd606a39 01. 06:42	m21 cc0e971e 01. 10:25
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/physical-selection.json	m07 4c38952d 01. 11:08	m21 af353d8a 01. 12:16
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🔗️edge-id.json	m07 0fc28a11 01. 11:01	m21 daebaa77 01. 12:16
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/parallel-edges.json	m07 aef6077d 01. 09:16	m21 6b6d2ec3 01. 10:25
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/payload-limit.json	m07 6ab7599a 01. 09:21	m21 9fbdb0c2 01. 09:54
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/transport.json	m07 98c0e189 01. 09:37	m21 e84b44bd 01. 10:30
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️exact-values.json	m07 a9d329c7 01. 08:14	m21 e063c183 01. 10:25
+2	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧫️vectors/integer.json	m07 bc7efd24 01. 08:15	m21 c175ca0d 01. 10:25
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🧪️authority/🦀️.rs	m10 adc0c6bc 01. 10:47	m21 0bea2f83 01. 10:08
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🧪️tests/🧫️fixtures/stroke-gradient-preview.json	m10 bb728a53 01. 06:49	m21 f4db4459 01. 08:59
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🧫️fixtures/♻️shared.json	m10 b2a9a110 01. 13:50
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🧫️fixtures/🔏️svg-digest.json	m10 a3d1ab0e 01. 13:36
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🧫️fixtures/🚫️notice.json	m10 6148a1ec 01. 13:43
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧪️tests/🔬️unit/🦀️.rs	m10 79b572b2 01. 06:42	m21 89669c94 01. 10:02
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧪️tests/🧫️fixtures/🔣️.json	m10 4d43b248 01. 06:42	m21 feb8d21a 01. 10:01
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/stop-accessible-names.json	m10 23c1a40a 01. 07:11	m21 19105e1a 01. 08:59
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖌️stroke-gradient.json	m10 2adf6b22 01. 06:47	m21 9e0fa14a 01. 10:04
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🔣️projection-authority.json	m10 78a67b58 01. 09:28	m21 711e9943 01. 10:33
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json	m10 6a0cb029 01. 07:48
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/✂️mask-region.json	m10 da68d186 01. 12:28
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️focal-radius.json	m10 c6a97e87 01. 12:16
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️hue.json	m10 1d965fc8 01. 10:05	m21 47e2b3b0 01. 10:33
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️inherited-stops.json	m10 58438c45 01. 07:17	m21 b6eb82e0 01. 10:04
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️pattern-opacity.json	m10 0b4b4ba6 01. 07:42	m21 bcefffa8 01. 10:04
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️pattern-tile-opacity.json	m10 f9e605c9 01. 12:12
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️stop-wide.json	m10 af1721ec 01. 10:22	m21 463e6112 01. 12:17
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️tile-visibility.json	m10 66efde21 01. 12:32
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️url-case.json	m10 0d41238f 01. 12:06
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️wide.json	m10 f1123242 01. 10:12	m21 78d315ff 01. 10:48
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️css-space.json	m10 2a262515 01. 11:58
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️mixed-space.json	m10 75030a1d 01. 11:50
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️path-space.json	m10 48673689 01. 12:02	m21 34819333 01. 12:17
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️space.json	m10 dc6cf473 01. 11:09	m21 023068d3 01. 12:17
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️spacing.json	m10 47b4a63b 01. 11:43
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️span-space.json	m10 cfc6a1d2 01. 11:25	m21 dd504420 01. 12:17
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️span-units.json	m10 2543cdd2 01. 11:16	m21 67f2cd8c 01. 12:17
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️text-visibility.json	m10 f5575a94 01. 13:13
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🖼️crop-style.json	m10 2ce5557c 01. 10:47	m21 95f75200 01. 12:17
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🖼️slice.json	m10 c7879c3d 01. 09:58	m21 b1cef329 01. 10:33
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🪟️inherit.json	m10 98c23319 01. 10:54	m21 5705f7d1 01. 12:17
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🪟️viewport.json	m10 65063841 01. 10:40	m21 ac0d40d5 01. 12:17
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🪪️namespace.json	m10 18a4702a 01. 13:11
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️fill/🎨️sampling/🧱️prepared-pattern.json	m10 4afe5031 01. 14:01
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/⏱️graph-program/🦀️.rs	m10 e3b0f035 01. 13:33
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/📇️graph-index/🦀️.rs	m10 b0dfc558 01. 13:29
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔗️graph-sources/🦀️.rs	m10 f4b82971 01. 13:29
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json	m10 143c7b30 01. 08:10	m21 67b33af4 01. 09:00
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🔎️picker-previews/🪟️retention/🦀️.rs	m10 c34956c3 01. 12:16
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️preparation-notice.json	m10 bb62a7ad 01. 09:13	m21 cb3f74ed 01. 10:33
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️properties-refresh.json	m10 d317bf07 01. 06:19	m21 d317bf07 01. 10:04
+2	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🪪️identity/🧪️tests/🧫️fixtures/references.json	m10 b1c7f4d3 01. 11:29	m21 a5dd7d26 01. 12:16
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform/🧬️schema/🧬️mutations/🔀replace-boolean-operands/↩️inverse/🦀️.rs	m10 e1b953a3 01. 11:58
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform/🧬️schema/🧬️mutations/🔀replace-boolean-operands/🔺️diff/🦀️.rs	m10 0ba2e04d 01. 11:58
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform/🧬️schema/🧬️mutations/🔀replace-boolean-operands/🦠️mutation/🦀️.rs	m10 f5377e06 01. 11:58
+1	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform/🧬️schema/🧬️mutations/🔀replace-boolean-operands/🧪️tests/🦀️.rs	m10 7204b1af 01. 12:01
+1	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/📥️svg-roundtrip.mjs	m10 4d79728f 01. 13:54
+2	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🖌️pressure-watchdog.json	m10 1d4e3097 01. 12:58	m21 2bd0706f 01. 13:20
+2	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.json	m10 a218a7fd 01. 07:47	m21 95082b2b 01. 08:59
+2	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.mjs	m10 4a4522c7 01. 06:25	m21 c929503c 01. 08:59
+2	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🪟️canvas-retirement.mjs	m10 79248cb5 01. 09:52	m21 b90a335f 01. 10:41
+2	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🫳️touch-menu.mjs	m10 a9a156ed 01. 10:54	m21 7bc776ec 01. 11:33
+2	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/🏅️standards/🔖️energyplus/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/📸️snapshot-export.json	m15 8ca17be5 01. 09:57	m21 d19da350 01. 10:50
+1	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📏️depth.json	m10 16050d13 01. 13:27
+2	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/external-ktx2.json	m10 8983d68c 01. 06:26	m21 ff9c5ed8 01. 10:17
+1	✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/📐️shape/🫧️poles/🦀️.rs	m01 a6c8ce5b 01. 12:30
+1	✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🧭️part-orientations/🦀️.rs	m01 3155431a 01. 12:46
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪺️nest/🧪️tests/🧫️fixtures/live-search-work-limit.json	m01 9c107d66 01. 12:10	m21 6d978d47 01. 12:38
+1	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/curve-priority.json	m01 cbf83a8d 01. 06:22	m21 cbf83a8d 01. 10:35
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/inventory-commit-witness.json	m01 3e3eb736 01. 12:12	m21 f3de778f 01. 12:48
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/linear-curve-draft.json	m01 22e94878 01. 11:58	m21 7342cf9c 01. 12:48
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/linear-sparse-quantity.json	m01 1b3470ca 01. 07:00	m21 9eece556 01. 10:35
+1	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/sheet-fill-repeat.json	m01 1c0418f6 01. 12:21
+1	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪺️nest/🧪️tests/🧫️fixtures/held-target-axes.json	m01 85132033 01. 12:26
+1	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️actions/🦀️.rs	m01 38cc615a 01. 12:06
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/quantity-draft-witness.json	m01 47d3105c 01. 11:32	m21 8ac09795 01. 12:23
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/target-dimension-witness.json	m01 8340c212 01. 11:51	m21 7fb2174f 01. 12:23
+1	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️command-enum/🧪️tests/🦀️.rs	m01 a3b47f58 01. 12:05
+2	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🖼️assets/🗣️.dsl.semio	m01 88e38024 01. 06:10	m21 ca5e98e5 01. 10:48
+1	✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/cycle-rewrite.graphml	m07 30807349 01. 06:46
+1	✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/exact-property.graphml	m07 2931265c 01. 08:20
+2	✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/outline.ts	m07 d4885c3f 01. 12:19	m21 9f6b554d 01. 12:54
+2	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/candidate.json	m15 91b90986 31. 20:49	m21 842a6a45 01. 10:13
+2	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/cases.json	m15 45fc2a12 31. 20:38	m21 6534cdd2 01. 10:13
+2	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/errors.json	m15 57e70c52 31. 20:27	m21 5373c148 01. 10:13
+2	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/number-cases.json	m15 cf19fcae 31. 19:57	m21 594b36e3 01. 10:13
+2	🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/turns.json	m15 bd127055 31. 17:45	m21 049bb4e8 01. 10:17
+2	🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values.json	m07 5db16896 01. 08:26	m21 4c4e19ed 01. 10:17
+2	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🚚️world-resources/🧫️fixtures/scene-seal.json	m07 92234baa 01. 11:41	m21 ce8f5663 01. 12:38
+3	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/ordered-sources.json	m10 e010e1e4 01. 08:27	m15 e518c748 01. 06:54	m21 1ce04886 31. 21:30
+2	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/paired-source-cases.json	m10 4f401a86 01. 08:24	m21 1929d0dc 01. 07:50
+3	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/preview-identity.json	m10 c9b72856 01. 08:27	m15 3c327544 01. 06:54	m21 a3e92352 31. 21:31
+3	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/sphere-preview.json	m10 85d48001 01. 08:27	m15 3fbdf461 01. 06:54	m21 65e8537a 01. 06:01
+3	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/worker-liveness.json	m10 2643617a 01. 08:27	m15 121c553e 01. 06:54	m21 707e5d90 31. 21:14
+2	🧰️framework/🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/handoff-retirement.json	m10 f6e7fd5e 01. 11:29	m21 58c95131 01. 11:56
+2	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/assembly-scale.json	m07 9618a7b0 01. 10:51	m10 9618a7b0 01. 10:59	m15 914ade3b 01. 06:51	m21 9618a7b0 01. 06:25
+2	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/compound-cutter.json	m07 59dcf515 01. 10:51	m10 59dcf515 01. 10:59	m15 4c9ae7ab 01. 07:40	m21 59dcf515 01. 06:43
+2	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🔣️board-transport.json	m07 fe4eb5e9 01. 09:53	m21 cd7c5b5e 01. 10:30
+2	🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🧪️tests/🧩️component/draft-dismissal.json	m10 60022a3d 01. 11:35	m21 a77f05a4 01. 12:01
+1	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🧪️tests/🧫️fixtures/🔣️link-policy.json	m07 40156e87 01. 08:39
+2	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🧪️tests/🧫️fixtures/🔣️projection.json	m07 764196e1 01. 10:12	m21 06a1d0af 01. 10:30
+1	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🧭️host/🧪️tests/🧫️fixtures/physical-delete.json	m07 43c2c0f1 01. 11:32
+2	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧪️tests/🧫️fixtures/🏷️annotations/📜️.json	m07 949d3460 01. 06:13	m21 5911fa75 01. 10:09
+2	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🧪️tests/🔣️descriptor-census.json	m07 44e418d9 01. 09:14	m21 dce8a7c6 01. 10:09
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry-schema.json	m15 cf49bf43 31. 21:26	m21 c2c15475 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry.json	m15 881c4bf9 31. 21:26	m21 e662643d 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry-schema.json	m15 13c45a32 31. 21:57	m21 e3a83648 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry.json	m15 2f20825d 31. 21:57	m21 bbcd47bc 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry-schema.json	m15 77d114f1 31. 21:33	m21 9a9ed4a1 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry.json	m15 edd14a47 31. 21:33	m21 5cb98a94 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/recovery-notice-schema.json	m15 9960ed47 31. 21:18	m21 67d522f1 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/recovery-notice.json	m15 499dd1b1 31. 21:17	m21 61493fa6 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/release-preflight-schema.json	m15 ef1963f7 31. 21:21	m21 b7e1bee6 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/release-preflight.json	m15 6588fde8 31. 21:21	m21 58ac0915 01. 09:02
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-artifact-frontier.json	m10 fbf51460 01. 12:49	m21 f7f5a4c5 01. 13:20
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-row-control/scope.json	m15 ebdb78a2 31. 19:54	m21 1832acdf 31. 17:45
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-window-of-kind/scope.json	m15 69b3cca0 31. 19:54	m21 7ac3db0b 31. 18:13
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/📏️window-measures/🎬️action.json	m01 1db1cd5a 01. 06:55	m21 0da1d378 01. 08:01
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧩️plugin-modules/descriptor-liveness.json	m07 e358c711 01. 11:56	m10 8d86cd89 01. 12:58	m15 e358c711 01. 13:37	m21 84896ba0 01. 10:58
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/deformed-sides.json	m10 daf8df2c 01. 07:09	m21 b92ad7b0 01. 07:53
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/static-binding.json	m10 dd54d01d 01. 08:20	m21 e5eda602 01. 09:08
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/affine-rays.json	m10 75d036bd 01. 07:46	m21 0b8ee8f3 01. 08:11
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🎯️drawn-instance/shared-bounds.json	m01 67ba48ad 01. 12:08	m21 dff1a39a 01. 12:49
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-rebind.json	m01 bebe7625 01. 12:17	m21 b4f67688 01. 12:49
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧬️component-preview/🧪️tests/🔬️unit/interleaved-upload.json	m01 18a4ad7d 01. 12:26	m21 c15a9128 01. 13:15
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json	m10 9b29ebb1 01. 07:42	m21 4a1d992c 01. 08:10
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/action-follow-up.json	m01 1a07527d 01. 09:14	m10 82344aac 01. 12:43	m21 2fe8bada 01. 10:11
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/gesture-terminal.json	m10 61c3fdba 01. 12:48	m21 2fc0d04e 01. 13:15
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/📎️natural-picker.rs	m01 d2c12467 01. 07:55	m15 bc8af726 01. 15:33	m21 bc8af726 31. 20:09
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👆️long-press/🧪️tests/🤚️swallowed-release/interruptions.json	m10 c1c0ce9a 01. 10:49	m21 9e68ae2e 01. 11:33
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/📋️release-outcomes.json	m10 8a1dac45 01. 12:34	m21 b4d18909 01. 13:22
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/focus-retirement.json	m07 3a54839e 01. 12:46	m10 3a54839e 01. 10:56	m21 4f2d44ae 01. 11:33
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/paging-publication.json	m07 eed84a94 01. 12:46	m10 eed84a94 01. 12:17	m21 1ed4d5fe 01. 13:04
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/typeahead.json	m07 aa58c13d 01. 12:46	m10 aa58c13d 01. 12:17	m15 95b4f5dd 31. 19:23	m21 c4c06e53 01. 06:12
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🎞️camera-paint-count/raster-decode-scheduling.json	m10 6be2b0c4 01. 12:13	m21 6406cc28 01. 12:51
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/hover-geometry.json	m01 b433bf21 01. 06:44	m21 60188709 01. 07:41
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖼️original-cap/🔣️original-supersession.json	m10 78666bb7 01. 12:09	m21 b59970ac 01. 12:51
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/fit-shortcuts.json	m10 5275397a 01. 07:23	m21 d7df8607 01. 07:53
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/hover-moving.json	m01 f157189e 01. 06:36	m21 83a978c0 01. 07:53
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/📝️text/clipboard-draft.json	m10 b8e970b9 01. 12:02	m21 f468de99 01. 08:05
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/📝️text/ime-handoff.json	m10 5d114c1e 01. 10:20	m21 b7ff3078 01. 10:40
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/📝️text/large-overlay-bounds.json	m10 c3bb88c7 01. 10:01	m21 13b7c782 01. 10:39
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/📝️text/overlay-admission.json	m10 123756d1 01. 11:01	m21 d0d91aef 01. 11:40
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/cancellation.json	m07 b6d9abac 01. 09:05	m15 9d6f78ab 01. 10:12	m21 b6d9abac 31. 20:56
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/normal-open-cancel.json	m10 47f141a7 01. 05:51	m15 cbba2568 01. 06:53	m21 47f141a7 31. 20:22
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧫️fixtures/catalogue-read-burst.json	m10 6ae589cf 01. 12:29	m21 429f220f 01. 13:22
+1	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧫️fixtures/recovery-action-status.json	m10 8f16833a 01. 05:54	m15 8f16833a 01. 06:53	m21 8f16833a 01. 07:41
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧫️fixtures/thumbnail-scroll-custody.json	m10 b055a3cf 01. 12:24	m21 03977df2 01. 13:22
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/interaction-order.json	m01 0ee421cb 01. 09:13	m21 1199bf55 01. 09:44
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧪️tests/⏳️attachment/🧫️fixtures/board-overlay-camera.json	m07 b515c580 01. 10:37	m21 1e5c9644 01. 11:33
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧪️tests/🧫️fixtures/context-menu-keyboard.json	m07 c3be6274 01. 11:56	m21 cf38a93a 01. 11:35
+2	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧪️tests/🧫️fixtures/context-menu-selection-custody.json	m07 41f817c4 01. 11:50	m21 ea9f6118 01. 12:49
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🔣️sealed-page.json	m07 8bcf642e 01. 11:36	m10 3a21790a 01. 13:06	m21 50aaba93 01. 12:49
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🔣️segment-routing.json	m07 671e4df1 01. 12:17	m10 07a637d8 01. 13:06	m21 ff77ae84 01. 12:49
+3	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🔣️stalled-attempt.json	m07 6e4a0c65 01. 12:24	m10 936d6b2f 01. 13:06	m21 4967f8b0 01. 12:51
+4	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🧪️number-keyboard-law/🔣️expected-text.json	m01 69f399b5 01. 11:58	m07 a18f338a 01. 12:12	m10 029837d6 01. 13:06	m21 77f01fa6 01. 12:49
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas-outline.json	m15 11a4d317 31. 17:30	m21 dcba9256 01. 10:04
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/image-paged.json	m10 ff510fab 01. 08:27	m15 0021a36c 01. 15:40	m21 0021a36c 01. 10:04
+2	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/shared-content.json	m10 15a6bf88 01. 09:35	m15 7f9aeea7 01. 15:39	m21 7f9aeea7 01. 10:30
+2	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/full-changelog.vectors.json	m07 c2d05cd5 01. 09:05	m21 99b25bca 01. 09:44
+2	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🧪️tests/ordered-paths.json	m07 f884ecef 01. 09:57	m21 62ea94ab 01. 10:43
+2	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🧪️tests/ordered-worker.py	m07 be30cb14 01. 09:57	m21 8d45b3f3 01. 10:43

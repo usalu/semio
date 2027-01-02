@@ -1,6 +1,6 @@
 use crate::{Pair, RoomAcoustics};
 
-pub const COLUMNS: [&str; 17] = ["source_id", "listener_id", "frequency_hz", "sabine_rt60_s", "eyring_rt60_s", "distance_m", "direct_arrival_ms", "edt_s", "t20_s", "t30_s", "c50_db", "c80_db", "ts_ms", "d50_percent", "drr_db", "diffuse_tail_energy", "air_absorption_db_per_m"];
+pub const COLUMNS: [&str; 18] = ["source_id", "listener_id", "frequency_hz", "sabine_rt60_s", "eyring_rt60_s", "distance_m", "direct_arrival_ms", "edt_s", "t20_s", "t30_s", "c50_db", "c80_db", "ts_ms", "d50_percent", "drr_db", "diffuse_tail_energy", "air_absorption_db_per_m", "schroeder_frequency_hz"];
 
 fn identifier(value: &str) -> String {
     let first = value.chars().next();
@@ -11,7 +11,7 @@ fn identifier(value: &str) -> String {
 
 /// 🔢 A bounded numeric projection of one broadband or octave-band row.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct NumericRow { pub frequency: Option<u32>, pub values: [f64; 14], pub populated: u16 }
+pub struct NumericRow { pub frequency: Option<u32>, pub values: [f64; 15], pub populated: u16 }
 
 /// 📄 Streams encoded rows through a fixed-size byte window.
 pub struct CsvCursor {
@@ -66,7 +66,7 @@ pub fn project_pair(room: &RoomAcoustics, pair: &Pair) -> [NumericRow; 7] {
         let fields = [room_band.and_then(|b| b.rt60), room_band.and_then(|b| b.eyring_rt60), Some(pair.distance), Some(pair.direct.delay * 1000.0),
             edt, t20, t30, c50, c80, centre.filter(|v| v.is_finite()).map(|v| v * 1000.0), definition.map(|v| v * 100.0), drr,
             Some(match row.checked_sub(1) { Some(i) => pair.late[i].energy, None => pair.late.iter().map(|b| b.energy / 6.0).sum::<f64>() }),
-            room_band.map(|b| b.air_attenuation_db_per_meter)];
+            room_band.map(|b| b.air_attenuation_db_per_meter), room.schroeder_frequency_hz];
         let mut populated = 0;
         let values = std::array::from_fn(|i| match fields[i] { Some(value) => { populated |= 1 << i; value }, None => 0.0 });
         NumericRow { frequency: band.map(|b| b.frequency), values, populated }
@@ -74,7 +74,7 @@ pub fn project_pair(room: &RoomAcoustics, pair: &Pair) -> [NumericRow; 7] {
 }
 
 /// 📄 Formats one projected row with the report's identifier and unit conventions.
-pub fn format_row(source: &str, listener: &str, row: &NumericRow) -> [String; 17] {
+pub fn format_row(source: &str, listener: &str, row: &NumericRow) -> [String; COLUMNS.len()] {
     std::array::from_fn(|i| match i {
         0 => identifier(source),
         1 => identifier(listener),
@@ -85,7 +85,7 @@ pub fn format_row(source: &str, listener: &str, row: &NumericRow) -> [String; 17
 }
 
 /// 📊 Projects a source-listener pair into broadband and octave-band report rows.
-pub fn pair_rows(room: &RoomAcoustics, pair: &Pair) -> [[String; 17]; 7] {
+pub fn pair_rows(room: &RoomAcoustics, pair: &Pair) -> [[String; COLUMNS.len()]; 7] {
     project_pair(room, pair).map(|row| format_row(&pair.source_id, &pair.receiver_id, &row))
 }
 
@@ -135,6 +135,7 @@ mod tests {
         assert_eq!(&rows[1][13], "75");
         assert_eq!(&rows[1][10], "-0");
         assert_eq!(&rows[1][16], "0");
+        assert!(rows.iter().all(|row| row[17].is_empty()));
         assert_eq!(&rows[6][2], "4000");
         assert_eq!(identifier("\u{85}=safe"), "\u{85}=safe");
         assert_eq!(identifier("  +formula"), "'  +formula");

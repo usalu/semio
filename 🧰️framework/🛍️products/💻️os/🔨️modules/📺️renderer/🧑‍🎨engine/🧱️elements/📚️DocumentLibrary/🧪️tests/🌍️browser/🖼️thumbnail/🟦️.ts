@@ -1,8 +1,9 @@
 /** 🧪️ The thumbnail of an exported SVG picture, painted in headless Chromium and read back by an independent PNG decoder. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chromium, type Browser } from "playwright";
+import type { Browser } from "playwright";
+import { loadPlaywrightV1 } from "../../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
 import { PNG } from "pngjs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import fixtures from "../../🧫️fixtures/🖼️thumbnail/🔣️.json" with { type: "json" };
 
 let browser: Browser, script = "";
@@ -10,6 +11,7 @@ beforeAll(async () => {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, "🚪️page.ts")], target: "browser" });
   if (!built.success) throw new AggregateError(built.logs, "harness does not bundle");
   script = await built.outputs[0]!.text();
+  const { chromium } = await loadPlaywrightV1(resolve(import.meta.dir, "../../../../../../../../../../.."));
   browser = await chromium.launch({ headless: true, ...process.env.SEMIO_TEST_BROWSER_CHANNEL ? { channel: process.env.SEMIO_TEST_BROWSER_CHANNEL } : {} });
 }, 120_000);
 afterAll(async () => { await browser?.close(); });

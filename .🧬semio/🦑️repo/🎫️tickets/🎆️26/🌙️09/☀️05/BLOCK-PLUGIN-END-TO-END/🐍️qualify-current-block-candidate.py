@@ -133,15 +133,13 @@ def main():
             raise ValueError("The staged Pages receipt changed while awaiting the Block2D proof")
         carriers = carrier_payloads(carriers_run.with_name("output.log"), generated)
         carriers["OpenFace"] = open_face_payload(open_face_run.with_name("output.log"), generated)
-        previous = args.promote_to / verify["BLOCK_MODULE"] / "🧾️receipt.json"
-        previous_digest = verify["read_guest_receipt"](previous.read_bytes())["wasmSha256"]
         paths = {role: Path(folder) / f"{role}.sbrep" for role in carriers}
         for role, payload in carriers.items():
             paths[role].write_bytes(payload)
         verify["verify_signed_protocol"](workspace, protocol)
         subprocess.run(
             [sys.executable, "-B", str(verify_path), "--component-receipt", str(component), "--staged", str(staged),
-             "--previous-guest-sha", previous_digest, "--promote-to", str(args.promote_to),
+             "--promote-to", str(args.promote_to),
              "--expected-destination-receipt", baseline,
              "--brep-through-hole-carrier", str(paths["Window"]), "--brep-periodic-carrier", str(paths["Cylinder"]),
              "--brep-sphere-carrier", str(paths["Sphere"]), "--brep-open-face-carrier", str(paths["OpenFace"]),

@@ -1,0 +1,11 @@
+# Browser canvas text geometry
+
+Draw publishes a native `TextOverlay` with laid-out caret stops; the browser `Canvas2dHost/🔤️text-overlay/🟦️.tsx` previously allocated a flattened stop array and a per-line array and spread all x positions into `Math.min`/`Math.max` every time the caret blinked or the selection changed. The new single scan keeps constant auxiliary space, and React memoizes the straight-line box and curved-line classification by the immutable published line reference and font size. Draw limits draft text to 16,384 UTF-8 bytes; the separate 160,000-stop case exercises the shared host contract, which imposes no such limit.
+
+The memo covers only local line geometry. Camera/viewport transforms are still calculated on each render, and selection, caret, focus, editing session, curved caret position and dispatch remain live. Replacing published text or layout supplies a new parsed lines array and invalidates the memo; a font-size change invalidates it even if lines are retained. The renderer scene is immutable at this boundary.
+
+An independent D3 `extent` check against the actual transpiled `linesBox` function passed 0, 1, 16,384 and 160,000 stops. The previous spread throws `RangeError` at 160,000. On this host 100 cold 16,384-stop calculations took 28.65 ms previously and 2.51 ms with the scan; warm React renders skip this calculation, but this microbenchmark is not an end-to-end interaction measurement. Reproduce with `repo tools exec --light node -- <ticket>/text-overlay-geometry-check.mjs`.
+
+Added the shared JSON geometry examples `📐️Canvas2dHost/🧪️tests/🧫️fixtures/📝️text/large-overlay-bounds.json` and the existing mounted text-overlay suite checks their bounds with D3 and textarea width. `repo test-file` for `📐️Canvas2dHost/🧪️tests/🔤️text-overlay/🟦️.tsx` waited for managed host capacity without starting and was cancelled while waiting to avoid leaving another queued job; this is not a component-test pass. No heavy build or duplicate test was started.
+
+The Draw TypeScript scene `previous?: ScenePlanOwner` APIs remain available, but a worktree search found no non-test production caller passing a prior owner; mounted Draw uses its Rust/Wasm canvas scene owner. This browser-host change is on the actual mounted Draw path.

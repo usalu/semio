@@ -48,6 +48,19 @@ fn unit(a: Point) -> Point {
     [a[0] / size, a[1] / size, a[2] / size]
 }
 
+/// 🧭️ A finite nonzero direction normalized without overflow or underflow.
+pub fn normalize_normal(normal: Point) -> Option<Point> {
+    if !normal.iter().all(|value| value.is_finite()) {
+        return None;
+    }
+    let scale = normal.iter().fold(0.0_f64, |largest, value| largest.max(value.abs()));
+    if scale == 0.0 {
+        return None;
+    }
+    let scaled = normal.map(|value| value / scale);
+    Some(unit(scaled))
+}
+
 fn mix(a: Point, b: Point, t: f64) -> Point {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
@@ -68,11 +81,10 @@ pub struct Frame {
 impl Frame {
     /// 🏗️ `None` for a plane without a finite origin or a usable normal.
     pub fn new(plane: Plane) -> Option<Self> {
-        let size = length(plane.normal);
-        if !plane.origin.iter().all(|value| value.is_finite()) || !(size > 0.0 && size.is_finite()) {
+        if !plane.origin.iter().all(|value| value.is_finite()) {
             return None;
         }
-        let normal = unit(plane.normal);
+        let normal = normalize_normal(plane.normal)?;
         let helper = if normal[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
         let u = unit(cross(helper, normal));
         Some(Self { origin: plane.origin, normal, u, v: cross(normal, u) })

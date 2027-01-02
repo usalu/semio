@@ -12,6 +12,7 @@ pub fn diff(payload: &super::mutation::ChangeObjectKind, base: &Puzzle3dSnapshot
     };
     let patch = Puzzle3dObjectPatch {
         object_kind: (payload.new_object_kind != item.object_kind).then(|| payload.new_object_kind.clone()),
+        representation_id: (payload.new_object_kind != item.object_kind && item.representation_id.is_some()).then_some(None),
         ..Default::default()
     };
     if patch.is_empty() {

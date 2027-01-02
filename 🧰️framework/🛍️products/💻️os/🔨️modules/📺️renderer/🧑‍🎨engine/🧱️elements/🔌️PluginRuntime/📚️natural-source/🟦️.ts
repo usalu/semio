@@ -75,6 +75,7 @@ export async function* naturalSourcePagesV1(file: NaturalSourceFileV1, signal: A
 type Phase = "prepare" | "begin" | "page" | "complete" | "cancel";
 type Loan = Readonly<{ operationId: string; generation: string; instanceId: number }>;
 type Receipt = "retry" | "pending" | "accepted" | "stale" | "refused";
+const RECEIPT_RESULTS: ReadonlySet<Receipt> = new Set(["retry", "pending", "accepted", "stale", "refused"]);
 
 /** 🎛️ Drives prepare, begin, every page and complete; answers `unsupported` when the guest refuses to prepare, throws the signal's reason on abort and cancels the guest's loan on every unfinished end. */
 export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, port: NaturalSourcePortV1): Promise<"completed" | "unsupported"> {
@@ -101,8 +102,10 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
   };
   const receipt = (ingress: NaturalSourceIngressV1, phase: Phase, first = 0, count = 0): Readonly<{ result: Receipt; pageIndex: number }> | undefined => {
     if (ingress?.tag === "natural-source-ack") {
+      if (!ingress.val || typeof ingress.val !== "object") throw new NaturalSourceErrorV1("foreign-ack");
       const ack = ingress.val as { loan?: Loan; owner: bigint; seq: bigint; kind: number; extent: number; phase: Phase; pageIndex?: number; result: Receipt; notice?: Uint8Array };
       const index = ack.pageIndex ?? -1;
+      if (!RECEIPT_RESULTS.has(ack.result) || !Number.isSafeInteger(index) || index < -1) throw new NaturalSourceErrorV1("foreign-ack");
       const completedWhileCancelling = phase === "cancel" && ack.phase === "complete" && ack.result === "accepted";
       if (phase === "cancel" && ack.phase !== "cancel" && !completedWhileCancelling) return undefined;
       const misplaced = phase !== "page" ? index !== -1 : (ack.result === "accepted" || ack.result === "pending") && (index < first || index >= first + count);

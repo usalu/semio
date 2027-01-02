@@ -1,0 +1,5 @@
+# WebP fixture and verifier review
+
+The existing invalid-alpha test used a 32-turn cap while supplying one item per turn. The split VP8 header now needs 33 probability batches in addition to prelude, final skip fields and RIFF chunk walk, so the test could not reach its expected refusal. Its cap is now 128; the no-allocation and exact ALPHA-error assertions remain. The bound is specific to the fixed fixture, not image dimensions. No other 32/64/128-turn loops were found in the WebP Rust test tree. The changed test parses with the independent Rust grammar (`20270101T181646570Z-24217-cfonim`). Native compilation and execution were not run.
+
+The staged Draw `WebpPictureVerifier` currently constructs `WebpDecodeJob::new` from a `Vec<u8>`; the independently funded `PagedBytes` path is exercised by codec tests and is not the current verifier input. Consequently the previously documented paged-source lookup stall was a codec-route finding, not evidence that the present staged verifier itself used a paged input. Static review found no other definite compile failure in the examined changes; this does not establish type correctness or full fixture success.

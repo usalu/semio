@@ -10,7 +10,7 @@ where
     Op: From<super::RemoveOutputVariable> + From<crate::AddOutputVariable>,
 {
     Ok((|| {
-    match base.model.output_variables.iter().enumerate().find(|(_, spec)| spec.name == payload.name && spec.key == payload.key) {
+    match base.model.output_variables.iter().enumerate().find(|(_, spec)| spec.name == payload.name && spec.key == payload.key && spec.reporting_frequency == payload.reporting_frequency) {
         Some((index, spec)) => vec![vocabulary::add_output_variable(spec.name.clone(), spec.key.clone(), spec.reporting_frequency, Some(index as u32))],
         None => Vec::new(),
     }

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import {MAX_EXACT_CUTTERS, MAX_EXACT_PREVIEW_LABELS, validateExactPreviewIdentity, type ExactCutWorkerResult, type ExactCutWorkerRequest} from "../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 import {decodePayload} from "../../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
-import {corroborateBoxDifferenceAssembly, MAX_ASSEMBLY_EVIDENCE_BYTES} from "../../assembly-corroboration/🟦️.ts";
+import {corroborateAssembly, MAX_ASSEMBLY_EVIDENCE_BYTES} from "../../assembly-corroboration/🟦️.ts";
 import {analyticCutMesh, snapshotMesh} from "../../🧊️scene-objects/🟦️.ts";
 import {ICON_CUTTER_SOURCE, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT} from "../../🖋️drawing/🗂️layers/🟦️.ts";
 import type {Slices} from "../../🖋️drawing/⏱️slices/🟦️.ts";
@@ -81,11 +81,10 @@ export async function valid(result: ExactCutWorkerResult, slices: Slices, size: 
 type BoxOperand = {
   readonly frame: THREE.Object3D;
   readonly matrix: THREE.Matrix4;
-  readonly sharedFrameOnly?: boolean;
   readonly size: readonly [number, number, number];
   readonly object: THREE.Mesh;
   readonly material: THREE.Material;
-  readonly input: Pick<ExactCutWorkerRequest["cutters"][number], "bytes" | "format" | "source">;
+  readonly input: { readonly bytes: Uint8Array; readonly format?: "topology"; readonly source?: Uint8Array };
 };
 
 type BoxInventory = {
@@ -138,7 +137,7 @@ async function captureBoxes(source: PlacedCutModel, slices: Slices, maximumBytes
   const root = source.model, assembly = source.exactAssembly;
   if (!assembly?.length || !admitted?.(source)) return;
   const paths = assembly.map(part => [...part.path]);
-  const receipt = await slices.drain(corroborateBoxDifferenceAssembly(root, assembly, maximumBytes));
+  const receipt = await slices.drain(corroborateAssembly(root, assembly, "scaled-box", maximumBytes));
   if (!receipt || source.model !== root || source.exactAssembly !== assembly) return;
   const parts = receipt.parts.map((part, index) => ({ part, path: paths[index]! })).sort((a, b) => comparePaths(a.path, b.path));
   const boxes: BoxOperand[] = [];
@@ -147,7 +146,7 @@ async function captureBoxes(source: PlacedCutModel, slices: Slices, maximumBytes
     const bytes = part.topology, pairedSource = part.source;
     const size = decodePayload(bytes).box;
     if (!size || !size.every(value => Number.isSafeInteger(value) && value > 0)) return;
-    boxes.push({ frame: part.object, matrix: part.matrixWorld, sharedFrameOnly: !part.scaledBoxPlacement, size, object: part.object, material: part.object.material,
+    boxes.push({ frame: part.object, matrix: part.matrixWorld, size, object: part.object, material: part.object.material,
       input: { bytes, format: "topology", ...(pairedSource ? { source: pairedSource } : {}) } });
   }
   return { boxes, evidenceBytes: receipt.evidenceBytes,
@@ -181,7 +180,6 @@ export async function boxDifference(stock: PlacedCutModel, cutters: readonly { s
   const tools: ExactCutWorkerRequest["cutters"][number][] = [];
   for (const operand of meshes.slice(1)) {
     const sameLinear = [0, 1, 2, 4, 5, 6, 8, 9, 10].every(index => placement.elements[index] === operand.matrix.elements[index]);
-    if (meshes.some(box => box.sharedFrameOnly) && !sameLinear) return;
     const relative = sameLinear
       ? new THREE.Matrix4().setPosition(new THREE.Vector3().setFromMatrixPosition(operand.matrix).sub(new THREE.Vector3().setFromMatrixPosition(placement)).applyMatrix3(new THREE.Matrix3().setFromMatrix4(inverse)))
       : inverse.clone().multiply(operand.matrix);

@@ -84,17 +84,29 @@ def tell(mac,path,names):
     """✉️ The entry for the author."""
     f=", ".join(n for n in names);at=time.strftime("%H:%M");en=f"{mac}: the workspace list {path} went out, {len(names)} manifests it names stayed on your Mac; we bring them over unchanged, so that the workspace loads for everybody";de=f"{mac}: Die Liste {path} ist hinausgegangen, {len(names)} Manifeste, die sie nennt, blieben auf deinem Mac; wir bringen sie unverändert herüber, damit der Arbeitsbereich für alle lädt"
     r=subprocess.run(["repo","blocker","report","--summary="+en[:480],f"--detail=EN: {en}. Files: {f}. Seen at {at}. Sources these crates name may still be only with you; please send them.\nDE: {de}. Dateien: {f}. Gesehen um {at}. Quelldateien dieser Crates liegen vielleicht noch nur bei dir; bitte sende sie.","--severity=degrading","--category=replica","--suggestion=The sync sends a manifest only together with every manifest it names","--suggestion-kind=process","--scope=local","--language=en"],cwd=L,capture_output=True,text=True,timeout=90);return (r.stdout+r.stderr).strip().split("\n")[0][:200]
+def landing(name):
+    """🛬️ Whether the landing tool is at this stage right now."""
+    return name in subprocess.run(["ps","-axww","-o","args="],capture_output=True,text=True,errors="replace").stdout
+def again(path,name,tries,missing,busy=landing,do=None):
+    """🔁️ A stage of the bell's own that is not on live two minutes after its lift, mostly since its author has changed the text meanwhile (stdio, 1 January 2027, shut from 15:26 to 15:47): laid anew from the author's text as it is now, up to five times. Gives the new name and the count; the same ones while the landing tool is at it."""
+    if busy(name):return name,tries
+    if tries>=5:say(f"GIVEN UP AFTER FIVE | {path} | {name} | a person must look");return None,tries
+    if do is None:
+        v=S+"void-never-land/";os.makedirs(v,exist_ok=True)
+        if os.path.isdir(S+name):os.replace(S+name,v+name+"-"+time.strftime("%H%M%S"))
+    say(f"NOT ON LIVE AFTER TWO MINUTES, FETCHED ANEW ({tries+1} of 5) | {path} | {name}");return (do or (lambda p,m:ring(p,m,note=lambda *a:"the author knows already")))(path,missing),tries+1
 def ring(path,missing,look=lift,note=tell):
     say(f"SHUTS A WORKSPACE | {path} | {len(missing)} members without a manifest: "+", ".join(p[-90:] for p in missing[:4]));mac=sender(path)
     if not mac:return say("NOT LAID | nobody's sending of this list found")
     name,lost=lay(mac,missing);say(f"LAID, HELD | {name} | from {mac}"+(f" | NOT ON THAT MAC: {', '.join(lost[:4])}" if lost else ""))
     if not name:return
     a,b=cargo(path),cargo(path,S+name+"/tree/");say(f"CARGO | live: {a} | with the stage: {b}");files=sorted(json.load(open(S+name+"/stage.json",encoding="utf8"))["bases"])
-    if not clear(files,lost,a,b):return say(f"WAITS FOR A LOOK | {name} | not the clear case")
+    if not clear(files,lost,a,b):say(f"WAITS FOR A LOOK | {name} | not the clear case");return None
     ok,why=look(name);say(f"{'CLEARED BY THE BELL' if ok else 'STILL HELD'} | {name} | {why}")
     if ok:say("ENTRY | "+note(mac,path,files))
+    return name if ok else None
 def main(hours):
-    all_=lists();times={};before={};end=time.time()+3600*hours;again=time.time()+900;rung={p:set(lacks(p,live)) for p in all_}
+    all_=lists();times={};before={};end=time.time()+3600*hours;fresh=time.time()+900;rung={p:set(lacks(p,live)) for p in all_};mine={}
     while time.time()<end:
         for p in all_:
             try:m=os.stat(L+p).st_mtime_ns
@@ -103,12 +115,24 @@ def main(hours):
             times[p]=m;now=set(lacks(p,live));rung[p]&=now;new=(now-rung[p])&before.pop(p,set())
             if new:
                 rung[p]|=new
-                try:ring(p,sorted(new))
+                try:
+                    n=ring(p,sorted(new))
+                    if n:mine[p]=(n,time.time(),0)
                 except Exception as e:say(f"COULD NOT BE PREPARED | {p} | {e!r}"[:300])
             if now-rung[p]:before[p]=now-rung[p]
-        if time.time()>again:all_=lists();again=time.time()+900
+        for p,(n,at,k) in list(mine.items()):
+            gone=lacks(p,live)
+            if not gone:say(f"OPEN AGAIN | {p} | {(time.time()-at)/60:.0f} minutes after the lift");del mine[p]
+            elif time.time()-at>=120:
+                try:n2,k2=again(p,n,k,gone)
+                except Exception as e:n2,k2=None,k;say(f"COULD NOT BE PREPARED | {p} | {e!r}"[:300])
+                if n2:mine[p]=(n2,time.time() if n2!=n else at,k2)
+                else:del mine[p]
+        if time.time()>fresh:all_=lists();fresh=time.time()+900
         time.sleep(20)
 def test():
+    global say
+    keep,said=say,[];say=said.append;assert again("p","n",0,["m"],lambda n:True)==("n",0) and again("p","n",1,["m"],lambda n:False,lambda p,m:"n2")==("n2",2) and again("p","n",5,["m"],lambda n:False,lambda p,m:"x")==(None,5) and len(said)==2;say=keep
     t='[package]\nname = "x"\n[workspace]\nresolver = "2"\nmembers = [\n    "a/b", "c", # "no"\n    # "gone",\n    "glob/*",\n]\n    [workspace.dependencies.q]\n    path = "q/r"\n[workspace.package]\nkeywords = ["k"]\n';assert members(t)==["a/b","c"],members(t)
     assert paths(t)==["q/r"] and members('[package]\nname="x"\n')==[] and members('[workspace]\nmembers = ["one"]\n')==["one"];f={"w/Cargo.toml":t,"w/c/Cargo.toml":""};assert lacks("w/Cargo.toml",f.get)==["w/a/b/Cargo.toml"];r="REFUSED: error: failed to load manifest for workspace member `x`";assert clear(["a/Cargo.toml"],[],r,"loads, 5 members");assert not any(clear(*x) for x in(([],[],r,"loads, 5"),(["a/Cargo.toml"],["b"],r,"loads, 5"),(["a/x.rs"],[],r,"loads, 5"),(["a/Cargo.toml"],[],"loads, 4","loads, 5"),(["a/Cargo.toml"],[],r,r),(["a/Cargo.toml"],[],"REFUSED: trim-paths","loads, 5"),(["a/Cargo.toml"]*6,[],r,"loads, 5"),(["a/Cargo.toml"],[],"no cargo found","loads, 5")));assert home("a/b/Cargo.toml",'[package]\nname="x"\nworkspace = "../.."\n',lambda q:q)==["../.."] and home("a/b/Cargo.toml",'[package]\nname="x"\n',lambda q:q)==[];print("all good")
 if __name__=="__main__":

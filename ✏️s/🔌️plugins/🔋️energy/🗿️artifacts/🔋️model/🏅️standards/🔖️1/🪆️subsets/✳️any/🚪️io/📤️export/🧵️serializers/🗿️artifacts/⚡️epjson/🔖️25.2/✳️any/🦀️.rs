@@ -77,6 +77,10 @@ pub use geometry_and_helpers::*;
 #[path = "🚪️openings/🦀️.rs"]
 mod openings;
 
+#[path = "🌬️infiltration/🦀️.rs"]
+mod infiltration;
+pub use infiltration::WallInfiltrationExchange;
+
 #[path = "🧬️encoder/🦀️.rs"]
 mod encoder;
 pub use encoder::*;

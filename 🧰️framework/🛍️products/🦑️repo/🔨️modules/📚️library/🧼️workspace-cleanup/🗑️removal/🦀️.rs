@@ -7,6 +7,7 @@ use crate::local_outputs::{audit_removal, refuse_foreign_removal};
 use crate::protection::*;
 use crate::tools::Stop;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 fn delete(path: &Path) -> Result<(), Stop> {
     let outcome = match std::fs::symlink_metadata(path) {
@@ -45,11 +46,18 @@ pub fn remove_path(scan: &Scan<'_>, path: &Path, dry: bool, prefixes: &[PathBuf]
         audit_removal(root, ACTOR, path, "refused", reason, dry, "");
         return Ok(false);
     }
+    if windows_illegal && !cargo_incremental {
+        let local = relative(root, path).map(|part| format!(":(literal){}", text(&part)));
+        let indexed = local.and_then(|part| scan.tools.git_paths(root, &["--cached", "--", &part], Duration::from_secs(120), scan.control.cancelled));
+        if indexed.is_none_or(|rows| !rows.is_empty()) {
+            audit_removal(root, ACTOR, path, "refused", "protected", dry, "");
+            return Ok(false);
+        }
+    }
     if dry {
         audit_removal(root, ACTOR, path, "would-remove", "cleaned", true, "");
         return Ok(true);
     }
-    if windows_illegal && !cargo_incremental { scan.tools.git_remove(root, &relative(root, path).map(|local| text(&local)).unwrap_or_default()); }
     match delete(path) {
         Ok(()) => audit_removal(root, ACTOR, path, "removed", "cleaned", false, ""),
         Err(Stop::Failed(message)) => {

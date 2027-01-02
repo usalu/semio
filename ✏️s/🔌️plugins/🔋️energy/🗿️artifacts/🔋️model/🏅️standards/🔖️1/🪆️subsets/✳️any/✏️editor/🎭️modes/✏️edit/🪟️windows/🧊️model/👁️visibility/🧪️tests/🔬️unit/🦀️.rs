@@ -76,8 +76,12 @@ fn every_case_of_the_fixture_holds() {
             Ok(next) => {
                 assert_eq!(next, ids(&case["expect"]["hidden"]), "{name}");
                 let visible = Visible::new(&model, &next);
-                let (_, instances) = energy_model_scene_parts(&visible, &EnergySceneStyle::default());
-                let instances: Value = serde_json::from_str(&instances).expect("instances");
+                let scene = visible.scene(&EnergySceneStyle::default(), Some(("model", "surface")));
+                let whole = crate::scene::energy_model_scene(&model, &EnergySceneStyle::default(), Some(("model", "surface")));
+                assert_eq!(scene.camera_json, whole.camera_json, "{name}");
+                assert_eq!(scene.fit_json, whole.fit_json, "{name}");
+                assert_eq!(scene.selection_json, whole.selection_json, "{name}");
+                let instances: Value = serde_json::from_str(&scene.instances_json).expect("instances");
                 let mut drawn: Vec<u32> = instances.as_array().expect("instances").iter().map(|row| row["id"].as_str().expect("id").parse().expect("number")).collect();
                 drawn.sort_unstable();
                 assert_eq!(drawn, ids(&case["expect"]["drawn"]), "{name}");
@@ -160,4 +164,27 @@ fn door_selection_and_zone_visibility_follow_host() {
     let visible = Visible::new(&model, &[zone]);
     assert!(visible.doors().next().is_none());
     assert_eq!(visible.selection(&[9000]), vec![9000]);
+}
+
+#[test]
+fn hidden_geometry_never_reaches_result_paint() {
+    use crate::scene::EnergySceneColors;
+    use std::cell::RefCell;
+    struct Paints(RefCell<Vec<u32>>);
+    impl EnergySceneColors for Paints {
+        fn color(&self, id: u32) -> Option<[f64; 3]> {
+            self.0.borrow_mut().push(id);
+            None
+        }
+    }
+
+    let model = fixture(&source());
+    let hidden = model.zones[0];
+    let visible = Visible::new(&model, &[hidden]);
+    let overlay = Paints(RefCell::new(Vec::new()));
+    let style = EnergySceneStyle { overlay: Some(&overlay), ..EnergySceneStyle::default() };
+    let _ = visible.scene(&style, None);
+    let painted = overlay.0.into_inner();
+    assert!(!painted.is_empty());
+    assert!(painted.iter().all(|id| !visible.concealed.contains(id)));
 }

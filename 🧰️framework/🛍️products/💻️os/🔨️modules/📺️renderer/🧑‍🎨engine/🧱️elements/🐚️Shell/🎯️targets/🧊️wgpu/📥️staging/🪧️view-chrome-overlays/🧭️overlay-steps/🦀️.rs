@@ -626,7 +626,7 @@ impl<'ctx> ChromeOverlaysCtx<'ctx> {
                 .document_opening
                 .as_ref()
                 .filter(|opening| matches!(opening.phase, ShellDocumentOpenPhase::Resolving) || (matches!(opening.phase, ShellDocumentOpenPhase::Instantiating) && opening.observed_native_transfer_progress != 0))
-                .map(|opening| StatusCell { text: document_opening_banner_text(opening, chrome_now_ms(), is_de), progress: opening.observed_native_transfer_progress.checked_sub(1).map(|percent| f32::from(percent.min(100)) / 100.0), action: Some(StatusAction { control_id: STATUS_STACK_EXECUTION_TARGET_CANCEL_CONTROL_ID.to_string(), label: shell_chrome_string("document.open.cancel", is_de).to_string(), event: None }) })
+                .map(|opening| StatusCell { text: document_opening_banner_text(opening, chrome_now_ms(), is_de), progress: match opening.native_pick_phase() { Some((_, percent)) => percent.map(|value| f32::from(value) / 100.0), None => opening.observed_native_transfer_progress.checked_sub(1).map(|percent| f32::from(percent.min(100)) / 100.0) }, action: Some(StatusAction { control_id: STATUS_STACK_EXECUTION_TARGET_CANCEL_CONTROL_ID.to_string(), label: shell_chrome_string("document.open.cancel", is_de).to_string(), event: None }) })
                 .into_iter()
                 .collect(),
             StatusStackKind::ArtifactCreation => {

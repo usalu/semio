@@ -1,5 +1,11 @@
 {
  "comment": "Each source file and the file left after private metadata removal; `traces` are byte strings no cleaned file may contain.",
+ "animatedChunks": {
+   "base": "webp unknown chunk inside an animation frame",
+   "repetitions": 8192,
+   "stepBytes": 128,
+   "minimumTurns": 128
+ },
  "traces": [
   "416461205472616365",
   "534e2d54524143452d34373131",

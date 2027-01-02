@@ -12,7 +12,8 @@ import bodyLimitsSchema from './body-limits.schema.json';
 import bodyCompositionSchema from './body-composition.schema.json';
 import bodyCompositionCases from './body-composition-cases.json';
 import {stagedFormPage,applyStagedFormPageBinding,STAGED_FORM_PAGE_SIZES,STAGED_FORM_BODY_LIMITS,stagedFormBodyComposition} from './page.ts';
-import {stagedFormCensusSteps,stagedFormCensusAsync,STAGED_FORM_LIMITS} from './🟦️.ts';
+import {stagedFormCensusSteps,stagedFormCensusAsync,STAGED_FORM_LIMITS,stagedTextPrefill} from './🟦️.ts';
+import textPrefillCases from './text-prefill-cases.json';
 test('native body content and typed page slots agree with independent schema limits',()=>{const ajv=new Ajv({strict:true}),admit=ajv.compile(bodyCompositionSchema);expect(ajv.validate(bodyLimitsSchema,STAGED_FORM_BODY_LIMITS)).toBe(true);for(const row of bodyCompositionCases.cases){const input={content:row.content,pages:row.pages};expect(admit(input)).toBe(row.allowed);expect(stagedFormBodyComposition(row.content,row.pages)).toBe(row.allowed);}for(const content of [-1,1.5,Number.NaN,Number.MAX_SAFE_INTEGER+1])expect(stagedFormBodyComposition(content,0)).toBe(false);});
 
 test('source-owned page destinations agree with independent closed schema and preserve command arguments',()=>{
@@ -102,4 +103,20 @@ test('status pages expose original token and complete diagnostic addressing',()=
  const statusSchema={$schema:schema.$schema,$defs:schema.$defs,$ref:'#/$defs/Status'};const ajv=new Ajv({strict:false});expect(ajv.validate(statusSchema,status)).toBe(true);
  expect(ajv.validate(statusSchema,{...status,fields:[]})).toBe(false);
  expect(()=>stagedFormStatus(response,-1)).toThrow();
+});
+
+test('source-owned text prefill preserves full Unicode and agrees with the binding schema',()=>{
+ const validate=new Ajv({strict:true}).compile({$schema:schema.$schema,$defs:schema.$defs,$ref:'#/$defs/Binding'});
+ const token={action:'rename',generation:'1',revision:'source:1',window:'inspector'};
+ const text={source:'text',path:['name']} as const;
+ for(const row of textPrefillCases.cases){
+  const parts=row.partScalars.map(count=>row.scalar.repeat(count));
+  expect(validate({token,layout:'preserve',edits:[text],textPrefill:parts})).toBe(row.shape);
+  const bytes=Buffer.byteLength(parts.join(''),'utf8');
+  expect(bytes).toBe(row.bytes);
+  expect(stagedTextPrefill(parts)).toBe(row.accepts?parts.join(''):undefined);
+ }
+ expect(validate({token,layout:'replace',edits:[text],textPrefill:['name']})).toBe(false);
+ expect(stagedTextPrefill(['\uD800'])).toBeUndefined();
+ expect(stagedTextPrefill(Object.assign(['name'],{extra:true}))).toBeUndefined();
 });

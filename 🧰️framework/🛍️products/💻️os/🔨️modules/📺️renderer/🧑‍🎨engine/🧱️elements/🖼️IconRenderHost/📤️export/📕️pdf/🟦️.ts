@@ -15,7 +15,7 @@ export interface IconPdfPage {
   readonly box: readonly [number, number, number, number];
   readonly content: string;
   readonly groups: readonly string[];
-  readonly alphas: readonly number[];
+  readonly alphas: readonly (readonly [number, number])[];
 }
 
 const number = (value: number): string => String(Math.round(value * 1e5) / 1e5 || 0);
@@ -56,7 +56,7 @@ function ellipseOperators({ cx, cy, rx, ry }: Attributes): string {
 
 const CAPS: Readonly<Record<string, number>> = { butt: 0, round: 1, square: 2 };
 const JOINS: Readonly<Record<string, number>> = { miter: 0, round: 1, bevel: 2 };
-const INHERITED = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray"] as const;
+const INHERITED = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray"] as const;
 
 /** 📄️ One page from the markup of one drawing. */
 export function iconPdfPage(svgMarkup: string): IconPdfPage {
@@ -65,10 +65,11 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
   const box = [view[0]!, view[1]!, view[0]! + view[2]!, view[1]! + view[3]!] as const;
   const clips = new Map<string, string>();
   const groups: string[] = [];
-  const alphas: number[] = [];
-  const alpha = (value: number): string => {
-    if (!alphas.includes(value)) alphas.push(value);
-    return `/A${alphas.indexOf(value)} gs\n`;
+  const alphas: (readonly [number, number])[] = [];
+  const alpha = (fill: number, stroke: number): string => {
+    let index = alphas.findIndex(([a, b]) => a === fill && b === stroke);
+    if (index < 0) index = alphas.push([fill, stroke]) - 1;
+    return `/A${index} gs\n`;
   };
 
   const shape = (path: string, style: Attributes): string => {
@@ -76,8 +77,9 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
     const stroke = style.stroke !== undefined && style.stroke !== "none";
     if (!path || (!fill && !stroke)) return "";
     let out = "q\n";
-    const opacity = style["fill-opacity"] === undefined ? 1 : finite(style["fill-opacity"]);
-    if (fill && opacity < 1) out += alpha(opacity);
+    const fillOpacity = fill ? finite(style["fill-opacity"] ?? "1") : 1;
+    const strokeOpacity = stroke ? finite(style["stroke-opacity"] ?? "1") : 1;
+    out += alpha(fillOpacity, strokeOpacity);
     if (fill) out += `${rgb(style.fill ?? "black")} rg\n`;
     if (stroke) {
       const dashes = style["stroke-dasharray"]?.trim().split(/[\s,]+/).map((dash) => number(finite(dash))).join(" ") ?? "";
@@ -109,7 +111,7 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
     const opacity = own.opacity === undefined ? 1 : finite(own.opacity);
     if (opacity < 1) {
       groups.push(body);
-      body = `q\n${alpha(opacity)}/X${groups.length - 1} Do\nQ\n`;
+      body = `q\n${alpha(opacity, opacity)}/X${groups.length - 1} Do\nQ\n`;
     }
     const clip = own["clip-path"];
     if (clip === undefined) return body;
@@ -118,7 +120,7 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
     return `q\n${outline}W n\n${body}Q\n`;
   };
 
-  const body = svg.children.map((child) => draw(child, {})).join("");
+  const body = svg.children.map((child) => draw(child, svg.attributes)).join("");
   const sx = width / view[2]!;
   const sy = height / view[3]!;
   return { width, height, box, groups, alphas, content: `q\n${number(sx)} 0 0 ${number(-sy)} ${number(-view[0]! * sx)} ${number(height + view[1]! * sy)} cm\n4 M\n${body}Q\n` };
@@ -134,7 +136,7 @@ function* iconPdfParts(pages: readonly IconPdfPage[]): Generator<void, Uint8Arra
   for (const page of pages) {
     const resources = objects.push("");
     const forms = page.groups.map((group) => objects.push(stream(`/Type /XObject /Subtype /Form /BBox [${page.box.map(number).join(" ")}] /Group << /S /Transparency >> /Resources ${resources} 0 R `, group)));
-    const states = page.alphas.map((value, index) => `/A${index} << /ca ${number(value)} /CA ${number(value)} >>`).join(" ");
+    const states = page.alphas.map(([fill, stroke], index) => `/A${index} << /ca ${number(fill)} /CA ${number(stroke)} >>`).join(" ");
     objects[resources - 1] = `<< /ProcSet [/PDF] /ExtGState << ${states} >> /XObject << ${forms.map((id, index) => `/X${index} ${id} 0 R`).join(" ")} >> >>`;
     const content = objects.push(stream("", page.content));
     kids.push(objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${number(page.width)} ${number(page.height)}] /Resources ${resources} 0 R /Contents ${content} 0 R >>`));

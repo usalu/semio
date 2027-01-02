@@ -1,4 +1,5 @@
 """🔭️ Which hub list and lock the eight running Macs have, by size against the known texts, and whether the four old eurocode folders lie there. Reads only. Usage, from the checkout root: python3 -I hub-list-on-the-macs.py"""
+import sys;"--old" in sys.argv and (sys.argv.remove("--old") or True) or sys.exit("STOPS: this older program does not say when a Mac gives no real answer (too large, left for the next call, no answer). Move it to ask_mac.py first, or run it with --old and read its numbers as at least.")
 import glob,json,os,subprocess,time
 B="/Users/Shared/semio-store/v1/blobs/";z=lambda h:os.path.getsize(glob.glob(B+h[:2]+"/"+h+"*")[0]);L={z("f2855a86"):"good",z("f255b35a"):"OLD"};K={os.path.getsize("🌎️hub/Cargo.lock"):"live",z("f8f030f1"):"f8f030f1"};K.setdefault(z("bf8c323d"),"bf8c323d");E="🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps"
 print("live list",L.get(os.path.getsize("🌎️hub/Cargo.toml"),"ANOTHER"),time.strftime("%T"))

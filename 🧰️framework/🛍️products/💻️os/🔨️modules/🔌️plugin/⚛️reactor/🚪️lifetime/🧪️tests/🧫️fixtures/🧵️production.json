@@ -9,6 +9,8 @@
     "request": 121,
     "cancel_sequence": 37,
     "maximum_file_bytes": 64,
+    "accept": ".sbrep",
+    "target": [1, 4, 0, 0, 0, 0, 0, 0],
     "effect_order": ["picker-before", "picker", "picker-after"]
   },
   "cases": [

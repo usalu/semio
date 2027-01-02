@@ -35,6 +35,10 @@ it("reuses a decoded GLB for repeated icon previews", async () => {
   const primitive = model.createPrimitive().setAttribute("POSITION", positions).setIndices(indices);
   model.createScene().addChild(model.createNode().setMesh(model.createMesh().addPrimitive(primitive)));
   const glb = await new NodeIO().writeBinary(model);
+  const payload = await new Response(new Uint8Array(glb)).arrayBuffer();
+  expect([...new Uint8Array(payload).subarray(0, 4)]).toEqual([0x67, 0x6c, 0x54, 0x46]);
+  expect((await new NodeIO().readBinary(new Uint8Array(payload))).getRoot().listScenes()).toHaveLength(1);
+  expect(payload.byteLength).toBe(glb.byteLength);
   const transport = vi.fn(async () => new Response(new Uint8Array(glb)));
   const request: IconRenderRequest = {
     format: "svg",

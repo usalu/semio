@@ -98,7 +98,11 @@ class ArtifactReceiptTests(unittest.TestCase):
                         {"id": "importMesh", "inPalette": False, "args": markers},
                     ])
                     apps.append({"id": f"s.block.{variant}@1/*#editor", "commands": commands})
-                descriptor.write_text(json.dumps({"manifest": {"apps": apps}}))
+                custody = [
+                    {"version": 1, "appId": f"s.block.{variant}@1/*#editor", "windowKindId": f"{variant}-{window}", "actionId": "openImportBrep"}
+                    for variant, window in (("block3d", "world"), ("block5d", "board"), ("block5d", "world"))
+                ]
+                descriptor.write_text(json.dumps({"manifest": {"apps": apps}, "pickerCustodyReceipts": custody}))
                 verify = verification["verify_exchange_descriptor"]
                 if law.get("mode"):
                     with self.assertRaisesRegex(ValueError, f"{law['variant']}.*{law['marker']}"):
@@ -174,7 +178,20 @@ class ArtifactReceiptTests(unittest.TestCase):
         linked = self.root / component_receipt
         linked.parent.mkdir(parents=True)
         linked.write_bytes(b"exact Block guest")
-        names = [component_receipt.as_posix(), "index.html"]
+        asset = self.root / "assets" / "entry.js"
+        asset.parent.mkdir()
+        asset.write_bytes(b"export const block = true;")
+        recipe = json.loads(verification["BLOCK_BROWSER_CONTRACT"].read_bytes())
+        witness_name = verification["BLOCK_BROWSER_WITNESS"]
+        asset_name = asset.relative_to(self.root).as_posix()
+        def claimed(name, data):
+            return {"path": name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
+        (self.root / witness_name).write_text(json.dumps({
+            "version": 2, "owner": recipe["owner"],
+            "inputs": [claimed(name, Path(name).read_bytes()) for name in recipe["inputs"]],
+            "outputs": [claimed(asset_name, asset.read_bytes())], "startup": [asset_name],
+        }), encoding="utf-8")
+        names = [component_receipt.as_posix(), "index.html", asset_name, witness_name]
         self.raw.write_text(json.dumps({"version": 1, "owner": "os-dev:block2d:react", "files": names}))
         files = []
         for name in [*names, ".semio-artifact.json"]:
@@ -214,6 +231,7 @@ class ArtifactReceiptTests(unittest.TestCase):
         stage, puzzle, smoke = (self.parent / name / "run.json" for name in ("block", "puzzle", "smoke"))
         block = stage.parent
         block.mkdir()
+        (self.parent / ".semio-site.json").write_bytes(b"installed")
         (block / ".semio-site.json").write_bytes(b"fixture")
         component = block / verification["BLOCK_MODULE"] / "🧾️receipt.json"
         component.parent.mkdir(parents=True)
@@ -235,7 +253,8 @@ class ArtifactReceiptTests(unittest.TestCase):
             events.append("copy-puzzle")
             return {variant: directory / variant for variant in ("puzzle3d", "puzzle5d")}
         verifier = {
-            "wait_for_builds": wait, "read_browser_builds": lambda _log, **_kwargs: {}, "snapshot_browser_builds": copy,
+            "wait_for_builds": wait, "verify_signed_protocol": lambda *_: {},
+            "read_browser_builds": lambda _log, **_kwargs: {}, "snapshot_browser_builds": copy,
             "BLOCK_MODULE": verification["BLOCK_MODULE"], "PUZZLE_MODULE": verification["PUZZLE_MODULE"], "read_guest_receipt": lambda _bytes: {"wasmSha256": "expected"},
         }
         artifacts = {"run_receipt": lambda name: self.parent / name / "run.json"}
@@ -281,30 +300,52 @@ class ArtifactReceiptTests(unittest.TestCase):
             guest = folder / verification["BLOCK_MODULE"] / "🧾️receipt.json"
             guest.parent.mkdir(parents=True)
             guest.write_bytes(b"block")
+        fixture = json.loads((TICKET / "🧪️release-source-cut.json").read_bytes())
+        workspace = self.parent / "workspace"
+        required = tuple(Path(name) for name, _ in fixture["files"])
+        for name, value in fixture["files"]:
+            source = workspace / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(value.encode())
+        guest_data = json.loads(self.guest)
+        guest_data["sourceTreeDigest"] = fixture["sourceTreeDigest"]
+        puzzle_guest = json.dumps(guest_data).encode()
+        provenance = json.dumps({"schema": "semio.plugin.component-sources/v1", "sourceTreeDigest": fixture["sourceTreeDigest"], "rows": fixture["rows"]}, ensure_ascii=False).encode()
         products = self.parent / "products"
         receipt = products / "browser/release/modules/🧩️puzzle/🧾️receipt.json"
         receipt.parent.mkdir(parents=True)
-        receipt.write_bytes(self.guest)
+        receipt.write_bytes(puzzle_guest)
         candidates = {}
         for variant in ("puzzle2d", "puzzle3d", "puzzle5d"):
             root = self.parent / variant
             root.mkdir()
             guest = root / self.guest_name
             guest.parent.mkdir(parents=True)
-            guest.write_bytes(self.guest)
-            (root / ".semio-artifact.json").write_text(json.dumps({"version": 1, "owner": f"os-dev:{variant}:react", "files": [self.guest_name]}))
+            guest.write_bytes(puzzle_guest)
+            sources = guest.with_name("🧾️sources.json")
+            sources.write_bytes(provenance)
+            (root / ".semio-artifact.json").write_text(json.dumps({"version": 1, "owner": f"os-dev:{variant}:react", "files": [self.guest_name, sources.relative_to(root).as_posix()]}))
             candidates[variant] = root
-        digests = verifier(candidates, self.guest)
+        digests = verifier(candidates, puzzle_guest)
         claims = {variant: {"path": str(root), "digest": digests[variant]} for variant, root in candidates.items()}
         frame = {"block": str(block), "blockReceiptSha256": sha256(b"site").hexdigest(), "puzzleReleaseWasm": "a" * 64, "puzzleConsumers": claims}
-        release = {**verification, "wait_for_builds": lambda *_: None, "read_guest_receipt": lambda _: {"wasmSha256": "b" * 64}}
-        with patch.dict(promote.__globals__, {"release_verifier": release, "products": products, "release_result": lambda *_: frame,
-                                              "staged_block_candidate": lambda _: block, "run_receipt": lambda _: self.parent / "run.json", "CARRIERS": ()}), patch("subprocess.run") as run:
+        release = {**verification, "wait_for_builds": lambda *_: None, "verify_signed_protocol": lambda *_: b"signed protocol", "read_guest_receipt": lambda _: {"wasmSha256": "b" * 64}}
+        replacements = {"release_verifier": release, "products": products, "release_result": lambda *_: frame,
+                        "staged_block_candidate": lambda _: block, "run_receipt": lambda _: self.parent / "run.json", "CARRIERS": ()}
+        with patch.object(Path, "cwd", return_value=workspace), patch.dict(verifier.__globals__, {"PUZZLE_HANDOFF_INPUTS": {variant: required for variant in candidates}}), \
+             patch.dict(promote.__globals__, replacements), patch("subprocess.run") as run:
             promote("block-run", "handoff-run", destination, {})
-        command = run.call_args.args[0]
-        self.assertEqual(command[command.index("--puzzle2d-candidate") + 1], str(candidates["puzzle2d"]))
-        self.assertEqual(json.loads(command[command.index("--puzzle-browser-digests") + 1]), digests)
-        self.assertEqual(command[command.index("--expected-destination-receipt") + 1], sha256(b"site").hexdigest())
+            command = run.call_args.args[0]
+            self.assertEqual(command[command.index("--puzzle2d-candidate") + 1], str(candidates["puzzle2d"]))
+            self.assertEqual(json.loads(command[command.index("--puzzle-browser-digests") + 1]), digests)
+            self.assertEqual(command[command.index("--expected-destination-receipt") + 1], sha256(b"site").hexdigest())
+            self.assertNotIn("--previous-guest-sha", command)
+            (workspace / required[0]).write_bytes(b"source changed after handoff")
+            run.reset_mock()
+            with self.assertRaisesRegex(ValueError, "changed since the guest build"):
+                promote("block-run", "handoff-run", destination, {})
+            run.assert_not_called()
+            self.assertEqual((destination / ".semio-site.json").read_bytes(), b"site")
 
     def test_release_gate_schedules_the_pinned_2d_consumer(self):
         main = verification["main"]
@@ -351,7 +392,8 @@ class ArtifactReceiptTests(unittest.TestCase):
         for option in ("--brep-through-hole-carrier", "--brep-periodic-carrier", "--brep-sphere-carrier", "--brep-open-face-carrier"):
             arguments.extend((option, str(component)))
         replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64, "sourceTreeDigest": "b" * 64},
-                        "verify_guest": lambda *_: {}, "verify_guest_source_cut": Mock(), "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
+                        "verify_guest": lambda *_: {}, "verify_guest_source_cut": Mock(),
+                        "verify_exchange_descriptor": Mock(), "verify_block_browser_source_cut": Mock(),
                         "verify_puzzle_receipts": lambda *_, **_options: {variant: "digest" for variant in ("puzzle2d", "puzzle3d", "puzzle5d")}}
         with patch.object(sys, "argv", [*arguments, "--expected-destination-receipt", sha256(b"other").hexdigest()]), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
             with self.assertRaisesRegex(RuntimeError, "before browser verification"):

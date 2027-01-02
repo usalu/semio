@@ -23,4 +23,44 @@ impl<T:MeshScalar> RetainedMeshPages<T>{
  pub fn terminal_is_empty(&self)->bool{self.phase==PreparationPhase::Closed&&self.values.terminal_is_empty()}
 }
 
+impl RetainedMeshPages<f64> {
+ /// ➕️ Adds one finite contribution through the paid mutable page path.
+ pub fn accumulate_at(&mut self, index: usize, delta: [f64; 3], turn: &mut PreparationTurn<'_, '_>) -> Result<bool, &'static str> {
+  if delta.iter().any(|value| !value.is_finite()) { return Err("mesh-normal-contribution-invalid"); }
+  self.update_at(index, turn, |old| { let next = [old[0] + delta[0], old[1] + delta[1], old[2] + delta[2]]; if next.iter().any(|value| !value.is_finite()) { Err("mesh-normal-accumulation-invalid") } else { Ok(next) } })
+ }
+ /// 📐️ Normalizes one accumulated vertex using the existing IFC direction law.
+ pub fn normalize_at(&mut self, index: usize, turn: &mut PreparationTurn<'_, '_>) -> Result<bool, &'static str> {
+  self.update_at(index, turn, |old| Ok(super::normalize_direction(old).unwrap_or([0.; 3])))
+ }
+ fn update_at(&mut self, index: usize, turn: &mut PreparationTurn<'_, '_>, update: impl FnOnce([f64; 3]) -> Result<[f64; 3], &'static str>) -> Result<bool, &'static str> {
+  if self.phase != PreparationPhase::Projecting || self.identity.is_none() { return Err("mesh-pages-no-longer-owned"); }
+  let work = self.values.get_source_work_demand(index).map_err(|_| "mesh-pages-index")?;
+  if turn.cx.fuel_remaining() < work.saturating_add(1) { return Ok(false); }
+  let copy = std::mem::size_of::<[f64; 3]>() + std::mem::size_of::<usize>();
+  let demand = RetirementDemand { copy_bytes: copy, depth: self.values.next_get_depth_demand(index).map_err(|_| "mesh-pages-index")?, ..Default::default() };
+  if !self.enter(turn, demand)? { return Ok(false); }
+  let access = self.values.get_mut_source_step(index, work);
+  turn.cx.consume_fuel(u64::try_from(access.work).unwrap_or(u64::MAX));
+  let slot = access.result.map_err(|_| "mesh-pages-index")?.ok_or("mesh-pages-work-refused")?;
+  let next = update(*slot)?;
+  turn.cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }).map_err(|_| "mesh-pages-original-receipt")?;
+  *slot = next; Ok(true)
+ }
+ /// 📖️ Reads one retained normal only after its complete page path is funded.
+ pub fn read_at(&mut self, index: usize, turn: &mut PreparationTurn<'_, '_>) -> Result<Option<[f64; 3]>, &'static str> {
+  if self.phase != PreparationPhase::Projecting || self.identity.is_none() { return Err("mesh-pages-no-longer-owned"); }
+  let work = self.values.get_source_work_demand(index).map_err(|_| "mesh-pages-index")?;
+  if turn.cx.fuel_remaining() < work.saturating_add(1) { return Ok(None); }
+  let copy = std::mem::size_of::<[f64; 3]>();
+  let demand = RetirementDemand { copy_bytes: copy, depth: self.values.next_get_depth_demand(index).map_err(|_| "mesh-pages-index")?, ..Default::default() };
+  if !self.enter(turn, demand)? { return Ok(None); }
+  let access = self.values.get_source_step(index, work);
+  turn.cx.consume_fuel(u64::try_from(access.work).unwrap_or(u64::MAX));
+  let value = *access.result.map_err(|_| "mesh-pages-index")?.ok_or("mesh-pages-work-refused")?;
+  turn.cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }).map_err(|_| "mesh-pages-original-receipt")?;
+  Ok(Some(value))
+ }
+}
+
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

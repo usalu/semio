@@ -1,3 +1,4 @@
+import { retireWorldDrawV1 } from "../🧱️instance-layers/🧾️draw-receipts/🟦️.ts";
 import { watchWorldContext } from "../🌤️view-environment/🟦️.ts";
 import type { Fault } from "@semio-tech/framework";
 import { useCallback, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -10,24 +11,28 @@ export function useWorldCanvasDeviceV1(hasScene: boolean, retireGpu?: () => void
   const retired = useRef(new WeakSet<HTMLCanvasElement>());
   const [attempt, setAttempt] = useState(0);
   const [contextGeneration, setContextGeneration] = useState(0);
+  const frame = useRef<{ canvas: HTMLCanvasElement; request: () => void } | null>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [loss, setLoss] = useState<{ canvas: HTMLCanvasElement; fault: Fault } | null>(null);
 
   const retire = useCallback((element: HTMLCanvasElement) => {
     if (retired.current.has(element)) return;
     retired.current.add(element);
+    retireWorldDrawV1(element);
     retireGpu?.();
   }, [retireGpu]);
 
   const retry = useCallback(() => {
     if (canvas) retire(canvas);
+    frame.current = null;
     setAttempt(++generation.current);
     setCanvas(null);
     setLoss(null);
   }, [canvas, retire]);
 
-  const canvasReady = useCallback(({ domElement }: { readonly domElement: HTMLCanvasElement }) => {
+  const canvasReady = useCallback(({ domElement, requestFrame }: { readonly domElement: HTMLCanvasElement; readonly requestFrame: () => void }) => {
     if (!hasScene || !scenePresent.current || attempt !== generation.current) return;
+    frame.current = { canvas: domElement, request: requestFrame };
     setCanvas(domElement);
     setLoss(current => current?.canvas === domElement ? current : null);
   }, [hasScene, attempt]);
@@ -55,5 +60,10 @@ export function useWorldCanvasDeviceV1(hasScene: boolean, retireGpu?: () => void
     return () => { unwatch(); retire(canvas); };
   }, [hasScene, canvas, attempt, retire]);
 
-  return { attempt, canvas, canvasReady, contextGeneration, ready: hasScene && canvas !== null && !loss, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
+  const requestFrame = useCallback((element: HTMLCanvasElement) => {
+    const current = frame.current;
+    if (current?.canvas === element && !retired.current.has(element)) current.request();
+  }, []);
+
+  return { attempt, canvas, canvasReady, requestFrame, contextGeneration, ready: hasScene && canvas !== null && !loss, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
 }

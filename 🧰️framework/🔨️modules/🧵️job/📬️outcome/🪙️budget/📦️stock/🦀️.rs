@@ -85,6 +85,40 @@ mod tests{
  fn bound(source:&OriginalReturnSource<Origin>,id:usize,stock:A){let mut loan=source.try_borrow().unwrap();let b=loan.get_mut();let g=RetainedCloneGrant{maximum_items:stock.items as usize,maximum_copy_bytes:stock.copy_bytes as usize,maximum_capacity_bytes:stock.capacity_bytes as usize,maximum_release_bytes:stock.release_bytes as usize,maximum_depth:64};b.bind(Origin{recipient:b as*const _ as usize,source:id,grant:g,fuel:stock.work}).unwrap();let turn=OriginalReturnEscrowTable::admit(g,stock.work);let(table,p)=turn.result.unwrap();b.table=table;b.record_retained(p).unwrap();b.record_work(u64::try_from(turn.work).unwrap())}
  fn close(mut source:OriginalReturnSource<Origin>,g:RetainedCloneGrant){for _ in 0..64{if source.terminal_is_empty(){return}let work=source.retirement_work_demand().unwrap();let mut bank=semio_framework_value_testing_effect_bank::EffectBank::new(semio_framework_value_testing_effect_bank::Wallet::new(g,g.maximum_items as u64));bank.run_outcome(g,work,|effect|source.close_step(effect)).result.unwrap();let _=bank.take_admitted();}panic!("actual escrow control must close")}
  #[test]
+ fn source_stock_quarantines_all_currencies_and_preserves_exact_observation(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("retirement-reserve.json")).unwrap();
+  let source=OriginalReturnSource::<Origin>::empty(1);let foreign=OriginalReturnSource::<Origin>::empty(2);let replacement=OriginalReturnSource::<Origin>::empty(3);
+  let stock=A{items:256,copy_bytes:32768,capacity_bytes:32768,release_bytes:32768,work:2000};
+  let g=RetainedCloneGrant{maximum_items:256,maximum_copy_bytes:32768,maximum_capacity_bytes:32768,maximum_release_bytes:32768,maximum_depth:64};
+  bound(&source,71,stock);bound(&foreign,72,stock);bound(&replacement,71,stock);
+  let mut claim=None;let destination=std::ptr::addr_of!(claim) as usize;let extent=std::mem::size_of_val(&claim);
+  {
+   let mut root=source.try_borrow().unwrap();let b=root.get_mut();let before=b.remaining().unwrap();
+   for axis in law["deniedAxes"].as_array().unwrap(){let mut denied=a(&law["reserve"]);match axis.as_str().unwrap(){"items"=>denied.items=stock.items+1,"copy"=>denied.copy_bytes=stock.copy_bytes+1,"capacity"=>denied.capacity_bytes=stock.capacity_bytes+1,"release"=>denied.release_bytes=stock.release_bytes+1,"work"=>denied.work=stock.work+1,_=>panic!("unknown currency")};assert!(b.claim_stock(destination,extent,0,denied).is_err());assert!(claim.is_none());assert_eq!(b.remaining().unwrap(),before);}
+   claim=b.claim_stock(destination,extent,0,a(&law["reserve"])).unwrap();
+   assert!(claim.is_some());let reserve=a(&law["reserve"]);let held=progress(reserve).unwrap();let after=b.remaining().unwrap();
+   assert_eq!(before.0.maximum_items-after.0.maximum_items,held.copied_items);
+   assert_eq!(before.0.maximum_copy_bytes-after.0.maximum_copy_bytes,held.copied_bytes);
+   assert_eq!(before.0.maximum_capacity_bytes-after.0.maximum_capacity_bytes,held.retained_capacity_bytes);
+   assert_eq!(before.0.maximum_release_bytes-after.0.maximum_release_bytes,held.released_bytes);
+   assert_eq!(before.1-after.1,reserve.work);
+   b.record_retained(P{copied_items:1,copied_bytes:original_return_stock_claim_copy_bytes::<Origin>(),..Default::default()}).unwrap();b.record_work(1);
+   assert!(b.qualify_stock_destination(claim.as_ref().unwrap(),destination+1,extent).is_err());
+   assert!(foreign.try_borrow().unwrap().get().stock_remaining(claim.as_ref().unwrap()).is_err());
+   assert!(replacement.try_borrow().unwrap().get().stock_remaining(claim.as_ref().unwrap()).is_err());
+   let semantic=a(&law["semantic"]);b.record_retained(progress(semantic).unwrap()).unwrap();b.record_work(semantic.work);
+   assert_eq!(b.stock_remaining(claim.as_ref().unwrap()).unwrap(),reserve);
+   let actual=a(&law["retired"]);let unused=a(&law["unused"]);assert_eq!(add(actual,unused).unwrap(),reserve);
+   let mut witness=b.settle_stock(claim.as_mut().unwrap(),actual,unused).unwrap().unwrap();
+   assert_eq!(witness.progress(),progress(actual).unwrap());assert_eq!(witness.work(),actual.work);
+   assert!(b.settle_stock(claim.as_mut().unwrap(),actual,unused).is_err());
+   assert!(foreign.try_borrow().unwrap().get_mut().acknowledge_stock(claim.as_mut().unwrap(),&mut witness).is_err());
+   b.acknowledge_stock(claim.as_mut().unwrap(),&mut witness).unwrap();assert!(claim.as_ref().unwrap().terminal_is_empty());
+   assert!(b.acknowledge_stock(claim.as_mut().unwrap(),&mut witness).is_err());
+  }
+  drop(claim);close(source,g);close(foreign,g);close(replacement,g);
+ }
+ #[test]
  fn imported_scope_keeps_the_same_receipts_and_refuses_foreign_sources(){
   let law:serde_json::Value=serde_json::from_str(include_str!("scope-reentry.json")).unwrap();
   let source=OriginalReturnSource::<Origin>::empty(1);

@@ -1,0 +1,269 @@
+[
+  {
+    "name": "text and guide copied as separate roots",
+    "roots": [
+      {
+        "id": "p",
+        "kind": "path"
+      },
+      {
+        "id": "t",
+        "kind": "text",
+        "path": {
+          "layerId": "p",
+          "startOffset": 5,
+          "side": "right"
+        }
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "p",
+        "identities": [
+          {
+            "source": "p",
+            "target": "p2"
+          }
+        ]
+      },
+      {
+        "layerId": "t",
+        "identities": [
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      }
+    ],
+    "repairs": [
+      {
+        "mutation": "replaceTextPath",
+        "layerId": "t2",
+        "path": {
+          "layerId": "p2",
+          "startOffset": 5,
+          "side": "right"
+        }
+      }
+    ]
+  },
+  {
+    "name": "external guide remains original",
+    "roots": [
+      {
+        "id": "t",
+        "kind": "text",
+        "path": {
+          "layerId": "external",
+          "startOffset": 0,
+          "side": "left"
+        }
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "t",
+        "identities": [
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      }
+    ],
+    "repairs": []
+  },
+  {
+    "name": "same subtree remaps during clone",
+    "roots": [
+      {
+        "id": "g",
+        "kind": "group",
+        "children": [
+          {
+            "id": "p",
+            "kind": "path"
+          },
+          {
+            "id": "t",
+            "kind": "text",
+            "path": {
+              "layerId": "p",
+              "startOffset": 0,
+              "side": "left"
+            }
+          }
+        ]
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "g",
+        "identities": [
+          {
+            "source": "g",
+            "target": "g2"
+          },
+          {
+            "source": "p",
+            "target": "p2"
+          },
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      }
+    ],
+    "repairs": []
+  },
+  {
+    "name": "nested text follows separately copied guide",
+    "roots": [
+      {
+        "id": "p",
+        "kind": "shape"
+      },
+      {
+        "id": "g",
+        "kind": "group",
+        "children": [
+          {
+            "id": "t",
+            "kind": "text",
+            "path": {
+              "layerId": "p",
+              "startOffset": 2,
+              "side": "left"
+            }
+          }
+        ]
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "p",
+        "identities": [
+          {
+            "source": "p",
+            "target": "p2"
+          }
+        ]
+      },
+      {
+        "layerId": "g",
+        "identities": [
+          {
+            "source": "g",
+            "target": "g2"
+          },
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      }
+    ],
+    "repairs": [
+      {
+        "mutation": "replaceTextPath",
+        "layerId": "t2",
+        "path": {
+          "layerId": "p2",
+          "startOffset": 2,
+          "side": "left"
+        }
+      }
+    ]
+  },
+  {
+    "name": "non-geometry target is not repaired",
+    "roots": [
+      {
+        "id": "g",
+        "kind": "group",
+        "children": []
+      },
+      {
+        "id": "t",
+        "kind": "text",
+        "path": {
+          "layerId": "g",
+          "startOffset": 0,
+          "side": "left"
+        }
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "g",
+        "identities": [
+          {
+            "source": "g",
+            "target": "g2"
+          }
+        ]
+      },
+      {
+        "layerId": "t",
+        "identities": [
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      }
+    ],
+    "repairs": []
+  },
+  {
+    "name": "text precedes guide in stack",
+    "roots": [
+      {
+        "id": "t",
+        "kind": "text",
+        "path": {
+          "layerId": "p",
+          "startOffset": 3,
+          "side": "left"
+        }
+      },
+      {
+        "id": "p",
+        "kind": "path"
+      }
+    ],
+    "copies": [
+      {
+        "layerId": "t",
+        "identities": [
+          {
+            "source": "t",
+            "target": "t2"
+          }
+        ]
+      },
+      {
+        "layerId": "p",
+        "identities": [
+          {
+            "source": "p",
+            "target": "p2"
+          }
+        ]
+      }
+    ],
+    "repairs": [
+      {
+        "mutation": "replaceTextPath",
+        "layerId": "t2",
+        "path": {
+          "layerId": "p2",
+          "startOffset": 3,
+          "side": "left"
+        }
+      }
+    ]
+  }
+]

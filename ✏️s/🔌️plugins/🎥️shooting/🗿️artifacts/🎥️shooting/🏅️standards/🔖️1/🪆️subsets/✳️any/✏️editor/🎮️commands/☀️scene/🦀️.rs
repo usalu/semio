@@ -104,6 +104,44 @@ pub mod set_shadow_enabled {
 }
 //#endregion 🔖️SetShadowEnabled
 
+//#region 🔖️SetShadowOpacity
+pub mod set_shadow_opacity {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "shadow-opacity")]
+    pub struct SetShadowOpacity {
+        pub value: f64,
+    }
+
+    pub fn handle(payload: &SetShadowOpacity, _doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        if !payload.value.is_finite() || !(0.0..=1.0).contains(&payload.value) {
+            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("shooting.shadow.value-invalid"), "Shadow opacity must be between 0 and 1."));
+        }
+        Ok(Emit::mutations(vec![ShootingMutation::ChangeSceneShadowOpacity(crate::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity { new_opacity: payload.value })]))
+    }
+}
+//#endregion 🔖️SetShadowOpacity
+
+//#region 🔖️SetShadowSoftness
+pub mod set_shadow_softness {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "shadow-softness")]
+    pub struct SetShadowSoftness {
+        pub value: f64,
+    }
+
+    pub fn handle(payload: &SetShadowSoftness, _doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        if !payload.value.is_finite() || !(0.0..=1.0).contains(&payload.value) {
+            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("shooting.shadow.value-invalid"), "Shadow softness must be between 0 and 1."));
+        }
+        Ok(Emit::mutations(vec![ShootingMutation::ChangeSceneShadowSoftness(crate::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness { new_softness: payload.value })]))
+    }
+}
+//#endregion 🔖️SetShadowSoftness
+
 //#region 🔖️ToggleSun
 pub mod toggle_sun {
     use super::*;

@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️reactor.wit
+@@ -145,6 +145,8 @@
+   enum original-media-phase { begin, page, complete, cancel, custody-page, custody-ack }
+   enum original-media-result { retry, pending, accepted, stale, refused }
+   record original-media-commit { operation: u64, revision: u64 }
++  record original-media-replacement { incarnation: u64, id: string }
++  record original-media-published { operation: u64, generation: u64, revision: list<u8>, replacement: option<original-media-replacement> }
+   record original-media-preview { extent: u32, offset: u32, bytes: list<u8> }
+   record original-media-ack {
+     loan: original-media-loan,
+@@ -155,6 +157,7 @@
+     phase: original-media-phase,
+     page-index: option<u32>,
+     commit: option<original-media-commit>,
++    published: option<original-media-published>,
+     custody: option<picker-custody-identity>,
+     preview: option<original-media-preview>,
+     %result: original-media-result,
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs
+@@ -62,6 +62,16 @@
+     pub revision: u64,
+ }
+ 
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
++#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
++pub struct OriginalMediaWireReplacement { pub incarnation: String, pub id: String }
++
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
++#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
++pub struct OriginalMediaWirePublished { pub operation: String, pub generation: String, pub revision: String, pub replacement: Option<OriginalMediaWireReplacement> }
++
+ /// 🖼️ One bounded ephemeral page of the original media preview.
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+@@ -80,6 +90,7 @@
+     pub phase: OriginalMediaWirePhase,
+     pub page_index: Option<u32>,
+     pub commit: Option<OriginalMediaWireCommit>,
++    pub published: Option<OriginalMediaWirePublished>,
+     pub custody: Option<PickerCustodyIdentity>,
+     pub preview: Option<OriginalMediaWirePreview>,
+     pub result: OriginalMediaWireResult,
+--- a/🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
+@@ -402,6 +402,16 @@
+ semio_framework_value::native_json_codec!{
+ #[borrowed_json(protocol="crate::projection::KernelJson")]
+ #[value(rename_all = "camelCase")]
++pub struct OriginalMediaWireReplacement { pub incarnation: String, pub id: String }
++}
++semio_framework_value::native_json_codec!{
++#[borrowed_json(protocol="crate::projection::KernelJson")]
++#[value(rename_all = "camelCase")]
++pub struct OriginalMediaWirePublished { pub operation: String, pub generation: String, pub revision: String, pub replacement: Option<OriginalMediaWireReplacement> }
++}
++semio_framework_value::native_json_codec!{
++#[borrowed_json(protocol="crate::projection::KernelJson")]
++#[value(rename_all = "camelCase")]
+ pub struct OriginalMediaWirePreview { pub extent: u32, pub offset: u32, pub bytes: Vec<u8> }
+ }
+ semio_framework_value::native_json_codec!{
+@@ -416,6 +426,7 @@
+     pub phase: OriginalMediaWirePhase,
+     pub page_index: Option<u32>,
+     pub commit: Option<OriginalMediaWireCommit>,
++    pub published: Option<OriginalMediaWirePublished>,
+     pub custody: Option<PickerCustodyIdentity>,
+     pub preview: Option<OriginalMediaWirePreview>,
+     pub result: OriginalMediaWireResult,

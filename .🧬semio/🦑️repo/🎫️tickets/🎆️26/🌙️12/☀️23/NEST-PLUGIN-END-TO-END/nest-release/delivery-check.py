@@ -58,6 +58,25 @@ with tempfile.TemporaryDirectory(dir=generated) as scratch:
     spec = importlib.util.spec_from_file_location("delivery", ticket / "nest-release/deliver.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    from hashlib import sha256
+    mounted = {name: sha256(value).hexdigest() for name, value in expected.items()}
+    baseline = {"2d/index.html": sha256(b"outdated").hexdigest(), "old/asset.js": sha256(b"outdated asset").hexdigest()}
+    for path, content, message in (
+        (stage / "3d/index.html", b"replaced after mount", "Mounted release bytes differ"),
+        (target / "2d/index.html", b"peer change", "Pages checkout bytes differ"),
+    ):
+        previous = path.read_bytes()
+        path.write_bytes(content)
+        replace_checked = os.replace
+        with patch.object(module.os, "replace", wraps=replace_checked) as rename:
+            try:
+                module.deliver(stage, target, mounted, baseline)
+                raise AssertionError("Refused bytes unexpectedly reached Pages")
+            except ValueError as error:
+                assert message in str(error)
+            rename.assert_not_called()
+        assert path.read_bytes() == content
+        path.write_bytes(previous)
     replace = os.replace
     installed = 0
     def fail_install(source, destination):
@@ -82,8 +101,7 @@ with tempfile.TemporaryDirectory(dir=generated) as scratch:
     except OSError as error:
         assert "Destination differs" in str(error)
     assert {file.relative_to(target).as_posix(): file.read_bytes() for file in target.rglob("*") if file.is_file()} == {**preserved, "2d/index.html": b"outdated", "old/asset.js": b"outdated asset"}
-    result = deliver(stage, target)
-    assert result.returncode == 0, (result.stdout, result.stderr)
+    module.deliver(stage, target, mounted, baseline)
     actual = {file.relative_to(target).as_posix(): file.read_bytes() for file in target.rglob("*") if file.is_file()}
     assert actual == {**expected, **preserved}
     if sys.platform == "darwin":

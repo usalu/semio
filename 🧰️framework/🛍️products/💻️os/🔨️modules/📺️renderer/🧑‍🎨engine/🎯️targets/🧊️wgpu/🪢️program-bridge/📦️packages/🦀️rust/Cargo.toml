@@ -50,6 +50,7 @@ semio-ui-wgpu-engine-surface = { path = "../../../../../../../../../../🔨️mo
 semio-renderer-wgpu-native-runtime-modules = { path = "../../../⌨️native-entrypoint/📦️modules/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework-dsl-record = { path = "../../../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-renderer-wgpu-media-transfer = { path = "../../../🎞️media-transfer/📦️packages/🦀️rust" }
 semio-renderer-wgpu-native-archive = { path = "../../../📦️native-archive/📦️packages/🦀️rust" }
 semio-renderer-wgpu-native-extension-store = { path = "../../../🧰️native-extension-store/📦️packages/🦀️rust" }

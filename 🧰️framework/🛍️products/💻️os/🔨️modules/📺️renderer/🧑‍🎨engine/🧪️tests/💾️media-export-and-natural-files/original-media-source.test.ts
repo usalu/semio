@@ -35,6 +35,15 @@ it("retires an unbound draft before opening the file picker", async () => {
   expect(selected).toBe(false); expect(frames).toEqual(["cancel"]);
 });
 
+it("does not mistake a file preparer for a bound text draft", async () => {
+  const request = originalMediaRequest({ loan, kind: 1, maximumFileBytes: 4096, source: law.cases[1]!.source }, 1);
+  const frames: string[] = []; let selected = false, prepared = false;
+  await expect(pickOriginalMedia(request, { current: () => true, cross: async frame => { frames.push(frame.kind); } }, async () => { selected = true; return []; }, () => true, () => { throw new Error("unexpected transfer"); }, {
+    async source() { prepared = true; throw new Error("unexpected preparation"); }, submit() { throw new Error("unexpected submission"); },
+  })).rejects.toThrow("original-media.draft-unavailable");
+  expect(selected).toBe(false); expect(prepared).toBe(false); expect(frames).toEqual(["cancel"]);
+});
+
 it("rejects a valid draft selector bound to a different revision", () => {
   const source = law.cases[1]!.source;
   expect(() => originalMediaRequest({ loan: { ...loan, baseRevision: "0".repeat(64) }, kind: 1, maximumFileBytes: 4096, source }, 1)).toThrow();

@@ -176,3 +176,23 @@ fn benchmark() {
         println!("section {name}: {total} triangles, {:?}, longest step {longest:?}", start.elapsed());
     }
 }
+
+#[test]
+fn extreme_normal_scales_match_shared_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.json")).unwrap();
+    let origin = point(&fixture["origin"]);
+    let triangle = [point(&fixture["triangle"][0]), point(&fixture["triangle"][1]), point(&fixture["triangle"][2])];
+    let segment = [point(&fixture["segment"][0]), point(&fixture["segment"][1])];
+    let reference = Plane { origin, normal: point(&fixture["direction"]) };
+    let expected = cut(reference, vec![triangle], vec![0]).unwrap();
+    let clipped = Frame::new(reference).unwrap().clip_segment(1e-12, segment[0], segment[1]).unwrap();
+    for value in fixture["normals"].as_array().unwrap() {
+        let plane = Plane { origin, normal: point(value) };
+        let actual = cut(plane, vec![triangle], vec![0]).unwrap();
+        assert_eq!(actual.corners, expected.corners);
+        assert_eq!(Frame::new(plane).unwrap().clip_segment(1e-12, segment[0], segment[1]).unwrap(), clipped);
+    }
+    for normal in [[0.0; 3], [f64::INFINITY, 0.0, 0.0], [f64::NAN, 1.0, 0.0]] {
+        assert!(Frame::new(Plane { origin, normal }).is_none());
+    }
+}

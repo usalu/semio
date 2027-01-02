@@ -1,0 +1,7 @@
+# Pending image preview decode budget
+
+The shared pending preview scaled the bitmap it requested but did not check the source pixel count first. A square PNG header declaring 100,000 pixels per side reached the browser decode call in a controlled regression. The preview now checks the header against a 16,777,216-pixel source budget before asking for a decode, and closes any PNG or JPEG output that exceeds the existing 1,024-pixel preview edge. The current WebP output guard remains in effect. Skipping the optional preview has no effect on the underlying file import and its own admission policy.
+
+The neutral fixture includes the budget boundary, one row beyond it, and an oversized header. SQLite computes the expected admission independently. The oversized cases were red before the change (`20270101T050050557Z-58957-94girl`). The combined preview suite passed 43 tests, including Sharp-based WebP and neutral-MIME checks, bitmap retirement, and document ownership (`20270101T050142434Z-94290-xtemjs`). A separate Bun regression passed against the authored decoder (`20270101T050142337Z-94291-yeeb0p`). No oversized bitmap was actually allocated during testing.
+
+This is evidence for the shared pending preview decoder. The Draw image-pattern picker issue has a different production path: the inspector only reads flat cached pixels while scene preparation may publish paged pixels. Its targeted native fix is in progress. The canonical native and frontend producers remain in managed admission. The production Pages build is still outstanding.

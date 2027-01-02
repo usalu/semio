@@ -152,10 +152,44 @@ export async function observeSimulationRun({page}: Pick<Context, "page">): Promi
   }, undefined, {timeout: 500}).catch(() => ({id: "", state: ""}));
 }
 
+type SimulationMeters = {heating: number; cooling: number};
+
+/** ♨️ Reads only the completed simulation's presented meters in one browser turn. */
+export function readCompletedSimulationMeters(identity: HTMLElement, {id, completion}: {id: string; completion: string}): SimulationMeters | null {
+  const text = (node: HTMLElement) => (node.innerText ?? node.textContent ?? "").trim();
+  if (!id || text(identity) !== id) return null;
+  const regionSelector = '[id$="/energy-simulation-live-region"], [id="energy-simulation-live-region"]';
+  const region = identity.closest<HTMLElement>(regionSelector);
+  const scope = identity.closest<HTMLElement>('[role="tree"]') ?? region;
+  if (!scope) return null;
+  const unique = (selector: string) => {
+    const matches = scope.querySelectorAll<HTMLElement>(selector);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  if (unique('[id$="/energy-run"], [id="energy-run"]') !== identity) return null;
+  const status = scope === region ? region : unique(regionSelector);
+  const label = status?.querySelector<HTMLElement>('[data-slot="tree-label"]');
+  if (!label || !new RegExp("^(?:" + completion + ")$", "u").test(text(label))) return null;
+  const meter = (suffix: string, label: string) => {
+    const element = unique('[id$="/' + suffix + '"], [id="' + suffix + '"]');
+    if (!element) return NaN;
+    const value = new RegExp("^(?:" + label + "):\\s*(\\d+(?:[.,]\\d+)?)\\s+kWh$", "u").exec(text(element));
+    return value ? Number(value[1].replace(",", ".")) : NaN;
+  };
+  const heating = meter("energy-meter-heating", "Heating|Heizen");
+  const cooling = meter("energy-meter-cooling", "Cooling|Kühlen");
+  return Number.isFinite(heating) && Number.isFinite(cooling) && (heating > 0 || cooling > 0) ? {heating, cooling} : null;
+}
+
+/** 🌡️ Locates the visible run identity before checking the two meter rows. */
+export async function observeCompletedSimulationMeters({page}: Pick<Context, "page">, id: string): Promise<SimulationMeters | null> {
+  return page.locator('[id$="energy-run"]:visible').first().evaluate(readCompletedSimulationMeters, {id, completion: COMPLETE.source}, {timeout: 500}).catch(() => null);
+}
+
 /** 🏃️ Runs the annual simulation of the open document to completion. */
-export async function annual(context: Context, startRun: (context: Context) => Promise<boolean | void> = start): Promise<boolean> {
+export async function annualRunIdentity(context: Context, startRun: (context: Context) => Promise<boolean | void> = start): Promise<string | null> {
   const previous = (await observeSimulationRun(context)).id;
-  if (await startRun(context) === false) return false;
+  if (await startRun(context) === false) return null;
   const began = await until(async () => {
     const {id} = await observeSimulationRun(context);
     return id && id !== previous ? id : null;
@@ -165,7 +199,12 @@ export async function annual(context: Context, startRun: (context: Context) => P
     return id === began.value && COMPLETE.test(state);
   }, 90_000, 100));
   if (!complete) {await context.shot("annual-run-failed"); console.log("[annual]", (await context.page.locator("body").innerText()).replace(/\s+/gu, " ").slice(-700));}
-  return complete;
+  return complete ? began?.value ?? null : null;
+}
+
+/** 🗓️ Reports whether a new annual run completed. */
+export async function annual(context: Context, startRun?: (context: Context) => Promise<boolean | void>): Promise<boolean> {
+  return (await annualRunIdentity(context, startRun)) !== null;
 }
 
 /** 🖱️ Runs from the visible simulation controls so the editor acknowledges the active model. */

@@ -59,6 +59,8 @@ impl<'a> ToolRunPayloadView<'a>{
  pub fn reader(&self)->Option<ToolRunPayloadReader<'_>>{self.complete().then_some(ToolRunPayloadReader{view:*self,offset:0,buffer:[0;TOOL_RUN_PAYLOAD_READ_BYTES],start:0,end:0})}
  /// 🪪️ Returns the identity that originally produced these immutable payload pages.
  pub fn source_identity(&self)->ToolRunIdentity{self.source.identity}
+ /// 🧷️ Compares the exact immutable payload owner while both views are borrowed.
+ pub fn same_source(&self,other:Self)->bool{std::ptr::eq(self.source,other.source)}
  pub fn publication(&self)->u64{self.source.publication}
  pub fn total_bytes(&self)->usize{self.source.total_bytes}
  pub fn received_bytes(&self)->usize{self.source.received_bytes}

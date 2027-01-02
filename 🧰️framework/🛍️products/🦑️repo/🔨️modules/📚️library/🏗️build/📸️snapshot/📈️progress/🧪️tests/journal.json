@@ -1,71 +1,49 @@
 {
   "lines": [
-    "[\"src/first\",\"0600:a\",null,\"offset:1\"]",
-    "[\"src/nested/🟦.rs\",\"0700:b\",\"h2\",\"offset:2\"]",
-    "[\"../escape\",\"bad\",\"ignored\",\"offset:3\"]",
-    "[\"src//empty\",\"bad\",null,\"offset:4\"]",
-    "[\"src/first\",\"0600:c\",\"h3\",\"offset:5\"]",
-    "{bad JSON",
-    "",
-    "[\"café\", \"0600:d\", null, \"offset:6\"]"
+    "[\"a\",\"one\",null,\"1\"]",
+    "[\"a\",\"two\",\"hash\",\"2\"]",
+    "[\"a\",\"wrong hash type\",42,\"18\"]",
+    "[\"missing-time\",\"p\",null]",
+    "[\"numeric-time\",\"p\",null,4]",
+    "[\"surplus\",\"p\",null,\"5\",false]",
+    "[\"nul\\u0000\",\"p\",null,\"5\"]",
+    "garbage",
+    "[\"../escape\",\"bad\",null,\"3\"]",
+    "[\"dir/./bad\",\"bad\",null,\"3\"]",
+    "[\"dir//bad\",\"bad\",null,\"3\"]",
+    "[\"nested/🧬\",\"unicode\",null,\"4\"]",
+    "[\"unfinished\""
   ],
   "expected": [
     [
-      "src/first",
+      "a",
       [
-        "0600:c",
-        "h3"
+        "two",
+        "hash"
       ],
-      "offset:5"
+      "2"
     ],
     [
-      "src/nested/🟦.rs",
+      "nested/🧬",
       [
-        "0700:b",
-        "h2"
-      ],
-      "offset:2"
-    ],
-    [
-      "café",
-      [
-        "0600:d",
+        "unicode",
         null
       ],
-      "offset:6"
+      "4"
     ]
   ],
   "streamed": [
     [
-      "src/first",
-      "offset:1"
+      "a",
+      "1"
     ],
     [
-      "src/nested/🟦.rs",
-      "offset:2"
+      "a",
+      "2"
     ],
     [
-      "src/first",
-      "offset:5"
-    ],
-    [
-      "café",
-      "offset:6"
+      "nested/🧬",
+      "4"
     ]
-  ],
-  "reopened": {
-    "prior": [
-      "src/old",
-      "print-old",
-      null,
-      "18"
-    ],
-    "torn": "[\"src/incomplete\",",
-    "next": [
-      "src/new",
-      "print-new",
-      "verified",
-      "19"
-    ]
-  }
+  ]
 }

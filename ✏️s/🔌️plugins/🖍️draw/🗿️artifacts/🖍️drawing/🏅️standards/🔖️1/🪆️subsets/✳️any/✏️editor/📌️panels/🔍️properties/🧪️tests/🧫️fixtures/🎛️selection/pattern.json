@@ -1,0 +1,8 @@
+{
+  "image": { "key": "pattern-photo", "rgba": [29, 81, 163, 255] },
+  "replacement": { "key": "replacement-photo", "rgba": [235, 169, 57, 255], "tile": [27, 39] },
+  "cases": [
+    { "locked": false, "showPattern": true },
+    { "locked": true, "showPattern": false }
+  ]
+}

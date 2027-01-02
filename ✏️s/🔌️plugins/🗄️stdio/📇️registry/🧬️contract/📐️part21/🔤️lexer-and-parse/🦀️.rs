@@ -6,32 +6,77 @@ use super::*;
 mod alphabets;
 pub use alphabets::part21_alphabet_character;
 
+const MAX_VALUE_DEPTH: usize = 64;
+const CONTROL_BYTES: usize = 4096;
+
 //#region 🔖️Lexer
 struct Lexer<'a,'c> {
     text: &'a str,
     pos: usize,
     unterminated_comment: Option<usize>,
     comment_observer: Option<&'c mut dyn FnMut(usize,usize)>,
+    control: Option<&'c mut dyn FnMut(usize) -> bool>,
+    next_control: usize,
+    cancelled_at: Option<usize>,
 }
 
 impl<'a,'c> Lexer<'a,'c> {
     pub(super) fn new(text: &'a str) -> Self {
-        let mut lexer = Self { text, pos: 0, unterminated_comment: None, comment_observer: None };
+        Self::start(text, None)
+    }
+
+    fn start(text: &'a str, control: Option<&'c mut dyn FnMut(usize) -> bool>) -> Self {
+        let next_control = if control.is_some() { 0 } else { usize::MAX };
+        let mut lexer = Self {
+            text, pos: 0, unterminated_comment: None, comment_observer: None,
+            control, next_control, cancelled_at: None,
+        };
+        lexer.control_at(0);
         lexer.advance(0);
         lexer
     }
+
+    fn control_at(&mut self, offset: usize) {
+        if offset < self.next_control || self.cancelled_at.is_some() { return; }
+        if self.control.as_deref_mut().is_some_and(|control| !control(offset)) {
+            self.cancelled_at = Some(offset);
+        }
+        self.next_control = offset.saturating_add(CONTROL_BYTES);
+    }
+
+    fn controlled_result<T>(&self, result: Result<T, Part21Error>) -> Result<T, ControlledPart21Error> {
+        if let Some(offset) = self.cancelled_at { return Err(ControlledPart21Error::Cancelled { offset }); }
+        result.map_err(ControlledPart21Error::Syntax)
+    }
+
     fn peek(&self) -> Option<char> {
+        if self.cancelled_at.is_some() { return None; }
         self.text[self.pos..].chars().next()
     }
-    fn peek_at(&self, offset: usize) -> Option<char> {
-        self.text[self.pos..].chars().filter(|value| !value.is_ascii_control()).nth(offset)
+    fn peek_at(&mut self, mut offset: usize) -> Option<char> {
+        let start = self.pos;
+        let text = self.text;
+        if self.control.is_none() {
+            return text[start..].chars().filter(|value| !value.is_ascii_control()).nth(offset);
+        }
+        for (index, value) in text[start..].char_indices() {
+            self.control_at(start + index + value.len_utf8());
+            if self.cancelled_at.is_some() { return None; }
+            if value.is_ascii_control() { continue; }
+            if offset == 0 { return Some(value); }
+            offset -= 1;
+        }
+        None
     }
     fn advance(&mut self, count: usize) {
         let mut remaining = count;
         while let Some(value) = self.peek() {
-            if value.is_ascii_control() { self.pos += value.len_utf8(); }
-            else if remaining == 0 { break; }
-            else { self.pos += value.len_utf8(); remaining -= 1; }
+            if !value.is_ascii_control() {
+                if remaining == 0 { break; }
+                remaining -= 1;
+            }
+            self.pos += value.len_utf8();
+            self.control_at(self.pos);
         }
     }
     fn bump(&mut self) -> Option<char> {
@@ -316,7 +361,7 @@ impl<'a,'c> Lexer<'a,'c> {
         Ok(Part21Value::Binary(content))
     }
 
-    fn read_value(&mut self) -> Result<Part21Value, Part21Error> {
+    fn read_value(&mut self, depth: usize) -> Result<Part21Value, Part21Error> {
         self.skip_ws_and_comments();
         match self.peek() {
             Some('$') => {
@@ -345,8 +390,9 @@ impl<'a,'c> Lexer<'a,'c> {
             Some('.') => self.read_enum().map(Part21Value::Enum),
             Some('"') => self.read_binary(),
             Some('(') => {
+                if depth == MAX_VALUE_DEPTH { return Err(self.depth_refusal()); }
                 self.advance(1);
-                let items = self.read_value_list()?;
+                let items = self.read_value_list(depth + 1)?;
                 self.expect_literal(")")?;
                 Ok(Part21Value::List(items))
             }
@@ -355,8 +401,9 @@ impl<'a,'c> Lexer<'a,'c> {
                 let kw = self.read_keyword()?;
                 self.skip_ws_and_comments();
                 if self.peek() == Some('(') {
+                    if depth == MAX_VALUE_DEPTH { return Err(self.depth_refusal()); }
                     self.advance(1);
-                    let items = self.read_value_list()?;
+                    let items = self.read_value_list(depth + 1)?;
                     self.expect_literal(")")?;
                     Ok(Part21Value::Typed { name: kw, items })
                 } else {
@@ -368,14 +415,18 @@ impl<'a,'c> Lexer<'a,'c> {
         }
     }
 
-    fn read_value_list(&mut self) -> Result<Vec<Part21Value>, Part21Error> {
+    fn depth_refusal(&self) -> Part21Error {
+        Part21Error::UnexpectedChar { at: self.pos, found: '(', expected: "Part21 value within the nesting limit" }
+    }
+
+    fn read_value_list(&mut self, depth: usize) -> Result<Vec<Part21Value>, Part21Error> {
         self.skip_ws_and_comments();
         let mut out = Vec::new();
         if self.peek() == Some(')') {
             return Ok(out);
         }
         loop {
-            out.push(self.read_value()?);
+            out.push(self.read_value(depth)?);
             self.skip_ws_and_comments();
             if self.peek() == Some(',') {
                 self.advance(1);
@@ -389,9 +440,43 @@ impl<'a,'c> Lexer<'a,'c> {
     fn read_record(&mut self) -> Result<(String, Vec<Part21Value>), Part21Error> {
         let name = self.read_keyword()?;
         self.expect_literal("(")?;
-        let args = self.read_value_list()?;
+        let args = self.read_value_list(0)?;
         self.expect_literal(")")?;
         Ok((name, args))
+    }
+
+    fn read_header(&mut self) -> Result<(Part21Header, usize), Part21Error> {
+        self.expect_literal("ISO-10303-21")?;
+        self.expect_literal(";")?;
+        self.expect_literal("HEADER")?;
+        self.expect_literal(";")?;
+        let mut mandatory = |expected| {
+            let (name, args) = self.read_record()?;
+            if name != expected { return Err(Part21Error::MissingLiteral { at: self.pos, literal: expected }); }
+            self.expect_literal(";")?;
+            Ok(args)
+        };
+        let header = Part21Header {
+            file_description: mandatory("FILE_DESCRIPTION")?,
+            file_name: mandatory("FILE_NAME")?,
+            file_schema: mandatory("FILE_SCHEMA")?,
+        };
+        self.expect_literal("ENDSEC")?;
+        self.skip_ws_and_comments();
+        let boundary = self.pos + 1;
+        self.expect_literal(";")?;
+        Ok((header, boundary))
+    }
+
+    fn expect_end(&mut self, expected: &'static str) -> Result<(), Part21Error> {
+        self.skip_ws_and_comments();
+        if let Some(at) = self.unterminated_comment {
+            return Err(Part21Error::UnexpectedEof { at, expected: "closing */" });
+        }
+        if let Some(found) = self.peek() {
+            return Err(Part21Error::UnexpectedChar { at: self.pos, found, expected });
+        }
+        Ok(())
     }
 
     fn read_instance(&mut self) -> Result<Part21Instance, Part21Error> {
@@ -431,6 +516,54 @@ impl<'a,'c> Lexer<'a,'c> {
 //#endregion 🔖️Lexer
 
 //#region 🔖️Parse
+/// 📏️ Maximum original prefix inspected when identifying the declared physical schema.
+pub const PART21_HEADER_PROBE_BYTES: usize = 256 * 1024;
+
+/// 🔎️ Parses mandatory records through the exact HEADER terminator, without reading any DATA records.
+pub fn parse_part21_header_prefix(text: &str) -> Result<(Part21Header, usize), Part21Error> {
+    let mut end = text.len().min(PART21_HEADER_PROBE_BYTES);
+    while !text.is_char_boundary(end) { end -= 1; }
+    parse_part21_header(&text[..end])
+}
+
+/// 📜️ Parses the original HEADER and returns the byte after its terminator.
+pub fn parse_part21_header(text: &str) -> Result<(Part21Header, usize), Part21Error> {
+    Lexer::new(text).read_header()
+}
+
+fn read_exact_instance(lex: &mut Lexer<'_, '_>) -> Result<Part21Instance, Part21Error> {
+    let instance = lex.read_instance()?;
+    lex.expect_end("end of instance record")?;
+    Ok(instance)
+}
+
+/// 🧾️ Refusal from the shared physical grammar or cancellation at an original byte frontier.
+#[derive(Debug)]
+pub enum ControlledPart21Error {
+    Syntax(Part21Error),
+    Cancelled { offset: usize },
+}
+
+/// ⏱️ Parses an original HEADER with bounded byte checkpoints inside physical token reads.
+pub fn parse_part21_header_controlled(
+    text: &str,
+    control: &mut dyn FnMut(usize) -> bool,
+) -> Result<(Part21Header, usize), ControlledPart21Error> {
+    let mut lex = Lexer::start(text, Some(control));
+    let result = lex.read_header();
+    lex.controlled_result(result)
+}
+
+/// 🕰️ Parses an original instance with bounded byte checkpoints inside physical token reads.
+pub fn parse_part21_instance_record_controlled(
+    text: &str,
+    control: &mut dyn FnMut(usize) -> bool,
+) -> Result<Part21Instance, ControlledPart21Error> {
+    let mut lex = Lexer::start(text, Some(control));
+    let result = read_exact_instance(&mut lex);
+    lex.controlled_result(result)
+}
+
 /// 📥️ Parses a full ISO 10303-21 physical file into the generic graph. Real tokenizer,
 /// not a scraper — every header record and every data instance/argument round-trips.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -442,18 +575,12 @@ pub fn parse_part21_with_comments(text:&str,observer:&mut dyn FnMut(usize,usize)
 fn parse_part21_inner(text:&str,observer:Option<&mut dyn FnMut(usize,usize)>)->Result<Part21Document,Part21Error>{
     let mut lex = Lexer::new(text);
     lex.comment_observer=observer;
-    lex.expect_literal("ISO-10303-21")?;lex.expect_literal(";")?;
-    lex.expect_literal("HEADER")?;lex.expect_literal(";")?;
-    let mut mandatory=|expected|{let(name,args)=lex.read_record()?;if name!=expected{return Err(Part21Error::MissingLiteral{at:lex.pos,literal:expected});}lex.expect_literal(";")?;Ok(args)};
-    let header=Part21Header{file_description:mandatory("FILE_DESCRIPTION")?,file_name:mandatory("FILE_NAME")?,file_schema:mandatory("FILE_SCHEMA")?};
-    lex.expect_literal("ENDSEC")?;lex.expect_literal(";")?;
+    let (header, _) = lex.read_header()?;
     lex.expect_literal("DATA")?;lex.expect_literal(";")?;
     let mut instances=Vec::new();
     loop {lex.skip_ws_and_comments();if lex.try_literal("ENDSEC"){lex.expect_literal(";")?;break;}instances.push(lex.read_instance()?);}
     lex.expect_literal("END-ISO-10303-21")?;lex.expect_literal(";")?;
-    lex.skip_ws_and_comments();
-    if let Some(at)=lex.unterminated_comment{return Err(Part21Error::UnexpectedEof{at,expected:"closing */"});}
-    if let Some(found)=lex.peek(){return Err(Part21Error::UnexpectedChar{at:lex.pos,found,expected:"end of exchange"});}
+    lex.expect_end("end of exchange")?;
     Ok(Part21Document{header,instances})
 }
 //#endregion 🔖️Parse

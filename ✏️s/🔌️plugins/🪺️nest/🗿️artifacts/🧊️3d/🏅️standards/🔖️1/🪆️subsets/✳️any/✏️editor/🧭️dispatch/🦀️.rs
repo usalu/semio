@@ -52,49 +52,6 @@ fn invalid(message: impl Into<String>) -> Fault {
     refusal("nest3d.value.invalid", message)
 }
 
-fn step_copy(document: &Nest3dSnapshot, selection: &[String], forward: bool) -> Option<String> {
-    use std::collections::{BTreeMap, BTreeSet};
-    use crate::scene::{key_id, parse_key};
-    use crate::schema::snapshot::{Part3d, PlacementKey};
-    let mut selected = BTreeMap::<String, u32>::new();
-    for key in selection.iter().filter_map(|id| parse_key(id)) {
-        selected.entry(key.part_id).and_modify(|copy| *copy = (*copy).min(key.copy)).or_insert(key.copy);
-    }
-    let kinds: BTreeSet<_> = selection.iter().filter_map(|id| id.strip_prefix("part:")).collect();
-    let mut budget = semio_s_plugin_nest_spatial::problem::INSTANCE_LIMIT;
-    let mut stock = document.parts.iter().filter_map(|part| {
-        let count = u64::from(part.quantity).min(budget);
-        budget -= count;
-        (count > 0).then_some((part, count as u32))
-    }).peekable();
-    let key = |part: &Part3d, copy| key_id(&PlacementKey { part_id: part.id.clone(), copy });
-    let first = stock.peek().copied()?;
-    let mut earlier = None;
-    let mut part_anchor = None;
-    while let Some((part, count)) = stock.next() {
-        if let Some(copy) = selected.get(&part.id).copied().filter(|copy| *copy < count) {
-            if forward {
-                let (next, offset) = if copy + 1 < count { (part, copy + 1) } else { (stock.next().unwrap_or(first).0, 0) };
-                return Some(key(next, offset));
-            }
-            if copy > 0 { return Some(key(part, copy - 1)); }
-            let (last, count) = earlier.unwrap_or_else(|| stock.last().unwrap_or((part, count)));
-            return Some(key(last, count - 1));
-        }
-        if part_anchor.is_none() && kinds.contains(part.id.as_str()) {
-            part_anchor = Some((part, earlier));
-        }
-        earlier = Some((part, count));
-    }
-    if let Some((part, previous)) = part_anchor {
-        if forward { return Some(key(part, 0)); }
-        let (part, count) = previous.or(earlier)?;
-        return Some(key(part, count - 1));
-    }
-    let (part, copy) = if forward { (first.0, 0) } else { earlier.map(|(part, count)| (part, count - 1))? };
-    Some(key(part, copy))
-}
-
 fn named(keys: &[String], selection: &[String]) -> Vec<String> {
     if keys.is_empty() { selection.to_vec() } else { keys.to_vec() }
 }
@@ -119,7 +76,8 @@ fn part_id(document: &Nest3dSnapshot, id: &str, selection: &[String]) -> Result<
 }
 
 fn container_id(document: &Nest3dSnapshot, id: &str, selection: &[String]) -> Result<String, Fault> {
-    chosen(id, selection, "container:").filter(|id| document.container(id).is_some()).ok_or_else(|| refusal("nest3d.container.unknown", "no such container"))
+    let id = chosen(id, selection, "container:").or_else(|| selection.iter().find_map(|value| crate::scene::parse_target_copy(value).map(|(id, _)| id.to_string())));
+    id.filter(|id| document.container(id).is_some()).ok_or_else(|| refusal("nest3d.container.unknown", "no such container"))
 }
 
 fn obstacle_container_id(document: &Nest3dSnapshot, id: &str, selection: &[String]) -> Result<String, Fault> {
@@ -131,46 +89,19 @@ fn obstacle_container_id(document: &Nest3dSnapshot, id: &str, selection: &[Strin
     container_id(document, id, selection)
 }
 
-fn fresh_id(requested: &str, prefix: &str, taken: impl Fn(&str) -> bool) -> Result<String, Fault> {
+fn fresh_id<'a>(requested: &str, prefix: &str, mut ids: impl Iterator<Item = &'a str>) -> Result<String, Fault> {
     if requested.is_empty() {
-        return (1..=u32::MAX).map(|n| format!("{prefix}-{n}")).find(|id| !taken(id)).ok_or_else(|| refusal("nest3d.id.taken", "no free id"));
+        let taken: std::collections::BTreeSet<_> = ids.collect();
+        return (1..=u32::MAX).map(|n| format!("{prefix}-{n}")).find(|id| !taken.contains(id.as_str())).ok_or_else(|| refusal("nest3d.id.taken", "no free id"));
     }
-    if taken(requested) {
+    if ids.any(|id| id == requested) {
         return Err(refusal("nest3d.id.taken", "the id is already in use"));
     }
     Ok(requested.to_string())
 }
 
-fn integral_text(value: &str) -> Option<String> {
-    let value = value.trim();
-    let (mantissa, exponent) = match value.find(['e', 'E']) {
-        Some(index) => (&value[..index], value[index + 1..].parse::<i32>().ok()?),
-        None => (value, 0),
-    };
-    let (sign, mantissa) = match mantissa.strip_prefix('-') {
-        Some(rest) => ("-", rest),
-        None => ("", mantissa.strip_prefix('+').unwrap_or(mantissa)),
-    };
-    let mut parts = mantissa.split('.');
-    let whole = parts.next()?;
-    let fraction = parts.next().unwrap_or("");
-    if parts.next().is_some() || (whole.is_empty() && fraction.is_empty()) || !whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit()) { return None; }
-    let digits = format!("{whole}{fraction}");
-    if digits.bytes().all(|byte| byte == b'0') { return Some(format!("{sign}0")); }
-    let shift = i64::from(exponent) - i64::try_from(fraction.len()).ok()?;
-    let integer = if shift >= 0 {
-        if shift > 40 { return None; }
-        format!("{digits}{}", "0".repeat(shift as usize))
-    } else {
-        let removed = usize::try_from(-shift).ok()?;
-        if removed > digits.len() || !digits[digits.len() - removed..].bytes().all(|byte| byte == b'0') { return None; }
-        digits[..digits.len() - removed].to_string()
-    };
-    Some(format!("{sign}{}", if integer.is_empty() { "0" } else { &integer }))
-}
-
-fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
-    value.trim().parse().or_else(|_| integral_text(value).ok_or(()).and_then(|integer| integer.parse().map_err(|_| ()))).map_err(|_| invalid(format!("'{value}' is not a valid value")))
+pub(super) fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
+    value.trim().parse().or_else(|_| operations::integral_text(value).ok_or(()).and_then(|integer| integer.parse().map_err(|_| ()))).map_err(|_| invalid(format!("'{value}' is not a valid value")))
 }
 
 fn finite(value: &str) -> Result<f64, Fault> {
@@ -196,8 +127,9 @@ fn quantity_pinned(locale: Option<Locale>, en: &str, de: &str) -> Fault {
     refusal("nest3d.quantity.pinned", message)
 }
 
-fn count(value: u64) -> u32 {
-    u32::try_from(value).unwrap_or(u32::MAX)
+pub(super) fn inventory_create_quantity(value: u64, locale: Option<Locale>) -> Result<u32, Fault> {
+    let (en, de) = ("Enter a quantity from 1 to 4,294,967,295.", "Geben Sie eine Anzahl zwischen 1 und 4.294.967.295 ein.");
+    u32::try_from(value).ok().filter(|count| *count > 0).ok_or_else(|| refusal("nest3d.value.invalid", locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string())))
 }
 
 fn part_quantity_edit(document: &Nest3dSnapshot, id: String, expected: u32, quantity: u32) -> SetPartQuantity {
@@ -535,7 +467,7 @@ fn camera(orbit: Orbit) -> Outcome {
 }
 
 fn view(config: &Nest3dConfig, edit: impl FnOnce(&mut ChangeView)) -> Outcome {
-    let mut next = ChangeView { section_axis: config.section_axis.clone(), section_fraction: config.section_fraction, load_step: config.load_step };
+    let mut next = ChangeView { section_axis: config.section_axis.clone(), section_fraction: config.section_fraction, load_step: config.load_step, target_reveal: config.target_reveal.clone() };
     edit(&mut next);
     Outcome::config(Nest3dConfigMutation::ChangeView(next))
 }
@@ -565,6 +497,7 @@ pub(crate) fn adopts_solver_pin(command: &Nest3dEditorCommand) -> bool {
 pub(crate) fn preview_for_action(document: &Nest3dSnapshot, command: &Nest3dEditorCommand, config: &Nest3dConfig, run: Option<semio_plugin::OriginalToolRunView<'_>>, revision: Option<[u8; 32]>, locale: Option<Locale>) -> Result<Option<tools::nest::Nest3dRunView>, Fault> {
     use Nest3dEditorCommand as C;
     if matches!(command, C::FillRemaining) {
+        if tools::nest::active_kind(run.as_ref()) == Some(tools::nest::RunKind::Fill) { return Ok(None); }
         return Ok(revision.and_then(|revision| preview_for_document(document, run, Some(revision))));
     }
     let adopts_pin = adopts_solver_pin(command);
@@ -634,6 +567,12 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
     };
     if transform_keys.as_ref().is_some_and(|keys| operations::linked_selection(document, keys)) { return Err(invalid("linked geometry is read-only in the editor")); }
     let mut outcome = match command {
+        C::SetTargetCopy { id, value } => {
+            let id = container_id(document, id, selection)?;
+            let count = document.container(&id).unwrap().quantity;
+            let copy = u32::try_from(*value).ok().filter(|value| *value > 0 && *value <= count).ok_or_else(|| invalid(session.locale.map_or_else(|| "Target copy is outside its quantity / Zielkopie liegt außerhalb der Anzahl".to_string(), |locale| semio_plugin::surface_name(locale, "Target copy is outside its quantity", "Zielkopie liegt außerhalb der Anzahl").to_string())))? - 1;
+            if transient.held.is_empty() { view(config, |next| next.target_reveal = crate::scene::target_copy_id(&id, copy)) } else { Outcome::default() }
+        }
         C::SetWaitingPage { value } => {
             let page = value.saturating_sub(1).min(u64::from(crate::scene::waiting_page_count(document, rows).saturating_sub(1))) as u32;
             if transient.held.is_empty() && page != transient.waiting_page {
@@ -641,14 +580,17 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             } else { Outcome::default() }
         }
         C::AddPart { id, label, width, depth, height, quantity, mass } => {
-            let id = fresh_id(id, "part", |candidate| document.part(candidate).is_some())?;
-            let part = Part3d { id, label: label.clone().filter(|label| !label.is_empty()), shape: Shape3d::Box { width: *width, depth: *depth, height: *height }, quantity: count(*quantity), mass: *mass, stackable: true, ..Part3d::default() };
+            let id = fresh_id(id, "part", document.parts.iter().map(|row| row.id.as_str()))?;
+            let part = Part3d { id, label: label.clone().filter(|label| !label.is_empty()), shape: Shape3d::Box { width: *width, depth: *depth, height: *height }, quantity: inventory_create_quantity(*quantity, session.locale)?, mass: *mass, stackable: true, ..Part3d::default() };
             part.validate().map_err(|message| refusal("nest3d.document.invalid", message))?;
             Outcome::document(vec![Nest3dMutation::CreatePart(CreatePart { part, placements: Vec::new(), counterpart_sources: Vec::new(), reservations: Vec::new() })])
         }
         C::DeletePart { id } => {
             let id = part_id(document, id, selection)?;
             let deletion = DeletePart::from_snapshot(document, &id).ok_or_else(|| refusal("nest3d.part.unknown", "no such part"))?;
+            if deletion.expected_placements.as_ref().is_some_and(|rows| rows.iter().any(|row| row.pinned)) || deletion.expected_reservations.as_ref().is_some_and(|rows| !rows.is_empty()) {
+                return Err(quantity_pinned(session.locale, "Unpin the affected copies before deleting the stock.", "Lösen Sie die Fixierung der betroffenen Exemplare, bevor Sie den Bestand löschen."));
+            }
             Outcome::document(vec![Nest3dMutation::DeletePart(deletion)])
         }
         C::ChangePart { id, field, value, expected_value } => {
@@ -674,14 +616,17 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             Outcome::document(if part == *before { Vec::new() } else { vec![Nest3dMutation::ChangePart(ChangePart { id, expected: before.shape.clone(), shape: part.shape })] })
         }
         C::AddContainer { id, label, width, depth, height, quantity, cost } => {
-            let id = fresh_id(id, "container", |candidate| document.container(candidate).is_some())?;
-            let container = Container3d { id, label: label.clone().filter(|label| !label.is_empty()), shape: ContainerShape3d::Box { width: *width, depth: *depth, height: *height }, quantity: count(*quantity), cost: *cost, ..Container3d::default() };
+            let id = fresh_id(id, "container", document.containers.iter().map(|row| row.id.as_str()))?;
+            let container = Container3d { id, label: label.clone().filter(|label| !label.is_empty()), shape: ContainerShape3d::Box { width: *width, depth: *depth, height: *height }, quantity: inventory_create_quantity(*quantity, session.locale)?, cost: *cost, ..Container3d::default() };
             container.validate().map_err(|message| refusal("nest3d.document.invalid", message))?;
             Outcome::document(vec![Nest3dMutation::CreateContainer(CreateContainer { container, placements: Vec::new(), counterpart_sources: Vec::new() })])
         }
         C::DeleteContainer { id } => {
             let id = container_id(document, id, selection)?;
             let deletion = DeleteContainer::from_snapshot(document, &id).ok_or_else(|| refusal("nest3d.container.unknown", "no such container"))?;
+            if deletion.expected_placements.as_ref().is_some_and(|rows| rows.iter().any(|row| row.pinned)) {
+                return Err(quantity_pinned(session.locale, "Unpin placements on this target before deleting it.", "Lösen Sie die Fixierung der Platzierungen auf diesem Ziel, bevor Sie es löschen."));
+            }
             Outcome::document(vec![Nest3dMutation::DeleteContainer(deletion)])
         }
         C::ChangeContainer { id, field, value, expected_value, expected_shape } => {
@@ -736,7 +681,7 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             Outcome::document(vec![operations::place_waiting_with_content(document, rows, key, value, config.pin_on_drop, config.snapping, session.children).map_err(invalid)?])
         }
         C::MovePlacements { keys, dx, dy, dz } => Outcome::document(operations::shift_rows(rows, &named(keys, selection), [*dx, *dy, *dz])),
-        C::TranslateSelection { ids, dx, dy, dz, .. } => released(operations::drop_by(document, rows, &named(ids, selection), [*dx, *dy, *dz].map(|d| d / UNIT), config.pin_on_drop, config.snapping, transient.waiting_page), transient),
+        C::TranslateSelection { ids, dx, dy, dz, .. } => released(operations::drop_by(document, rows, &named(ids, selection), [*dx, *dy, *dz].map(|d| d / UNIT), config.pin_on_drop, config.snapping, transient.waiting_page, Some(&config.target_reveal)), transient),
         C::RotateSelection { ids, ax, ay, az, angle, .. } => {
             let by = axis_angle([*ax, *ay, *az], *angle).ok_or_else(|| invalid("the rotation has no axis"))?;
             released(operations::turn(document, rows, &named(ids, selection), by, true), transient)
@@ -803,7 +748,7 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
         C::UnpinAll => Outcome::document(operations::set_all_pinned(document, false)),
         C::ClearUnpinned => Outcome::document(operations::clear_unpinned(document)),
         C::SelectStep { forward } => {
-            let Some(id) = step_copy(document, selection, *forward) else { return Ok(Outcome::default()) };
+            let Some(id) = operations::step_copy(document, selection, *forward) else { return Ok(Outcome::default()) };
             let effect = select_effect(std::slice::from_ref(&id), "replace");
             Outcome { presence: vec![Nest3dPresenceMutation::SetSelection { keys: vec![id] }], ..Outcome::effect(effect) }
         }

@@ -1,0 +1,43 @@
+--- a/🌎️hub/🧩️compositions/🧱️block/🦀️.rs
++++ b/🌎️hub/🧩️compositions/🧱️block/🦀️.rs
+@@ -32,6 +32,8 @@
+         .picker_custody_receipt("s.block.block3d@1/*#editor", "block3d-world", "openImportBrep")
+         .picker_custody_receipt("s.block.block5d@1/*#editor", "block5d-board", "openImportBrep")
+         .picker_custody_receipt("s.block.block5d@1/*#editor", "block5d-world", "openImportBrep")
++        .picker_published_receipt("s.block.block3d@1/*#editor", "block3d-world", "openImportBrep")
++        .picker_published_receipt("s.block.block5d@1/*#editor", "block5d-world", "openImportBrep")
+         .tags(["3d-artifacts"])
+         .declare_artifact(semio_s_artifact_block_2d::artifact::<BlockApps>())
+         .declare_artifact(semio_s_artifact_block_3d::artifact::<BlockApps>())
+--- a/🌎️hub/🧩️compositions/🧱️block/🧪️tests/🔬️surface/🦀️.rs
++++ b/🌎️hub/🧩️compositions/🧱️block/🧪️tests/🔬️surface/🦀️.rs
+@@ -58,3 +58,12 @@
+     let actual = serde_json::to_value(&plugin.descriptor_extras().picker_custody_receipts).unwrap();
+     assert_eq!(actual, expected);
+ }
++
++/// 🧾️ Advertises published picker receipts for the World surfaces with exact draw witnesses.
++#[test]
++fn brep_publication_receipts_are_scoped_to_the_world_editors() {
++    let expected: serde_json::Value = serde_json::from_str(include_str!("picker-published.json")).unwrap();
++    let plugin = crate::plugin().expect("the block plugin assembles");
++    let actual = serde_json::to_value(&plugin.descriptor_extras().picker_published_receipts).unwrap();
++    assert_eq!(actual, expected);
++}
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🧱️block/🧪️tests/🔬️surface/picker-published.json
+@@ -0,0 +1,14 @@
++[
++  {
++    "version": 1,
++    "appId": "s.block.block3d@1/*#editor",
++    "windowKindId": "block3d-world",
++    "actionId": "openImportBrep"
++  },
++  {
++    "version": 1,
++    "appId": "s.block.block5d@1/*#editor",
++    "windowKindId": "block5d-world",
++    "actionId": "openImportBrep"
++  }
++]

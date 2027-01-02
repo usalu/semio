@@ -158,23 +158,8 @@ mod tests {
 }
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
-    /// 🏃️ Drives ONE mounted operation's publication ladder for a bounded slice of this continuation
-    /// unit — the exact twin of the slice [`Self::drive_typed_operation_worker`] gives a Worker-stage
-    /// operation and [`Self::retire_typed_operation_run`] gives a retiring one, for the publication
-    /// state machine that sits between them.
-    ///
-    /// 🧾️ Every ladder step — install the taken completion, stage the batch, prepare one item, fold
-    /// it, retire its preparation owner, validate the cursor, preflight the commit, commit, mint the
-    /// receipt — used to be its own host round trip, because the caller is driven once per reactor
-    /// turn and the store's grant pages one item per call. One `deleteSelection` on a ONE-object
-    /// document therefore cost 104–235 round trips (wave B44 §2.3): a document-INDEPENDENT constant
-    /// that alone burns seconds of a 30-second interaction budget, and the reason a `setCamera` on a
-    /// document it never reads cost 2.3 s.
-    ///
-    /// 🛑️ The run stops on exactly the protocol's own bounds and on nothing else: a queued result page
-    /// the host must acknowledge before the operation may continue (`stage` leaves `Publishing`), a
-    /// completion that is not ready yet so nothing is staged to advance, [`TYPED_OPERATION_PUBLICATION_PUMPS`],
-    /// and [`interactive_turn_worker_wall_reached`]. Ticket 26/09/02/PUZZLE-3D-END-TO-END wave B54.
+    /// 🏃️ Batches paid publication steps until a host acknowledgement, unfinished completion, or turn limit.
+    /// Uses the same bounded continuation as [`Self::drive_typed_operation_worker`] and [`Self::retire_typed_operation_run`].
     pub async fn publish_mounted_typed_operation_run(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>, retained:RetainedCloneGrant) -> Result<bool,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if mounted.identity.is_none() {
             let completion = mounted.completion.as_ref().ok_or_else(|| plugin_sdk_fault("mounted publication lacks its original effect completion"))?;

@@ -1,0 +1,984 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
+@@ -25,7 +25,7 @@
+ export type SignedOriginalMediaFrame =
+   | { readonly phase: "begin"; readonly extent: number; readonly name: string; readonly mediaType: string }
+   | { readonly phase: "page"; readonly index: number; readonly bytes: readonly number[] }
+-  | { readonly phase: "complete"; readonly preview?: true }
++  | { readonly phase: "complete"; readonly preview?: true; readonly published?: true }
+   | { readonly phase: "cancel" };
+ 
+ export type SignedOriginalMediaInput = Readonly<{
+@@ -37,12 +37,22 @@
+ export type SignedOriginalMediaResult = "retry" | "pending" | "accepted" | "stale" | "refused";
+ export const ORIGINAL_MEDIA_PREVIEW_MAXIMUM_BYTES = 4 * 1024 * 1024;
+ export type SignedOriginalMediaPreview = Readonly<{ extent: number; offset: number; bytes: readonly number[] }>;
++export type SignedOriginalMediaPublished = Readonly<{ operation: string; generation: string; revision: string; replacement: Readonly<{ incarnation: string; id: string }> | null }>;
++const decimalU64 = (value: unknown): value is string => typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/u.test(value) && BigInt(value) <= 0xffffffffffffffffn;
++export function parseSignedOriginalMediaPublished(value: unknown): SignedOriginalMediaPublished {
++  const item = record(value);
++  if (!item || !exact(item, ["operation", "generation", "revision", "replacement"]) || !decimalU64(item.operation) || !decimalU64(item.generation) || !hex(item.revision, 64)) throw new Error("signed-original-media.invalid-published");
++  const replacement = item.replacement === null ? null : record(item.replacement);
++  if ((item.replacement !== null && replacement === null) || (replacement !== null && (!exact(replacement, ["incarnation", "id"]) || !decimalU64(replacement.incarnation) || typeof replacement.id !== "string" || !/^[ -~]{1,64}$/u.test(replacement.id)))) throw new Error("signed-original-media.invalid-published");
++  return { operation: item.operation, generation: item.generation, revision: item.revision, replacement: replacement === null ? null : { incarnation: replacement.incarnation as string, id: replacement.id as string } };
++}
+ export type SignedOriginalMediaReceipt = Readonly<{
+   operationId: string;
+   phase: SignedOriginalMediaFrame["phase"];
+   pageIndex?: number;
+   result: SignedOriginalMediaResult;
+   preview?: SignedOriginalMediaPreview;
++  published?: SignedOriginalMediaPublished;
+ }>;
+ 
+ function boundedText(value: unknown, maximum: number): value is string {
+@@ -71,8 +81,8 @@
+       }
+     }
+   }
+-  if (frame?.phase === "complete" && frame.preview === true && exact(frame, ["phase", "preview"])) {
+-    return { kind: "original-media", issued, frame: { phase: "complete", preview: true } };
++  if (frame?.phase === "complete" && (frame.preview === undefined || frame.preview === true) && (frame.published === undefined || frame.published === true) && exact(frame, ["phase", ...(frame.preview === true ? ["preview"] : []), ...(frame.published === true ? ["published"] : [])])) {
++    return { kind: "original-media", issued, frame: { phase: "complete", ...(frame.preview === true ? { preview: true } : {}), ...(frame.published === true ? { published: true } : {}) } };
+   }
+   if ((frame?.phase === "complete" || frame?.phase === "cancel") && exact(frame, ["phase"])) {
+     return { kind: "original-media", issued, frame: { phase: frame.phase } };
+@@ -100,6 +110,9 @@
+   if (!ack || !hex(ack.operationId, 16)) throw new Error("signed-original-media.invalid-receipt");
+   const { phase, operationId, result, pageIndex } = ack;
+   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") throw new Error("signed-original-media.invalid-receipt");
++  if (phase === "complete" && result === "accepted" && exact(ack, ["operationId", "phase", "result", "published"])) {
++    return { operationId, phase, result, published: parseSignedOriginalMediaPublished(ack.published) };
++  }
+   if (phase === "complete" && result === "pending" && exact(ack, ["operationId", "phase", "result", "preview"])) {
+     return { operationId, phase, result, preview: parseSignedOriginalMediaPreview(ack.preview) };
+   }
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
+@@ -4,11 +4,11 @@
+ import { decodeRetainedByteRangePlan } from "../🔍️document-query/retained-byte-range-plan.ts";
+ import { decodePackValue } from "../../🎁️packs/🟦️.ts";
+ import { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt, type SignedOriginalMediaInput, type SignedOriginalMediaLoan, type SignedOriginalMediaReceipt } from "./original-media.ts";
+-export { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt } from "./original-media.ts";
++export { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt, parseSignedOriginalMediaPublished } from "./original-media.ts";
+ import { parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1, type BrowserActorNaturalSourceReceiptV1, type BrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
+ export { createNaturalSourceReceiptsV1, BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES, BROWSER_ACTOR_NATURAL_SOURCE_PAGES, parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
+ export type { NaturalSourceReceiptsV1, BrowserActorNaturalSourcePageV1, BrowserActorNaturalSourceReceiptV1, BrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
+-export type { SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaReceipt, SignedOriginalMediaFrame } from "./original-media.ts";
++export type { SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaReceipt, SignedOriginalMediaFrame, SignedOriginalMediaPublished } from "./original-media.ts";
+ 
+ export const BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES = 256 * 1024;
+ export const BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES = 1024 * 1024;
+@@ -84,6 +84,7 @@
+ export type BrowserActorPickerCustodyV1 = Readonly<{
+   effectIndex: number;
+   issued: SignedOriginalMediaLoan;
++  publishedAvailable: boolean;
+   origin: Readonly<{ activationGeneration: string; actionSequence: number; instanceId: number; documentId: string; surfaceId: string; appId: string; windowKindId: string; windowId: string; actionId: string }>;
+ }>;
+ 
+@@ -347,13 +348,14 @@
+   let pickerCustody: BrowserActorPickerCustodyV1[] | undefined;
+   if (source.pickerCustody !== undefined) {
+     if (!Array.isArray(source.pickerCustody) || source.pickerCustody.length !== 1 || source.outcome !== "guest-applied") throw new Error("browserActorActionResult.pickerCustody: invalid");
+-    const entry = object(source.pickerCustody[0], "pickerCustody", ["effectIndex", "issued", "origin"]);
++    const entry = object(source.pickerCustody[0], "pickerCustody", ["effectIndex", "issued", "origin", "publishedAvailable"]);
+     const effectIndex = natural(entry.effectIndex, "pickerCustody.effectIndex", 0, hostEffects.length - 1);
+     const raw = object(entry.origin, "pickerCustody.origin", ["activationGeneration", "actionSequence", "instanceId", "documentId", "surfaceId", "appId", "windowKindId", "windowId", "actionId"]);
+     const origin = { activationGeneration: generation(raw.activationGeneration), actionSequence: natural(raw.actionSequence, "pickerCustody.actionSequence", 1, actionOwner.actionSequence), instanceId: natural(raw.instanceId, "pickerCustody.instanceId", 0), documentId: text(raw.documentId, "pickerCustody.documentId"), surfaceId: text(raw.surfaceId, "pickerCustody.surfaceId"), appId: text(raw.appId, "pickerCustody.appId"), windowKindId: text(raw.windowKindId, "pickerCustody.windowKindId"), windowId: text(raw.windowId, "pickerCustody.windowId"), actionId: text(raw.actionId, "pickerCustody.actionId") };
+     const issued = parseSignedOriginalMediaLoan(entry.issued, actionOwner.scope.documentId);
+     if (origin.activationGeneration !== actionOwner.activationGeneration || origin.instanceId !== actionOwner.instanceId || origin.instanceId !== issued.loan.instanceId || origin.documentId !== actionOwner.scope.documentId || origin.surfaceId !== actionOwner.verifiedSurfaceId) throw new Error("browserActorActionResult.pickerCustody: foreign owner");
+-    pickerCustody = [{ effectIndex, issued, origin }];
++    if (typeof entry.publishedAvailable !== "boolean") throw new Error("browserActorActionResult.pickerCustody: invalid capability");
++    pickerCustody = [{ effectIndex, issued, origin, publishedAvailable: entry.publishedAvailable }];
+   }
+   const historyPatches = parseBrowserActorHistoryPatchBytesV1(source.historyPatches);
+   if (source.outcome === "rejected" && historyPatches.length !== 0) throw new Error("browserActorActionResult.historyPatches: rejected publication");
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
+@@ -248,6 +248,7 @@
+       if (payload.kind === "original-media") {
+         if (media === undefined || media.operationId !== payload.issued.loan.operationId || media.phase !== payload.frame.phase || (payload.frame.phase === "page" ? media.pageIndex !== payload.frame.index : media.pageIndex !== undefined)) return false;
+         if (media.preview !== undefined && (payload.frame.phase !== "complete" || payload.frame.preview !== true)) return false;
++        if (media.published !== undefined && (payload.frame.phase !== "complete" || payload.frame.published !== true)) return false;
+       } else if (media !== undefined) return false;
+       if ((payload.kind === "natural-source") !== (result.naturalSourceReceipt !== undefined)) return false;
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts
+@@ -1,3 +1,4 @@
++import { assertPickerPublishedCustodyV1 } from "./picker-capability.ts";
+ import type { DocumentExecutionTargetLeaseFieldsV1, DocumentExecutionTargetProgressV1, DocumentOpenIntentV1, DocumentOpenPlanV1 } from "@semio-tech/framework/directory/schema";
+ import type { DocumentSocketGrantReceiptV1, PersistenceBinding } from "../../../../🟦️";
+ import { parseDocumentSocketGrantReceiptV1, decodePackValue, packValueToExactJson, encodePackValue } from "../../../../🟦️";
+@@ -62,6 +63,7 @@
+   #verifiedBrowserActorChild: DocumentBrowserActorChild | null = null;
+   #windowSelectionCapabilities: readonly WindowSelectionCapability[] = [];
+   #pickerCustodyCapabilities: readonly WindowSelectionCapability[] = [];
++  #pickerPublishedCapabilities: readonly WindowSelectionCapability[] = [];
+   #commitWitnessVersion: unknown;
+   #browserActorOpen: DocumentBrowserActorOpen | null = null;
+   #renderSurfaces: DocumentRenderSurfacesV1 | null = null;
+@@ -195,6 +197,8 @@
+       const verified = decodePackValue(this.#descriptor) as Readonly<Record<string, PackValue>>;
+       this.#windowSelectionCapabilities = parseWindowSelectionCapabilitiesV1(verified.windowSelectionReceipts === undefined ? undefined : packValueToExactJson(verified.windowSelectionReceipts));
+       this.#pickerCustodyCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerCustodyReceipts === undefined ? undefined : packValueToExactJson(verified.pickerCustodyReceipts));
++      this.#pickerPublishedCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerPublishedReceipts === undefined ? undefined : packValueToExactJson(verified.pickerPublishedReceipts));
++      assertPickerPublishedCustodyV1(this.#pickerCustodyCapabilities, this.#pickerPublishedCapabilities);
+       this.#commitWitnessVersion = verified.commitWitnessVersion;
+       report({ stage: "actor-verify", completedBytes: 1, totalBytes: 1 });
+       assertExecutionTargetRead(control);
+@@ -222,6 +226,12 @@
+     if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
+     try { this.assertBrowserActorCurrent(); } catch { return false; }
+     return this.#pickerCustodyCapabilities.some(row => row.appId===appId && row.windowKindId===windowKindId && row.actionId===actionId);
++  }
++
++  browserActorPickerPublishedNegotiated(child: DocumentBrowserActorChild, appId: string, windowKindId: string, actionId: string): boolean {
++    if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
++    try { this.assertBrowserActorCurrent(); } catch { return false; }
++    return this.#pickerPublishedCapabilities.some(row => row.appId === appId && row.windowKindId === windowKindId && row.actionId === actionId);
+   }
+ 
+   browserActorGrant(): DocumentBrowserActorGrant | null {
+@@ -236,6 +246,7 @@
+     this.#verifiedBrowserActorChild = null;
+     this.#windowSelectionCapabilities = [];
+     this.#pickerCustodyCapabilities = [];
++    this.#pickerPublishedCapabilities = [];
+     this.#commitWitnessVersion = undefined;
+     this.#browserActorOpen = null;
+     this.#component?.fill(0);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts
+@@ -1,4 +1,4 @@
+-import { parseSignedOriginalMediaPreview, type SignedOriginalMediaPreview, type BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
++import { parseSignedOriginalMediaPreview, parseSignedOriginalMediaPublished, type SignedOriginalMediaPublished, type SignedOriginalMediaPreview, type BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import type { SignedOriginalMediaLoan } from "./🟦️.ts";
+ 
+ export type SignedOriginalMediaAckIdentity = Readonly<{
+@@ -11,7 +11,7 @@
+   pageIndex?: number;
+ }>;
+ export type SignedOriginalMediaAckResult = "retry" | "pending" | "accepted" | "stale" | "refused";
+-export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1; preview?: SignedOriginalMediaPreview }>;
++export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1; preview?: SignedOriginalMediaPreview; published?: SignedOriginalMediaPublished }>;
+ 
+ const u64 = (value: unknown): value is bigint => typeof value === "bigint" && value >= 0n && value <= 0xffffffffffffffffn;
+ 
+@@ -46,15 +46,25 @@
+   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") return fail();
+   const rawCommit = option(ack.commit);
+   const rawPreview = option(ack.preview);
++  const rawPublished = option(ack.published);
++  let published: SignedOriginalMediaPublished | undefined;
++  if (rawPublished !== undefined) {
++    const value = record(rawPublished), replacement = option(value.replacement);
++    if (expected.phase !== "complete" || result !== "accepted" || Object.keys(value).length !== 4 || !u64(value.operation) || !u64(value.generation) || !(value.revision instanceof Uint8Array) || value.revision.length !== 32) return fail();
++    const selected = replacement === undefined ? null : record(replacement);
++    if (selected !== null && (Object.keys(selected).length !== 2 || !u64(selected.incarnation) || typeof selected.id !== "string")) return fail();
++    published = parseSignedOriginalMediaPublished({ operation: value.operation.toString(10), generation: value.generation.toString(10), revision: Array.from(value.revision, byte => byte.toString(16).padStart(2, "0")).join(""), replacement: selected === null ? null : { incarnation: (selected.incarnation as bigint).toString(10), id: selected.id } });
++  }
++
+   if (rawPreview !== undefined) {
+-    if (expected.phase !== "complete" || result !== "pending" || rawCommit !== undefined) return fail();
++    if (expected.phase !== "complete" || result !== "pending" || rawCommit !== undefined || published !== undefined) return fail();
+     const preview = record(rawPreview);
+     if (Object.keys(preview).length !== 3 || !(preview.bytes instanceof Uint8Array) || preview.bytes.length > 4096) return fail();
+     return { result, preview: parseSignedOriginalMediaPreview({ extent: preview.extent, offset: preview.offset, bytes: Array.from(preview.bytes) }) };
+   }
+-  if (rawCommit === undefined) return { result };
++  if (rawCommit === undefined) return { result, ...(published === undefined ? {} : { published }) };
+   const commit = record(rawCommit);
+   if (expected.phase !== "complete" || result !== "accepted" || Object.keys(commit).length !== 2 ||
+       !u64(commit.operation) || !u64(commit.revision)) return fail();
+-  return { result, commit: { operation: commit.operation.toString(10), revision: commit.revision.toString(10) } };
++  return { result, commit: { operation: commit.operation.toString(10), revision: commit.revision.toString(10) }, ...(published === undefined ? {} : { published }) };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/crossing.ts
+@@ -8,7 +8,7 @@
+ 
+ type Crossing = Readonly<{ events: BrowserActorChildValue[]; page?: ShardCommandIngressPage }>;
+ type Pending = { frame: SignedOriginalMediaFrame; identity: SignedOriginalMediaAckIdentity; offer: boolean; previous?: SignedOriginalMediaAckIdentity };
+-type Transfer = { extent: number; nextPage: number; begun: boolean; pending?: Pending };
++type Transfer = { extent: number; nextPage: number; begun: boolean; pending?: Pending; publishedRequested?: boolean };
+ type Completion = Readonly<{ receipt: SignedOriginalMediaReceipt; commit: BrowserActorActionCommitReceiptV1 | null }>;
+ type Step = (crossing: Crossing | undefined, observe: (ingress: unknown) => boolean) => Promise<void>;
+ const TURN_LIMIT = 16;
+@@ -16,7 +16,7 @@
+ function sameFrame(a: SignedOriginalMediaFrame, b: SignedOriginalMediaFrame): boolean {
+   if (a.phase === "begin" && b.phase === "begin") return a.extent === b.extent && a.name === b.name && a.mediaType === b.mediaType;
+   if (a.phase === "page" && b.phase === "page") return a.index === b.index && a.bytes.length === b.bytes.length && a.bytes.every((byte, index) => byte === b.bytes[index]);
+-  if (a.phase === "complete" && b.phase === "complete") return a.preview === b.preview;
++  if (a.phase === "complete" && b.phase === "complete") return a.preview === b.preview && a.published === b.published;
+   return a.phase === "cancel" && b.phase === "cancel";
+ }
+ 
+@@ -30,7 +30,7 @@
+       bytes,
+     } };
+   }
+-  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : frame.phase === "complete" ? { tag: frame.phase, val: { preview: frame.preview === true } } : { tag: frame.phase };
++  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : frame.phase === "complete" ? { tag: frame.phase, val: { preview: frame.preview === true, published: frame.published === true } } : { tag: frame.phase };
+   return { events: [{ tag: "original-media-control", val: { loan, owner, seq, kind, extent, control } }] };
+ }
+ 
+@@ -49,7 +49,7 @@
+     const previous = this.transfer?.pending;
+     if (previous && sameFrame(previous.frame, frame)) return { transfer: this.transfer!, pending: previous };
+     if (previous?.frame.phase === "complete" && previous.frame.preview === true &&
+-        frame.phase === "complete" && frame.preview === undefined) {
++        frame.phase === "complete" && frame.preview === undefined && frame.published === previous.frame.published) {
+       previous.frame = frame;
+       previous.offer = true;
+       return { transfer: this.transfer!, pending: previous };
+@@ -69,6 +69,12 @@
+         if (frame.index !== transfer.nextPage || remaining <= 0 ||
+             frame.bytes.length !== Math.min(ACTOR_BYTE_PAGE_BYTES, remaining)) throw new Error("signed-original-media.page-order");
+       } else if (transfer.nextPage !== Math.ceil(transfer.extent / ACTOR_BYTE_PAGE_BYTES)) throw new Error("signed-original-media.incomplete");
++    }
++    if (frame.phase === "complete") {
++      const requested = frame.published === true;
++      if (requested && !lease.publishedAvailable) throw new Error("signed-original-media.published-not-negotiated");
++      if (transfer.publishedRequested !== undefined && transfer.publishedRequested !== requested) throw new Error("signed-original-media.published-changed");
++      transfer.publishedRequested = requested;
+     }
+     const identity = {
+       loan: lease.issued.loan, owner: BigInt(lease.issued.loan.instanceId), seq: BigInt(lease.actionSequence), kind: lease.issued.kind,
+@@ -98,6 +104,7 @@
+               readSignedOriginalMediaAck(ingress, pending.previous) === undefined) throw failure;
+           return false;
+         }
++        if (ack?.published !== undefined && (frame.phase !== "complete" || frame.published !== true || !this.owner.verify(input.issued).publishedAvailable)) throw new Error("signed-original-media.published-not-negotiated");
+         if (ack?.preview !== undefined && (frame.phase !== "complete" || frame.preview !== true)) throw new Error("signed-original-media.preview-not-negotiated");
+         if (ack !== undefined) observation.ack = ack;
+         return ack?.preview !== undefined;
+@@ -108,7 +115,7 @@
+       pending.offer = result === "retry" || (frame.phase === "complete" && frame.preview === true && result === "pending") || (observation.ack === undefined && offer && frame.phase === "page");
+       if (receipt.preview !== undefined || result === "accepted" || result === "stale" || result === "refused") break;
+     }
+-    const { result, commit, preview } = receipt;
++    const { result, commit, preview, published } = receipt;
+     if (result === "pending") pending.offer = true;
+     if (result === "accepted") {
+       transfer.pending = undefined;
+@@ -125,6 +132,7 @@
+         operationId: identity.loan.operationId, phase: identity.phase,
+         ...(identity.pageIndex === undefined ? {} : { pageIndex: identity.pageIndex }), result,
+         ...(preview === undefined ? {} : { preview }),
++        ...(published === undefined ? {} : { published }),
+       },
+       commit: commit ?? null,
+     };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/custody.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/custody.ts
+@@ -12,13 +12,13 @@
+ function read(value:unknown,loan:SignedOriginalMediaLoan,seq:bigint,phase:Control["tag"]):{result:string;origin?:Identity}|undefined{
+  const ingress=obj(value);if(!Number.isInteger(ingress.kind)||Number(ingress.kind)<0||Number(ingress.kind)>5)throw new Error("picker-custody.invalid-ack");
+  const raw=option(ingress.originalMediaAck);if(raw===undefined)return undefined;const ack=obj(raw);
+- if(!sameLoan(obj(ack.loan),loan.loan)||ack.owner!==BigInt(loan.loan.instanceId)||ack.seq!==seq||ack.kind!==loan.kind||ack.extent!==0||ack.phase!==phase||option(ack.pageIndex)!==undefined||option(ack.commit)!==undefined)throw new Error("picker-custody.foreign-ack");
++ if(!sameLoan(obj(ack.loan),loan.loan)||ack.owner!==BigInt(loan.loan.instanceId)||ack.seq!==seq||ack.kind!==loan.kind||ack.extent!==0||ack.phase!==phase||option(ack.pageIndex)!==undefined||option(ack.commit)!==undefined||option(ack.published)!==undefined)throw new Error("picker-custody.foreign-ack");
+  if(!["retry","pending","accepted","stale","refused"].includes(String(ack.result)))throw new Error("picker-custody.invalid-ack");
+  const custody=option(ack.custody);if(custody===undefined)return {result:String(ack.result)};const origin=obj(custody);
+  if(Object.keys(origin).length!==2||!u64(origin.activationGeneration)||!u64(origin.actionSequence))throw new Error("picker-custody.invalid-ack");
+  return {result:String(ack.result),origin:{activationGeneration:origin.activationGeneration,actionSequence:origin.actionSequence}};
+ }
+-export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step):Promise<PickerIssuedAction>{
++export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step,published:(action:PickerIssuedAction)=>boolean):Promise<PickerIssuedAction>{
+  const loan=parseSignedOriginalMediaLoan(value,documentId);if(!u64(transportSequence)||transportSequence===0n)throw new Error("picker-custody.invalid-sequence");
+  const cross=async(control:Control)=>{let offer=true;for(let turn=0;turn<16;turn++){let response:ReturnType<typeof read>;const event:Crossing|undefined=offer?{tag:"original-media-control",val:{loan:loan.loan,owner:BigInt(loan.loan.instanceId),seq:transportSequence,kind:loan.kind,extent:0,control}}:undefined;
+   await step(event,ingress=>{const seen=read(ingress,loan,transportSequence,control.tag);if(seen)response=seen});
+@@ -29,6 +29,6 @@
+  if(!action||action.documentId!==loan.loan.documentId||action.instanceId!==loan.loan.instanceId)throw new Error("picker-custody.foreign-action");
+  const ack=await cross({tag:"custody-ack",val:page.origin});if(ack.origin)throw new Error("picker-custody.invalid-ack");
+  const retained=registry.acknowledge(child,page.origin.activationGeneration,page.origin.actionSequence);if(!retained||retained!==action)throw new Error("picker-custody.retired-action");
+- owner.register(loan,action.sequence);
++ owner.register(loan,action.sequence,published(action));
+  return action;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🟦️.ts
+@@ -1,7 +1,7 @@
+ import { parseSignedOriginalMediaLoan, type SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+ export { parseSignedOriginalMediaLoan };
+ export type { SignedOriginalMediaLoan };
+-type Owner = Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; child: object; bindingGeneration: bigint; state: "issued" | "open" | "cancelling" }>;
++type Owner = Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; child: object; bindingGeneration: bigint; state: "issued" | "open" | "cancelling"; publishedAvailable: boolean }>;
+ const sameLoan = (a: SignedOriginalMediaLoan, b: SignedOriginalMediaLoan) => a.kind === b.kind && a.maximumFileBytes === b.maximumFileBytes && a.loan.operationId === b.loan.operationId && a.loan.generation === b.loan.generation && a.loan.instanceId === b.loan.instanceId && a.loan.documentId === b.loan.documentId && a.loan.baseRevision === b.loan.baseRevision && a.source?.kind === b.source?.kind && a.source?.publicationRevision === b.source?.publicationRevision && a.source?.destinationDigest === b.source?.destinationDigest;
+ /** 🔐️ The actor session owns registration; the Shell can only open its exact issued loan once. */
+ export class SignedOriginalMediaOwner {
+@@ -10,7 +10,7 @@
+   private readonly documentId: string;
+   private readonly active: () => { child: object | null; bindingGeneration: bigint; closed: boolean };
+   constructor(documentId: string, active: () => { child: object | null; bindingGeneration: bigint; closed: boolean }) {this.documentId=documentId;this.active=active;}
+-  register(value: unknown, actionSequence: number): void {
++  register(value: unknown, actionSequence: number, publishedAvailable = false): void {
+     const issued = parseSignedOriginalMediaLoan(value, this.documentId); const state = this.active();
+     if (state.closed || !state.child || this.current || !Number.isSafeInteger(actionSequence) || actionSequence < 1) throw new Error("signed-original-media.owner-unavailable");
+     const loans = this.issuedLoans.get(state.child) ?? new Set<string>();
+@@ -18,16 +18,16 @@
+     if (loans.has(key)) throw new Error("signed-original-media.loan-reused");
+     loans.add(key);
+     this.issuedLoans.set(state.child, loans);
+-    this.current = { issued, actionSequence, child: state.child, bindingGeneration: state.bindingGeneration, state: "issued" };
++    this.current = { issued, actionSequence, child: state.child, bindingGeneration: state.bindingGeneration, state: "issued", publishedAvailable };
+   }
+   private requireCurrent(value: unknown): Owner {
+     const issued = parseSignedOriginalMediaLoan(value, this.documentId); const owner = this.current; const state = this.active();
+     if (!owner || state.closed || state.child !== owner.child || state.bindingGeneration !== owner.bindingGeneration || !sameLoan(issued, owner.issued)) throw new Error("signed-original-media.stale-owner");
+     return owner;
+   }
+-  verify(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number }> {
++  verify(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number; publishedAvailable: boolean }> {
+     const owner = this.requireCurrent(value);
+-    return { issued: owner.issued, actionSequence: owner.actionSequence };
++    return { issued: owner.issued, actionSequence: owner.actionSequence, publishedAvailable: owner.publishedAvailable };
+   }
+   open(value: unknown): Readonly<{ issued: SignedOriginalMediaLoan; actionSequence: number }> {
+     const owner = this.requireCurrent(value); if (owner.state !== "issued") throw new Error("signed-original-media.already-open");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -364,10 +364,10 @@
+           for(const [effectIndex,effect] of decodeBrowserActorHostEffectsV1(publication.hostEffects).entries()){
+             if(!("requestFileOpen" in effect))continue;
+             const args=effect.requestFileOpen.args;if(!args||typeof args!=="object"||Array.isArray(args)||!("originalMedia" in args))continue;
+-            const action = await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
++            const action = await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()}, action=>this.session.lease.browserActorPickerPublishedNegotiated(child,action.appId,action.windowKindId,action.actionId));
+             registeredPicker.current=true;
+             const {sequence, activationGeneration, ...rest} = action;
+-            pickerCustody.push({effectIndex, issued:parseSignedOriginalMediaLoan(args.originalMedia,fields.scope.documentId), origin:{...rest,activationGeneration:String(activationGeneration),actionSequence:sequence}});
++            pickerCustody.push({effectIndex, issued:parseSignedOriginalMediaLoan(args.originalMedia,fields.scope.documentId), publishedAvailable:this.session.originalMedia.verify(args.originalMedia).publishedAvailable, origin:{...rest,activationGeneration:String(activationGeneration),actionSequence:sequence}});
+           }
+         }
+         if (publication.frames !== 1) throw new Error("action-publication-mismatch");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/🚶️steps.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/🚶️steps.test.ts
+@@ -39,7 +39,7 @@
+   expect((await transfer.advance(input(page1),step)).receipt).toMatchObject({phase:"page",pageIndex:1,result:"accepted"});
+   expect((await transfer.advance(input(complete),step)).commit).toBeNull();
+   expect(crossings.map(crossing=>identity(crossing).phase)).toEqual(["begin","page","page","complete"]);
+-  expect((crossings.at(-1)?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:false}});
++  expect((crossings.at(-1)?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:false,published:false}});
+   expect(crossings.every(crossing=>identity(crossing).extent===4097)).toBe(true);
+   await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
+ });
+@@ -78,7 +78,7 @@
+  const transfer=make(),base=guest([]);await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+  let calls=0;const pages=[{extent:4097,offset:0,bytes:new Uint8Array(4096)},{extent:4097,offset:4096,bytes:new Uint8Array([9])}];
+  const opted={phase:"complete" as const,preview:true as const};
+- const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{calls++;expect((crossing?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:true}});observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:pages.shift()}})};
++ const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{calls++;expect((crossing?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:true,published:false}});observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:pages.shift()}})};
+  const first=await transfer.advance(input(opted),step);expect(calls).toBe(1);expect(first.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:0}});expect(first.commit).toBeNull();
+  const second=await transfer.advance(input(opted),step);expect(calls).toBe(2);expect(second.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:4096,bytes:[9]}});
+  expect((await transfer.advance(input(opted),guest([],{operation:8n,revision:9n}).step)).commit).toEqual({operation:"8",revision:"9"});
+@@ -137,3 +137,24 @@
+   expect((await transfer.advance(input(complete), completed.step)).commit).toEqual({ operation: "8", revision: "9" });
+ });
+ 
++
++
++test("published capability is exact, negotiated and retained on retries",async()=>{
++ const child={},owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));
++ owner.register(loan,4,true);const transfer=new SignedOriginalMediaTransfer(owner),base=guest([]);
++ await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
++ const seen:Crossing[]=[];let calls=0;
++ const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{seen.push(crossing);calls++;const result=calls===1?"retry":"accepted";observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result,...(result==="accepted"?{published:{operation:8n,generation:9n,revision:new Uint8Array(32).fill(10),replacement:{incarnation:11n,id:"mesh"}}}:{})}})};
++ const value=await transfer.advance(input({phase:"complete",published:true}),step);
++ expect(seen).toHaveLength(2);for(const cross of seen)expect((cross?.events[0] as any).val.control.val).toEqual({preview:false,published:true});
++ expect(value.receipt.published).toEqual({operation:"8",generation:"9",revision:"0a".repeat(32),replacement:{incarnation:"11",id:"mesh"}});
++});
++test("published refuses missing capability and changed pending opt-in",async()=>{
++ const unavailable=make(),base=guest([]);await unavailable.advance(input(begin),base.step);await unavailable.advance(input(page0),base.step);await unavailable.advance(input(page1),base.step);
++ await expect(unavailable.advance(input({phase:"complete",published:true}),base.step)).rejects.toThrow("signed-original-media.published-not-negotiated");
++ const child={},owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));owner.register(loan,4,true);const transfer=new SignedOriginalMediaTransfer(owner);
++ await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
++ const page=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:{extent:1,offset:0,bytes:new Uint8Array([9])}}});
++ await transfer.advance(input({phase:"complete",preview:true,published:true}),page);
++ await expect(transfer.advance(input({phase:"complete"}),base.step)).rejects.toThrow();
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
+@@ -229,7 +229,9 @@
+                 "payload": {
+                   "type": "object",
+                   "properties": {
+-                    "kind": { "const": "app-command" }
++                    "kind": {
++                      "const": "app-command"
++                    }
+                   }
+                 }
+               }
+@@ -532,7 +534,8 @@
+                 "required": [
+                   "effectIndex",
+                   "issued",
+-                  "origin"
++                  "origin",
++                  "publishedAvailable"
+                 ],
+                 "properties": {
+                   "effectIndex": {
+@@ -599,6 +602,9 @@
+                         "maxLength": 256
+                       }
+                     }
++                  },
++                  "publishedAvailable": {
++                    "type": "boolean"
+                   }
+                 }
+               }
+@@ -1339,19 +1345,40 @@
+         "started"
+       ],
+       "properties": {
+-        "scope": { "$ref": "#/definitions/owner/properties/scope" },
+-        "verifiedSurfaceId": { "$ref": "#/definitions/owner/properties/verifiedSurfaceId" },
+-        "appChannelVersion": { "$ref": "#/definitions/owner/properties/appChannelVersion" },
+-        "activationGeneration": { "$ref": "#/definitions/owner/properties/activationGeneration" },
+-        "instanceId": { "$ref": "#/definitions/owner/properties/instanceId" },
+-        "surfaceRevision": { "$ref": "#/definitions/owner/properties/surfaceRevision" },
+-        "actionSequence": { "$ref": "#/definitions/owner/properties/actionSequence" },
+-        "kind": { "const": "browser-actor-operation-completion" },
++        "scope": {
++          "$ref": "#/definitions/owner/properties/scope"
++        },
++        "verifiedSurfaceId": {
++          "$ref": "#/definitions/owner/properties/verifiedSurfaceId"
++        },
++        "appChannelVersion": {
++          "$ref": "#/definitions/owner/properties/appChannelVersion"
++        },
++        "activationGeneration": {
++          "$ref": "#/definitions/owner/properties/activationGeneration"
++        },
++        "instanceId": {
++          "$ref": "#/definitions/owner/properties/instanceId"
++        },
++        "surfaceRevision": {
++          "$ref": "#/definitions/owner/properties/surfaceRevision"
++        },
++        "actionSequence": {
++          "$ref": "#/definitions/owner/properties/actionSequence"
++        },
++        "kind": {
++          "const": "browser-actor-operation-completion"
++        },
+         "started": {
+           "$ref": "#/definitions/claimedDownloadOffer/allOf/1/properties/started"
+         },
+-        "fault": { "type": "string", "maxLength": 4096 },
+-        "artifactPublished": { "const": true }
++        "fault": {
++          "type": "string",
++          "maxLength": 4096
++        },
++        "artifactPublished": {
++          "const": true
++        }
+       }
+     },
+     "claimedDownloadOffer": {
+@@ -1377,12 +1404,20 @@
+           ],
+           "oneOf": [
+             {
+-              "required": ["maximumBytes"],
+-              "properties": { "maximumBytes": true }
++              "required": [
++                "maximumBytes"
++              ],
++              "properties": {
++                "maximumBytes": true
++              }
+             },
+             {
+-              "required": ["retainedByteRangePlan"],
+-              "properties": { "retainedByteRangePlan": true }
++              "required": [
++                "retainedByteRangePlan"
++              ],
++              "properties": {
++                "retainedByteRangePlan": true
++              }
+             }
+           ],
+           "properties": {
+@@ -1833,6 +1868,9 @@
+             },
+             "preview": {
+               "const": true
++            },
++            "published": {
++              "const": true
+             }
+           }
+         },
+@@ -1907,6 +1945,9 @@
+             "stale",
+             "refused"
+           ]
++        },
++        "published": {
++          "$ref": "#/definitions/signedMediaPublished"
+         }
+       },
+       "allOf": [
+@@ -1957,6 +1998,26 @@
+               "required": [
+                 "pageIndex"
+               ]
++            }
++          }
++        },
++        {
++          "if": {
++            "required": [
++              "published"
++            ],
++            "properties": {
++              "published": {}
++            }
++          },
++          "then": {
++            "properties": {
++              "phase": {
++                "const": "complete"
++              },
++              "result": {
++                "const": "accepted"
++              }
+             }
+           }
+         }
+@@ -2076,6 +2137,57 @@
+           }
+         }
+       }
++    },
++    "signedMediaPublished": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "operation",
++        "generation",
++        "revision",
++        "replacement"
++      ],
++      "properties": {
++        "operation": {
++          "type": "string",
++          "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4]|18446744073709551615)$"
++        },
++        "generation": {
++          "type": "string",
++          "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4]|18446744073709551615)$"
++        },
++        "revision": {
++          "type": "string",
++          "pattern": "^[0-9a-f]{64}$"
++        },
++        "replacement": {
++          "oneOf": [
++            {
++              "type": "null"
++            },
++            {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "incarnation",
++                "id"
++              ],
++              "properties": {
++                "incarnation": {
++                  "type": "string",
++                  "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4]|18446744073709551615)$"
++                },
++                "id": {
++                  "type": "string",
++                  "minLength": 1,
++                  "maxLength": 64,
++                  "pattern": "^[ -~]+$"
++                }
++              }
++            }
++          ]
++        }
++      }
+     }
+   }
+ }
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs
+@@ -744,6 +744,9 @@
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     #[value(default, skip_serializing_if = "Vec::is_empty")]
+     pub picker_custody_receipts: Vec<MountedActionReceiptCapability>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub picker_published_receipts: Vec<MountedActionReceiptCapability>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub commit_witness_version: Option<u16>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🦀️.rs
+@@ -12,6 +12,7 @@
+ pub components: Vec<ComponentDeclaration>,
+ pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++pub picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ /// 📇️ Authoring data retained by a fluent plugin builder until assembly.
+ #[derive(Default)]
+@@ -25,6 +26,7 @@
+ components: Vec<(String,usize)>,
+ window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ impl PluginDescriptorRegistration{
+ pub fn activation(&mut self,event:ActivationEvent){if !self.activation_events.contains(&event){self.activation_events.push(event)}}
+@@ -36,10 +38,12 @@
+ pub fn component(&mut self,id:String,first_app:usize){self.components.push((id,first_app))}
+ pub fn window_selection_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.window_selection_receipts.push(capability)}
+ pub fn picker_custody_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.picker_custody_receipts.push(capability)}
++pub fn picker_published_receipt(&mut self,capability:semio_framework::MountedActionReceiptCapability){self.picker_published_receipts.push(capability)}
+ pub fn declares_components(&self)->bool{!self.components.is_empty()}
+ pub fn into_parts(self,app_ids:&[String])->Result<PluginDescriptorParts,String>{
+- for rows in [&self.window_selection_receipts,&self.picker_custody_receipts]{if rows.len()>64{return Err("too many mounted receipt capabilities".into())}for (i,c) in rows.iter().enumerate(){if c.version!=1||!app_ids.contains(&c.app_id)||c.window_kind_id.is_empty()||c.action_id.is_empty()||c.app_id.len()>1024||c.window_kind_id.len()>1024||c.action_id.len()>1024||c.app_id.chars().chain(c.window_kind_id.chars()).chain(c.action_id.chars()).any(char::is_control)||rows[..i].contains(c){return Err("invalid mounted receipt capability".into())}}}
+- let components=component_declarations(self.components,app_ids)?;Ok(PluginDescriptorParts{activation_events:self.activation_events,capability_requests:self.capability_requests,extension_points:self.extension_points,execution:self.execution,quotas:self.quotas,assets:self.assets,components,window_selection_receipts:self.window_selection_receipts,picker_custody_receipts:self.picker_custody_receipts})
++ for rows in [&self.window_selection_receipts,&self.picker_custody_receipts,&self.picker_published_receipts]{if rows.len()>64{return Err("too many mounted receipt capabilities".into())}for (i,c) in rows.iter().enumerate(){if c.version!=1||!app_ids.contains(&c.app_id)||c.window_kind_id.is_empty()||c.action_id.is_empty()||c.app_id.len()>1024||c.window_kind_id.len()>1024||c.action_id.len()>1024||c.app_id.chars().chain(c.window_kind_id.chars()).chain(c.action_id.chars()).any(char::is_control)||rows[..i].contains(c){return Err("invalid mounted receipt capability".into())}}}
++ if self.picker_published_receipts.iter().any(|row| !self.picker_custody_receipts.contains(row)){return Err("picker published receipt requires matching custody".into())}
++ let components=component_declarations(self.components,app_ids)?;Ok(PluginDescriptorParts{activation_events:self.activation_events,capability_requests:self.capability_requests,extension_points:self.extension_points,execution:self.execution,quotas:self.quotas,assets:self.assets,components,window_selection_receipts:self.window_selection_receipts,picker_custody_receipts:self.picker_custody_receipts,picker_published_receipts:self.picker_published_receipts})
+ }
+ }
+ /// 🧩️ Every app registered from one `component` call to the next belongs to that component; a package that declares components
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs
+@@ -642,6 +642,10 @@
+ pub fn picker_custody_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
+  self.descriptor.picker_custody_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
+ }
++/// 🪪️ Declares one app-owned exact Picker published receipt channel.
++pub fn picker_published_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
++ self.descriptor.picker_published_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
++}
+ 
+ pub fn component(mut self, id: impl Into<String>) -> Self {
+         let first_app = self.app_defs.len();
+@@ -854,8 +858,8 @@
+             return Err(PluginAssemblyError::new("plugin-assembly.surface-dependency-gate", breach));
+         }
+         semio_plugin_decl_registry::artifact_registration::host_foreign_surface_kinds(&mut plugin.manifest);
+-        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components,window_selection_receipts,picker_custody_receipts}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
+-        for capability in window_selection_receipts.iter().chain(&picker_custody_receipts) {
++        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components,window_selection_receipts,picker_custody_receipts,picker_published_receipts}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
++        for capability in window_selection_receipts.iter().chain(&picker_custody_receipts).chain(&picker_published_receipts) {
+             let app=plugin.manifest.apps.iter().find(|app|app.id==capability.app_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt app is absent"))?;
+             let resolved=plugin.manifest.resolved_app(app);
+             let window=resolved.window_kinds.iter().find(|window|window.id==capability.window_kind_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt window is absent"))?;
+@@ -864,7 +868,7 @@
+         let assembly = semio_framework_schema_registry::assembly::begin().map_err(|error| PluginAssemblyError::new("plugin-assembly.unavailable", error.to_string()))?;
+         semio_plugin_decl_registry::artifact_registration::commit_artifact_registration_plan(&assembly, registry_plan)?;
+         plugin.commit_original_producers();
+-        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components, window_selection_receipts, picker_custody_receipts }))
++        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components, window_selection_receipts, picker_custody_receipts, picker_published_receipts }))
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🛬️lifted/🏃️runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🛬️lifted/🏃️runtime/🦀️.rs
+@@ -60,12 +60,15 @@
+     pub components: Vec<ComponentDeclaration>,
+     pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+     pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
++    pub picker_published_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+ }
+ impl PluginDescriptorExtras {
+     /// 🪟️ Whether the descriptor declares a window-selection receipt for exactly this mounted action.
+     pub fn admits_window_selection(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.window_selection_receipts, address) }
+     /// 🎟️ Whether the descriptor declares a picker-custody receipt for exactly this mounted action.
+     pub fn admits_picker_custody(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.picker_custody_receipts, address) }
++    /// 🎟️ Whether the descriptor declares a published receipt for exactly this mounted action.
++    pub fn admits_picker_published(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.picker_published_receipts, address) }
+     fn admits(rows: &[semio_framework::MountedActionReceiptCapability], address: &semio_framework::manifest::ActionAddress) -> bool {
+         rows.iter().any(|row| row.version == 1 && row.app_id == address.app_id && row.window_kind_id == address.window_kind_id && row.action_id == address.action_id)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs
+@@ -193,6 +193,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
+         window_selection_receipts: extras.window_selection_receipts,
+         picker_custody_receipts: extras.picker_custody_receipts,
++        picker_published_receipts: extras.picker_published_receipts,
+         commit_witness_version: semio_framework::GUEST_COMMIT_WITNESS_VERSION,
+         components: extras.components,
+         quotas: extras.quotas,
+@@ -347,6 +348,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: kernel::QuotaSchema::default(),
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️package-descriptor-value-codec/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️package-descriptor-value-codec/🦀️.rs
+@@ -28,6 +28,7 @@
+         execution_protocol: ExecutionProtocol { app_channel_version: 14 },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: QuotaSchema::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🧱️source-builders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🧱️source-builders/🦀️.rs
+@@ -122,6 +122,7 @@
+         execution_protocol: manifest::ExecutionProtocol { app_channel_version: semio_os_kernel::os_spr::CHANNEL_VERSION },
+         window_selection_receipts: Vec::new(),
+         picker_custody_receipts: Vec::new(),
++        picker_published_receipts: Vec::new(),
+         commit_witness_version: None,
+         components: Vec::new(),
+         quotas: Default::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
+@@ -95,7 +95,11 @@
+               "type": "array",
+               "maxItems": 256,
+               "uniqueItems": true,
+-              "items": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
++              "items": {
++                "type": "string",
++                "maxLength": 256,
++                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
++              }
+             },
+             "label": {
+               "$ref": "#/$defs/RegistryLocalizedLabel"
+@@ -431,6 +435,41 @@
+               }
+             }
+           }
++        },
++        "pickerPublishedReceipts": {
++          "type": "array",
++          "maxItems": 64,
++          "uniqueItems": true,
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "version",
++              "appId",
++              "windowKindId",
++              "actionId"
++            ],
++            "properties": {
++              "version": {
++                "const": 1
++              },
++              "appId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              },
++              "windowKindId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              },
++              "actionId": {
++                "type": "string",
++                "minLength": 1,
++                "maxLength": 1024
++              }
++            }
++          }
+         }
+       }
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/custody.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/custody.test.ts
+@@ -17,8 +17,8 @@
+  return {child,foreign,registry,owner,sent,step,setForeignSequence:()=>{returnedSequence=5n},replaceChild:()=>{swap=true}};
+ }
+ 
+-test("exact native Picker page and ACK bind the issued action to the media owner",async()=>{const f=fixture();await registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step);expect(f.sent).toEqual(["custody-page","custody-ack"]);expect(f.owner.verify(loan).actionSequence).toBe(4);expect(f.registry.lookup(f.child,12n,4n)).toBeNull()});
+-test("foreign action and replaced child cannot register a Picker",async()=>{for(const configure of [(f:ReturnType<typeof fixture>)=>f.setForeignSequence(),(f:ReturnType<typeof fixture>)=>f.replaceChild()]){const f=fixture();configure(f);await expect(registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step)).rejects.toThrow("picker-custody.foreign-action");expect(f.sent).toEqual(["custody-page"]);expect(()=>f.owner.verify(loan)).toThrow("signed-original-media.stale-owner")}});
++test("exact native Picker page and ACK bind the issued action to the media owner",async()=>{const f=fixture();await registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step,()=>true);expect(f.sent).toEqual(["custody-page","custody-ack"]);expect(f.owner.verify(loan).actionSequence).toBe(4);expect(f.owner.verify(loan).publishedAvailable).toBe(true);expect(f.registry.lookup(f.child,12n,4n)).toBeNull()});
++test("foreign action and replaced child cannot register a Picker",async()=>{for(const configure of [(f:ReturnType<typeof fixture>)=>f.setForeignSequence(),(f:ReturnType<typeof fixture>)=>f.replaceChild()]){const f=fixture();configure(f);await expect(registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step,()=>true)).rejects.toThrow("picker-custody.foreign-action");expect(f.sent).toEqual(["custody-page"]);expect(()=>f.owner.verify(loan)).toThrow("signed-original-media.stale-owner")}});
+ 
+ test("signed media request and receipt use the authored action schema",()=>{
+  const owner={scope:{spaceId:"s",documentId:loan.loan.documentId},verifiedSurfaceId:"surface",appChannelVersion:29,activationGeneration:"12",instanceId:0,surfaceRevision:1,actionSequence:9};
+@@ -28,3 +28,5 @@
+  expect(ajv.getSchema(schema.$id+"#/definitions/result")!(output)).toBe(true);expect(parseBrowserActorActionResultV1(output).originalMediaReceipt).toEqual(output.originalMediaReceipt);
+  const clientInstanceId="2ed849c7-6e0c-44be-9acf-3b2dc555bbfa";expect(decodeBackboneWorkerRequest(encodeBackboneWorkerRequest({...input,clientInstanceId})).kind).toBe("browser-actor-action");expect(decodeBackboneWorkerResponse(encodeBackboneWorkerResponse({...output,clientInstanceId})).kind).toBe("browser-actor-action-result");
+ });
++
++ test("custody retains unavailable capability as false",async()=>{const f=fixture();await registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step,()=>false);expect(f.owner.verify(loan).publishedAvailable).toBe(false)});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🧪️tests/🦀️.rs
+@@ -56,3 +56,14 @@
+  let mut foreign=PluginDescriptorRegistration::default();foreign.window_selection_receipt(cap.clone());assert!(foreign.into_parts(&["other".into()]).is_err());
+  let mut duplicate=PluginDescriptorRegistration::default();duplicate.window_selection_receipt(cap.clone());duplicate.window_selection_receipt(cap);assert!(duplicate.into_parts(&["editor".into()]).is_err());
+ }
++
++#[test]
++fn picker_published_requires_exact_custody() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("picker-capability.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let mut owner = PluginDescriptorRegistration::default();
++        for entry in row["custody"].as_array().unwrap() { owner.picker_custody_receipt(serde_json::from_value(entry.clone()).unwrap()); }
++        for entry in row["published"].as_array().unwrap() { owner.picker_published_receipt(serde_json::from_value(entry.clone()).unwrap()); }
++        assert_eq!(owner.into_parts(&["a".into(), "b".into()]).is_ok(), row["valid"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/picker-capability.ts
+@@ -0,0 +1,4 @@
++/** 🪪️ A published witness is authorized only by the same exact picker custody address. */
++export function assertPickerPublishedCustodyV1(custody: readonly Readonly<{version:number;appId:string;windowKindId:string;actionId:string}>[], published: readonly Readonly<{version:number;appId:string;windowKindId:string;actionId:string}>[]): void {
++  for (const row of published) if (!custody.some(owner => owner.version === row.version && owner.appId === row.appId && owner.windowKindId === row.windowKindId && owner.actionId === row.actionId)) throw new Error("picker-published.missing-custody");
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🧪️tests/picker-capability.json
+@@ -0,0 +1,134 @@
++[
++  {
++    "name": "empty",
++    "custody": [],
++    "published": [],
++    "valid": true
++  },
++  {
++    "name": "paired",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "valid": true
++  },
++  {
++    "name": "custody-only",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [],
++    "valid": true
++  },
++  {
++    "name": "missing",
++    "custody": [],
++    "published": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "valid": false
++  },
++  {
++    "name": "different-appId",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [
++      {
++        "version": 1,
++        "appId": "b",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "valid": false
++  },
++  {
++    "name": "different-windowKindId",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "board",
++        "actionId": "open"
++      }
++    ],
++    "valid": false
++  },
++  {
++    "name": "different-actionId",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "other"
++      }
++    ],
++    "valid": false
++  },
++  {
++    "name": "different-version",
++    "custody": [
++      {
++        "version": 1,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "published": [
++      {
++        "version": 2,
++        "appId": "a",
++        "windowKindId": "world",
++        "actionId": "open"
++      }
++    ],
++    "valid": false
++  }
++]

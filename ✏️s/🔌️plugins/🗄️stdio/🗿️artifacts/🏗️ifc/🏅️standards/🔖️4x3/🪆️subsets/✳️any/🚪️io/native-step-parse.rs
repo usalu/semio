@@ -1,6 +1,6 @@
 //! 🧱️ Funded list census and retained value frames construct actual IFC headers, complex rows and reference indexes.
 use super::{
-    IfcSnapshot, IfcValue, MAX_DEPTH, Port, invalid,
+    IfcSnapshot, IfcValue, MAX_DEPTH, NativeStepPreflightCounts, Port, invalid,
     lex::{Lexer, StepSource, Token},
     limit,
 };
@@ -22,7 +22,7 @@ struct Frame {
 pub(super) struct Receiving {
     pub snapshot: Option<IfcSnapshot>,
     pub error_text: String,
-    header_offsets: [usize; 3],
+    pub(super) header_offsets: [usize; 3],
     lists: Vec<List>,
     frames: Vec<Frame>,
     finished: Option<Frame>,
@@ -33,6 +33,7 @@ pub(super) struct Receiving {
     text: String,
     ids: Vec<(u64, usize)>,
     refs: Vec<(u64, usize)>,
+    identity_frontier: super::identities::IdentityFrontier,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, RetireOwned)]
 pub(super) struct CensusCounter {
@@ -47,6 +48,11 @@ impl CensusCounter {
         let need = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<Self>(), maximum_depth: 2, ..Default::default() };
         let grant = port.body.remaining_grant();
         if grant.maximum_items < need.maximum_items || grant.maximum_copy_bytes < need.maximum_copy_bytes || grant.maximum_depth < need.maximum_depth { return Ok(false); }
+        let next = self.next(token)?;
+        port.effect(size_of::<Self>(), || *self = next)?;
+        Ok(true)
+    }
+    pub(super) fn next(&self, token: Token) -> Result<Self, ValueError> {
         let mut next = *self;
         next.tokens = next.tokens.checked_add(1).filter(|n| *n <= 8_000_000).ok_or_else(|| limit("STEP source exceeds token admission"))?;
         if token.kind == b'(' { next.lists = next.lists.checked_add(1).filter(|n| *n <= 2_000_000).ok_or_else(|| limit("STEP source exceeds list admission"))?; }
@@ -56,20 +62,35 @@ impl CensusCounter {
             if next.entities > 1_000_000 { return Err(limit("STEP source exceeds entity admission")); }
         }
         next.previous = token.kind;
-        port.effect(size_of::<Self>(), || *self = next)?;
-        Ok(true)
+        Ok(next)
     }
 }
-fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(usize, usize), ValueError> {
-    let mut lexer = Lexer::default();
-    let mut counts = CensusCounter::default();
-    loop {
-        let token = lexer.token(source, port)?;
-        if token.kind == 0 { break; }
-        while !counts.observe(token, port)? {
-            port.body.admit_frontier(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<CensusCounter>(), maximum_depth: 2, ..Default::default() })?;
-        }
+fn funded_count(counts: &mut CensusCounter, token: Token, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+    while !counts.observe(token, port)? {
+        port.body.admit_frontier(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<CensusCounter>(), maximum_depth: 2, ..Default::default() })?;
     }
+    Ok(())
+}
+
+pub(super) fn final_counts(counts: CensusCounter) -> Result<NativeStepPreflightCounts, ValueError> {
+    let references = counts.references.checked_sub(counts.entities).ok_or_else(|| invalid("STEP identity census differs from references"))?;
+    Ok(NativeStepPreflightCounts { entities: counts.entities, references, lists: counts.lists, tokens: counts.tokens })
+}
+
+fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>, preflight: Option<NativeStepPreflightCounts>) -> Result<(usize, usize), ValueError> {
+    let mut actual = CensusCounter::default();
+    let counts = match preflight {
+        Some(counts) => counts,
+        None => {
+            let mut lexer = Lexer::default();
+            loop {
+                let token = lexer.token(source, port)?;
+                if token.kind == 0 { break; }
+                funded_count(&mut actual, token, port)?;
+            }
+            final_counts(actual)?
+        },
+    };
     port.vector(counts.lists, &mut state.lists)?;
     let mut lexer = Lexer::default();
     let mut stack = [0usize; MAX_DEPTH + 3];
@@ -79,6 +100,7 @@ fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_
         if t.kind == 0 {
             break;
         }
+        if preflight.is_some() { funded_count(&mut actual, t, port)?; }
         if t.kind == b')' {
             if depth == 0 {
                 return Err(invalid("unbalanced STEP closing list"));
@@ -102,6 +124,7 @@ fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_
             if depth == stack.len() {
                 return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "STEP source exceeds nesting admission"));
             }
+            if state.lists.len() >= counts.lists { return Err(invalid("STEP list census differs from source")); }
             stack[depth] = state.lists.len();
             depth += 1;
             port.effect(size_of::<List>(), || state.lists.push(List::default()))?;
@@ -110,7 +133,10 @@ fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_
     if depth != 0 {
         return Err(invalid("unclosed STEP source list"));
     }
-    Ok((counts.entities, counts.references.checked_sub(counts.entities).ok_or_else(|| invalid("STEP identity census differs from references"))?))
+    if state.lists.len() != counts.lists || preflight.is_some() && final_counts(actual)? != counts {
+        return Err(invalid("STEP preflight census differs from source"));
+    }
+    Ok((counts.entities, counts.references))
 }
 struct Parser<'a, 'b, 'c, 'd, 'e, 'f> {
     source: &'a dyn StepSource,
@@ -119,6 +145,7 @@ struct Parser<'a, 'b, 'c, 'd, 'e, 'f> {
     lexer: Lexer,
     list: usize,
     look: Option<Token>,
+    table: Option<&'a super::NativeStepListTable>,
 }
 impl Parser<'_, '_, '_, '_, '_, '_> {
     fn next(&mut self) -> Result<Token, ValueError> {
@@ -152,7 +179,14 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
     fn open(&mut self) -> Result<List, ValueError> {
         let t = self.expected(b'(')?;
         self.port.at(t.start.offset);
-        let entry = self.state.lists.get(self.list).copied().ok_or_else(|| invalid("STEP list census differs from grammar"))?;
+        let entry = match self.table {
+            Some(table) => {
+                let extent = table.parser_extent(self.list, self.port)?;
+                if extent.opening != t.start.offset { return Err(invalid("STEP list table differs from grammar")); }
+                List { items: extent.items, words: extent.keywords }
+            },
+            None => self.state.lists.get(self.list).copied().ok_or_else(|| invalid("STEP list census differs from grammar"))?,
+        };
         self.port.effect(size_of::<usize>(), || self.list += 1)?;
         Ok(entry)
     }
@@ -250,15 +284,13 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
                     })?;
                 }
                 b'N' => {
-                    self.text(t)?;
                     if t.real {
-                        let number = self.port.effect(t.length, || self.state.text.parse::<f64>().ok().filter(|v| v.is_finite()))?.ok_or_else(|| invalid("STEP real must be a finite binary64 value"))?;
+                        let number = self.lexer.real_number(self.source, t, &mut self.state.text, self.port)?;
                         self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Real(number)))?;
                     } else {
-                        let number = self.port.effect(t.length, || self.state.text.parse::<i64>().ok())?.ok_or_else(|| invalid("STEP integer exceeds signed64"))?;
+                        let number = self.port.effect(size_of::<i64>(), || t.integer())?.ok_or_else(|| invalid("STEP integer exceeds signed64"))?;
                         self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Integer(number)))?;
                     }
-                    self.port.release_text(&mut self.state.text)?;
                 }
                 _ => return Err(invalid("STEP argument requires a value")),
             }
@@ -351,11 +383,13 @@ fn strings(values: &[IfcValue], port: &mut Port<'_, '_, '_>) -> Result<(), Value
     }
     Ok(())
 }
-fn header(source: &IfcHeader, origins: &[usize; 3], port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
-    port.at(origins[0]);
-    match source.file_description.as_slice() {
-        [IfcValue::Aggregate(values), IfcValue::String(_)] => strings(values, port)?,
-        _ => return Err(invalid("FILE_DESCRIPTION requires its two typed attributes")),
+fn header(source: &IfcHeader, origins: &[usize; 3], description_checked: bool, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+    if !description_checked {
+        port.at(origins[0]);
+        match source.file_description.as_slice() {
+            [IfcValue::Aggregate(values), IfcValue::String(_)] => strings(values, port)?,
+            _ => return Err(invalid("FILE_DESCRIPTION requires its two typed attributes")),
+        }
     }
     port.at(origins[1]);
     match source.file_name.as_slice() {
@@ -371,60 +405,19 @@ fn header(source: &IfcHeader, origins: &[usize; 3], port: &mut Port<'_, '_, '_>)
     }
     Ok(())
 }
-fn identities(state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
-    fn sift(values: &mut [(u64, usize)], mut root: usize, end: usize, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
-        loop {
-            let left = root.saturating_mul(2).saturating_add(1);
-            if left >= end {
-                return Ok(());
-            }
-            let mut child = left;
-            if left + 1 < end && port.effect(32, || values[left].0 < values[left + 1].0)? {
-                child += 1;
-            }
-            if !port.effect(32, || values[root].0 < values[child].0)? {
-                return Ok(());
-            }
-            port.effect(32, || values.swap(root, child))?;
-            root = child;
-        }
-    }
-    let length = state.ids.len();
-    for root in (0..length / 2).rev() {
-        sift(&mut state.ids, root, length, port)?;
-    }
-    for end in (1..length).rev() {
-        port.effect(32, || state.ids.swap(0, end))?;
-        sift(&mut state.ids, 0, end, port)?;
-    }
-    for pair in state.ids.windows(2) {
-        port.at(pair[1].1);
-        if port.effect(32, || pair[0].0 == pair[1].0)? {
-            return Err(invalid("STEP instance identifiers must be unique"));
-        }
-    }
-    for &(id, offset) in &state.refs {
-        port.at(offset);
-        let (mut low, mut high, mut found) = (0, state.ids.len(), false);
-        while low < high {
-            let middle = low + (high - low) / 2;
-            match port.effect(16, || state.ids[middle].0.cmp(&id))? {
-                std::cmp::Ordering::Less => low = middle + 1,
-                std::cmp::Ordering::Greater => high = middle,
-                std::cmp::Ordering::Equal => {
-                    found = true;
-                    break;
-                }
-            }
-        }
-        if !found {
-            return Err(invalid("STEP reference has no instance target"));
-        }
-    }
-    Ok(())
-}
-pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
-    let (entities, references) = census(source, state, port)?;
+pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>, preparation: super::Preparation<'_>, description_checked: bool) -> Result<(), ValueError> {
+    use super::Preparation;
+    let (entities, references, table, after_header) = match preparation {
+        Preparation::Lists { table, counts, after_header } => (counts.entities, counts.references, Some((table, counts.lists)), Some(after_header)),
+        Preparation::Census(counts) => {
+            let (entities, references) = census(source, state, port, Some(counts))?;
+            (entities, references, None, None)
+        },
+        Preparation::Unprepared => {
+            let (entities, references) = census(source, state, port, None)?;
+            (entities, references, None, None)
+        },
+    };
     port.vector(MAX_DEPTH + 1, &mut state.frames)?;
     port.vector(entities, &mut state.ids)?;
     port.vector(references, &mut state.refs)?;
@@ -433,13 +426,19 @@ pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut
     port.text("stdio.ifc".len(), &mut graph.schema)?;
     port.effect("stdio.ifc".len(), || graph.schema.push_str("stdio.ifc"))?;
     port.vector(entities, &mut graph.entities)?;
-    let mut parser = Parser { source, state, port, lexer: Lexer::default(), list: 0, look: None };
-    parser.command("ISO-10303-21")?;
-    parser.command("HEADER")?;
-    for (index, word) in ["FILE_DESCRIPTION", "FILE_NAME", "FILE_SCHEMA"].into_iter().enumerate() {
-        parser.header(index, word)?;
+    let lexer = after_header.map_or_else(Lexer::default, Lexer::after_command);
+    let mut parser = Parser { source, state, port, lexer, list: 0, look: None, table: table.map(|(table, _)| table) };
+    if after_header.is_none() {
+        for command in super::exchange_start::OPENING_COMMANDS { parser.command(command)?; }
     }
-    header(&parser.state.snapshot.as_ref().unwrap().header, &parser.state.header_offsets, parser.port)?;
+    if description_checked {
+        parser.list = 2;
+    } else {
+        parser.header(0, "FILE_DESCRIPTION")?;
+    }
+    parser.header(1, "FILE_NAME")?;
+    parser.header(2, "FILE_SCHEMA")?;
+    header(&parser.state.snapshot.as_ref().unwrap().header, &parser.state.header_offsets, description_checked, parser.port)?;
     parser.command("ENDSEC")?;
     parser.command("DATA")?;
     loop {
@@ -457,8 +456,11 @@ pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut
     if parser.next()?.kind != 0 {
         return Err(invalid("unexpected source after STEP exchange structure"));
     }
-    if parser.list != parser.state.lists.len() {
+    if parser.list != table.map_or(parser.state.lists.len(), |(_, count)| count) {
         return Err(invalid("STEP list census was not consumed"));
     }
-    identities(parser.state, parser.port)
+    while !parser.state.identity_frontier.complete() {
+        super::identities::advance_native(&mut parser.state.identity_frontier, &mut parser.state.ids, &parser.state.refs, parser.port)?;
+    }
+    Ok(())
 }

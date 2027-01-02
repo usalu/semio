@@ -134,6 +134,116 @@
         12,
         19
       ]
+    },
+    {
+      "name": "round stroke",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "A",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {
+          "width": 2,
+          "join": "round"
+        }
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        0,
+        4,
+        9,
+        16
+      ]
+    },
+    {
+      "name": "default stroke",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "A",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {}
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        -4,
+        0,
+        13,
+        20
+      ]
+    },
+    {
+      "name": "invalid stroke width",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "A",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {
+          "width": -2
+        }
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        1,
+        5,
+        8,
+        15
+      ]
     }
   ],
   "browserCases": [

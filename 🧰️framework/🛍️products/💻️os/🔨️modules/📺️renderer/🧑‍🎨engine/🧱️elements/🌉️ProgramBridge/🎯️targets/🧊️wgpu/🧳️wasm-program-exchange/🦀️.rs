@@ -53,6 +53,29 @@ pub mod native_transaction;
 pub mod native_settlements;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-request-pack.rs"]
+mod staged_request_pack;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_request_pack::{begin_staged_request_pack, NativeStagedSeed, NativeStagedSeedCursor, StagedRequestPack};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-request-handoff.rs"]
+mod staged_request_handoff;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_request_handoff::{NativeStagedHandoff, NativeStagedSeedHandoff, NativeStagedSeedWire, NativeStagedWire};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-request-owner.rs"]
+mod staged_request_owner;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_request_owner::NativeStagedRequestOwner;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "staged-seed-owner.rs"]
+mod staged_seed_owner;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_seed_owner::NativeStagedSeedRequestOwner;
+
+#[cfg(not(target_arch = "wasm32"))]
 pub mod wasm_program_exchange {
     use super::*;
     use semio_framework_value::DslValue;
@@ -381,8 +404,18 @@ use semio_framework_value::ToValue;
 
     pub async fn handle_action(client: &KernelClient, instance_id: u32, action_json: &str, view_state: &ViewModel) -> Result<InvocationResult, ProgramFault> {
         let invocation: semio_framework::manifest::ActionInvocation = semio_framework_pack_json::from_json_str(action_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+        handle_action_invocation(client, instance_id, &invocation, view_state).await
+    }
+
+    /// 🎛️ Delivers an already-resolved action with its original Pack value types.
+    pub async fn handle_action_invocation(
+        client: &KernelClient,
+        instance_id: u32,
+        invocation: &semio_framework::manifest::ActionInvocation,
+        view_state: &ViewModel,
+    ) -> Result<InvocationResult, ProgramFault> {
         let seq = next_seq();
-        let commands = vec![AppCommand::Command { seq, command: encode_wire(&invocation), view_state: encode_wire(view_state) }];
+        let commands = vec![AppCommand::Command { seq, command: encode_wire(invocation), view_state: encode_wire(view_state) }];
         let admission = client.reserve_product_replay_admission(instance_id)?;
         let mut outcome = exchange(client, instance_id, commands).await?;
         let replay = match outcome.take_product_replay_authority(instance_id, admission) {
@@ -696,13 +729,120 @@ use semio_framework_value::ToValue;
         Err((format!("plugin retained document for surface '{surface_id}' exceeded its bounded opportunity budget")).into())
     }
 
+    /// 📝️ Transports one already-admitted staged request to its instance-qualified retained surface.
+    pub async fn render_staged_document(client: &KernelClient, instance_id: u32, surface_id: &str, body_key: &str, request: Vec<u8>, pending_document: &mut Option<UiDocumentLease>, staged_effects: &mut Vec<Effect>, cancelled: impl Fn() -> bool) -> Result<(), ProgramFault> {
+        if pending_document.is_some() { return Err("staging.render-owner".into()); }
+        let kernel_surface = kernel_surface_id(instance_id, surface_id);
+        let surface = SurfaceId::try_from(kernel_surface.as_str()).map_err(|_| "staging.surface-capacity".to_string())?;
+        let event = staged_document_event(instance_id, kernel_surface.clone(), body_key, request)?;
+        let mut outcome = client.exchange_events(instance_id, vec![event]).await?;
+        let opportunities = UI_DOCUMENT_PATCH_OPS + UI_DOCUMENT_NODES * UI_DOCUMENT_NODES + UI_DOCUMENT_LEASE_SLOTS;
+        for opportunity in 0..opportunities {
+            let settled = settle_guest_blobs(client, instance_id, &mut outcome).await;
+            staged_effects.append(&mut outcome.effects);
+            *pending_document = outcome.take_surface(&kernel_surface);
+            settled?;
+            if cancelled() { return Err("staging.surface-cancelled".into()); }
+            for frame in &outcome.frames {
+                if let AppFrame::Error { in_reply_to: None, fault, report } = frame {
+                    return Err(app_frame_error_message(fault, report).into());
+                }
+            }
+            if pending_document.is_some() { return Ok(()); }
+            if opportunity + 1 == opportunities { break; }
+            outcome = client.advance_retained(instance_id, surface.clone()).await?;
+        }
+        Err("staging.surface-opportunity-budget".to_string().into())
+    }
+
+    /// 🛑️ Delivers a scoped hide between settled exchanges using the existing actor transport.
+    pub async fn hide_staged_document(client: &KernelClient, instance_id: u32, surface_id: &str, effects: &mut Vec<Effect>) -> Result<(), ProgramFault> {
+        let surface = kernel_surface_id(instance_id, surface_id);
+        let hide = client.begin_surface_hide(instance_id, surface).map_err(|_| ProgramFault::from("staging.surface-authority"))?;
+        let mut outcome = hide.await?;
+        let settled = settle_guest_blobs(client, instance_id, &mut outcome).await;
+        effects.append(&mut outcome.effects);
+        settled?;
+        for frame in &outcome.frames {
+            if let AppFrame::Error { in_reply_to: None, fault, report } = frame {
+                return Err(app_frame_error_message(fault, report).into());
+            }
+        }
+        Ok(())
+    }
+
+    fn staged_document_event(instance: u32, surface: String, body: &str, request: Vec<u8>) -> Result<Event, ProgramFault> {
+        let limit = semio_framework::action_staging::StagedFormLimits::FRAMEWORK.wire_bytes().map_err(|error| error.to_string())?;
+        if instance == 0 || !surface.split_once(':').is_some_and(|(owner, name)| owner == instance.to_string() && !name.is_empty())
+            || body.is_empty() || body.len() > semio_framework::MAX_SURFACE_BODY_KEY_BYTES || request.is_empty() || request.len() > limit {
+            return Err("staging.transport-authority".to_string().into());
+        }
+        Ok(Event::StagedFormRequested { instance, surface, body_key: body.to_string(), request })
+    }
+
+    #[cfg(test)]
+    mod staged_transport_tests {
+        use super::*;
+
+        #[test]
+        fn native_staged_command_wire_preserves_typed_arguments_and_revision() {
+            use semio_framework::manifest::{ActionAddress, ActionInvocation};
+            let law: serde_json::Value = serde_json::from_str(include_str!("staged-command-payload.json")).unwrap();
+            let text = |key| law[key].as_str().unwrap().to_owned();
+            let address = ActionAddress {
+                plugin_id: text("plugin"),
+                app_id: text("app"),
+                mode_id: text("mode"),
+                window_kind_id: text("windowKind"),
+                window_instance_id: text("window"),
+                action_id: text("action"),
+            };
+            let rows = law["scalarCases"].as_array().unwrap();
+            let mut list = Vec::new();
+            for row in rows {
+                let key = row[0].as_str().unwrap();
+                let payload = row[1].as_str().unwrap();
+                let value = match key {
+                    "unsigned" | "unsignedMax" => DslValue::UInt(payload.parse().unwrap()),
+                    "signed" => DslValue::Int(payload.parse().unwrap()),
+                    "signedZero" => DslValue::Float(f64::from_bits(u64::from_str_radix(payload, 16).unwrap())),
+                    _ => panic!("unknown typed argument"),
+                };
+                list.push(value);
+            }
+            let arguments = [("values".to_owned(), DslValue::Array(list))].into_iter().collect();
+            let invocation = ActionInvocation { expected_document_revision: Some(text("revision")), address, arguments };
+            let decoded: ActionInvocation = decode_wire(&encode_wire(&invocation)).unwrap();
+            assert_eq!(decoded, invocation);
+            let DslValue::Array(values) = &decoded.arguments["values"] else { panic!("list type changed"); };
+            assert!(matches!(values.as_slice(), [DslValue::UInt(7), DslValue::Int(-3), DslValue::Float(value), DslValue::UInt(u64::MAX)] if value.to_bits() == 1u64 << 63));
+        }
+
+
+        #[test]
+        fn staged_transport_preserves_the_original_instance_surface_and_request() {
+            let cases: serde_json::Value = serde_json::from_str(include_str!("staged-transport-cases.json")).unwrap();
+            for case in cases["cases"].as_array().unwrap() {
+                let instance = case["instance"].as_u64().unwrap() as u32;
+                let surface = case["surface"].as_str().unwrap();
+                let body = case["body"].as_str().unwrap();
+                let bytes: Vec<u8> = serde_json::from_value(case["request"].clone()).unwrap();
+                let result = staged_document_event(instance, surface.into(), body, bytes.clone());
+                if case["admitted"].as_bool().unwrap() {
+                    let Event::StagedFormRequested { instance: actual, surface: actual_surface, body_key, request } = result.unwrap() else { panic!("wrong event") };
+                    assert_eq!((actual, actual_surface.as_str(), body_key.as_str(), request), (instance, surface, body, bytes));
+                } else { assert!(result.is_err()); }
+            }
+        }
+    }
+
     /// 🪪️ The kernel's name for one instance's surface: `"<instance>:<surface>"`. A guest mounts, and
     /// its patches name, exactly this (`⚛️reactor/📨️pending`'s `parse_surface_instance`); the wasmtime
     /// host spells the same identity as the WIT `surface-ref { instance, surface }`
     /// (`🖥️host`'s `wit_surface_ref` and `📥️ui-patch`), and the owned interpreter hands the guest the
     /// kernel event verbatim, so a bare surface id reaches a guest that mounts nothing (measured on
     /// native block2d: every `SurfaceVisible` answered no patch, ticket 26/09/23 slice WG8).
-    fn kernel_surface_id(instance_id: u32, surface_id: &str) -> String {
+    pub fn kernel_surface_id(instance_id: u32, surface_id: &str) -> String {
         format!("{instance_id}:{surface_id}")
     }
 

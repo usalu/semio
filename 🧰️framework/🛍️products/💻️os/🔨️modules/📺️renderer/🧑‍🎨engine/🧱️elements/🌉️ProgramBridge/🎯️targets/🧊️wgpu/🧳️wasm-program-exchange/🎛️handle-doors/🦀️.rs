@@ -1,11 +1,20 @@
 //! 🎛️ Native handle doors: the `PluginWasmHandle` methods of React's `🔌️PluginRuntime/🧷️handle-contract` that the wgpu bridge lacked, each over the one program exchange (`AppCommand` in, `AppFrame` out) exactly as `🔗️channel-adapter` answers them. See [`super`].
 
-use super::wasm_program_exchange::{app_frame_error_message, decode_wire, drive_observed_archive, exchange, expect_done, next_seq};
+use super::wasm_program_exchange::{app_frame_error_message, app_frame_program_fault, decode_wire, drive_observed_archive, exchange, expect_done, next_seq};
 use super::*;
 use protocol::{AppCommand, AppFrame};
 use semio_framework_value::DslValue;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::time::Instant;
+
+#[path = "preview-budget.rs"]
+mod preview_budget;
+use preview_budget::{PreviewBudget, PREVIEW_IDLE_POLL_DELAY, PREVIEW_MAX_DESCRIPTOR_BYTES};
+
+pub use semio_renderer_wgpu_kernel_pool::{preview_activation, PreviewActivation};
+
+const PREVIEW_CLEANUP_UNCONFIRMED: &str = "media-export.cancellation-unconfirmed";
 
 /// ⚖️ What a merge-bearing command answered next to its `Done`: the packed `MergeReport` and the open `Conflict` roster, each absent when the frame did not come.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -77,10 +86,10 @@ const LOCAL_INTERACTION_MAXIMUM_ROUNDS: usize = 65_536;
 
 fn refused(frames: &[AppFrame], seq: u64) -> Result<(), ProgramFault> {
     match frames.iter().find_map(|frame| match frame {
-        AppFrame::Error { in_reply_to: Some(reply), fault, report } if *reply == seq => Some(app_frame_error_message(fault, report)),
+        AppFrame::Error { in_reply_to: Some(reply), fault, report } if *reply == seq => Some(app_frame_program_fault(fault, report)),
         _ => None,
     }) {
-        Some(message) => Err(message.into()),
+        Some(fault) => Err(fault),
         None => Ok(()),
     }
 }
@@ -176,35 +185,62 @@ pub async fn import_media(client: &KernelClient, instance: u32, port: &str, desc
 }
 
 fn export_frame(frames: Vec<AppFrame>, seq: u64) -> Result<AppFrame, ProgramFault> {
-    refused(&frames, seq)?;
-    frames.into_iter().next().ok_or_else(|| ProgramFault::from(format!("plugin sent no media export answer for seq {seq}")))
+    let mut replies = frames.into_iter().filter(|frame| matches!(frame, AppFrame::MediaExportSubmitted { .. }
+        | AppFrame::MediaExportStatus { .. } | AppFrame::MediaExportChunk { .. } | AppFrame::Done { .. } | AppFrame::Error { .. }));
+    let reply = replies.next().ok_or("media export has no answer")?;
+    if replies.next().is_some() { return Err("media export has multiple answers".into()); }
+    match &reply {
+        AppFrame::Error { in_reply_to: Some(answer), fault, report } if *answer == seq => Err(app_frame_program_fault(fault, report)),
+        AppFrame::MediaExportSubmitted { in_reply_to, .. } | AppFrame::MediaExportStatus { in_reply_to, .. }
+        | AppFrame::MediaExportChunk { in_reply_to, .. } | AppFrame::Done { in_reply_to } if *in_reply_to == seq => Ok(reply),
+        _ => Err("media export has a foreign answer".into()),
+    }
+}
+
+fn without_app_notice(mut fault: ProgramFault) -> ProgramFault {
+    fault.fault = None;
+    fault
 }
 
 /// 🚀️ `submitMediaExport`: admits one export against the exact document and revision.
 pub async fn submit_media_export(client: &KernelClient, instance: u32, port: &str, parent_document_id: &str, revision: u64, checkpoint_id: Option<String>, variant: u32) -> Result<protocol::MediaExportHandleWire, ProgramFault> {
     let seq = next_seq();
     let command = AppCommand::SubmitMediaExport { seq, port: port.to_string(), expected_parent_document_id: parent_document_id.to_string(), expected_base_revision: revision, checkpoint_id, variant };
-    match export_frame(exchange(client, instance, vec![command]).await?.frames, seq)? {
+    let frames = exchange(client, instance, vec![command]).await.map_err(without_app_notice)?.frames;
+    match export_frame(frames, seq)? {
         AppFrame::MediaExportSubmitted { handle, .. } => Ok(handle),
         _ => Err("invalid media export submission result".into()),
     }
 }
 
 /// ⏱️ `pollMediaExport`: advances one bounded export turn and answers exact progress.
-pub async fn poll_media_export(client: &KernelClient, instance: u32, handle: &protocol::MediaExportHandleWire) -> Result<ProgramMediaExportStatus, ProgramFault> {
+async fn poll_media_export_owned(client: &KernelClient, instance: u32, handle: &protocol::MediaExportHandleWire) -> Result<ProgramMediaExportStatus, (ProgramFault, bool)> {
     let seq = next_seq();
-    match export_frame(exchange(client, instance, vec![AppCommand::PollMediaExport { seq, handle: handle.clone() }]).await?.frames, seq)? {
+    let frames = exchange(client, instance, vec![AppCommand::PollMediaExport { seq, handle: handle.clone() }]).await
+        .map_err(|error| (without_app_notice(error), false))?.frames;
+    match export_frame(frames, seq).map_err(|error| {
+        let settled = NativeMediaPreviewFailure::is_app_fault(&error);
+        (error, settled)
+    })? {
         AppFrame::MediaExportStatus { handle, state, applied_progress, checkpoint_available, mime_type, total_bytes, detail, descriptor, .. } => {
             Ok(ProgramMediaExportStatus { handle, state, applied_progress, checkpoint_available, mime_type, total_bytes, detail, descriptor })
         }
-        _ => Err("invalid media export status result".into()),
+        _ => Err(("invalid media export status result".into(), false)),
     }
+}
+
+pub async fn poll_media_export(client: &KernelClient, instance: u32, handle: &protocol::MediaExportHandleWire) -> Result<ProgramMediaExportStatus, ProgramFault> {
+    poll_media_export_owned(client, instance, handle).await.map_err(|(fault, _)| fault)
 }
 
 /// 🛑️ `cancelMediaExport`: cancels only the operation the complete handle names.
 pub async fn cancel_media_export(client: &KernelClient, instance: u32, handle: &protocol::MediaExportHandleWire) -> Result<(), ProgramFault> {
     let seq = next_seq();
-    export_frame(exchange(client, instance, vec![AppCommand::CancelMediaExport { seq, handle: handle.clone() }]).await?.frames, seq).map(|_| ())
+    let frames = exchange(client, instance, vec![AppCommand::CancelMediaExport { seq, handle: handle.clone() }]).await?.frames;
+    match export_frame(frames, seq)? {
+        AppFrame::Done { .. } => Ok(()),
+        _ => Err("invalid media export cancellation result".into()),
+    }
 }
 
 /// 📥️ `takeMediaExportChunk`: one bounded page and its terminal marker.
@@ -217,6 +253,7 @@ pub async fn take_media_export_chunk(client: &KernelClient, instance: u32, handl
 }
 
 /// 🎟️ The media transport resource presented by one revision and generation of a document.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProgramMediaPlaybackResource {
     pub instance: u32,
     pub port: String,
@@ -229,7 +266,41 @@ pub struct ProgramMediaPlaybackResource {
     pub window_config_generation: Option<u64>,
 }
 
+/// 📣️ An app refusal from a native preview whose presentation can still be cancelled.
+pub struct NativeMediaPreviewFailure {
+    pub window_id: String,
+    pub controller_id: String,
+    pub plugin_id: String,
+    pub resource: ProgramMediaPlaybackResource,
+    pub fault: ProgramFault,
+    pub current: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl NativeMediaPreviewFailure {
+    /// ⚠️ Whether a decoded fault names an app notice that can be resolved by its mounted owner.
+    pub fn is_app_fault(refusal: &ProgramFault) -> bool {
+        refusal.fault.as_ref().is_some_and(|fault| fault.origin == semio_framework::FaultOrigin::App
+            && semio_framework::manifest::is_fault_notice_code(&fault.code.0))
+    }
+
+    /// 🛑️ Whether the transport lost confirmation that the old export was retired.
+    pub fn is_cleanup_unconfirmed(refusal: &ProgramFault) -> bool {
+        refusal.text == PREVIEW_CLEANUP_UNCONFIRMED
+    }
+
+    /// ⏱️ Whether the native presenter still owns this transfer.
+    pub fn is_current(&self) -> bool {
+        !self.current.load(std::sync::atomic::Ordering::Acquire)
+    }
+}
+
 impl ProgramMediaPlaybackResource {
+    fn matches_document(&self, identity: &protocol::AppDocumentIdentity) -> bool {
+        identity.app_instance_id == self.instance
+            && identity.parent_document_id.as_deref() == Some(self.parent_document_id.as_str())
+            && identity.base_revision == self.revision
+    }
+
     fn export_port(&self) -> Result<String, ProgramFault> {
         match (&self.window_id, self.window_config_generation) {
             (None, None) => Ok(self.port.clone()),
@@ -238,81 +309,114 @@ impl ProgramMediaPlaybackResource {
         }
     }
 
+    fn owns_submission(&self, handle: &protocol::MediaExportHandleWire) -> bool {
+        handle.app_instance_id == self.instance && handle.parent_document_id == self.parent_document_id
+            && handle.base_revision == self.revision && handle.operation_id != 0 && handle.generation != 0
+    }
+
     fn matches(&self, handle: &protocol::MediaExportHandleWire) -> bool {
-        handle.app_instance_id == self.instance
-            && handle.parent_document_id == self.parent_document_id
-            && handle.base_revision == self.revision
-            && handle.generation == self.generation
+        self.owns_submission(handle) && handle.generation == self.generation
     }
 }
 
 /// 🎬️ Collects one matching playback operation, validates its pages and retires it on cancellation or failure.
 pub async fn collect_media_export(resource: &ProgramMediaPlaybackResource, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<Vec<u8>, ProgramFault> {
-    if cancelled() {
-        return Err("media-export.cancelled".into());
-    }
+    let budget = PreviewBudget::new(Instant::now());
+    budget.check(Instant::now(), cancelled())?;
     let client = KernelClient::get();
     let port = resource.export_port()?;
-    let handle = submit_media_export(&client, resource.instance, &port, &resource.parent_document_id, resource.revision, None, resource.variant).await?;
+    let handle = match submit_media_export(&client, resource.instance, &port, &resource.parent_document_id, resource.revision, None, resource.variant).await {
+        Ok(handle) => handle,
+        Err(fault) => {
+            if fault.fault.is_none() { return Err(PREVIEW_CLEANUP_UNCONFIRMED.into()); }
+            budget.check(Instant::now(), cancelled())?;
+            return Err(current_preview_refusal(&client, resource, cancelled, fault).await);
+        }
+    };
     if !resource.matches(&handle) {
+        if !resource.owns_submission(&handle) || cancel_media_export(&client, resource.instance, &handle).await.is_err() {
+            return Err(PREVIEW_CLEANUP_UNCONFIRMED.into());
+        }
         return Err("media-export.owner".into());
     }
-    let outcome = collect_submitted(&client, resource, &handle, cancelled, progress).await;
-    if outcome.is_err() {
-        let _ = cancel_media_export(&client, resource.instance, &handle).await;
+    let mut terminal = false;
+    let outcome = collect_submitted(&client, resource, &handle, budget, cancelled, progress, &mut terminal).await;
+    if outcome.is_err() && !terminal && cancel_media_export(&client, resource.instance, &handle).await.is_err() {
+        return Err(PREVIEW_CLEANUP_UNCONFIRMED.into());
     }
-    outcome
+    match outcome {
+        Ok(bytes) => Ok(bytes),
+        Err(fault) => Err(current_preview_refusal(&client, resource, cancelled, fault).await),
+    }
 }
 
-async fn collect_submitted(client: &KernelClient, resource: &ProgramMediaPlaybackResource, handle: &protocol::MediaExportHandleWire, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<Vec<u8>, ProgramFault> {
-    let mut previous_progress = 0;
+async fn current_preview_refusal(client: &KernelClient, resource: &ProgramMediaPlaybackResource, cancelled: &impl Fn() -> bool, fault: ProgramFault) -> ProgramFault {
+    if NativeMediaPreviewFailure::is_app_fault(&fault)
+        && (cancelled() || !super::wasm_program_exchange::read_app_document_identity(client, resource.instance).await
+            .is_ok_and(|identity| resource.matches_document(&identity)) || cancelled())
+    {
+        return "media-export.owner-changed".into();
+    }
+    fault
+}
+
+async fn collect_submitted(client: &KernelClient, resource: &ProgramMediaPlaybackResource, handle: &protocol::MediaExportHandleWire, mut budget: PreviewBudget, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str), terminal: &mut bool) -> Result<Vec<u8>, ProgramFault> {
+    use protocol::MediaExportStateWire;
+    const MAX_TOTAL: usize = semio_plugin::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
+    const MAX_PAGES: usize = MAX_TOTAL.div_ceil(semio_plugin::ArtifactOutputChunks::CHUNK_BYTES);
     let total = loop {
-        if cancelled() {
-            return Err("media-export.cancelled".into());
-        }
-        let status = poll_media_export(client, resource.instance, handle).await?;
-        if &status.handle != handle {
-            return Err("media-export.status-owner".into());
-        }
-        progress(status.applied_progress, status.total_bytes, &status.detail);
-        match status.state {
-            protocol::MediaExportStateWire::Running => {
-                if status.applied_progress < previous_progress {
-                    return Err("media-export.progress-regression".into());
-                }
-                previous_progress = status.applied_progress;
-                semio_framework_async::yield_once().await;
+        budget.check(Instant::now(), cancelled())?;
+        let status = match poll_media_export_owned(client, resource.instance, handle).await {
+            Ok(status) => status,
+            Err((fault, settled)) => {
+                *terminal = settled;
+                budget.check(Instant::now(), cancelled())?;
+                return Err(fault);
             }
-            protocol::MediaExportStateWire::Cancelled => return Err("media-export.cancelled".into()),
-            protocol::MediaExportStateWire::Failed => return Err(status.detail.into()),
-            protocol::MediaExportStateWire::Complete => {
-                if status.mime_type != resource.media_type {
-                    return Err("media-export.media-type".into());
+        };
+        if &status.handle != handle { return Err("media-export.status-owner".into()); }
+        *terminal = matches!(status.state, MediaExportStateWire::Cancelled | MediaExportStateWire::Failed);
+        let now = Instant::now();
+        budget.check(now, cancelled())?;
+        match status.state {
+            MediaExportStateWire::Running => {
+                if budget.observe(now, status.applied_progress)? {
+                    progress(status.applied_progress, 0, &status.detail);
+                    semio_framework_async::yield_once().await;
+                } else {
+                    client.wait_for_export_poll(PREVIEW_IDLE_POLL_DELAY.as_millis() as u64).await;
                 }
+            }
+            MediaExportStateWire::Cancelled => return Err("media-export.cancelled".into()),
+            MediaExportStateWire::Failed => return Err(status.detail.into()),
+            MediaExportStateWire::Complete => {
+                if status.mime_type != resource.media_type { return Err("media-export.media-type".into()); }
+                if status.descriptor.len() > PREVIEW_MAX_DESCRIPTOR_BYTES { return Err("media-export.descriptor-limit".into()); }
                 break status.total_bytes;
             }
         }
     };
-    if total > semio_plugin::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES as u64 {
-        return Err("media-export.too-large".into());
-    }
+    if total > MAX_TOTAL as u64 { return Err("media-export.too-large".into()); }
+    let mut budget = PreviewBudget::new(Instant::now());
     let mut bytes = Vec::new();
     bytes.try_reserve_exact(total as usize).map_err(|_| ProgramFault::from("media-export.allocation-failed"))?;
-    loop {
-        if cancelled() {
-            return Err("media-export.cancelled".into());
-        }
-        let chunk = take_media_export_chunk(client, resource.instance, handle).await?;
-        if cancelled() {
-            return Err("media-export.cancelled".into());
+    progress(0, total, "");
+    for page in 0..=MAX_PAGES {
+        budget.check(Instant::now(), cancelled())?;
+        let chunk = take_media_export_chunk(client, resource.instance, handle).await.map_err(without_app_notice)?;
+        if chunk.terminal && &chunk.handle == handle { *terminal = true; }
+        let now = Instant::now();
+        budget.check(now, cancelled())?;
+        if page == MAX_PAGES && (!chunk.terminal || !chunk.data.is_empty()) {
+            return Err("media-export.page-limit".into());
         }
         accept_playback_chunk(&mut bytes, handle, total as usize, &chunk)?;
+        budget.observe(now, bytes.len() as u64)?;
         progress(bytes.len() as u64, total, "");
-        if chunk.terminal {
-            return Ok(bytes);
-        }
+        if chunk.terminal { return Ok(bytes); }
         semio_framework_async::yield_once().await;
     }
+    Err("media-export.page-limit".into())
 }
 
 fn accept_playback_chunk(bytes: &mut Vec<u8>, handle: &protocol::MediaExportHandleWire, total: usize, chunk: &ProgramMediaExportChunk) -> Result<(), ProgramFault> {
@@ -337,6 +441,15 @@ mod playback_laws {
     use super::*;
 
     #[test]
+    fn native_preview_uses_the_portable_export_limits() {
+        let schema: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🎬️media/🚚️lifecycle/🧬️schema/🔣️.json")).unwrap();
+        let policy = &schema["const"];
+        assert_eq!(policy["maximumStallMs"].as_u64(), Some(preview_budget::PREVIEW_STALL_LIMIT.as_millis() as u64));
+        assert_eq!(policy["pollIntervalMs"].as_u64(), Some(PREVIEW_IDLE_POLL_DELAY.as_millis() as u64));
+        assert_eq!(policy["maximumDescriptorBytes"].as_u64(), Some(PREVIEW_MAX_DESCRIPTOR_BYTES as u64));
+    }
+
+    #[test]
     fn refuses_another_generation_even_at_the_same_room_revision() {
         let resource = ProgramMediaPlaybackResource {
             instance: 3, port: "playback:out".into(), parent_document_id: "room".into(),
@@ -356,12 +469,25 @@ mod playback_laws {
         assert!(resource.matches(&handle));
         handle.generation += 1;
         assert!(!resource.matches(&handle));
+        assert!(resource.owns_submission(&handle));
         handle.generation -= 1;
         handle.base_revision -= 1;
         assert!(!resource.matches(&handle));
         handle.base_revision += 1;
         handle.parent_document_id.push_str("-other");
-        assert!(!resource.matches(&handle));
+        assert!(!resource.owns_submission(&handle));
+    }
+
+    #[test]
+    fn refuses_ambiguous_and_foreign_preview_replies() {
+        let code = semio_framework::FaultCode::new("acoustic.playback.spatial-source-duration-limit");
+        let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::App, code, "producer refused");
+        let fault = super::super::wasm_program_exchange::encode_wire(&fault);
+        let reply = |seq| AppFrame::Error { in_reply_to: Some(seq), fault: fault.clone(), report: Vec::new() };
+        assert!(matches!(export_frame(vec![reply(3)], 3), Err(fault) if NativeMediaPreviewFailure::is_app_fault(&fault)));
+        for replies in [vec![reply(4)], vec![reply(3), AppFrame::Done { in_reply_to: 3 }]] {
+            assert!(matches!(export_frame(replies, 3), Err(fault) if !NativeMediaPreviewFailure::is_app_fault(&fault)));
+        }
     }
 
     #[test]
@@ -598,6 +724,27 @@ mod tests {
         assert_eq!(merge_outcome(&[AppFrame::Done { in_reply_to: 4 }], 4).expect("empty"), ProgramMergeOutcome::default());
         assert!(merge_outcome(&[AppFrame::Error { in_reply_to: Some(5), fault: Vec::new(), report: Vec::new() }], 5).is_err());
         assert!(refused(&[AppFrame::Error { in_reply_to: Some(6), fault: Vec::new(), report: Vec::new() }], 5).is_ok());
+    }
+
+    #[test]
+    fn correlated_media_fault_retains_app_origin_and_params() {
+        let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::App, "acoustic.render.failed", "render failed").with_param("room", "hall");
+        let body = encode_wire(&fault);
+        let failure = refused(&[AppFrame::Error { in_reply_to: Some(9), fault: body, report: Vec::new() }], 9).expect_err("correlated error");
+        let retained = failure.fault.expect("structured fault");
+        assert_eq!(retained.origin, semio_framework::FaultOrigin::App);
+        assert_eq!(retained.code.0, "acoustic.render.failed");
+        assert_eq!(retained.param("room"), Some("hall"));
+    }
+
+    #[test]
+    fn terminal_media_fault_requires_correlated_canonical_app_error() {
+        let app = semio_framework::Fault::new(semio_framework::FaultOrigin::App, "acoustic.render.failed", "failed");
+        let foreign = [AppFrame::Error { in_reply_to: Some(11), fault: encode_wire(&app), report: Vec::new() }];
+        assert!(!terminal_media_fault(&foreign, 10));
+        assert!(terminal_media_fault(&foreign, 11));
+        let host = semio_framework::Fault::new(semio_framework::FaultOrigin::Os, "acoustic.render.failed", "failed");
+        assert!(!terminal_media_fault(&[AppFrame::Error { in_reply_to: Some(11), fault: encode_wire(&host), report: Vec::new() }], 11));
     }
 
     #[test]

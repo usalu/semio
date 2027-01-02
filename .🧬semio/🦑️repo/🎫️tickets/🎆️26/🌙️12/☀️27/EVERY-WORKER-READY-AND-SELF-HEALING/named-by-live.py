@@ -1,8 +1,10 @@
 """🔗️ Which unsent files of a Mac live already names: looks in live's own files near each of them (same subtree, three folders up; `.toml`, `.rs`, `.ts`, `.tsx`, `.mjs`, `.json`) for a quoted relative path that leads exactly to the unsent file, which live does not have. Such a file is missing on live; without it something there may not load. Reads the hub's tree only there, no Mac is asked. Usage: named-by-live.py <Mac record .tsv> [<out .tsv>]"""
 import collections,os,re,subprocess,sys
 L="/Users/ueli/Documents/semio/";rows=[l.rstrip("\n").split("\t") for l in open(sys.argv[1],encoding="utf8")];N={r[0]:r for r in rows if len(r)>=4 and (len(r)==4 or r[4].startswith("secured")) and "/🎫️tickets/" not in r[0] and not os.path.exists(L+r[0])}
-top=lambda p:"/".join(p.split("/")[:-1][:max(3,len(p.split("/"))-4)]);T=sorted({top(p) for p in N});T=[t for i,t in enumerate(T) if not any(t.startswith(u+"/") for u in T[:i])];hit=collections.defaultdict(list);seen=0
-I=subprocess.run(["git","--no-optional-locks","-c","core.quotepath=off","-C",L,"ls-files","-z","--",*T],capture_output=True,text=True).stdout.split("\0") if T else []
+top=lambda p:"/".join(p.split("/")[:-1][:max(3,len(p.split("/"))-4)]);T=sorted({top(p) for p in N}-{""});T=[t for i,t in enumerate(T) if not any(t.startswith(u+"/") for u in T[:i])];hit=collections.defaultdict(list);seen=0
+g=subprocess.run(["git","--no-optional-locks","--literal-pathspecs","-c","core.quotepath=off","-C",L,"ls-files","-z","--",*T],capture_output=True) if T else None
+if g is not None and (g.returncode or not g.stdout):sys.exit("git did not list the files: "+g.stderr.decode(errors="replace")[:300])
+I=g.stdout.decode(errors="surrogateescape").split("\0") if g else []
 for f in I:
     if not f.endswith((".toml",".rs",".ts",".tsx",".mjs",".json")) or f.endswith(("package-lock.json",)):continue
     try:

@@ -3,7 +3,6 @@
 use crate::REGISTRY;
 use semio_framework::kernel::Effect;
 use semio_plugin_actor_host::requests;
-pub use semio_plugin_actor_host::blob_port::{BlobOrder, BlobTransfer};
 pub use semio_plugin_actor_host::requests::{RequestCancellationIdentity, SharedRequestReceiver};
 
 /// 🌐️ Every `host::Host` handle vended to plugin/extension code shares this actor's one

@@ -49,6 +49,41 @@ impl Future for KernelFuture {
     }
 }
 
+/// 🪟️ Owns one validated SurfaceHidden request until its exchange completes.
+#[must_use = "retain the hide exchange until it completes or return its unsubmitted surface"]
+pub struct KernelSurfaceHide {
+    exchange: KernelFuture,
+}
+
+impl KernelSurfaceHide {
+    /// 📤️ Returns the original surface only while the request still belongs to the caller.
+    pub fn return_unsubmitted(mut self) -> Result<String, Self> {
+        let Some(request) = self.exchange.request.take() else { return Err(self); };
+        self.exchange.finished = true;
+        let KernelRequest::Exchange { event, .. } = request else { unreachable!("surface hide owns only an exchange") };
+        let Event::SurfaceHidden { surface } = event.into_event() else { unreachable!("surface hide owns only a hidden event") };
+        Ok(surface)
+    }
+}
+
+impl Future for KernelSurfaceHide {
+    type Output = Result<ExchangeOutcome, ProgramFault>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.get_mut().exchange).poll(cx).map(exchange_outcome)
+    }
+}
+
+fn exchange_outcome(outcome: KernelOutcome) -> Result<ExchangeOutcome, ProgramFault> {
+    match outcome {
+        KernelOutcome::Exchanged(result) => result,
+        KernelOutcome::Created(_) => Err("kernel: unexpected Created response for exchange".into()),
+        KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for exchange".into()),
+        KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+        KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
+    }
+}
+
 /// 🎟️ A completed single-command page admission, owned by its original caller.
 pub struct MountedCommandAdmission { origin: semio_framework::kernel::MountedUiActionOrigin, instance: u32 }
 
@@ -151,12 +186,37 @@ impl KernelClient {
         let component_sha256 = component_sha256.map(|pin| parse_component_sha256(pin).ok_or("kernel: malformed native component digest")).transpose()?;
         if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let owner=open_create_app_source(CreateAppBorrowed{path:wasm_path,plugin:plugin_id,app:app_id,schema:artifact_schema}).await.map_err(ProgramFault::from)?;
-        match self.submit(KernelRequest::CreateApp { owner, purpose, component_sha256, generation }).await {
+        match self.submit(KernelRequest::CreateApp { owner, purpose, component_sha256, generation, close_preparation: None }).await {
             KernelOutcome::Created(result) => result,
             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for create_app".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for create_app".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
             KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
+        }
+    }
+
+    /// 🎟️ Creates a temporary actor with its exact close authority reserved before activation.
+    pub async fn create_temporary_app_with_generation(
+        &self, wasm_path: &std::path::Path, plugin_id: &str, app_id: &str, artifact_schema: &str,
+        component_sha256: Option<&str>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
+    ) -> Result<(u32, KernelPreparedClose), ProgramFault> {
+        let component_sha256 = component_sha256.map(|pin| parse_component_sha256(pin).ok_or("kernel: malformed native component digest")).transpose()?;
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
+        let sequence = reserve_seq()?;
+        let preparation = semio_renderer_wgpu_kernel_protocol::KernelClosePreparation::reserve(
+            self.queue.clone(), crate::renderer_worker_pool(), self.close_submissions.clone(), sequence.generation(),
+        ).map_err(ProgramFault::from)?;
+        sequence.commit()?;
+        let owner = open_create_app_source(CreateAppBorrowed { path: wasm_path, plugin: plugin_id, app: app_id, schema: artifact_schema }).await.map_err(ProgramFault::from)?;
+        let future = self.submit(KernelRequest::CreateApp { owner, purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256, generation, close_preparation: Some(preparation) });
+        let slot = future.slot.clone();
+        match future.await {
+            KernelOutcome::Created(result) => {
+                let instance = result?;
+                let close = slot.state.lock().expect("response slot lock").prepared_close.take().ok_or("kernel: temporary close authority missing")?;
+                Ok((instance, close))
+            }
+            _ => Err("kernel: unexpected temporary create response".into()),
         }
     }
 
@@ -179,7 +239,7 @@ impl KernelClient {
         }
     }
 
-    pub fn begin_destroy_app(&self, instance: u32) -> Result<KernelCloseHandle, String> {
+    fn allocate_destroy_app(&self, instance: u32) -> Result<KernelCloseHandle, String> {
         let reservation = reserve_seq()?;
         let owner = Arc::new(KernelCloseSubmission {
             instance,
@@ -194,7 +254,18 @@ impl KernelClient {
             completion_waker: std::sync::Mutex::new(None),
         });
         reservation.commit()?;
-        let handle = KernelCloseHandle { owner };
+        Ok(KernelCloseHandle { owner })
+    }
+
+    /// 🎟️ Reserves an exact owned instance close without starting it; dropping the returned guard starts retirement.
+    pub fn prepare_destroy_app(&self, instance: u32) -> Result<KernelPreparedClose, String> {
+        let handle = self.allocate_destroy_app(instance)?;
+        KernelPreparedClose::try_prepare(handle)
+            .map_err(|handle| if handle.owner.terminal_status() == Some(KernelCloseStatus::Fault) { "kernel: close reservation failed".into() } else { "kernel: close reservation admission blocked".into() })
+    }
+
+    pub fn begin_destroy_app(&self, instance: u32) -> Result<KernelCloseHandle, String> {
+        let handle = self.allocate_destroy_app(instance)?;
         let _ = handle.poll();
         Ok(handle)
     }
@@ -274,21 +345,21 @@ impl KernelClient {
         }
     }
 
+    /// 🛑️ Prepares exactly one instance-qualified surface hide without a transient event batch.
+    pub fn begin_surface_hide(&self, instance: u32, surface: String) -> Result<KernelSurfaceHide, String> {
+        let event = QueuedKernelEvent::try_from_hidden_surface(instance, surface)?;
+        Ok(KernelSurfaceHide { exchange: self.submit(KernelRequest::Exchange { instance, event }) })
+    }
+
     pub async fn exchange_events(&self, instance: u32, events: Vec<Event>) -> Result<ExchangeOutcome, ProgramFault> {
-        let event = match QueuedKernelEvent::try_from_events(events) {
+        let event = match QueuedKernelEvent::try_from_events_for_instance(instance, events) {
             Ok(event) => event,
             Err(owner) => {
                 self.queue.enqueue_retained(KernelRequest::CloseRejectedEvents { owner }, Arc::new(ResponseSlot::default())).await;
                 return Err(("only one bounded SurfaceVisible, document-backbone Message, shell Request or Completed event is admitted per kernel request turn".to_string()).into());
             }
         };
-        match self.submit(KernelRequest::Exchange { instance, event }).await {
-            KernelOutcome::Exchanged(result) => result,
-            KernelOutcome::Created(_) => Err("kernel: unexpected Created response for exchange".into()),
-            KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for exchange".into()),
-            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
-            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
-        }
+        exchange_outcome(self.submit(KernelRequest::Exchange { instance, event }).await)
     }
 
     /// 📨 Submits one bounded current-byte query into ordered pool publication custody.
@@ -310,6 +381,12 @@ impl KernelClient {
             KernelOutcome::QueryDeclined => Ok(None),
             _ => Err("kernel: unexpected response for current-byte query exchange".into()),
         }
+    }
+
+    /// ⏱️ Waits between polls without checking out a guest actor or blocking a renderer thread.
+    pub async fn wait_for_export_poll(&self, milliseconds: u64) {
+        let pool = crate::renderer_worker_pool();
+        pool.timer().sleep_until(pool.now_ms().saturating_add(milliseconds)).await;
     }
 
     /// 📬 Takes an admitted full-outcome lease; later publications remain blocked until commit.
@@ -418,6 +495,74 @@ mod mounted_command_origin_tests {
             let command = || if row["command"].as_bool().unwrap() { protocol::AppCommand::Command { seq, command: Vec::new(), view_state: Vec::new() } } else { protocol::AppCommand::ReadDocument { seq } };
             let commands = (0..row["count"].as_u64().unwrap()).map(|_| command()).collect::<Vec<_>>();
             assert_eq!(mounted_command_sequence(&commands), row["expected"].as_u64(), "{}", row["name"]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod staged_hidden_ingress_tests {
+    use super::*;
+    struct Noop;
+    impl std::task::Wake for Noop { fn wake(self: Arc<Self>) {} }
+    #[test]
+    fn typed_surface_hide_returns_the_exact_unsubmitted_surfaces() {
+        let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("staged-hidden-ingress.json")).unwrap();
+        let queue = Arc::new(KernelRequestQueue::default());
+        let client = KernelClient::scripted(queue.clone());
+        for row in rows {
+            let surface = row["surface"].as_str().unwrap().to_owned();
+            let pointer = surface.as_ptr();
+            let started = client.begin_surface_hide(row["instance"].as_u64().unwrap() as u32, surface);
+            assert_eq!(started.is_ok(), row["accepted"].as_bool().unwrap(), "{}", row["id"]);
+            let returned = match started {
+                Ok(hide) => hide.return_unsubmitted().ok().expect("unsubmitted hide returns original surface"),
+                Err(surface) => surface,
+            };
+            assert_eq!(returned.as_ptr(), pointer);
+            assert_eq!(returned, row["surface"].as_str().unwrap());
+        }
+        assert!(queue.try_next().is_none());
+    }
+
+    #[test]
+    fn a_submitted_surface_hide_keeps_the_same_pending_response_without_requeueing() {
+        let queue = Arc::new(KernelRequestQueue::default());
+        let client = KernelClient::scripted(queue.clone());
+        let mut hide = client.begin_surface_hide(17, "17:inspector".to_owned()).expect("scoped hide");
+        let waker = std::task::Waker::from(Arc::new(Noop));
+        let mut cx = std::task::Context::from_waker(&waker);
+        assert!(Pin::new(&mut hide).poll(&mut cx).is_pending());
+        let (request, slot) = queue.try_next().expect("one submitted hide");
+        let KernelRequest::Exchange { instance: 17, event } = request else { panic!("unexpected hide request") };
+        assert!(matches!(event.into_event(), Event::SurfaceHidden { surface } if surface == "17:inspector"));
+        let mut hide = hide.return_unsubmitted().err().expect("queue already owns the surface");
+        assert!(Pin::new(&mut hide).poll(&mut cx).is_pending());
+        assert!(queue.try_next().is_none());
+        slot.state.lock().expect("response slot").result = Some(KernelOutcome::Exchanged(Err("staging.fixture-result".into())));
+        assert!(matches!(Pin::new(&mut hide).poll(&mut cx), Poll::Ready(Err(fault)) if fault.to_string().contains("staging.fixture-result")));
+    }
+
+    #[test]
+    fn exchange_events_enqueues_only_exact_instance_surface_hide() {
+        let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("staged-hidden-ingress.json")).unwrap();
+        for row in rows {
+            let instance = row["instance"].as_u64().unwrap() as u32;
+            let surface = row["surface"].as_str().unwrap();
+            let queue = Arc::new(KernelRequestQueue::default());
+            let client = KernelClient::scripted(queue.clone());
+            let mut future = Box::pin(client.exchange_events(instance, vec![Event::SurfaceHidden { surface: surface.to_owned() }]));
+            let waker = std::task::Waker::from(Arc::new(Noop));
+            let mut cx = std::task::Context::from_waker(&waker);
+            let _ = future.as_mut().poll(&mut cx);
+            let (request, _slot) = queue.try_next().expect("queued admitted or rejected owner");
+            match (row["accepted"].as_bool().unwrap(), request) {
+                (true, KernelRequest::Exchange { instance: actual, event }) => {
+                    assert_eq!(actual, instance);
+                    match event.into_event() { Event::SurfaceHidden { surface: actual } => assert_eq!(actual, surface), _ => panic!("wrong event") }
+                }
+                (false, KernelRequest::CloseRejectedEvents { .. }) => {}
+                _ => panic!("incorrect hide admission: {}", row["id"]),
+            }
         }
     }
 }

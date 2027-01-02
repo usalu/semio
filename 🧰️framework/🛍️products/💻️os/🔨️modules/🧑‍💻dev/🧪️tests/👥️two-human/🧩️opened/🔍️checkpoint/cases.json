@@ -1,0 +1,47 @@
+[
+  {
+    "id": "same checkpoint",
+    "change": "none",
+    "accept": true
+  },
+  {
+    "id": "foreign scope",
+    "change": "scope",
+    "accept": false
+  },
+  {
+    "id": "different checkpoint",
+    "change": "checkpoint",
+    "accept": false
+  },
+  {
+    "id": "different frontier",
+    "change": "head",
+    "accept": false
+  },
+  {
+    "id": "extra secret",
+    "change": "extra",
+    "accept": false
+  },
+  {
+    "id": "same session",
+    "change": "session",
+    "accept": false
+  },
+  {
+    "id": "same actor",
+    "change": "actor",
+    "accept": false
+  },
+  {
+    "id": "same client",
+    "change": "client",
+    "accept": false
+  },
+  {
+    "id": "retired owner",
+    "change": "retired",
+    "accept": false
+  }
+]

@@ -6,7 +6,7 @@ use crate::load::{Context, Load};
 use crate::math::{Quat, IDENTITY, V3};
 use crate::model::{Model, RetargetModelPreparation};
 use crate::problem::{SpatialObjective, SpatialProblem, SpatialRules};
-use crate::search::{better, score, Holds, Lane, LaneRng, Score};
+use crate::search::{better, lane_queue::{LaneQueue, LaneQueueInput}, score, Holds, Lane, LaneRng, Score};
 use crate::squeeze::{Shift, Squeeze};
 use crate::rules::Body;
 use crate::verify::{contacts, judge, loading_sequence, Item, Judge, SpatialReport};
@@ -50,9 +50,21 @@ fn body(model: &Model, p: &SpatialPlacement) -> Body {
     Body { instance: p.instance, stock: p.stock, rotation, position: p.pose.position, solid: model.solid(p.instance.part, rotation) }
 }
 
-fn placement(b: &Body, holds: &Holds) -> SpatialPlacement {
-    let hold = if !holds.fixes(b.instance) { Hold::Free } else if holds.pinned.contains(&b.instance) { Hold::Pinned } else { Hold::Dragged };
-    SpatialPlacement { instance: b.instance, stock: b.stock, pose: SpatialPose { position: b.position, rotation: b.rotation }, hold }
+fn placement_projection(bodies: &[Body], holds: &Holds, inventory: impl Iterator<Item = InstanceId>) -> (Vec<SpatialPlacement>, Vec<InstanceId>) {
+    let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
+    let mut placements: Vec<_> = bodies.iter().map(|body| {
+        let hold = if !fixed.contains(&body.instance) { Hold::Free }
+        else if holds.pinned.contains(&body.instance) { Hold::Pinned }
+        else { Hold::Dragged };
+        SpatialPlacement { instance: body.instance, stock: body.stock, pose: SpatialPose { position: body.position, rotation: body.rotation }, hold }
+    }).collect();
+    placements.sort_by_key(|row| row.instance);
+    let mut placed = placements.iter().map(|row| row.instance).peekable();
+    let unplaced = inventory.filter(|id| {
+        while placed.peek().is_some_and(|instance| instance < id) { placed.next(); }
+        placed.peek() != Some(id)
+    }).collect();
+    (placements, unplaced)
 }
 
 fn known(problem: &SpatialProblem, instance: InstanceId, stock: StockId) -> Result<(), NestRefusal> {
@@ -69,23 +81,14 @@ fn items(bodies: &[Body]) -> Vec<Item> {
     bodies.iter().map(|b| Item { instance: b.instance, stock: b.stock, rotation: b.rotation, position: b.position }).collect()
 }
 
-/// 🚫️ Violations of a layout that involve something the solver may move.
-fn faults(judge: &mut Judge, bodies: &[Body], holds: &Holds) -> Vec<Violation> {
-    let mut out = judge.judge(&items(bodies));
-    out.retain(|v| !v.instances.iter().all(|i| holds.fixes(*i)));
-    out
-}
-
 /// ✂️ Removes free bodies until only what the user fixed can still be at fault.
 pub(crate) fn prune(judge: &mut Judge, mut bodies: Vec<Body>, holds: &Holds, volume_limit: Option<f64>) -> Vec<Body> {
-    if bodies.len() <= holds.fixed.len() {
-        let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
-        if bodies.iter().all(|body| fixed.contains(&body.instance)) { return bodies; }
-    }
+    let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
+    if bodies.len() <= holds.fixed.len() && bodies.iter().all(|body| fixed.contains(&body.instance)) { return bodies; }
     if let Some(limit) = volume_limit {
         let mut volume: f64 = holds.fixed.iter().map(|b| b.solid.volume).sum();
         bodies.retain(|b| {
-            if holds.fixes(b.instance) {
+            if fixed.contains(&b.instance) {
                 return true;
             }
             let next = volume + b.solid.volume;
@@ -97,7 +100,7 @@ pub(crate) fn prune(judge: &mut Judge, mut bodies: Vec<Body>, holds: &Holds, vol
         });
     }
     loop {
-        let bad: BTreeSet<InstanceId> = faults(judge, &bodies, holds).iter().filter_map(|v| v.instances.iter().rev().copied().find(|i| !holds.fixes(*i))).collect();
+        let bad: BTreeSet<InstanceId> = judge.judge(&items(&bodies)).iter().filter_map(|v| v.instances.iter().rev().copied().find(|i| !fixed.contains(i))).collect();
         if bad.is_empty() {
             return bodies;
         }
@@ -137,6 +140,7 @@ impl SpatialModelPreparation {
 
 /// 🧊️ The 3D nesting solver.
 pub struct SpatialNester {
+    epoch: std::sync::Arc<()>,
     context: Context,
     judge: Judge,
     holds: Holds,
@@ -167,7 +171,7 @@ impl Ord for WarmOrder {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering { self.z.total_cmp(&other.z).then(self.instance.cmp(&other.instance)) }
 }
 
-/// 🏗️ A resumable portfolio setup; model validation and each lane sort remain synchronous.
+/// 🏗️ A resumable portfolio setup for warm poses, physical inventory and lane order.
 pub struct SpatialNesterPreparation {
     context: Context,
     judge: Judge,
@@ -180,12 +184,17 @@ pub struct SpatialNesterPreparation {
     warm_ready: bool,
     start: Vec<Body>,
     started: BTreeSet<InstanceId>,
+    fixed: BTreeSet<InstanceId>,
     seed: u64,
     instances: Vec<InstanceId>,
     part: usize,
     copy: u32,
     lanes: Vec<Lane>,
     pending_lane: Option<Lane>,
+    queue: Option<LaneQueue>,
+    queued: u64,
+    priority: Option<(semio_s_plugin_nest_subset_priority::PriorityWork<InstanceId>, Lane)>,
+    priority_completed: u64,
     replay_next: usize,
     replayed: u64,
     total: u64,
@@ -199,13 +208,15 @@ impl SpatialNesterPreparation {
         for placement in warm { known(&context.model.problem, placement.instance, placement.stock)?; }
         let judge = Judge::new(context.model.problem.clone());
         let problem = &context.model.problem;
-        let total = 2 * warm.len() as u64 + 1 + problem.parts.iter().map(|part| u64::from(part.quantity) + 1).sum::<u64>() + (1 + warm.len() as u64) * u64::from(problem.rules.search_lanes);
-        Ok(Self { context, judge, holds: Holds::default(), warm: warm.to_vec(), warm_next: 0, warm_seen: BTreeSet::new(), free: BTreeMap::new(), drained_free: 0, warm_ready: false, start: Vec::new(), started: BTreeSet::new(), seed, instances: Vec::new(), part: 0, copy: 0, lanes: Vec::new(), pending_lane: None, replay_next: 0, replayed: 0, total })
+        let instances: u64 = problem.parts.iter().map(|part| u64::from(part.quantity)).sum();
+        let lane = LaneQueue::maximum(instances) + 1 + warm.len() as u64;
+        let total = 2 * warm.len() as u64 + 1 + instances + problem.parts.len() as u64 + lane * u64::from(problem.rules.search_lanes);
+        Ok(Self { context, judge, holds: Holds::default(), warm: warm.to_vec(), warm_next: 0, warm_seen: BTreeSet::new(), free: BTreeMap::new(), drained_free: 0, warm_ready: false, start: Vec::new(), started: BTreeSet::new(), fixed: BTreeSet::new(), seed, instances: Vec::new(), part: 0, copy: 0, lanes: Vec::new(), pending_lane: None, queue: None, queued: 0, priority: None, priority_completed: 0, replay_next: 0, replayed: 0, total })
     }
 
     /// 📊️ Completed setup units and estimated total, adjusted when warm work is skipped.
     pub fn progress(&self) -> (u64, u64) {
-        ((self.warm_next + self.drained_free + usize::from(self.warm_ready) + self.instances.len() + self.part + self.lanes.len() + usize::from(self.pending_lane.is_some())) as u64 + self.replayed, self.total)
+        ((self.warm_next + self.drained_free + usize::from(self.warm_ready) + self.instances.len() + self.part + self.lanes.len() + usize::from(self.pending_lane.is_some() || self.priority.is_some())) as u64 + self.replayed + self.queued + self.priority_completed + self.priority.as_ref().map_or(0, |(work, _)| work.completed_units()), self.total)
     }
 
     #[cfg(test)]
@@ -224,6 +235,7 @@ impl SpatialNesterPreparation {
                     let body = body(&self.context.model, &placement);
                     if placement.hold.fixed() {
                         self.started.insert(placement.instance);
+                        self.fixed.insert(placement.instance);
                         if placement.hold == Hold::Pinned { self.holds.pinned.insert(placement.instance); }
                         self.start.push(body.clone());
                         self.holds.fixed.push(body);
@@ -252,8 +264,31 @@ impl SpatialNesterPreparation {
                     self.part += 1;
                     self.copy = 0;
                 }
+            } else if let Some(mut queue) = self.queue.take() {
+                let mut lane = self.pending_lane.take().unwrap();
+                self.queued += 1;
+                if queue.advance(LaneQueueInput { context: &self.context, instances: &self.instances, fixed: &self.fixed, removed: &self.holds.removed, started: &self.started }, &mut lane) {
+                    self.total -= LaneQueue::maximum(self.instances.len() as u64) - queue.completed;
+                    if lane.index == 0 && self.context.model.problem.rules.volume_limit().is_some() {
+                        let work = semio_s_plugin_nest_subset_priority::PriorityWork::new(self.context.model.problem.rules.volume_limit(), self.start.len(), std::mem::take(&mut lane.queue));
+                        self.total = self.total.saturating_add(work.maximum_units()); self.priority = Some((work, lane));
+                    } else if self.start.is_empty() { self.lanes.push(lane); } else { self.pending_lane = Some(lane); }
+                } else {
+                    self.pending_lane = Some(lane);
+                    self.queue = Some(queue);
+                }
+            } else if let Some((work, _)) = self.priority.as_mut() {
+                work.advance(1, |i| self.start[i].solid.volume, |id| self.context.model.orientations[id.part as usize][0].volume);
+                if work.is_complete() {
+                    let (work, mut lane) = self.priority.take().unwrap();
+                    let completed = work.completed_units(); self.total -= work.maximum_units().saturating_sub(completed); self.priority_completed += completed;
+                    lane.queue = work.finish().ok().unwrap();
+                    if self.start.is_empty() { self.lanes.push(lane); } else { self.pending_lane = Some(lane); }
+                }
             } else if let Some(mut lane) = self.pending_lane.take() {
-                lane.load.replay_one(&self.context, self.start[self.replay_next].clone());
+                let body = &self.start[self.replay_next];
+                lane.load.replay_one(&self.context, body.clone());
+                if self.fixed.contains(&body.instance) { lane.incumbent.push(body.clone()); }
                 self.replay_next += 1;
                 self.replayed += 1;
                 if self.replay_next == self.start.len() {
@@ -262,10 +297,8 @@ impl SpatialNesterPreparation {
                 } else { self.pending_lane = Some(lane); }
             } else if self.lanes.len() < self.context.model.problem.rules.search_lanes as usize {
                 let index = self.lanes.len() as u8;
-                let mut lane = Lane::unloaded(&self.context, &self.holds, index, self.seed, &self.instances);
-                lane.queue.retain(|q| !self.started.contains(q));
-                if index == 0 { crate::subset_sum::prioritize(&self.context, &self.start, &mut lane.queue); }
-                if self.start.is_empty() { self.lanes.push(lane); } else { self.pending_lane = Some(lane); }
+                self.pending_lane = Some(Lane::empty(index, self.seed));
+                self.queue = Some(LaneQueue::default());
             } else {
                 return true;
             }
@@ -277,6 +310,7 @@ impl SpatialNesterPreparation {
     pub fn finish(self) -> Option<SpatialNester> {
         if !self.warm_ready || self.part < self.context.model.problem.parts.len() || self.lanes.len() != self.context.model.problem.rules.search_lanes as usize { return None; }
         let mut nester = SpatialNester {
+            epoch: std::sync::Arc::new(()),
             context: self.context,
             judge: self.judge,
             holds: self.holds,
@@ -312,7 +346,11 @@ impl SpatialNester {
 
     /// 🧵️ Lets native builds run lanes on several threads; the layouts stay the same.
     pub fn set_threads(&mut self, threads: usize) {
-        self.threads = threads.max(1);
+        let threads = threads.max(1);
+        if threads != self.threads {
+            self.epoch = std::sync::Arc::new(());
+            self.threads = threads;
+        }
     }
 
     /// ⏱️ Retunes the current search without replaying lanes or geometry while its model is exclusively held.
@@ -325,6 +363,7 @@ impl SpatialNester {
             return true;
         }
         let Some(model) = std::sync::Arc::get_mut(&mut self.context.model) else { return false };
+        self.epoch = std::sync::Arc::new(());
         if model.problem.rules.stall_rounds != stall_rounds {
             for lane in &mut self.lanes {
                 lane.stall = 0;
@@ -462,12 +501,11 @@ impl SpatialNester {
     }
 
     fn publish(&mut self, bodies: Vec<Body>) {
+        self.epoch = std::sync::Arc::new(());
         self.published = bodies.len();
         self.best_score = score(&self.context, &bodies);
         let model = &self.context.model;
-        let mut placements: Vec<SpatialPlacement> = bodies.iter().map(|b| placement(b, &self.holds)).collect();
-        placements.sort_by_key(|p| p.instance);
-        let unplaced = model.problem.instances().filter(|i| placements.binary_search_by_key(i, |p| p.instance).is_err()).collect();
+        let (placements, unplaced) = placement_projection(&bodies, &self.holds, model.problem.instances());
         let used: BTreeSet<StockId> = bodies.iter().map(|b| b.stock).collect();
         let room: f64 = used.iter().map(|s| model.bins[s.stock as usize].volume).sum();
         let volume: f64 = bodies.iter().map(|b| b.solid.volume).sum();
@@ -487,9 +525,7 @@ impl SpatialNester {
 
     fn refresh_with_overlap(&mut self, reuse_overlap: bool) {
         let lane = &self.lanes[0];
-        self.live = lane.working().iter().map(|b| placement(b, &self.holds)).collect();
-        self.live.sort_by_key(|p| p.instance);
-        self.live_unplaced = self.context.model.problem.instances().filter(|i| self.live.binary_search_by_key(i, |p| p.instance).is_err()).collect();
+        (self.live, self.live_unplaced) = placement_projection(lane.working(), &self.holds, self.context.model.problem.instances());
         if !reuse_overlap {
             let (overlapping, overlap) = lane.squeeze.as_ref().map_or_else(Default::default, |s| s.overlapping(&self.context));
             self.live_overlapping = overlapping;
@@ -590,10 +626,11 @@ impl SpatialNester {
             }
         }
         for &instance in &exclude {
-            if self.holds.removed.insert(instance) {
+            let excluded = self.holds.removed.insert(instance);
+            let unpinned = self.holds.pinned.remove(&instance);
+            if excluded || unpinned {
                 touched.insert(instance);
             }
-            self.holds.pinned.remove(&instance);
         }
         if touched.is_empty() { return Ok(()); }
         self.holds.fixed.retain(|body| !exclude.contains(&body.instance));
@@ -645,46 +682,12 @@ impl SpatialNester {
 
     /// 📥️ Installs prepared geometry against its original model, returning a stale value for explicit retirement.
     pub fn install_model_replacement(&mut self, prepared: SpatialPreparedModel, mapping: &ProblemMapping) -> Option<SpatialPreparedModel> {
-        if !std::sync::Arc::ptr_eq(&prepared.source, &self.context.model) { return Some(prepared); }
-        let instances = prepared.instances;
-        let context = Context::new(prepared.model);
-        let model = &context.model;
-        let carry = |b: &Body| {
-            let (instance, stock) = (mapping.instance(b.instance)?, mapping.stock(b.stock)?);
-            (model.problem.has_instance(instance) && model.problem.has_stock(stock)).then(|| Body { instance, stock, solid: model.solid(instance.part, b.rotation), ..b.clone() })
+        let mut work = match SpatialInstallPreparation::new(self, prepared, std::sync::Arc::new(mapping.clone())) {
+            Ok(work) => work,
+            Err(prepared) => return Some(prepared),
         };
-        let carried = |set: &BTreeSet<InstanceId>| set.iter().filter_map(|&i| mapping.instance(i)).filter(|&i| model.problem.has_instance(i)).collect::<BTreeSet<_>>();
-        let fixed: Vec<Body> = self.holds.fixed.iter().filter_map(carry).collect();
-        let mapped_pins = carried(&self.holds.pinned);
-        let pinned = fixed.iter().map(|body| body.instance).filter(|instance| mapped_pins.contains(instance)).collect();
-        let removed = carried(&self.holds.removed);
-        let best: Vec<Body> = self.best_bodies.iter().filter_map(carry).collect();
-        self.holds = Holds { fixed, pinned, removed };
-        let mut kept = self.holds.fixed.clone();
-        kept.extend(best.into_iter().filter(|b| !self.holds.fixes(b.instance)));
-        let mut judge = Judge::new(model.problem.clone());
-        let kept = prune(&mut judge, kept, &self.holds, model.problem.rules.volume_limit());
-        let started: BTreeSet<_> = kept.iter().map(|body| body.instance).collect();
-        let incumbent_score = score(&context, &kept);
-        self.lanes = (0..model.problem.rules.search_lanes as u8)
-            .map(|i| {
-                let mut lane = Lane::unloaded(&context, &self.holds, i, self.seed, &instances);
-                lane.queue.retain(|q| !started.contains(q));
-                if i == 0 {
-                    crate::subset_sum::prioritize(&context, &kept, &mut lane.queue);
-                }
-                lane.load = Load::replay(&context, kept.iter().cloned(), lane.load.resolution);
-                lane.incumbent = kept.clone();
-                lane.incumbent_score = incumbent_score;
-                lane
-            })
-            .collect();
-        self.context = context;
-        self.judge = judge;
-        (self.exhausted, self.reducing) = (false, false);
-        self.cursor = (0, 0);
-        self.publish(kept);
-        self.refresh();
+        while !work.advance(self, usize::MAX) {}
+        assert!(work.install(self));
         None
     }
 
@@ -966,3 +969,7 @@ pub fn report(problem: &SpatialProblem, layout: &[SpatialPlacement]) -> Result<S
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/partial-shift.rs"]
 mod partial_shift_tests;
+
+#[path = "📥️replacement.rs"]
+mod replacement;
+pub use replacement::SpatialInstallPreparation;

@@ -21,8 +21,9 @@ export function ScrollPane({ as: Tag = "div", children, id, tabIndex, ...props }
       const horizontal = /auto|scroll/u.test(css.overflowX) && node.scrollWidth > node.clientWidth + 1;
       node.toggleAttribute("data-scroll-overflow", vertical || horizontal);
       if (tabIndex === undefined) {
-        if (vertical || horizontal) node.tabIndex = 0;
-        else node.removeAttribute("tabindex");
+        if (vertical || horizontal) {
+          if (node.getAttribute("tabindex") !== "0") node.tabIndex = 0;
+        } else node.removeAttribute("tabindex");
       }
       if (!vertical && !horizontal) node.removeAttribute("data-scroll-active");
       const inlineBorders = (parseFloat(css.borderLeftWidth) || 0) + (parseFloat(css.borderRightWidth) || 0);

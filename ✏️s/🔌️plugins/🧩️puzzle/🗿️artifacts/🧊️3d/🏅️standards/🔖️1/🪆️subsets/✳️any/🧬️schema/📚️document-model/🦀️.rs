@@ -319,6 +319,9 @@ pub struct Puzzle3dObject {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub mesh_url: Option<String>,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub representation_id: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default))]
     #[value(default)]
     pub vortices: Vec<Puzzle3dVortex>,

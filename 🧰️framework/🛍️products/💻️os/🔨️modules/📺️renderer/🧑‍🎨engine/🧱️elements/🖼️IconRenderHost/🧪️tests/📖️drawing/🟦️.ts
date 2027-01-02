@@ -5,9 +5,9 @@ import { drawingColor, drawingPath, drawingSheet } from "../../📤️export/�
 
 describe("drawing export input", () => {
   it("reads the neutral path and colour cases", () => {
-    expect(drawingPath(fixture.path)).toEqual(fixture.steps);
+    expect(Array.from(drawingPath(fixture.path))).toEqual(fixture.steps);
     for (const sample of fixture.colors) expect(drawingColor(sample.input)).toEqual(sample.rgb);
-    for (const path of fixture.rejectedPaths) expect(() => drawingPath(path)).toThrow();
+    for (const path of fixture.rejectedPaths) expect(() => Array.from(drawingPath(path))).toThrow();
     expect(() => drawingColor("rgb(256,0,0)")).toThrow();
   });
   it("requires a single balanced drawing and positive sheet dimensions", () => {

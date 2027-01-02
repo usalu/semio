@@ -8,6 +8,7 @@
     "speedOfSound",
     "volume",
     "surfaceArea",
+    "schroederFrequencyHz",
     "bands",
     "pairs"
   ],
@@ -24,6 +25,11 @@
     "surfaceArea": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "schroederFrequencyHz": {
+      "type": ["number", "null"],
+      "exclusiveMinimum": 0,
+      "description": "Approximate modal overlap frequency in hertz from room volume and the mean of the 500 Hz and 1 kHz modeled Sabine RT60 estimates. Null when either estimate is unavailable."
     },
     "bands": {
       "type": "array",

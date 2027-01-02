@@ -429,3 +429,166 @@ fn saturated_graph_and_board_wheel_queues_preserve_cameras() {
         map.remove(board_id);
     });
 }
+
+#[cfg(test)]
+#[test]
+fn board_close_cancels_the_owned_selection_reservation_before_successors() {
+    let mut registry = EngineSurfaceRegistry::default();
+    let token = registry.reserve("board-selection-close").unwrap();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let claim = input.reserve_ordered_owned_string_action(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "x".repeat(8192)).unwrap();
+    input.reserve_action("c", "later", 16).unwrap().publish().unwrap();
+    let mut surface = empty_engine_surface(800, 600);
+    surface.board_pointer_owned_claim = Some(claim);
+    assert!(!registry.board_pointer_owned_claims_pending());
+    assert!(registry.publish_reserved(token, surface).is_ok());
+    assert!(registry.board_pointer_owned_claims_pending());
+    assert!(registry.begin_close(token));
+    assert!(registry.board_pointer_owned_claims_pending());
+    assert!(registry.board_pointer_owned_claim_pending("board-selection-close"));
+    assert!(!registry.board_pointer_owned_claim_pending("other-surface"));
+    drive_engine_surface_close(1, &mut registry, token, &mut input);
+    assert!(!registry.board_pointer_owned_claims_pending());
+    assert!(!registry.board_pointer_owned_claim_pending("board-selection-close"));
+    assert_eq!(input.action_front_kind(), semio_ui_action::ActionQueueFront::Flat);
+    assert_eq!(input.take_action_step().unwrap().unwrap().into_descriptor().unwrap().action, "later");
+    assert_eq!(input.publish_ordered_owned_string_action(claim), Err(semio_ui_action::BoundedActionFault::Structure));
+}
+
+#[cfg(test)]
+#[test]
+fn board_owned_claim_predicate_is_surface_scoped_and_conservative() {
+    let surface_id = "board-owned-claim-predicate";
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let claim = input.reserve_ordered_owned_string_action(ActionDescriptor { controller_id: "c".into(), action: "selection".into(), args: None }, "selectionJson".into(), "{}".into()).unwrap();
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let token = registry.reserve(surface_id).unwrap();
+        let mut surface = empty_engine_surface(800, 600);
+        surface.board_pointer_owned_claim = Some(claim);
+        assert!(registry.publish_reserved(token, surface).is_ok());
+        assert!(semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending("other-surface"));
+    });
+    assert!(semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending(surface_id));
+    assert!(!semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending("other-surface"));
+    input.cancel_ordered_owned_string_action(claim).unwrap();
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        registry.get_mut(surface_id).unwrap().board_pointer_owned_claim = None;
+        registry.remove(surface_id);
+    });
+    assert!(!semio_renderer_wgpu_engine_board::board2d::board_pointer_owned_claim_pending(surface_id));
+}
+
+#[cfg(test)]
+#[test]
+fn board_selection_receipt_gate_survives_retirement_and_ignores_stale_tokens() {
+    let mut registry = EngineSurfaceRegistry::default();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    for index in 0..3 {
+        let id = format!("board-receipt-{index}");
+        let surface = registry.reserve(&id).unwrap();
+        assert!(registry.publish_reserved(surface, empty_engine_surface(800, 600)).is_ok());
+        let token = registry.reserve_board_selection_receipt(&id).unwrap();
+        assert!(!registry.board_selection_gate_pending());
+        assert!(!registry.settle_board_selection_receipt(token));
+        assert!(registry.publish_board_selection_receipt(token));
+        assert!(registry.board_selection_gate_pending());
+        if index != 0 {
+            assert!(registry.refuse_board_selection_receipt(token));
+            assert!(registry.board_selection_rollback_pending());
+            assert_eq!(registry.board_selection_recovery(&id), Some(token));
+        }
+        assert!(registry.begin_close(surface));
+        if index == 0 {
+            assert!(registry.refuse_board_selection_receipt(token));
+            assert!(registry.board_selection_recovery_exists());
+            assert!(registry.board_selection_gate_pending());
+        }
+        drive_engine_surface_close(1, &mut registry, surface, &mut input);
+        assert!(!registry.board_selection_recovery_exists());
+        assert!(!registry.board_selection_gate_pending());
+        assert!(!registry.settle_board_selection_receipt(token));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn board_selection_refusal_keeps_gate_until_exact_reconciliation() {
+    let mut registry = EngineSurfaceRegistry::default();
+    let surface = registry.reserve("board-reconcile").unwrap();
+    assert!(registry.publish_reserved(surface, empty_engine_surface(800, 600)).is_ok());
+    let token = registry.reserve_board_selection_receipt("board-reconcile").unwrap();
+    assert!(!registry.settle_board_selection_receipt(token));
+    assert!(!registry.finish_board_selection_recovery(token));
+    assert!(registry.publish_board_selection_receipt(token));
+    assert!(registry.refuse_board_selection_receipt(token));
+    assert!(registry.board_selection_gate_pending());
+    assert!(registry.board_selection_rollback_pending());
+    assert_eq!(registry.board_selection_recovery("board-reconcile"), Some(token));
+    registry.set_board_selection_recovery_revision("board-reconcile", Some(7));
+    assert!(!registry.refuse_board_selection_receipt(token));
+    assert!(!registry.settle_board_selection_receipt(token));
+    assert_eq!(registry.board_selection_recovery_revision("board-reconcile"), Some(7));
+    assert!(registry.finish_board_selection_recovery(token));
+    assert!(!registry.board_selection_gate_pending());
+    assert!(!registry.board_selection_rollback_pending());
+    assert!(!registry.finish_board_selection_recovery(token));
+}
+
+#[cfg(test)]
+#[test]
+fn board_selection_retirement_respects_physical_release_grants() {
+    let mut cache = BoardSyncCache::default();
+    let shared = std::sync::Arc::new(vec!["selection-id".repeat(32)]);
+    cache.retiring_selection_arc = Some(shared.clone());
+    semio_renderer_wgpu_engine_registry::fixtures::with_engine_close_caller(4, |caller, grant| {
+        let denied = semio_framework_job::RetainedCloneGrant { maximum_release_bytes: 0, ..grant };
+        caller.bare_turn(grant, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert!(cache.retiring_selection_arc.is_some());
+        drop(shared);
+        caller.bare_turn(denied, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert!(cache.retiring_selection_arc.is_some());
+        caller.bare_turn(grant, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert!(cache.retiring_selection_arc.is_none());
+        assert_eq!(cache.retiring_selection_ids.as_ref().unwrap().len(), 1);
+        caller.bare_turn(denied, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert_eq!(cache.retiring_selection_ids.as_ref().unwrap().len(), 1);
+        caller.bare_turn(grant, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert_eq!(cache.retiring_selection_ids.as_ref().unwrap().len(), 0);
+        caller.bare_turn(grant, |cx| Ok(semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_step(&mut cache, cx))).unwrap();
+        assert!(cache.retiring_selection_ids.is_none());
+    });
+}
+
+
+#[cfg(test)]
+#[test]
+fn board_selection_retirement_slice_leaves_unfunded_items_for_another_turn() {
+    let mut cache = BoardSyncCache::default();
+    cache.retiring_selection_ids = Some((0..130).map(|_| "x".to_owned()).collect());
+    semio_renderer_wgpu_engine_registry::fixtures::with_engine_close_caller(4, |caller, grant| {
+        let single = semio_framework_job::RetainedCloneGrant { maximum_items: 1, ..grant };
+        caller.bare_turn(single, |cx| {
+            semio_renderer_wgpu_engine_registry::engine_surface_registry::retire_board_selection_slice(&mut cache, cx);
+            Ok(())
+        }).unwrap();
+        assert_eq!(cache.retiring_selection_ids.as_ref().unwrap().len(), 129);
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn board_published_receipt_survives_surface_close() {
+    let mut registry = EngineSurfaceRegistry::default();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let surface = registry.reserve("board-close-before-receipt").unwrap();
+    assert!(registry.publish_reserved(surface, empty_engine_surface(800, 600)).is_ok());
+    let token = registry.reserve_board_selection_receipt("board-close-before-receipt").unwrap();
+    assert!(registry.publish_board_selection_receipt(token));
+    assert!(registry.begin_close(surface));
+    drive_engine_surface_close(1, &mut registry, surface, &mut input);
+    assert!(registry.board_selection_gate_pending());
+    assert!(registry.settle_board_selection_receipt(token));
+    assert!(!registry.board_selection_gate_pending());
+}

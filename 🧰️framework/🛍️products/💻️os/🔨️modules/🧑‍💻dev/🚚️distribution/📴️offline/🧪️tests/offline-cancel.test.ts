@@ -15,8 +15,9 @@ for (const timing of fixture.resumeTiming) for (const enumeration of fixture.enu
   const files = [...content].map(([path, value]) => ({ path, bytes: Buffer.byteLength(value), sha256: createHash("sha256").update(value).digest("hex") }));
   const requests = new Map<string, number>(), listeners = new Map<string, (event: unknown) => void>(), entries = new Map<string, Response>();
   const notices: string[] = [], aborted: string[] = [];
-  let reached!: () => void, releaseForeground!: () => void, releaseBackground!: () => void;
+  let reached!: () => void, foregroundStarted!: () => void, releaseForeground!: () => void, releaseBackground!: () => void;
   const ready = new Promise<void>(resolve => { reached = resolve; });
+  const foregroundReady = new Promise<void>(resolve => { foregroundStarted = resolve; });
   const heldForeground = new Promise<void>(resolve => { releaseForeground = resolve; });
   const heldBackground = new Promise<void>(resolve => { releaseBackground = resolve; });
   const current = { id: "requesting-tab", url: base, postMessage: (message: { type: string }) => { notices.push(message.type); } };
@@ -37,9 +38,10 @@ for (const timing of fixture.resumeTiming) for (const enumeration of fixture.enu
       const count = (requests.get(path) ?? 0) + 1;
       requests.set(path, count);
       if (requests.size === 2) reached();
+      if (path === foreground && count === 2) foregroundStarted();
       const hold = path === foreground ? heldForeground : heldBackground;
-      if (count === 1) await new Promise<void>((resolve, reject) => {
-        signal.addEventListener("abort", () => { aborted.push(path); reject(signal.reason); }, { once: true });
+      if (path === foreground || count === 1) await new Promise<void>((resolve, reject) => {
+        signal.addEventListener("abort", () => { aborted.push(`${path}:${count}`); reject(signal.reason); }, { once: true });
         hold.then(resolve);
       });
       return new Response(content.get(path));
@@ -70,12 +72,13 @@ for (const timing of fixture.resumeTiming) for (const enumeration of fixture.enu
     assert.deepEqual(foreignNotices, []);
     assert.equal(notices.filter(x => x === "semio.rest-started").length, 1);
     foregroundTask = dispatch("fetch", { request: new Request(base + foreground) });
-    await setImmediate();
+    await foregroundReady;
+    assert.deepEqual(aborted, [`${foreground}:1`], "foreground takeover aborts the unverified low-priority flight");
     const cancelled = dispatch("message", { data: fixture.messages.cancel, source: current });
     assert.ok(cancelled, "the current worker owns the cancellation acknowledgement");
     const queuedResume = timing === "before acknowledgement" ? dispatch("message", { data: fixture.messages.resume, source: current }) : undefined;
     await Promise.all([cancelled, initial, joined, foreign]);
-    assert.deepEqual(aborted, [background]);
+    assert.deepEqual(aborted, [`${foreground}:1`, `${background}:1`], "pause aborts only the remaining offline transfer");
     assert.equal(notices.filter(x => x === fixture.messages.paused.type).length, 1);
     assert.equal(joinedNotices.filter(x => x === fixture.messages.paused.type).length, 1);
     assert.deepEqual(foreignNotices, []);
@@ -87,9 +90,16 @@ for (const timing of fixture.resumeTiming) for (const enumeration of fixture.enu
     releaseForeground();
     assert.equal(await (await foregroundTask)!.text(), fixture.body.foreground);
     await (queuedResume ?? dispatch("message", { data: fixture.messages.resume, source: current }));
-    assert.equal(requests.get(foreground), 1);
+    assert.equal(requests.get(foreground), 2);
     assert.equal(requests.get(background), 2);
     assert.equal(entries.size, 2);
+    for (const [path, value] of content) {
+      const entry = files.find(file => file.path === path)!;
+      const key = new URL(`__semio/${entry.sha256}/${entry.bytes}`, base).href;
+      const data = await entries.get(key)!.clone().arrayBuffer();
+      assert.equal(createHash("sha256").update(Buffer.from(data)).digest("hex"), entry.sha256);
+      assert.equal(Buffer.from(data).toString(), value);
+    }
     assert.equal(notices.filter(x => x === "semio.ready").length, 1);
   } finally { releaseForeground(); releaseBackground(); await Promise.all([initial, foregroundTask, joined, foreign]); }
 });

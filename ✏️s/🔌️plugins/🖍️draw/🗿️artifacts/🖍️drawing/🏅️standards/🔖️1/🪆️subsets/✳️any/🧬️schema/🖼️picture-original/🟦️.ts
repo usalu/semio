@@ -4,9 +4,9 @@
 import { BYTE_CHUNK_BYTES, ByteTreeJob } from "../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts";
 import { BLOB_LIMIT_TEXTS, blobLimitRefusal, type BlobCharge, type BlobLimitCode, type BlobLimits } from "../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧯️blob-limits/🟦️.ts";
 import { PICTURE_ROW_PIXELS, PICTURE_WHOLE_PIXELS, pictureLayout, type PictureWholeReason } from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🌊️rows/🖼️picture/🟦️.ts";
-import { encodedOrientation, orientedSize, type Orientation } from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🟦️.ts";
+import { encodedOrientation, tiffOrientation, orientedSize, type Orientation } from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🟦️.ts";
 
-export type PictureMediaType = "image/png" | "image/jpeg";
+export type PictureMediaType = "image/png" | "image/jpeg" | "image/webp";
 /** 🧾️ The persisted record of an imported picture. */
 export type PictureOriginal = Readonly<{ width: number; height: number; root: string; byteSize: number; mediaType: PictureMediaType }>;
 /** 🔎️ What the header of a picture file states; `width` and `height` are upright. */
@@ -43,8 +43,52 @@ export class PictureRefusal extends Error {
   }
 }
 
+/** 🕸️ Reads stored dimensions and orientation of one still WebP. */
+export function stillWebpHeader(bytes: Uint8Array): { width: number; height: number; orientation: Orientation } | null {
+  const text = (at: number, value: string) => [...value].every((c, i) => bytes[at + i] === c.charCodeAt(0));
+  const le = (at: number, count: number) => { let n = 0; for (let i = 0; i < count; i++) n += bytes[at + i]! * 256 ** i; return n; };
+  if (bytes.length < 20 || !text(0, "RIFF") || !text(8, "WEBP")) return null;
+  const end = le(4, 4) + 8;
+  if (end > bytes.length || end < 20 || end % 2 !== 0) return null;
+  let width = 0, height = 0, orientation: Orientation = 1;
+  let at = 12, chunks = 0, stream = false, alpha = false, exif = false;
+  let canvas: readonly [number, number] | undefined;
+  for (; at + 8 <= end && chunks++ < 4096;) {
+    const size = le(at + 4, 4), start = at + 8, next = start + size + size % 2;
+    if (next > end || (size % 2 !== 0 && bytes[next - 1] !== 0)) return null;
+    if (text(at, "ANIM") || text(at, "ANMF")) return null;
+    if (text(at, "VP8X")) {
+      if (size !== 10 || canvas || stream || alpha || (bytes[start]! & 2) !== 0) return null;
+      canvas = [le(start + 4, 3) + 1, le(start + 7, 3) + 1];
+    } else if (text(at, "ALPH")) {
+      if (!size || alpha || stream) return null;
+      alpha = true;
+    } else if (text(at, "VP8L")) {
+      if (stream || alpha || size < 5 || bytes[start] !== 47 || (bytes[start + 4]! & 224) !== 0) return null;
+      stream = true;
+      const frame = le(start + 1, 4);
+      width = (frame & 0x3fff) + 1;
+      height = ((frame >>> 14) & 0x3fff) + 1;
+    } else if (text(at, "VP8 ")) {
+      if (stream || size < 10 || (bytes[start]! & 1) !== 0 || !text(start + 3, "\x9d\x01\x2a")) return null;
+      stream = true;
+      width = le(start + 6, 2) & 0x3fff;
+      height = le(start + 8, 2) & 0x3fff;
+    } else if (text(at, "EXIF")) {
+      if (exif || !canvas) return null;
+      exif = true;
+      const block = bytes.subarray(start, start + size);
+      orientation = tiffOrientation(text(start, "Exif\0\0") ? block.subarray(6) : block) ?? 1;
+    }
+    at = next;
+  }
+  return at === end && width && height && (!canvas || canvas[0] === width && canvas[1] === height) ? { width, height, orientation } : null;
+}
+
 /** 🔎️ Reads type and extent from the header alone, without decoding; `null` for anything else. */
 export function probePicture(bytes: Uint8Array): PictureHeader | null {
+  const webp = stillWebpHeader(bytes);
+  if (webp) { const [width, height] = orientedSize(webp.width, webp.height, webp.orientation); return { mediaType: "image/webp", storedWidth: webp.width, storedHeight: webp.height, width, height, orientation: webp.orientation }; }
   const stored = pictureLayout(bytes);
   if (!stored) return null;
   const orientation = encodedOrientation(bytes);
@@ -66,8 +110,8 @@ export class PictureAdmissionJob {
   constructor(private readonly bytes: Uint8Array, private readonly limits: BlobLimits) {
     if (bytes.length > limits.blobBytes) throw new PictureRefusal("sync.blob-too-large");
     const header = probePicture(bytes);
-    if (!header) throw new PictureRefusal("drawing.asset.unreadable-picture");
-    const pixels = header.width * header.height, { whole } = pictureLayout(bytes)!;
+    if (!header || header.mediaType === "image/webp") throw new PictureRefusal("drawing.asset.unreadable-picture");
+    const pixels = header.width * header.height, whole = pictureLayout(bytes)?.whole;
     if (pixels > limits.picturePixels) throw new PictureRefusal("sync.picture-too-large");
     if (whole && pixels > PICTURE_WHOLE_PIXELS) throw new PictureRefusal(WHOLE_REFUSALS[whole]);
     if (pixels > PICTURE_ROW_PIXELS) throw new PictureRefusal("drawing.asset.too-large-to-decode");

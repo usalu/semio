@@ -402,7 +402,7 @@ try {
     const change = record?.events.at(-1)?.event?.change;
     return change?.type === "setTemperature" && change.temperature === reportTemperature;
   }, "temperature edit during report");
-  const staleNotice = page.getByText("Room changed. Export the CSV again.", { exact: true });
+  const staleNotice = page.getByText("Room changed. Export the analysis again.", { exact: true });
   await staleNotice.waitFor();
   assert.equal(await page.evaluate(() => globalThis.heldAnalysisTerminations), 2);
   await page.evaluate(() => {

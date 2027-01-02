@@ -482,6 +482,28 @@
               "directoryName": "📍️sets"
             }
           ]
+        },
+        {
+          "mutationId": "change-scene-shadow-opacity",
+          "sourceMutationDirectoryName": "🌒️change-scene-shadow-opacity",
+          "mutationDirectoryName": "🌒️change-scene-shadow-opacity",
+          "scenarios": [
+            {
+              "id": "sets-scene-shadow-opacity",
+              "directoryName": "🌒️sets"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-scene-shadow-softness",
+          "sourceMutationDirectoryName": "🌘️change-scene-shadow-softness",
+          "mutationDirectoryName": "🌘️change-scene-shadow-softness",
+          "scenarios": [
+            {
+              "id": "sets-scene-shadow-softness",
+              "directoryName": "🌘️sets"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -1314,6 +1336,48 @@
             "operation": "set-asset-transform-axis",
             "bridgeVersion": 1,
             "variant": "SetAssetTransformAxis"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "shooting-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-scene-shadow-opacity",
+          "capability": "shooting-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-scene-shadow-opacity",
+            "bridgeVersion": 1,
+            "variant": "ChangeSceneShadowOpacity"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "shooting-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-scene-shadow-softness",
+          "capability": "shooting-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-scene-shadow-softness",
+            "bridgeVersion": 1,
+            "variant": "ChangeSceneShadowSoftness"
           },
           "oracleRequirements": [
             {

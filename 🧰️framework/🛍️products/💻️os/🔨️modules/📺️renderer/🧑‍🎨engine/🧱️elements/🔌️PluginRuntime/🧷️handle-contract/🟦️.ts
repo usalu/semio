@@ -179,7 +179,7 @@ export type PluginWasmHandle = {
   /** 📚️ Sends the file an action asked for to a live instance, on the same paged route. */
   readonly sendNaturalSourceAction?: (instanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1) => Promise<void>;
   /** 🎬️ Starts one document-revision-owned media export without collecting its output. */
-  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number, windowId?: string, windowConfigGeneration?: bigint) => Promise<MediaExportHandle>;
+  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number, windowId?: string, windowConfigGeneration?: bigint, checkpoint?: string) => Promise<MediaExportHandle>;
   /** ⏱️ Advances one bounded media export turn and returns exact progress. */
   readonly pollMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportStatus>;
   /** 🛑️ Cancels only the media operation identified by the complete handle. */

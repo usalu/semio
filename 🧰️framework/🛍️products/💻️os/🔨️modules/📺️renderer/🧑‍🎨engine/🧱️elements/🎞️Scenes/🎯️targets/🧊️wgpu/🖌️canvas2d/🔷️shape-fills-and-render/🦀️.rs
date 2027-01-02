@@ -169,14 +169,18 @@ pub fn push_radial_gradient_fill(draw: &mut semio_ui_draw_contract::DrawList, vi
 #[allow(clippy::too_many_arguments, reason = "one arg per resolved paint/geometry input; grouping into a struct is a T2 restructure, out of scope")]
 pub fn render_canvas_shape_fill(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, shape_rect: Rect, layer: &CanvasLayer, opacity: f32, fallback_fill: Rgba, fallback_stroke: Rgba, backdrop: Rgba, is_circle: bool) {
     let blend: Option<&str> = None;
-    match &layer.fill {
-        Some(fill) if fill.kind.as_deref() == Some("linearGradient") && !fill.stops.is_empty() => {
+    let constant = layer.fill.as_ref().and_then(|fill| super::scene_nodes_and_image_upload::constant_scene_gradient(fill, opacity));
+    match (constant, &layer.fill) {
+        (Some(color), _) => {
+            push_shape_fill(draw, shape_rect, canvas_apply_blend_mode(blend, backdrop, color), is_circle);
+        }
+        (None, Some(fill)) if fill.kind.as_deref() == Some("linearGradient") && !fill.stops.is_empty() => {
             push_linear_gradient_fill(draw, viewport, inner, shape_rect, layer.x, layer.y, fill, opacity, blend, backdrop);
         }
-        Some(fill) if fill.kind.as_deref() == Some("radialGradient") && !fill.stops.is_empty() => {
+        (None, Some(fill)) if fill.kind.as_deref() == Some("radialGradient") && !fill.stops.is_empty() => {
             push_radial_gradient_fill(draw, viewport, inner, shape_rect, layer.x, layer.y, fill, opacity, blend, backdrop);
         }
-        Some(fill) if fill.color.is_some() => {
+        (None, Some(fill)) if fill.color.is_some() => {
             let solid = canvas_apply_blend_mode(blend, backdrop, canvas_color_channels(fill.color.as_deref().unwrap_or(&[]), opacity));
             push_shape_fill(draw, shape_rect, solid, is_circle);
         }

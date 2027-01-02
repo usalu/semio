@@ -5,7 +5,7 @@
 use super::*;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📥️restore.rs"]
-mod native_restore;
+pub(crate) mod native_restore;
 use semio_os_config::opening_config::mutations::{apply_local_folders_config_mutation, attach_local_folder, detach_local_folder, LocalFolderBinding, LocalFolderBindings, LocalFolderRef, LocalFoldersConfigMutation, LOCAL_FOLDERS_CONFIG_SCHEMA};
 
 //#region 🔖️HostRouteFolder
@@ -37,11 +37,9 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// 🗃️ Starts a cancellable native folder restore without retaining the Shell across its work.
     #[cfg(not(target_arch = "wasm32"))]
     pub async fn restore_folder_archive(&mut self, path: &str, document_id: &str) -> Result<bool, String> {
-        use protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey;
-        use std::sync::{Arc, atomic::{AtomicU8, AtomicU64, Ordering}};
+        use std::sync::{Arc, atomic::{AtomicU8, Ordering}};
         use semio_renderer_wgpu_shell_doc_open::{ShellDocumentOpening, ShellDocumentOpenAnswer, ShellDocumentOpenPhase};
         use semio_renderer_wgpu_shell_surfaces::ShellDetached;
-        static OPERATION: AtomicU64 = AtomicU64::new(1);
         if self.opening.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) { return Err("document.open-busy".into()); }
         let session = self.docs.session.clone().ok_or("session missing")?;
         let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned().ok_or("plugin missing")?;
@@ -54,49 +52,18 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         let schema = session.app.io.artifact_schema.clone();
         let instance = session.instance_id;
         let pending = ShellDetached::spawn(async move {
-            let mut custody_unresolved = false;
-            let result: Result<bool, String> = async {
-                let cancelled = || worker_cancel.is_cancelled_now();
-                let storage = store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(&path));
-                let limit = native_restore::NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES;
-                let Some(source) = storage.open_archive_source(&document_id, &schema, limit, &cancelled).map_err(|error| error.to_string())? else { return Ok(false) };
-                let update = |done: usize, total: usize| { worker_progress.fetch_max(native_restore::transfer_progress(done as u64, total as u64), Ordering::AcqRel); };
-                let mut status = |status: &protocol::DocumentArchiveLoadStatus| { worker_progress.fetch_max(native_restore::load_progress(status.completed, status.total), Ordering::AcqRel); };
-                let key = FolderArchiveLoadKey { instance, activation: 0, lifetime: 0, sequence: OPERATION.fetch_add(1, Ordering::Relaxed) };
-                let operation = key.operation().ok_or("folder archive operation authority exhausted")?;
-                if let Err(failure) = native_restore::restore(&storage, source, key, &document_id, &schema, &cancelled, update,
-                    |request| { let plugin = plugin.clone(); Box::pin(async move { plugin.exchange_folder_archive(request).await }) }).await {
-                    if !failure.publish_started { custody_unresolved = failure.custody_unresolved; return Err(failure.message); }
-                    match plugin.paged_folder_archive_present(instance, operation).await {
-                        Ok(true) => match plugin.finish_paged_folder_archive(instance, operation, &|| true, &mut status).await {
-                            Ok(protocol::DocumentArchiveLoadOutcome::Ready) => return Ok(true),
-                            Ok(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err(failure.message),
-                            Ok(protocol::DocumentArchiveLoadOutcome::Fault(_)) => return Err(format!("{}; document operation failed", failure.message)),
-                            Err(error) => { custody_unresolved = true; return Err(format!("{}; document operation recovery unavailable: {error}", failure.message)); }
-                        },
-                        Ok(false) => {
-                            use protocol::channel::archive_ingress::folder_archive_load::{FolderArchiveLoadAction, FolderArchiveLoadReply, FolderArchiveLoadRequest};
-                            loop {
-                                let request = FolderArchiveLoadRequest { key: failure.key, action: FolderArchiveLoadAction::Cancel };
-                                match plugin.exchange_folder_archive(request).await {
-                                    Ok(FolderArchiveLoadReply::Pending) => {}
-                                    Ok(FolderArchiveLoadReply::Closed) => return Err(failure.message),
-                                    Ok(other) => { custody_unresolved = true; return Err(format!("{}; folder lease cleanup refused: {other:?}", failure.message)); }
-                                    Err(error) => { custody_unresolved = true; return Err(format!("{}; folder lease cleanup unavailable: {error}", failure.message)); }
-                                }
-                            }
-                        }
-                        Err(error) => { custody_unresolved = true; return Err(format!("{}; document custody unavailable: {error}", failure.message)); }
-                    }
+            let cancelled = || worker_cancel.is_cancelled_now();
+            let storage = store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(&path));
+            let update = |done: usize, total: usize| { worker_progress.fetch_max(native_restore::transfer_progress(done as u64, total as u64), Ordering::AcqRel); };
+            let status = |status: &protocol::DocumentArchiveLoadStatus| { worker_progress.fetch_max(native_restore::load_progress(status.completed, status.total), Ordering::AcqRel); };
+            let (result, custody_unresolved) = match native_restore::select_native_folder_archive(&storage, &document_id, &schema, &cancelled) {
+                Ok(Some(source)) => {
+                    let (result, custody_unresolved) = native_restore::restore_native_folder_archive(&plugin, instance, &storage, source, &document_id, &schema, &cancelled, update, status).await;
+                    (result.map(|_| true), custody_unresolved)
                 }
-                match plugin.finish_paged_folder_archive(instance, operation, &cancelled, &mut status).await {
-                    Ok(protocol::DocumentArchiveLoadOutcome::Ready) => {}
-                    Ok(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err("folder archive reopen cancelled".into()),
-                    Ok(protocol::DocumentArchiveLoadOutcome::Fault(_)) => return Err("folder archive document load failed".into()),
-                    Err(error) => { custody_unresolved = true; return Err(format!("folder document custody unavailable: {error}")); }
-                }
-                Ok(true)
-            }.await;
+                Ok(None) => (Ok(false), false),
+                Err(error) => (Err(error), false),
+            };
             Ok::<_, semio_renderer_wgpu_program_bridge::ProgramFault>(ShellDocumentOpenAnswer::FolderRestored { path, document_id, instance, result, custody_unresolved })
         });
         let mut opening = ShellDocumentOpening::new(session.app.id.clone(), ShellDocumentOpenPhase::Instantiating, session.plugin_id, session.app.id, None, Some(pending));

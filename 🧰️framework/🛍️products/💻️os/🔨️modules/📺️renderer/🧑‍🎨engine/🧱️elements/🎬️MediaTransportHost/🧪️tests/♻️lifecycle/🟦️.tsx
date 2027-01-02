@@ -229,6 +229,20 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(apply).toHaveBeenCalledWith("cut-frames", { revision: trim.revision, value: `${start}-${end}` });
     });
 
+    it("validates optional keep labels against the shared schema", async () => {
+      const { default: Ajv2020 } = await import("ajv/dist/2020");
+      const { default: schema } = await import("../../../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/🔣️.json");
+      const { default: cases } = await import("../../../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/keep-label.fixture.json");
+      const { parseMediaTransportProps } = await import("@semio-tech/plugin-window-kits/media");
+      const validate = new Ajv2020({ strict: true }).compile(schema);
+      for (const { value, valid } of [...cases.cases, { value: "a".repeat(128), valid: true }, { value: "a".repeat(129), valid: false }]) {
+        const candidate = { ...props(), keepArtifact: value };
+        expect(validate(candidate), JSON.stringify(validate.errors)).toBe(valid);
+        if (valid) expect(parseMediaTransportProps(candidate).keepArtifact).toBe(value);
+        else expect(() => parseMediaTransportProps(candidate)).toThrow();
+      }
+    });
+
     it("offers catalog keep only when the owner supports it and dispatches the selected resource", async () => {
       vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
       vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});

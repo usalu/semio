@@ -1,0 +1,38 @@
+[
+  {
+    "start": "listbox",
+    "transition": "empty",
+    "focus": "surface",
+    "leaves": 1
+  },
+  {
+    "start": "button",
+    "transition": "empty",
+    "focus": "surface",
+    "leaves": 1
+  },
+  {
+    "start": "listbox",
+    "transition": "absent",
+    "focus": "surface",
+    "leaves": 1
+  },
+  {
+    "start": "elsewhere",
+    "transition": "empty",
+    "focus": "elsewhere",
+    "leaves": 0
+  },
+  {
+    "start": "listbox",
+    "transition": "unmount",
+    "focus": "body",
+    "leaves": 0
+  },
+  {
+    "start": "listbox",
+    "transition": "updated",
+    "focus": "listbox",
+    "leaves": 0
+  }
+]

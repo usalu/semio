@@ -1,0 +1,133 @@
+[
+  {
+    "name": "first",
+    "current": null,
+    "incoming": [
+      7,
+      1,
+      0,
+      1
+    ],
+    "bind": true,
+    "owns": true
+  },
+  {
+    "name": "newer run",
+    "current": [
+      7,
+      1,
+      3,
+      1
+    ],
+    "incoming": [
+      7,
+      2,
+      0,
+      1
+    ],
+    "bind": true,
+    "owns": true
+  },
+  {
+    "name": "new generation",
+    "current": [
+      7,
+      2,
+      0,
+      1
+    ],
+    "incoming": [
+      7,
+      2,
+      1,
+      2
+    ],
+    "bind": true,
+    "owns": true
+  },
+  {
+    "name": "old run",
+    "current": [
+      7,
+      2,
+      0,
+      1
+    ],
+    "incoming": [
+      7,
+      1,
+      9,
+      1
+    ],
+    "bind": false,
+    "owns": false
+  },
+  {
+    "name": "old generation",
+    "current": [
+      7,
+      2,
+      1,
+      1
+    ],
+    "incoming": [
+      7,
+      2,
+      0,
+      1
+    ],
+    "bind": false,
+    "owns": false
+  },
+  {
+    "name": "same token",
+    "current": [
+      7,
+      2,
+      1,
+      1
+    ],
+    "incoming": [
+      7,
+      2,
+      1,
+      1
+    ],
+    "bind": false,
+    "owns": true
+  },
+  {
+    "name": "different revision",
+    "current": [
+      7,
+      2,
+      1,
+      1
+    ],
+    "incoming": [
+      7,
+      2,
+      1,
+      2
+    ],
+    "bind": false,
+    "owns": false
+  },
+  {
+    "name": "foreign instance",
+    "current": [
+      7,
+      2,
+      1,
+      1
+    ],
+    "incoming": [
+      8,
+      3,
+      0,
+      1
+    ],
+    "bind": false,
+    "owns": false
+  }
+]

@@ -7,6 +7,7 @@ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { localCatalogActorConfig } from "@semio-tech/framework/backbone/config-lane";
 import { LOCAL_CATALOG_READ_DEADLINE_MS_V1, LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, decodeLocalCatalogArchiveV1, foldLocalCatalogEnvelopesV1, localCatalogBindingV1, localCatalogMutationEnvelopeV1, sameLocalDocumentArchiveV1, type LocalCatalogAdmissionV1 } from "../../🗂️local-catalog/🟦️.ts";
 import { folderPathsV1, unloadedDocumentsV1 } from "../../🚫️unloaded-document/🟦️.ts";
+import { canKeepGeneratedFolderArtifactV1, recoverGeneratedFolderArtifactsV1, LOCAL_CATALOG_READY_V1, GENERATED_FOLDER_PUBLICATION_PENDING_V1, setGeneratedFolderCatalogReadyV1 } from "../../🗂️local-catalog/📥️artifact/generated-folder.ts";
 import { awaitLocalCatalogMutationV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
 import { LOCAL_CATALOG_CONFIG_SCHEMA, type LocalCatalog, type LocalCatalogConfigMutation, type LocalDocument } from "@semio-tech/framework/config/mutations";
 import { type SpaceAdministrationIntentV1 } from "../../../🛂️SpaceAdministration/🟦️.tsx";
@@ -125,8 +126,8 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
    * central applier, persists the catalog to the folder lane and answers with the resulting archive — that archive is the
    * projection the shell renders. Until it arrives the shell shows the optimistic projection: the same diff through the same
    * twin applier ({@link foldLocalCatalogEnvelopesV1}), replaced by the store's result. Without an open facet nothing is recorded. */
-  const recordLocalCatalogRef = useRef(async (_mutation: LocalCatalogConfigMutation): Promise<LocalCatalog | null> => null);
-  recordLocalCatalogRef.current = (mutation: LocalCatalogConfigMutation): Promise<LocalCatalog | null> => {
+  const recordLocalCatalogRef = useRef(async (_mutation: LocalCatalogConfigMutation, _optimistic = true): Promise<LocalCatalog | null> => null);
+  recordLocalCatalogRef.current = (mutation: LocalCatalogConfigMutation, optimistic = true): Promise<LocalCatalog | null> => {
     if (folderStoreRefusedV1(documentLibraryModeV1(localDataDir), "recordLocalCatalogRef")) return Promise.resolve(null);
     const clientInstanceId = localCatalogClientInstanceIdRef.current;
     const abort = catalogCommitAbortRef.current;
@@ -135,7 +136,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     const commit = catalogCommitQueueRef.current.catch(() => null).then(async () => {
       if (localCatalogClientInstanceIdRef.current !== clientInstanceId || catalogCommitAbortRef.current !== abort || backboneWorkerRef.current !== worker) return null;
       const envelope = localCatalogMutationEnvelopeV1(shellActorIdRef.current, mutation, localCatalogRef.current);
-      const next = foldLocalCatalogEnvelopesV1(localCatalogRef.current, [envelope]);
+      const next = optimistic ? foldLocalCatalogEnvelopesV1(localCatalogRef.current, [envelope]) : null;
       return awaitLocalCatalogMutationV1({
         mutation, signal: abort.signal, timeoutMs: LOCAL_CATALOG_WRITE_DEADLINE_MS_V1,
         current: () => localCatalogClientInstanceIdRef.current === clientInstanceId && catalogCommitAbortRef.current === abort && backboneWorkerRef.current === worker,
@@ -147,8 +148,10 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
         },
         submit: () => {
           worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: LOCAL_CATALOG_CONFIG_SCHEMA, clientInstanceId, message: { kind: "localMutations", envelopes: [envelope] } }) });
-          localCatalogRef.current = next;
-          setLocalCatalog(next);
+          if (next !== null) {
+            localCatalogRef.current = next;
+            setLocalCatalog(next);
+          }
         },
         probe: () => worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: LOCAL_CATALOG_CONFIG_SCHEMA, clientInstanceId, message: { kind: "externalChanged" } }) }),
       });
@@ -156,6 +159,26 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     catalogCommitQueueRef.current = commit;
     return commit;
   };
+  useEffect(() => {
+    if (documentLibraryModeV1(localDataDir) || !canKeepGeneratedFolderArtifactV1(localDataDir)) return;
+    const abort = catalogCommitAbortRef.current;
+    if (abort === null) return;
+    const client = localCatalogClientInstanceIdRef.current;
+    if (client === null) return;
+    let ready = false;
+    abort.signal.addEventListener("abort", () => setGeneratedFolderCatalogReadyV1(client, false), { once: true });
+    globalThis.addEventListener(LOCAL_CATALOG_READY_V1, (event) => {
+      if ((event as CustomEvent).detail !== client || abort.signal.aborted) return;
+      ready = true;
+      setGeneratedFolderCatalogReadyV1(client, true);
+      globalThis.dispatchEvent(new Event(GENERATED_FOLDER_PUBLICATION_PENDING_V1));
+    }, { signal: abort.signal });
+    recoverGeneratedFolderArtifactsV1(localDataDir, abort.signal, {
+      ready: () => ready && localCatalogClientInstanceIdRef.current === client,
+      catalog: () => localCatalogRef.current,
+      record: mutation => recordLocalCatalogRef.current(mutation, false),
+    });
+  }, [ensureBackboneWorker, localDataDir]);
   //#endregion 🗂️LocalCatalog
 
   handleDirectoryEventPageRef.current = (message) => {

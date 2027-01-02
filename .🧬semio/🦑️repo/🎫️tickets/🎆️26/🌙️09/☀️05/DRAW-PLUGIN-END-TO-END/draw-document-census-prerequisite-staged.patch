@@ -1,0 +1,131 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs
+@@ -176,3 +176,6 @@
+         assert!(released>=data.len());
+     }
+ }
++
++#[path="📐️snapshot-census/🦀️.rs"]
++pub mod snapshot_census;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/📐️snapshot-census/🦀️.rs
+@@ -0,0 +1,115 @@
++//! 📐️ A bounded original-source census for natural document replacement.
++use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneBinding,RetainedCloneRef,RetainedCloneProgress,RetainedCloneStep,close_retained_binding,retained_clone_grant_admits}};
++use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,limits::DrawingSize,snapshot::{DrawingSnapshot,lookup::original::DRAWING_ORIGINAL_MAXIMUM_DEPTH}};
++use std::mem::size_of;
++
++const DEPTH:usize=DRAWING_ORIGINAL_MAXIMUM_DEPTH;
++
++/// 📊️ Counts the existing immutable drawing without collecting its identifiers.
++pub struct DocumentSnapshotCensus {
++    binding:Option<RetainedCloneBinding>,root:usize,depth:usize,path:[usize;DEPTH],next:[usize;DEPTH],entered:[bool;DEPTH],
++    totals:DrawingSize,started:bool,done:bool,closing:bool,
++}
++
++impl Default for DocumentSnapshotCensus {
++    fn default()->Self{Self{binding:None,root:0,depth:0,path:[0;DEPTH],next:[0;DEPTH],entered:[false;DEPTH],totals:DrawingSize::default(),started:false,done:false,closing:false}}
++}
++
++impl DocumentSnapshotCensus {
++    fn failure(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
++    fn step_work(&self)->u64{128+(self.depth as u64+1)*(4+2*u64::from(usize::BITS.div_ceil(4)))}
++    fn metadata()->usize{size_of::<Self>()*2}
++    /// 📏️ Quotes the original binding or one fixed-memory traversal step.
++    pub fn demand(&self,source:RetainedCloneRef<'_,DrawingSnapshot>)->Result<RetirementDemand,ValueError>{
++        if self.closing{return Err(Self::failure("document census is closing"))}
++        if !source.check_binding(&self.binding)?{return Ok(RetirementDemand{copy_bytes:source.binding_copy_bytes(),depth:1,..Default::default()})}
++        Ok(if self.done{RetirementDemand::default()}else{RetirementDemand{copy_bytes:Self::metadata(),depth:1+usize::BITS.div_ceil(4) as usize,..Default::default()}})
++    }
++    /// ⛽️ Quotes the bounded root-to-node page traversal or original binding.
++    pub fn work_demand(&self,source:RetainedCloneRef<'_,DrawingSnapshot>)->Result<u64,ValueError>{
++        if self.closing{return Err(Self::failure("document census is closing"))}
++        if !source.check_binding(&self.binding)?{return source.binding_work_demand(&self.binding)}
++        Ok(if self.done{0}else{self.step_work()})
++    }
++    fn walk(&mut self,source:&DrawingSnapshot)->Result<(),ValueError>{
++        if !self.started{self.totals.roots=source.layers.len();self.totals.assets=source.assets.len();self.started=true;return Ok(())}
++        let Some(mut node)=source.layers.get(self.root)else{self.done=true;return Ok(())};
++        for index in &self.path[..self.depth]{
++            let DrawingLayerNode::Group(group)=node else{return Err(Self::failure("document census path changed"))};
++            node=group.children.get(*index).ok_or_else(||Self::failure("document census child changed"))?;
++        }
++        if !self.entered[self.depth]{
++            self.totals.layers=self.totals.layers.checked_add(1).ok_or_else(||Self::failure("document layer count overflow"))?;
++            if let DrawingLayerNode::Path(path)=node{
++                self.totals.segments=self.totals.segments.checked_add(path.segments.len()).ok_or_else(||Self::failure("document segment count overflow"))?;
++            }
++            self.entered[self.depth]=true;
++            return Ok(())
++        }
++        if let DrawingLayerNode::Group(group)=node{
++            let child=self.next[self.depth];
++            if child<group.children.len(){
++                if self.depth+1>=DEPTH{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"document census exceeds original layer depth"))}
++                self.next[self.depth]+=1;self.path[self.depth]=child;self.depth+=1;self.next[self.depth]=0;self.entered[self.depth]=false;return Ok(())
++            }
++        }
++        if self.depth==0{self.root+=1;self.next[0]=0;self.entered[0]=false}else{self.depth-=1}
++        Ok(())
++    }
++    /// 👣️ Advances one original-bound census unit after funding its full Work quote.
++    pub fn advance(&mut self,source:RetainedCloneRef<'_,DrawingSnapshot>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++        let demand=self.demand(source)?;
++        if self.done{return Ok(RetainedCloneStep::Complete(Default::default()))}
++        if effect.grant().maximum_items==0||!retained_clone_grant_admits(effect.grant(),demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
++        if let Some(progress)=source.bind(&mut self.binding,effect).result?{return Ok(RetainedCloneStep::Progress(progress))}
++        let work=self.step_work();if effect.remaining_work_units()?<work{return Ok(RetainedCloneStep::Progress(Default::default()))}
++        if !effect.performed(work)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++        self.walk(source.get())?;
++        let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
++        Ok(if self.done{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
++    }
++    /// 📤️ The exact limits census after the original traversal finishes.
++    pub fn result(&self)->Option<DrawingSize>{(self.done&&!self.closing).then_some(self.totals)}
++    /// 🛑️ Seals the census before releasing its source binding.
++    pub fn begin_close(&mut self){self.closing=true;}
++    /// 📐️ Quotes closure of the exact source binding.
++    pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{RetainedCloneBinding::close_demand(&self.binding,body)}
++    /// ⛽️ Quotes the source-binding close Work.
++    pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{RetainedCloneBinding::close_work_demand(&self.binding,body)}
++    /// ♻️ Returns the original binding to its retained source.
++    pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{close_retained_binding(&mut self.binding,body,effect)}
++    /// 🏁️ Whether the original binding has been returned.
++    pub fn terminal_is_empty(&self)->bool{self.binding.is_none()}
++}
++
++impl Drop for DocumentSnapshotCensus{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"document census retains its original snapshot binding");}}
++
++#[cfg(test)]
++mod tests{
++    use super::*;
++    use semio_s_artifact_draw_drawing_model::{create_drawing_group_layer,create_drawing_path_layer,identity::DrawingIdentity,PathSegment};
++    fn id(name:&str)->DrawingIdentity{DrawingIdentity::admit(name.to_string().into()).unwrap()}
++    fn leaf(name:&str,count:usize)->DrawingLayerNode{
++        let segments=(0..count).map(|i|if i==0{PathSegment::Move{to:[0.0,0.0]}}else{PathSegment::Line{to:[i as f64,0.0]}}).collect();
++        create_drawing_path_layer(id(name),"layer",segments)
++    }
++    #[test]
++    fn bounded_cursor_matches_shared_neutral_counts_and_existing_census(){
++        let expected:Vec<usize>=include_str!("🧪️tests/counts.txt").split_whitespace().map(|n|n.parse().unwrap()).collect();
++        let mut snapshot=DrawingSnapshot::default();snapshot.layers.push(leaf("root",3));
++        let mut group=create_drawing_group_layer(id("group"),"group");
++        if let DrawingLayerNode::Group(g)=&mut group{
++            g.children.push(leaf("one",0));g.children.push(leaf("two",1));
++            let mut nested=create_drawing_group_layer(id("nested"),"group");
++            if let DrawingLayerNode::Group(n)=&mut nested{n.children.push(leaf("three",2))}
++            g.children.push(nested);
++        }
++        snapshot.layers.push(group);
++        let mut census=DocumentSnapshotCensus::default();let mut turns=0;
++        while !census.done{assert!(census.step_work()<16384);census.walk(&snapshot).unwrap();turns+=1;assert!(turns<100)}
++        let result=census.result().unwrap();
++        assert_eq!([result.roots,result.layers,result.assets,result.segments],expected.as_slice());
++        assert_eq!(result,DrawingSize::of(&snapshot));
++        assert!(turns>result.layers);
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/📐️snapshot-census/🧪️tests/counts.txt
+@@ -0,0 +1 @@
++2 6 0 6

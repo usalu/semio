@@ -18,6 +18,7 @@ pub enum BoardPointerPlanKind {
         start_screen: Point,
     },
     SelectionCommit,
+    SelectionReconcile,
     LinkMove {
         source: BoardPointerSpan,
         target: Option<BoardPointerSpan>,
@@ -64,6 +65,10 @@ pub struct BoardPointerPlan {
     pub point_len: u16,
     pub output: Box<[u8; BOARD_POINTER_BYTE_CAPACITY]>,
     pub output_len: u16,
+    pub(crate) retained_selection: Option<String>,
+    pub(crate) retained_selection_commit: bool,
+    pub(crate) retained_selection_ids: std::collections::VecDeque<String>,
+    reconciliation_source: Option<(std::sync::Arc<Vec<String>>, usize)>,
 }
 
 impl BoardPointerPlan {
@@ -80,7 +85,29 @@ impl BoardPointerPlan {
             point_len: 0,
             output: Box::new([0; BOARD_POINTER_BYTE_CAPACITY]),
             output_len: 0,
+            retained_selection: None,
+            retained_selection_commit: false,
+            retained_selection_ids: std::collections::VecDeque::new(),
+            reconciliation_source: None,
         }
+    }
+
+    /// 📥️ Stages an authoritative selection without a user gesture or an outbound selection action.
+    pub fn selection_reconciliation(revision: u64, ids: std::sync::Arc<Vec<String>>) -> Result<Self, BoardPointerPlanFault> {
+        use semio_os_infinite_board_normal_model::{BOARD_DESCRIPTOR_BYTE_CAPACITY, BOARD_DESCRIPTOR_ITEM_CAPACITY};
+        if ids.len() > BOARD_DESCRIPTOR_ITEM_CAPACITY {
+            return Err(BoardPointerPlanFault::ItemCredits);
+        }
+        let bytes = ids.iter().map(String::len).try_fold(0usize, usize::checked_add).ok_or(BoardPointerPlanFault::ByteCredits)?;
+        if bytes > BOARD_DESCRIPTOR_BYTE_CAPACITY {
+            return Err(BoardPointerPlanFault::ByteCredits);
+        }
+        if ids.iter().any(String::is_empty) {
+            return Err(BoardPointerPlanFault::Unsupported);
+        }
+        let mut plan = Self::empty(revision, BoardPointerPlanKind::SelectionReconcile);
+        plan.reconciliation_source = Some((ids, 0));
+        Ok(plan)
     }
 
     pub fn push_id(&mut self, id: &str) -> Result<BoardPointerSpan, BoardPointerPlanFault> {
@@ -127,7 +154,34 @@ impl BoardPointerPlan {
 
     #[cfg(any(test, feature = "testkit"))]
     pub fn selection_ids(&self) -> impl Iterator<Item = &str> {
-        self.deltas[..usize::from(self.delta_len)].iter().flatten().map(|delta| self.id(delta.id))
+        let authoritative = self.reconciliation_source.as_ref().map_or(&[][..], |(ids, cursor)| &ids[*cursor..]);
+        self.retained_selection_ids.iter().chain(authoritative).map(String::as_str).chain(self.deltas[..usize::from(self.delta_len)].iter().flatten().map(|delta| self.id(delta.id)))
+    }
+
+    /// 📌️ Identifies a retained selection replacement after its wire value has been claimed.
+    pub fn is_retained_selection_commit(&self) -> bool {
+        self.retained_selection_commit
+    }
+
+    /// 🎯️ Transfers one retained selection identity to a paid commit or cancellation turn.
+    pub fn pop_retained_selection_id(&mut self) -> Option<String> {
+        if let Some((ids, cursor)) = self.reconciliation_source.as_mut() {
+            let id = ids.get(*cursor)?.clone();
+            *cursor += 1;
+            return Some(id);
+        }
+        self.retained_selection_ids.pop_front()
+    }
+
+    /// 🧺️ Releases one paid part of the selection storage without copying a shared identity.
+    pub fn discard_retained_selection_id(&mut self) -> bool {
+        if let Some((ids, _)) = self.reconciliation_source.take() {
+            if let Ok(owned) = std::sync::Arc::try_unwrap(ids) {
+                self.retained_selection_ids = owned.into();
+            }
+            return true;
+        }
+        self.retained_selection_ids.pop_front().is_some()
     }
 
     /// 🎥️ The camera this plan settles on the view lane: a finished pan's. A camera move is view state, so the host
@@ -141,13 +195,13 @@ impl BoardPointerPlan {
 
     /// 📮️ Whether committing this plan puts anything on the host's action queue: board events or a view camera.
     pub fn publishes(&self) -> bool {
-        self.event_count() > 0 || self.view_camera().is_some()
+        self.event_count() > 0 || self.view_camera().is_some() || self.retained_selection.is_some()
     }
 
     pub fn event_count(&self) -> usize {
         match self.kind {
             BoardPointerPlanKind::FinishDrag => usize::from(self.output_len > 2),
-            BoardPointerPlanKind::SelectionPreview { .. } | BoardPointerPlanKind::SelectionCommit => 1,
+            BoardPointerPlanKind::SelectionPreview { .. } | BoardPointerPlanKind::SelectionCommit => usize::from(self.output_len > 2),
             BoardPointerPlanKind::LinkMove { .. } => usize::from(self.output_len > 2),
             BoardPointerPlanKind::LinkFinish { .. } => usize::from(self.output_len > 2),
             BoardPointerPlanKind::LinkRetain { .. } => usize::from(self.output_len > 2),
@@ -202,6 +256,16 @@ impl BoardPointerPlan {
             self.output_raw("}")?;
         }
         self.output_raw("]")
+    }
+
+    /// 🧾️ Reads the complete selection staged for the caller's retained action lane.
+    pub fn selection_json(&self) -> Option<&str> {
+        self.retained_selection.as_deref()
+    }
+
+    /// 🚚️ Moves the already-encoded selection into the caller's action reservation.
+    pub fn take_selection_json(&mut self) -> Option<String> {
+        self.retained_selection.take()
     }
 
     pub fn events_json(&self) -> &str {

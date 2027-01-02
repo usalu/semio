@@ -18,7 +18,7 @@ def state(bases,deletes,live,staged):
     return "fits" if all(live(p)==bases.get(p) for p in bases) else "stale"
 def main(page):
     names=sorted(x for x in os.listdir(S) if x.endswith("-stage") and os.path.isfile(S+x+"/stage.json"));landed={x.split("-stage-rollback")[0] for x in os.listdir(S) if "-stage-rollback-20" in x}
-    held=open(T+"/held-stages.txt",encoding="utf8").read();jobs={}
+    held=open(os.popen(f"python3 -I '{T}/held.py' --where").read().strip(),encoding="utf8").read();jobs={}
     J=S+"light-turns/jobs/"
     for f in os.listdir(J):
         if f.endswith(".result"):

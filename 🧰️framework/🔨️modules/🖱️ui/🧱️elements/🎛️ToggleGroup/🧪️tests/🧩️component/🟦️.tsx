@@ -1,6 +1,5 @@
 // #region 🔌️Adapters
-import { act } from "react";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ToggleGroup } from "../../🟦️.tsx";

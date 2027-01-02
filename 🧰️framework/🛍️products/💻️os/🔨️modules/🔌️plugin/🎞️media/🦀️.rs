@@ -28,21 +28,73 @@ pub enum ActiveMediaExportCloseStage {
     Complete,
 }
 
+/// 🪪️ Original committed window partition captured for a scoped media export.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MediaExportWindowStamp {
+    pub kind: &'static str,
+    pub generation: u64,
+    pub revision: [u8; 32],
+    pub authority: semio_plugin_decl_app::media_contract::WindowConfigAuthorityIdentity,
+}
+
+/// 🔏️ Full document and optional window fence for completion and download publication.
+#[derive(Clone, Copy)]
+pub struct MediaExportCommitWitness {
+    pub revision: [u8; 32],
+    pub generation: u64,
+    pub window: Option<MediaExportWindowStamp>,
+}
+
+impl MediaExportCommitWitness {
+    /// ✅️ Accepts only the same full document and addressed window authority.
+    pub fn matches(self, revision: [u8; 32], generation: u64, window_id: Option<&str>, window: Option<(&str, MediaExportWindowStamp)>) -> bool {
+        self.revision == revision && self.generation == generation && window_id.zip(self.window) == window
+            && self.window.is_some() == window_id.is_some()
+    }
+}
+
 #[doc(hidden)]
 #[derive(semio_framework_value::RetireOwned)]
 pub struct MediaExportOwnedParts{
- pub handle:ArtifactMediaExportHandle,pub port:String,pub retained_result:Option<Result<ArtifactMediaExportResult,MediaError>>,pub output_credit:ArtifactMediaExportCredit,pub output_chunks:ArtifactOutputChunks,pub completion:ArtifactMediaExportCompletion,
+ pub handle:ArtifactMediaExportHandle,pub port:String,pub commit_window_id:Option<String>,pub retained_result:Option<Result<ArtifactMediaExportResult,MediaError>>,pub output_credit:ArtifactMediaExportCredit,pub output_chunks:ArtifactOutputChunks,pub completion:ArtifactMediaExportCompletion,
 }
+/// 🚦️ Holds the completed worker until its original poll acknowledges download publication.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MediaDownloadCompletion {
+    Idle,
+    Pending,
+    Cancelled,
+}
+
+impl MediaDownloadCompletion {
+    /// ⏳️ Keeps the close owner while the original poll may still receive or retire its result.
+    pub fn awaits_original_poll(self) -> bool {
+        self != Self::Idle
+    }
+
+    /// 🛑️ Records the exact cancellation without moving either original receiving slot.
+    pub fn cancel_pending(&mut self, exact_business_handle: bool) -> bool {
+        if !exact_business_handle || !self.awaits_original_poll() { return false; }
+        *self = Self::Cancelled;
+        true
+    }
+
+    /// 🧾️ Refuses successful acknowledgement after cancellation or loss of the posted output.
+    pub fn refuses_publication(self, posted: bool, exact_recipient: bool) -> bool {
+        self == Self::Cancelled || posted && !exact_recipient
+    }
+}
+
 #[doc(hidden)]
 pub struct ActiveMediaExport{
  pub parts:std::mem::ManuallyDrop<Option<MediaExportOwnedParts>>,
  pub parts_retirement:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<MediaExportOwnedParts>>>,
- pub operation:semio_framework_job::Operation,pub contract:semio_framework::ToolExecutionContract,
+ pub operation:semio_framework_job::Operation,pub contract:semio_framework::ToolExecutionContract,pub commit:MediaExportCommitWitness,
  pub session:Option<semio_framework_job_worker::MountedWorkerJobSession<ArtifactReservedToolJob>>,pub session_rejected:Option<Box<semio_plugin_ownership::reserved_job_session::RefusedWorkerSource<ArtifactReservedToolJob>>>,
  pub outcome_pending:bool,pub resume_pending:bool,
  pub lease:std::mem::ManuallyDrop<Option<ToolCancellationLease>>,
  pub cancellation_retirement:Option<Box<semio_plugin_operation::ToolCancellationLeaseRetirement>>,
- pub checkpoint_available:bool,pub applied_progress:u64,pub download_pending:bool,pub close_stage:ActiveMediaExportCloseStage,
+ pub checkpoint_available:bool,pub applied_progress:u64,pub download_completion:MediaDownloadCompletion,pub close_stage:ActiveMediaExportCloseStage,
 }
 impl std::ops::Deref for ActiveMediaExport{type Target=MediaExportOwnedParts;fn deref(&self)->&Self::Target{self.parts.as_ref().expect("live media operation retains its original publication parts")}}
 impl std::ops::DerefMut for ActiveMediaExport{fn deref_mut(&mut self)->&mut Self::Target{self.parts.as_mut().expect("live media operation retains its original publication parts")}}
@@ -65,7 +117,8 @@ impl ActiveMediaExport {
     }
 
     pub fn running_poll(&self) -> ArtifactMediaExportPoll {
-        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress, total_bytes: self.output_chunks.declared_total() as u64, checkpoint_available: self.checkpoint_available }
+        let (emitted, total) = self.output_chunks.physical_progress();
+        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress.max(emitted), total_bytes: total, checkpoint_available: self.checkpoint_available }
     }
 
     pub fn retire_nonterminal_outcome(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
@@ -170,7 +223,7 @@ pub struct MediaDownloadPreparation{
  pub document_identity:(usize,usize),pub mime_identity:(usize,usize),pub schema_identity:(usize,usize),pub port_identity:(usize,usize),pub chunks_identity:usize,pub coordinates:(u32,semio_framework_job::RevisionId,semio_framework_job::Generation),
  pub buffers:std::mem::ManuallyDrop<Option<[Vec<u8>;4]>>,pub buffers_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;4]>>>,pub stage:usize,
  pub handle:std::mem::ManuallyDrop<Option<ArtifactMediaExportHandle>>,pub handle_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>,
- pub output:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub output_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>,pub published:bool,
+ pub output:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub output_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>,pub published:bool,pub refused:bool,
 }
 impl MediaDownloadPreparation{
  pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{

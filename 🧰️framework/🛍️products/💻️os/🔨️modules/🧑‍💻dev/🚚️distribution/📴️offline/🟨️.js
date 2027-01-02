@@ -242,8 +242,9 @@ const served = async (file, background) => {
 };
 
 let resting;
-let refillControl, refillNotice, refillClients, refillPaused = false, resumeOnReconnect = false;
+let refillControl, refillNotice, refillClients, refillPhase, refillPaused = false, resumeOnReconnect = false;
 const fillOffline = async signal => {
+  refillPhase = "active";
   refillNotice = undefined;
   let fetched = false, pendingProgress, notices = Promise.resolve();
   const active = () => !signal.aborted;
@@ -255,6 +256,10 @@ const fillOffline = async signal => {
         return active();
       }, refillClients)) refillNotice = message;
     }).catch(error => console.warn(error));
+  };
+  const stopped = options => {
+    refillPhase = "stopped";
+    return tell({ type: "semio.rest-stopped", ...options }, active, refillClients);
   };
   try {
     for (let attempt = 0; attempt < 2 && active(); attempt++) {
@@ -284,14 +289,14 @@ const fillOffline = async signal => {
       }
     }
     refillNotice = undefined;
-    if (active()) await tell({ type: "semio.rest-stopped" }, active, refillClients);
+    if (active()) await stopped();
   } catch (error) {
     await notices;
     refillNotice = undefined;
     if (!active()) return;
     console.warn(error);
     const storage = error === unavailableCache || error instanceof CacheWriteRefusal;
-    if (!await tell({ type: "semio.rest-stopped", ...(storage ? { storage: true } : {}) }, active, refillClients)) return;
+    if (!await stopped(storage ? { storage: true } : undefined)) return;
     if (changed(error)) await moved();
     else return error?.name === "TypeError" || /^release\.(?:transfer-idle|fetch-failed (?:408|429|5\d\d)) /.test(error?.message ?? "");
   }
@@ -301,30 +306,37 @@ const rememberRequester = (clients, client) => {
 };
 const refillPausedNotice = requesters => tell({ type: "semio.rest-cancelled" }, undefined, requesters).catch(error => console.warn(error));
 const rest = (reconnected = false, resume = false, client) => {
-  if (resume) retryCacheAt = 0;
-  if (refillPaused && !resume) {
+  if (resume) {
+    retryCacheAt = 0;
+    refillPaused = false;
+  }
+  if (refillPaused) {
     const requesters = new Map();
     rememberRequester(requesters, client);
     return refillPausedNotice(requesters);
   }
   if (resting) {
-    if (resume || refillControl.signal.aborted) return resting.then(() => rest(false, true, client));
+    if (resume && refillPhase === "stopped") refillPhase = "retry";
+    if (refillControl.signal.aborted || (resume && refillPhase === "retry")) {
+      return resting.then(() => {
+        if (!refillPaused) return rest(reconnected, false, client);
+      });
+    }
     rememberRequester(refillClients, client);
     resumeOnReconnect ||= reconnected;
     if (refillNotice && scopedRequester(client)) postAdvisory(client, refillNotice);
     return resting;
   }
-  refillPaused = false;
   refillClients = new Map();
   rememberRequester(refillClients, client);
   const control = refillControl = new AbortController();
   resting = (async () => {
     try {
-      if (await fillOffline(control.signal) && resumeOnReconnect && !control.signal.aborted) await fillOffline(control.signal);
+      if (await fillOffline(control.signal) && resumeOnReconnect && refillPhase !== "retry" && !control.signal.aborted) await fillOffline(control.signal);
     } finally {
       if (control.signal.aborted) await refillPausedNotice(refillClients);
       resumeOnReconnect = false;
-      refillControl = refillNotice = refillClients = resting = undefined;
+      refillControl = refillNotice = refillClients = refillPhase = resting = undefined;
     }
   })();
   return resting;

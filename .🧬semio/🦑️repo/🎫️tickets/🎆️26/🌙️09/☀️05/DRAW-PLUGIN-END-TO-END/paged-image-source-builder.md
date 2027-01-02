@@ -1,0 +1,7 @@
+# Borrowed paged image source builder
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs` now exports `image_with_paged_source(id, key, source, alt)`, accepting a borrowed `Utf8Text + Sync`. It packs UTF-8 chunks into the existing text-carrier tree without assembling a full URI string, checks the declared length and every chunk, preserves accessible alt text, and uses the caller’s stable key as the retained image source. The key must change with source content within the surface session. A call accepts at most one 128 KiB resource page; a 48px RGBA PNG data URI fits. Existing `image_with_source` is unchanged.
+
+The plugin facade at `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` has an explicit `pub use semio_plugin_window_transient::{...}` and must re-export the new symbol for `semio_plugin::image_with_paged_source`; that file is outside this agent’s assigned ownership. The helper is an inline retained carrier and does not fabricate the digest used by the window-resource request protocol.
+
+A neutral fixture and Rust unit test in `🪟️window/🧪️tests/🚚️scene-resources/{image-paged.json,🦀️.rs}` cover fragmented Unicode, exact reconstruction, source key, alt, source length, missing chunks, empty and oversized inputs. Rust tests were not run: even the lightweight rustfmt syntax check entered the shared capacity queue behind existing builds and was cancelled (`20270101T072826863Z-57619-kbgkfs`). No native build or compile claim is made.

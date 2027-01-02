@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 const LIMIT: usize = 1024;
 type Key = (u64, u64);
 
-struct Activation { epoch: u64, owner: Weak<()>, app: String, births: BTreeSet<Key>, windows: BTreeMap<Key, WindowWitness>, terminals: BTreeSet<Key>, retained: BTreeMap<Key, (TypedOperationResultToken, Arc<()>)>, refused: bool }
+struct Activation { epoch: u64, owner: Weak<()>, incarnation: Arc<()>, app: String, births: BTreeSet<Key>, windows: BTreeMap<Key, WindowWitness>, terminals: BTreeSet<Key>, retained: BTreeMap<Key, (TypedOperationResultToken, Arc<()>)>, refused: bool }
 
 #[derive(Default)]
 struct OperationCustody { active: BTreeMap<u32, Activation>, next_epoch: u64 }
@@ -19,7 +19,7 @@ impl OperationCustody {
         if self.active.contains_key(&instance) { return false; }
         let Some(epoch) = self.next_epoch.checked_add(1) else { return false };
         self.next_epoch = epoch;
-        self.active.insert(instance, Activation { epoch, owner: Arc::downgrade(owner), app: app.to_owned(), births: BTreeSet::new(), windows: BTreeMap::new(), terminals: BTreeSet::new(), retained: BTreeMap::new(), refused: false });
+        self.active.insert(instance, Activation { epoch, owner: Arc::downgrade(owner), incarnation: Arc::new(()), app: app.to_owned(), births: BTreeSet::new(), windows: BTreeMap::new(), terminals: BTreeSet::new(), retained: BTreeMap::new(), refused: false });
         true
     }
 
@@ -128,7 +128,7 @@ impl OperationCustody {
         if let Some(activation) = self.active.get_mut(&instance) { activation.refused = true; }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     fn live(&self, instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool {
         self.active.get(&instance).is_some_and(|activation| Weak::ptr_eq(&activation.owner, &Arc::downgrade(owner)) && !activation.refused && activation.births.contains(&(operation, generation)) && !activation.terminals.contains(&(operation, generation)))
     }
@@ -136,11 +136,19 @@ impl OperationCustody {
 
 pub fn terminal_lane(lane: u8) -> bool { matches!(lane, 9 | 10 | 11) }
 
+/// 🔒️ Identifies the mounted actor incarnation that can still own a preview export.
+pub struct PreviewActivation { incarnation: Weak<()>, owner: Weak<()> }
+
+impl PreviewActivation {
+    /// ⏱️ A retired or replaced actor can no longer hold the preview open.
+    pub fn is_live(&self) -> bool { self.incarnation.strong_count() != 0 && self.owner.strong_count() != 0 }
+}
+
 /// 🪪️ A revocable witness for one issued operation on one mounted activation.
 pub struct OperationWitness { instance: u32, epoch: u64, owner: Weak<()>, operation: u64, generation: u64, window: WindowWitness }
 
 impl OperationWitness {
-    pub(crate) fn activation_epoch(&self) -> u64 { self.epoch }
+    pub fn activation_epoch(&self) -> u64 { self.epoch }
     fn has_identity(&self, instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool {
         self.instance == instance && self.operation == operation && self.generation == generation && Weak::ptr_eq(&self.owner, &Arc::downgrade(owner))
     }
@@ -181,17 +189,72 @@ fn registry() -> &'static Mutex<OperationCustody> {
     REGISTRY.get_or_init(Default::default)
 }
 
+pub fn preview_activation(instance: u32) -> Option<PreviewActivation> {
+    let registry = registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let activation = registry.active.get(&instance)?;
+    let witness = PreviewActivation { incarnation: Arc::downgrade(&activation.incarnation), owner: activation.owner.clone() };
+    witness.is_live().then_some(witness)
+}
+
 pub fn activate(instance: u32, owner: &Arc<()>, app: &str) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).activate(instance, owner, app) }
 pub fn owns(instance: u32, owner: &Arc<()>) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).owns(instance, owner) }
+/// 🏃 Checks exact activation custody without waiting for the registry lock.
+pub fn try_owns(instance: u32, owner: &Arc<()>, app: &str) -> Option<bool> {
+    try_owns_in(registry(), instance, owner, app)
+}
+
+/// ⛽️ Checks the actual activation under a nonblocking lock and original Source work receipt.
+pub fn try_owns_quoted(instance: u32, owner: &Arc<()>, app: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<bool>, semio_framework_value::ValueError> {
+    try_owns_quoted_in(registry(), instance, owner, app, effect)
+}
+
+fn try_owns_quoted_in(registry: &Mutex<OperationCustody>, instance: u32, owner: &Arc<()>, app: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<bool>, semio_framework_value::ValueError> {
+    use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
+    if effect.work_source_turn().is_none() { return Err(ValueError::invariant("activation authorization requires its original source")); }
+    let demand = RetirementDemand { depth: 1, ..Default::default() };
+    if !effect.funds(demand, 1)? { return Ok(None); }
+    if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "activation lock attempt exceeded original work")); }
+    let held = match registry.try_lock() {
+        Ok(held) => held,
+        Err(std::sync::TryLockError::WouldBlock) => return Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::invariant("activation authorization registry poisoned")),
+    };
+    let maximum = held.active.len().checked_add(app.len()).and_then(|value| value.checked_add(1)).and_then(|value| u64::try_from(value).ok()).ok_or_else(|| ValueError::invariant("activation authorization work overflow"))?;
+    if !effect.funds(demand, maximum)? { return Ok(None); }
+    for (key, activation) in &held.active {
+        if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "activation scan exceeded original work")); }
+        if *key != instance { continue; }
+        if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "activation owner check exceeded original work")); }
+        if !std::ptr::eq(activation.owner.as_ptr(), Arc::as_ptr(owner)) || activation.app.len() != app.len() { return Ok(Some(false)); }
+        for (left, right) in activation.app.bytes().zip(app.bytes()) {
+            if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "activation app comparison exceeded original work")); }
+            if left != right { return Ok(Some(false)); }
+        }
+        return Ok(Some(true));
+    }
+    Ok(Some(false))
+}
+
+fn try_owns_in(registry: &std::sync::Mutex<OperationCustody>, instance: u32, owner: &Arc<()>, app: &str) -> Option<bool> {
+    let held = match registry.try_lock() {
+        Ok(held) => held,
+        Err(std::sync::TryLockError::WouldBlock) => return None,
+        Err(std::sync::TryLockError::Poisoned(_)) => return Some(false),
+    };
+    Some(held.active.get(&instance).is_some_and(|activation| {
+        activation.app == app && std::ptr::eq(activation.owner.as_ptr(), Arc::as_ptr(owner))
+    }))
+}
+
 pub fn bind_window(plugin: &str, instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).bind_window(plugin, instance, owner, app, operation, generation, window) }
 pub fn capture(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture(instance, owner, app, operation, generation) }
-pub(crate) fn with_window_alias_anchor<R>(instance: u32, epoch: u64, operation: u64, generation: u64, run: impl FnOnce() -> R) -> Option<R> {
+pub fn with_window_alias_anchor<R>(instance: u32, epoch: u64, operation: u64, generation: u64, run: impl FnOnce() -> R) -> Option<R> {
     let held = registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if !held.has_window_alias_anchor(instance, epoch, operation, generation) { return None; }
     Some(run())
 }
-pub(crate) fn activation_live(instance: u32, epoch: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).activation_live(instance, epoch) }
-pub(crate) fn capture_mounted(instance: u32, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture_mounted(instance, operation, generation) }
+pub fn activation_live(instance: u32, epoch: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).activation_live(instance, epoch) }
+pub fn capture_mounted(instance: u32, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture_mounted(instance, operation, generation) }
 pub fn retire(instance: u32, owner: &Arc<()>) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).retire(instance, owner); }
 pub fn birth(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).birth(instance, owner, app, operation, generation) }
 pub fn cancel(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel(instance, owner, app, operation, generation); }
@@ -199,8 +262,8 @@ pub fn refuse(instance: u32) { registry().lock().unwrap_or_else(std::sync::Poiso
 pub fn retained_terminal(token: TypedOperationResultToken) -> Option<RetainedTerminalWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).retained_terminal(token) }
 pub fn terminal(instance: u32, operation: u64, generation: u64) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).terminal(instance, operation, generation); }
 
-#[cfg(test)]
-pub(crate) fn is_live(instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).live(instance, owner, operation, generation) }
+#[cfg(any(test, feature = "testkit"))]
+pub fn is_live(instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).live(instance, owner, operation, generation) }
 
 #[cfg(test)]
 #[path = "custody-tests.rs"]

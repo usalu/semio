@@ -9,7 +9,7 @@ use crate::editor_config::ChangeParametricHold;
 use crate::editor_edit::windows::results::config::{EnergyResultsWindowConfig, ResultsViewState};
 use crate::editor_edit::windows::results::parametric::ADVANCE_ACTION_ID;
 use crate::editor_results::indexed::PayloadLedger;
-use crate::editor_results::parametric::driver::{Driver, Turn, BEAT_MS};
+use crate::editor_results::parametric::driver::{Driver, DriverRefusal, JournalFull, Turn, BEAT_MS};
 use crate::editor_results::parametric::journal;
 use crate::editor_results::report::{self, Comparable};
 use crate::session::run_queue::{QueueEnd, RunStatus, Sighting};
@@ -172,6 +172,18 @@ fn held_elsewhere(held: &str, window: &str) -> Result<(), Fault> {
     }
 }
 
+fn full_journal(_: JournalFull) -> Fault {
+    refusal("energy.parametric.journal-full", "the results window cannot record another parameter-run event", "das Ergebnisfenster kann kein weiteres Parameterlaufereignis speichern")
+}
+
+fn driver_refusal(error: DriverRefusal) -> Fault {
+    match error {
+        DriverRefusal::Journal(error) => full_journal(error),
+        DriverRefusal::Settled => refusal("energy.parametric.settled", "this run is already settled", "dieser Lauf ist bereits abgeschlossen"),
+        DriverRefusal::Queue(_) => running_refusal(),
+    }
+}
+
 fn reduce_parametric(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, view_state: Option<&semio_plugin::ViewModel>, stored: Option<&EnergyResultsWindowConfig>, held: &str) -> Result<Emission, Fault> {
     let required = || refusal("energy.results.window-required", "parametric runs require a results window", "Parameterläufe brauchen ein Ergebnisfenster");
     let open = view_state.ok_or_else(required)?;
@@ -183,7 +195,7 @@ fn reduce_parametric(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, 
         };
     }
     let view = results_window::stored(stored);
-    let mut driver = Driver::new(&view.parametric_journal);
+    let mut driver = Driver::new(&view.parametric_journal).map_err(full_journal)?;
     let shown = doc.original_tool_run();
     let seen = sighting(shown, &view);
     let beat = |delay_ms| effect(ADVANCE_ACTION_ID, vec![(TOOL_RUN_ARG_WINDOW_ID, DslValue::String(window.clone()))], delay_ms);
@@ -206,17 +218,17 @@ fn reduce_parametric(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, 
                 return Err(refusal("energy.parametric.inputs", fault.reason.message(semio_ui_locale::Locale::En), fault.reason.message(semio_ui_locale::Locale::De)).with_param("reason", fault.reason.code()));
             }
             let events = driver.queue().start(expand(&axes.unwrap_or_default()), doc.operation()?.canonical_base_revision).map_err(|_| running_refusal())?;
-            driver.take(events);
+            driver.take(events).map_err(full_journal)?;
             publish(view_state, &view, &driver, &window, held, vec![beat(BEAT_MS)])
         }
         EnergyModelEditorCommand::AdvanceParametricRun { resume } => {
             let revision = doc.operation()?.canonical_base_revision;
             if *resume && driver.queue().end() == Some(QueueEnd::Superseded) {
                 held_elsewhere(held, &window)?;
-                driver.continue_with(revision).map_err(|_| running_refusal())?;
+                driver.continue_with(revision).map_err(driver_refusal)?;
                 return publish(view_state, &view, &driver, &window, held, vec![beat(BEAT_MS)]);
             }
-            let turn = driver.advance(seen.as_ref(), revision, held == window, *resume);
+            let turn = driver.advance(seen.as_ref(), revision, held == window, *resume).map_err(full_journal)?;
             let mut effects = run_effects(turn, shown, &window);
             if let Some(run) = refused_normal(shown) {
                 effects.push(effect(TOOL_RUN_DISMISS_ACTION_ID, vec![(TOOL_RUN_ARG_RUN_ID, DslValue::String(run.to_string()))], 0));
@@ -227,11 +239,11 @@ fn reduce_parametric(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, 
             publish(view_state, &view, &driver, &window, held, effects)
         }
         EnergyModelEditorCommand::CancelParametricRuns { run } => {
-            let turn = driver.cancel(run.map(|run| run as usize), seen.as_ref()).map_err(|_| refusal("energy.parametric.settled", "this run is already settled", "dieser Lauf ist bereits abgeschlossen"))?;
+            let turn = driver.cancel(run.map(|run| run as usize), seen.as_ref()).map_err(driver_refusal)?;
             publish(view_state, &view, &driver, &window, held, run_effects(turn, shown, &window))
         }
         EnergyModelEditorCommand::DiscardParametricRuns => {
-            driver.discard().map_err(|_| running_refusal())?;
+            driver.discard().map_err(driver_refusal)?;
             publish(view_state, &view, &driver, &window, held, Vec::new())
         }
         EnergyModelEditorCommand::ApplyParametricVariant { run } => {

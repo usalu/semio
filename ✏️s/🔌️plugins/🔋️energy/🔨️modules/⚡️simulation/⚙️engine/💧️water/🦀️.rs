@@ -3,7 +3,7 @@
 extern crate semio_s_plugin_energy_engine_props as props;
 extern crate semio_s_plugin_energy_engine_units as units;
 
-use crate::props::water_density;
+use crate::props::water_density_bounded;
 use crate::units::RHO_WATER;
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
@@ -124,7 +124,7 @@ impl CondensateRecovery {
     /// 💧️ Accumulated condensate volume [m³] over timestep.
     pub fn accumulate_m3(&self, dehumidification_kg_s: f64, dt_s: f64) -> f64 {
         let kg = self.condensate_kg_s(dehumidification_kg_s) * dt_s;
-        kg / water_density(20.0)
+        kg / water_density_bounded(20.0).expect("20 °C is in the liquid-water table")
     }
 }
 // #endregion 🔖️Condensate

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "live",
+    "html": "<html><head><script type=\"module\" src=\"/boot.js\"></script></head></html>",
+    "active": [
+      "/boot.js"
+    ]
+  },
+  {
+    "name": "inert-template",
+    "html": "<html><head><template><script type=\"module\" src=\"/boot.js\"></script></template></head></html>",
+    "active": []
+  },
+  {
+    "name": "active-with-nested-inert",
+    "html": "<html><head><script type=\"module\" src=\"/boot.js\"></script><template><template><script type=\"module\" src=\"/wrong.js\"></script></template></template></head></html>",
+    "active": [
+      "/boot.js"
+    ]
+  }
+]

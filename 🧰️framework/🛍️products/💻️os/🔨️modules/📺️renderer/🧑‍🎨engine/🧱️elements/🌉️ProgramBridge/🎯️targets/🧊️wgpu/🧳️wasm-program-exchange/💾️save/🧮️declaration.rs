@@ -27,7 +27,9 @@ impl NativeMediaDeclaration {
             if !natural || app.commands.iter().any(|command| command.id == EXPORT_MEDIA_FILE_ACTION_ID) { return None; }
             return natural_reference_declaration(app);
         };
-        let reference = port == NATURAL_FILE_PORT_ID && natural_reference(app, kind, mime);
+        let reference = port == NATURAL_FILE_PORT_ID && filename.rsplit_once('.').is_some_and(|(_, suffix)| {
+            natural_reference(app, kind, mime, false, Some(suffix))
+        });
         if natural && !reference { return None; }
         let extensions = if natural { natural_open_extensions(app, filename.rsplit_once('.')?.1) } else { Vec::new() };
         Some(Self { port: port.into(), format_kind: kind.into(), mime: mime.into(), media_type, filename: filename.into(), reference, reference_only: false, extensions, variants })
@@ -38,7 +40,7 @@ impl NativeMediaDeclaration {
         let declaration = Self::for_app(app, SAVE_ARTIFACT_FILE_ACTION_ID)?;
         generated_import_matches(&declaration, format_kind, mime,
             app.io.import_formats.iter().any(|kind| kind == format_kind)
-                && natural_reference(app, format_kind, mime)).then_some(declaration)
+                && natural_reference(app, format_kind, mime, true, declaration.extension())).then_some(declaration)
     }
 
     /// 🎚️ Applies a format variant from the manifest's static choices.
@@ -243,27 +245,45 @@ fn natural_reference_declaration(app: &AppDefinition) -> Option<NativeMediaDecla
         extensions: natural_open_extensions(app, extension), variants: NativeMediaVariants::default() })
 }
 
-fn natural_reference(app: &AppDefinition, kind: &str, mime: &str) -> bool {
+fn natural_reference(app: &AppDefinition, kind: &str, mime: &str, binary_required: bool, filename_suffix: Option<&str>) -> bool {
+    if !app.io.import_formats.iter().any(|format| format == kind) || !app.io.export_formats.iter().any(|format| format == kind) {
+        return false;
+    }
     let mut extension = None;
+    let mut binary = None;
     [SAVE_ARTIFACT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID].into_iter().all(|id| {
         let mut declared = verb_args(app, id).peekable();
         declared.peek().is_some() && declared.all(|args| {
             let Some(suffix) = argument(args, "extension").and_then(DslValue::as_str).and_then(|s| s.strip_prefix('.'))
                 else { return false; };
             if suffix.is_empty() || !suffix.bytes().all(|byte| byte.is_ascii_alphanumeric())
+                || filename_suffix.is_some_and(|expected| !suffix.eq_ignore_ascii_case(expected))
                 || extension.is_some_and(|expected| expected != suffix)
             { return false; }
             extension = Some(suffix);
             argument(args, "formatKind").and_then(DslValue::as_str) == Some(kind)
                 && argument(args, "mediaType").and_then(DslValue::as_str) == Some(mime)
-                && argument(args, "binary").and_then(DslValue::as_bool) == Some(true)
+                && matching_natural_binary(&mut binary, argument(args, "binary").and_then(DslValue::as_bool), binary_required)
         })
     })
+}
+
+fn matching_natural_binary(selected: &mut Option<bool>, candidate: Option<bool>, binary_required: bool) -> bool {
+    let Some(value) = candidate else { return false; };
+    if binary_required && !value || selected.is_some_and(|previous| previous != value) { return false; }
+    *selected = Some(value); true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retained_natural_save_accepts_consistent_text_without_weakening_binary_import() {
+        let mut selected = None; assert!(matching_natural_binary(&mut selected, Some(false), false)); assert!(matching_natural_binary(&mut selected, Some(false), false));
+        assert!(!matching_natural_binary(&mut selected, Some(true), false)); assert!(!matching_natural_binary(&mut None, None, false));
+        assert!(!matching_natural_binary(&mut None, Some(false), true)); assert!(matching_natural_binary(&mut None, Some(true), true));
+    }
 
     #[test]
     fn generated_import_requires_exact_binary_natural_declaration() {

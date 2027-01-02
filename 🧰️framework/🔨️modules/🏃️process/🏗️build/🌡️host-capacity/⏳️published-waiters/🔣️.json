@@ -1,7 +1,7 @@
 {
  "file": "waiters.json",
  "maximumRows": 16,
- "maximumBytes": 8192,
+ "maximumBytes": 14336,
  "unknown": "unknown",
  "ownNames": [
   "bun",
@@ -10,6 +10,377 @@
   "repo.exe"
  ],
  "maximumClimb": 4,
+ "maximumChain": 8,
+ "linesMilliseconds": 3000,
+ "programWords": {
+  "repoNames": [
+   "repo",
+   "repo.exe"
+  ],
+  "bunNames": [
+   "bun",
+   "bun.exe"
+  ],
+  "optionsWithValue": [
+   "--repo",
+   "--language",
+   "--tool"
+  ],
+  "script": "📜️script.ts",
+  "names": {
+   "sh": "shell",
+   "bash": "shell",
+   "zsh": "shell",
+   "dash": "shell",
+   "fish": "shell",
+   "cmd.exe": "shell",
+   "powershell.exe": "shell",
+   "pwsh": "shell",
+   "pwsh.exe": "shell",
+   "node": "node",
+   "node.exe": "node",
+   "python3": "python",
+   "python": "python",
+   "Python": "python",
+   "python.exe": "python",
+   "cargo": "cargo",
+   "cargo.exe": "cargo",
+   "rustc": "rustc",
+   "rustc.exe": "rustc",
+   "git": "git",
+   "git.exe": "git",
+   "claude": "agent",
+   "Claude": "agent",
+   "codex": "agent",
+   "Codex": "agent",
+   "ChatGPT": "agent",
+   "cursor-agent": "agent",
+   "antigravity": "agent",
+   "Antigravity": "agent",
+   "Cursor": "editor",
+   "Code": "editor",
+   "Electron": "editor",
+   "zed": "editor",
+   "Terminal": "terminal",
+   "launchd": "system",
+   "systemd": "system"
+  },
+  "scripts": [
+   {
+    "part": "🚪️door/📜️script.ts",
+    "word": "door-start"
+   },
+   {
+    "part": "⚡️cache/implementation/",
+    "word": "door-sealed"
+   },
+   {
+    "part": "🛰️sidecar/🟦️.ts",
+    "word": "sidecar"
+   },
+   {
+    "part": "🛡️warden/⌨️main/",
+    "word": "warden"
+   },
+   {
+    "part": " mcp stdio",
+    "word": "mcp"
+   },
+   {
+    "part": "📜️script.ts",
+    "word": "script"
+   }
+  ],
+  "commands": [
+   {
+    "words": [
+     "cargo",
+     "check"
+    ],
+    "word": "repo-cargo-check"
+   },
+   {
+    "words": [
+     "cargo",
+     "build"
+    ],
+    "word": "repo-cargo-build"
+   },
+   {
+    "words": [
+     "cargo",
+     "test"
+    ],
+    "word": "repo-cargo-test"
+   },
+   {
+    "words": [
+     "cargo",
+     "clippy"
+    ],
+    "word": "repo-cargo-clippy"
+   },
+   {
+    "words": [
+     "cargo",
+     "run"
+    ],
+    "word": "repo-cargo-run"
+   },
+   {
+    "words": [
+     "cargo",
+     "doc"
+    ],
+    "word": "repo-cargo-doc"
+   },
+   {
+    "words": [
+     "cargo",
+     "metadata"
+    ],
+    "word": "repo-cargo-metadata"
+   },
+   {
+    "words": [
+     "cargo",
+     "tree"
+    ],
+    "word": "repo-cargo-tree"
+   },
+   {
+    "words": [
+     "capacity",
+     "run"
+    ],
+    "word": "repo-capacity-run"
+   },
+   {
+    "words": [
+     "capacity",
+     "status"
+    ],
+    "word": "repo-capacity-status"
+   },
+   {
+    "words": [
+     "tools",
+     "exec"
+    ],
+    "word": "repo-tools-exec"
+   },
+   {
+    "words": [
+     "tools",
+     "verify"
+    ],
+    "word": "repo-tools-verify"
+   },
+   {
+    "words": [
+     "tools",
+     "setup"
+    ],
+    "word": "repo-tools-setup"
+   },
+   {
+    "words": [
+     "stage",
+     "cargo"
+    ],
+    "word": "repo-stage-cargo"
+   },
+   {
+    "words": [
+     "stage",
+     "test"
+    ],
+    "word": "repo-stage-test"
+   },
+   {
+    "words": [
+     "stage",
+     "typecheck"
+    ],
+    "word": "repo-stage-typecheck"
+   },
+   {
+    "words": [
+     "fleet",
+     "run"
+    ],
+    "word": "repo-fleet-run"
+   },
+   {
+    "words": [
+     "cargo"
+    ],
+    "word": "repo-cargo"
+   },
+   {
+    "words": [
+     "run"
+    ],
+    "word": "repo-run"
+   },
+   {
+    "words": [
+     "run-many"
+    ],
+    "word": "repo-run-many"
+   },
+   {
+    "words": [
+     "affected"
+    ],
+    "word": "repo-affected"
+   },
+   {
+    "words": [
+     "test"
+    ],
+    "word": "repo-test"
+   },
+   {
+    "words": [
+     "test-file"
+    ],
+    "word": "repo-test-file"
+   },
+   {
+    "words": [
+     "test-rust"
+    ],
+    "word": "repo-test-rust"
+   },
+   {
+    "words": [
+     "typecheck"
+    ],
+    "word": "repo-typecheck"
+   },
+   {
+    "words": [
+     "units"
+    ],
+    "word": "repo-units"
+   },
+   {
+    "words": [
+     "exec"
+    ],
+    "word": "repo-exec"
+   },
+   {
+    "words": [
+     "graph"
+    ],
+    "word": "repo-graph"
+   },
+   {
+    "words": [
+     "show"
+    ],
+    "word": "repo-show"
+   },
+   {
+    "words": [
+     "preflight"
+    ],
+    "word": "repo-preflight"
+   },
+   {
+    "words": [
+     "prelaunch"
+    ],
+    "word": "repo-prelaunch"
+   },
+   {
+    "words": [
+     "dependencies"
+    ],
+    "word": "repo-dependencies"
+   },
+   {
+    "words": [
+     "tools"
+    ],
+    "word": "repo-tools"
+   },
+   {
+    "words": [
+     "cache"
+    ],
+    "word": "repo-cache"
+   },
+   {
+    "words": [
+     "fleet"
+    ],
+    "word": "repo-fleet"
+   },
+   {
+    "words": [
+     "stage"
+    ],
+    "word": "repo-stage"
+   },
+   {
+    "words": [
+     "land"
+    ],
+    "word": "repo-land"
+   },
+   {
+    "words": [
+     "service"
+    ],
+    "word": "repo-service"
+   },
+   {
+    "words": [
+     "doctor"
+    ],
+    "word": "repo-doctor"
+   },
+   {
+    "words": [
+     "incremental"
+    ],
+    "word": "repo-incremental"
+   },
+   {
+    "words": [
+     "concurrency"
+    ],
+    "word": "repo-concurrency"
+   },
+   {
+    "words": [
+     "conformance"
+    ],
+    "word": "repo-conformance"
+   },
+   {
+    "words": [
+     "scheduler"
+    ],
+    "word": "repo-scheduler"
+   },
+   {
+    "words": [
+     "replica"
+    ],
+    "word": "repo-replica"
+   },
+   {
+    "words": [
+     "mcp"
+    ],
+    "word": "repo-mcp"
+   }
+  ]
+ },
  "Record": {
   "type": "object",
   "additionalProperties": false,
@@ -26,7 +397,7 @@
    "callerGone",
    "longest"
   ],
-  "description": "EN: Who waits for memory at the capacity gate of one machine, for people: every waiting call counted, the longest waiting listed. `wantedMegabytes` is the full reservation, `leastMegabytes` what it starts with at least; `waitingSeconds` counts from the first request of the same call; `reason` is the code of the decision of the gate; `grantableMegabytes` what the gate could give out now; `programs` and `heldMegabytes` are what the call itself holds while it waits (a program shared by two calls counts once in the sums), by `measure`: `footprint` with compressed and swapped pages, `resident` without them; `grantMegabytes` what a call that waits inside another booking already has booked; `null` is unknown, never none; `callerAlive` says whether the program that made the call still runs. Written beside grants.json, read only by people and `repo fleet` views, never by the gate. No command lines. DE: Wer am Speicher-Tor einer Maschine wartet, für Menschen: jeder wartende Aufruf gezählt, die am längsten wartenden genannt. `wantedMegabytes` ist die volle Reservierung, `leastMegabytes` das Mindeste zum Start; `waitingSeconds` zählt ab der ersten Anfrage desselben Aufrufs; `reason` ist der Code der Entscheidung des Tors; `grantableMegabytes`, was das Tor jetzt vergeben könnte; `programs` und `heldMegabytes` hält der Aufruf selbst, während er wartet (`measure`: `footprint` mit komprimierten und ausgelagerten Seiten, `resident` ohne); `grantMegabytes`, was ein Aufruf innerhalb einer anderen Buchung schon gebucht hat; `null` heisst unbekannt, nie nichts; `callerAlive`: ob der Aufrufer noch läuft. Keine Befehlszeilen.",
+  "description": "EN: Who waits for memory at the capacity gate of one machine, for people: every waiting call counted, the longest waiting listed. `wantedMegabytes` is the full reservation, `leastMegabytes` what it starts with at least; `waitingSeconds` counts from the first request of the same call; `reason` is the code of the decision of the gate; `grantableMegabytes` what the gate could give out now; `programs` and `heldMegabytes` are what the call itself holds while it waits (a program shared by two calls counts once in the sums), by `measure`: `footprint` with compressed and swapped pages, `resident` without them; `grantMegabytes` what a call that waits inside another booking already has booked; `null` is unknown, never none; `callerAlive` says whether the program that made the call still runs. Written beside grants.json, read only by people and `repo fleet` views, never by the gate. `chain` names, from the waiting program upwards, which programs stand over it, each as ONE word of the fixed list and its memory; a program the list does not know is `other`. No command lines, arguments, paths, files, sessions or persons. DE: Wer am Speicher-Tor einer Maschine wartet, für Menschen: jeder wartende Aufruf gezählt, die am längsten wartenden genannt. `wantedMegabytes` ist die volle Reservierung, `leastMegabytes` das Mindeste zum Start; `waitingSeconds` zählt ab der ersten Anfrage desselben Aufrufs; `reason` ist der Code der Entscheidung des Tors; `grantableMegabytes`, was das Tor jetzt vergeben könnte; `programs` und `heldMegabytes` hält der Aufruf selbst, während er wartet (`measure`: `footprint` mit komprimierten und ausgelagerten Seiten, `resident` ohne); `grantMegabytes`, was ein Aufruf innerhalb einer anderen Buchung schon gebucht hat; `null` heisst unbekannt, nie nichts; `callerAlive`: ob der Aufrufer noch läuft. `chain` nennt vom wartenden Programm aufwärts, welche Programme darüber stehen, jedes als EIN Wort der festen Liste mit seinem Speicher; was die Liste nicht kennt, heisst `other`. Keine Befehlszeilen, Argumente, Pfade, Dateien, Sitzungen oder Personen.",
   "properties": {
    "version": {
     "const": 1
@@ -152,6 +523,93 @@
         "boolean",
         "null"
        ]
+      },
+      "chain": {
+       "type": "array",
+       "maxItems": 8,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "word",
+         "megabytes"
+        ],
+        "properties": {
+         "word": {
+          "enum": [
+           "agent",
+           "bun",
+           "cargo",
+           "door-sealed",
+           "door-start",
+           "editor",
+           "git",
+           "mcp",
+           "node",
+           "other",
+           "python",
+           "repo",
+           "repo-affected",
+           "repo-cache",
+           "repo-capacity-run",
+           "repo-capacity-status",
+           "repo-cargo",
+           "repo-cargo-build",
+           "repo-cargo-check",
+           "repo-cargo-clippy",
+           "repo-cargo-doc",
+           "repo-cargo-metadata",
+           "repo-cargo-run",
+           "repo-cargo-test",
+           "repo-cargo-tree",
+           "repo-concurrency",
+           "repo-conformance",
+           "repo-dependencies",
+           "repo-doctor",
+           "repo-exec",
+           "repo-fleet",
+           "repo-fleet-run",
+           "repo-graph",
+           "repo-incremental",
+           "repo-land",
+           "repo-mcp",
+           "repo-preflight",
+           "repo-prelaunch",
+           "repo-replica",
+           "repo-run",
+           "repo-run-many",
+           "repo-scheduler",
+           "repo-script",
+           "repo-service",
+           "repo-show",
+           "repo-stage",
+           "repo-stage-cargo",
+           "repo-stage-test",
+           "repo-stage-typecheck",
+           "repo-test",
+           "repo-test-file",
+           "repo-test-rust",
+           "repo-tools",
+           "repo-tools-exec",
+           "repo-tools-setup",
+           "repo-tools-verify",
+           "repo-typecheck",
+           "repo-units",
+           "rustc",
+           "script",
+           "shell",
+           "sidecar",
+           "system",
+           "terminal",
+           "warden"
+          ]
+         },
+         "megabytes": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       }
       }
      }
     }

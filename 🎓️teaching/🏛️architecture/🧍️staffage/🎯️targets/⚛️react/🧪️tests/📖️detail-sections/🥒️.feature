@@ -35,7 +35,13 @@ Feature: The asset detail sections state scale, time, assumptions, provenance an
   Scenario: Export states are honest
     Given capabilities with DWG missing and WebM unsupported
     Then DWG is unavailable with its reason, WebM is unsupported with its reason, SVG is available
-    And a running export shows progress and can be cancelled
+    And a running export shows progress and can be cancelled with the detailed formats folded
+  Scenario: Detailed exports fold without losing settings
+    Given a drawing with a quick export and detailed formats
+    When the reader changes the PDF sheet and folds the detailed formats
+    Then the quick export remains available
+    When the drawing changes and the reader opens the formats again
+    Then the PDF sheet still reflects the reader's selection
   Scenario: Sources are never colour only
     Then every source tag has its own words in English and German and a citation tooltip
   Scenario: Provenance counts citations

@@ -1,0 +1,7 @@
+unique=verified
+missing=unavailable
+empty-source=unavailable
+duplicate=precommit-refusal
+stale-revision=unavailable
+stale-incarnation=unavailable
+short-grant=pending

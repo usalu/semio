@@ -26,9 +26,7 @@ pub use kernel_core::*;
 mod original_task_ingress;
 pub(crate) use original_task_ingress::{KernelConstruction, OriginalKernelTaskInput, OriginalKernelTaskProducer, kernel_metadata};
 
-#[path = "📥️lifted/📬️kernel-replay-client/🦀️.rs"]
-mod replay_vocabulary;
-pub use replay_vocabulary::*;
+pub use semio_renderer_wgpu_host_plumbing::replay_vocabulary::*;
 
 #[path = "📥️lifted/🏊️kernel-pool/🦀️.rs"]
 mod request_queue;

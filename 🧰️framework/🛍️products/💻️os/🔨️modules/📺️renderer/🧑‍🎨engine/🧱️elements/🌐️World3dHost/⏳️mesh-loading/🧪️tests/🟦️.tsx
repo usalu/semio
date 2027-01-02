@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { computeAccessibleName, getRole } from "dom-accessibility-api";
 import { createWorldMeshLoading } from "../🟦️.ts";
 import { WorldMeshAsset, WorldMeshLoadingContext, WorldMeshLoadingPane } from "../🟦️.tsx";
 import fixture from "./🔣️resume.json";
+import { createWorldMeshOpeningV1, WorldMeshOpeningHandoverV1 } from "../🛫️opening/🟦️.ts";
+import openingFixture from "../../🧪️tests/🧫️fixtures/🛫️mesh-opening.json";
 
 afterEach(cleanup);
 
@@ -112,4 +114,92 @@ it("does not reclaim focus if it moved during delayed resume", () => {
   act(() => { leave(); loading.enter(fixture.url, "pending"); loading.offerAction("cancel", () => {}); retire(); });
   expect(view.getByRole("button", { name: fixture.locales[0]!.cancel })).toBeTruthy();
   expect(document.activeElement).toBe(elsewhere);
+});
+
+it.each(openingFixture.handover)("keeps a paused mesh paused through the canvas handover ($locale)", async (law) => {
+  const { source } = openingFixture.pause;
+  const loading = createWorldMeshLoading();
+  const attempts: { ready: PromiseWithResolvers<void>; release: () => void }[] = [];
+  const openSource = () => {
+    const attempt = { ready: Promise.withResolvers<void>(), release: vi.fn() };
+    attempts.push(attempt);
+    return { ready: attempt.ready.promise, release: attempt.release };
+  };
+  const opening = createWorldMeshOpeningV1(loading, openSource);
+  const onMounted = () => opening.handover();
+  const scene = (mounted: boolean) => (
+    <WorldMeshLoadingContext.Provider value={loading}>
+      <WorldMeshLoadingPane loading={loading} locale={law.locale} />
+      {mounted && <>
+        <WorldMeshAsset url={source} resetCache={() => {}} openSource={openSource} canCancelSource={() => true}>
+          <div data-testid="mesh-ready" />
+        </WorldMeshAsset>
+        <WorldMeshOpeningHandoverV1 onMounted={onMounted} />
+      </>}
+    </WorldMeshLoadingContext.Provider>
+  );
+  opening.want([source]);
+  const view = render(scene(false));
+
+  const cancel = view.getByRole("button", { name: law.cancel });
+  cancel.focus();
+  fireEvent.click(cancel);
+  expect(attempts[0]!.release).toHaveBeenCalledOnce();
+  expect(view.getByRole("button", { name: law.resume })).toBe(document.activeElement);
+  view.rerender(scene(true));
+  expect(attempts).toHaveLength(1);
+  expect(view.container.querySelector("[data-testid=mesh-ready]")).toBeNull();
+
+  fireEvent.click(view.getByRole("button", { name: law.resume }));
+  expect(attempts).toHaveLength(openingFixture.pause.transfers);
+  expect(view.getByRole("progressbar", { name: law.pending })).toBeDefined();
+  await act(async () => attempts.at(-1)!.ready.resolve());
+  expect(view.container.querySelector("[data-slot=world-mesh-cancelled] button")).toBeNull();
+  expect(view.container.querySelector("[data-testid=mesh-ready]")).not.toBeNull();
+
+  view.unmount();
+  expect(attempts.at(-1)!.release).toHaveBeenCalledOnce();
+});
+
+it("discards a failed opening after that mesh leaves the scene", async () => {
+  const { source } = openingFixture.recovery;
+  const loading = createWorldMeshLoading();
+  const ready = Promise.withResolvers<void>();
+  const release = vi.fn();
+  const reset = vi.fn();
+  const open = vi.fn(() => ({ ready: ready.promise, release }));
+  const opening = createWorldMeshOpeningV1(loading, open, reset);
+  opening.want([source]);
+  opening.want([]);
+  await act(async () => ready.reject(new Error("Retired mesh")));
+  expect(loading.getSnapshot().failed).toBe(0);
+  loading.retryFailed();
+  expect(release).toHaveBeenCalledOnce();
+  expect(reset).not.toHaveBeenCalled();
+  expect(open).toHaveBeenCalledOnce();
+});
+
+it.each(openingFixture.failureLabels)("offers retry for a mesh failure before the canvas ($locale)", async (law) => {
+  const { source } = openingFixture.recovery;
+  const loading = createWorldMeshLoading();
+  const attempts: { ready: PromiseWithResolvers<void>; release: () => void }[] = [];
+  const reset = vi.fn();
+  const opening = createWorldMeshOpeningV1(loading, () => {
+    const attempt = { ready: Promise.withResolvers<void>(), release: vi.fn() };
+    attempts.push(attempt);
+    return { ready: attempt.ready.promise, release: attempt.release };
+  }, reset);
+  opening.want([source]);
+  const view = render(<WorldMeshLoadingPane loading={loading} locale={law.locale} />);
+  try {
+    await act(async () => attempts[0]!.ready.reject(new Error("Mesh unavailable")));
+    expect(view.getByRole("alert").textContent).toBe(law.failed);
+    fireEvent.click(view.getByRole("button", { name: law.retry }));
+    expect(reset).toHaveBeenCalledExactlyOnceWith(source);
+    expect(attempts[0]!.release).toHaveBeenCalledOnce();
+    expect(attempts).toHaveLength(openingFixture.recovery.transfers);
+    await act(async () => attempts[1]!.ready.resolve());
+    expect(view.container.querySelector("[data-failed-meshes='0']")).not.toBeNull();
+    expect(view.container.querySelector("[data-pending-meshes='0']")).not.toBeNull();
+  } finally { act(() => opening.release()); }
 });

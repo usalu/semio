@@ -1,0 +1,5 @@
+# SVG image-pattern tile opacity
+
+A supported single-image pattern previously dropped `opacity` on a `<use>` referencing its tile image and rejected translucent direct images. Both importers now retain the product of image opacity, optional `<use>` opacity, and fill or stroke opacity in Draw's pattern opacity. Explicit `opacity: inherit` inside the tile remains unsupported and produces the existing pattern-loss notice.
+
+The shared `🌈️pattern-tile-opacity.json` fixture covers direct and referenced images, nested alpha, and fill versus stroke. The real TypeScript importer failed on the direct-image case before the change (`20270101T111221961Z-27517-1a8g5y`); the focused test passed against Sharp's independent rasterization of equivalent SVG sources (`20270101T111304133Z-31779-wd4k0p`). The full TypeScript SVG importer suite passed 129 tests (`20270101T111348306Z-36038-epv2n0`). Rust uses the same fixture in a native test, which remains uncompiled and unrun because native build admission is constrained. Scoped `repo limits` reported zero over-limit rows; the Draw import test unit is near its source-byte limit (246744 / 262144).

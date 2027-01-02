@@ -43,8 +43,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Flow per exterior area",
-          "de": "Volumenstrom pro Außenfläche"
+          "en": "Flow per exterior surface or wall area",
+          "de": "Volumenstrom pro Außen- oder Außenwandfläche"
         },
         "unit": "m³/(s·m²)",
         "displayUnit": "m³/(h·m²)",

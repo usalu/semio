@@ -8,7 +8,7 @@ import tempfile
 engine = next(Path("✏️s").glob("*plugins/*nest/*engine"))
 base = next(Path("✏️s").glob("*plugins/*nest/*artifacts/*2d/*standards/*1/*subsets/*any"))
 foundation = next(engine.glob("*foundation/*.rs"))
-linear = next(engine.glob("*linear/*.rs"))
+linear = next(engine.glob("*linear/🦀️.rs"))
 inference = next(base.glob("*schema/*inferences/*linear/*.rs"))
 snapshot = next(base.glob("*schema/*snapshot/*.rs"))
 job = next(base.glob("*editor/*modes/*edit/*tools/*nest/*job/*.rs"))
@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory(prefix="linear-", dir=generated) as directory:
     lib = work / "libsemio_s_plugin_nest_foundation.rlib"
     subprocess.run([str(rust), "--edition=2021", "--crate-type=rlib", "--crate-name", "semio_s_plugin_nest_foundation", str(foundation), "-o", str(lib)], check=True)
     source = inference.read_text().split("#[cfg(test)]")[0]
+    start = source.index("    /// 📏️ Quotes the fixed move")
+    end = source.index("    fn staged_row(", start)
+    source = source[:start] + source[end:]
     source = source.replace("use semio_framework_value_derive::{FromValue, ToValue};", "")
     source = source.replace(", ToValue, FromValue, semio_framework_value::RetireOwned", "")
     source = "\n".join(line for line in source.splitlines() if not line.startswith("#[value("))
@@ -100,7 +103,10 @@ with tempfile.TemporaryDirectory(prefix="linear-", dir=generated) as directory:
     start = source_job.index("fn linear_next_offsets")
     end = source_job.index("\n}\n", start) + 2
     offset_guard = source_job[start:end]
-    emission = item(source_job, "struct LinearEmission") + "\n" + item(source_job, "enum LinearRow") + "\n" + item(source_job, "impl LinearEmission")
+    batches = next(base.glob("*schema/*mutations/*linear-result/*publication-batch/*.rs")).read_text(encoding="utf-8")
+    limit = re.search(r"^const MAXIMUM_ROWS:[^;]+;", batches, re.M).group()
+    borrowed = limit + "\n" + item(batches, "struct LinearResultBatch") + "\n" + item(batches, "impl<'a> LinearResultBatch")
+    emission = borrowed + "\n" + item(source_job, "struct LinearEmission") + "\n" + item(source_job, "impl LinearEmission")
     run_id = item(source_job, "fn linear_run_id")
     revalidate = item(source_job, "fn linear_publication_conflicts")
     layout_ops = item(source_job, "pub fn layout_ops")

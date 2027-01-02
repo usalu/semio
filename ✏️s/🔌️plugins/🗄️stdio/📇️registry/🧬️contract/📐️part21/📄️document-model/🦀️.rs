@@ -50,6 +50,13 @@ impl HeaderAttribute {
 }
 
 impl Part21Header {
+    /// 🪪️ Returns one unambiguous schema identifier from its actual mandatory FILE_SCHEMA record.
+    pub fn single_schema_identifier(&self) -> Option<&str> {
+        let [Part21Value::List(identifiers)] = self.file_schema.as_slice() else { return None };
+        let [Part21Value::Str(identifier)] = identifiers.as_slice() else { return None };
+        (!identifier.is_empty()).then_some(identifier.as_str())
+    }
+
     /// 🌱 ISO 10303-21 §8.2's conformant minimum `HEADER` — all three mandatory records present,
     /// each with its full attribute list and every `LIST[1:?]` populated. This is what `default()`
     /// means for a header: the previous all-empty derive produced `FILE_DESCRIPTION();`, which is

@@ -1,7 +1,8 @@
 /** 🎞️ Bounds visible certified curves independently of their tessellated fallback. */
 import { Box3, Matrix3, Matrix4, Vector3, type Object3D } from "three";
 import type { IconBrepLinework } from "../🟦️.ts";
-import { anchorLayer } from "../../🗂️layers/🟦️.ts";
+import { anchorLayer, ICON_SOURCE_LAYER } from "../../🗂️layers/🟦️.ts";
+import { isIconMesh } from "../../../🧊️scene-objects/🟦️.ts";
 import type { Slices } from "../../⏱️slices/🟦️.ts";
 
 type Curve = IconBrepLinework["payload"]["edges"][number]["curve"];
@@ -29,7 +30,7 @@ function ellipseBounds(curve: Extract<Curve, { kind: "ellipse" }>, world: Matrix
 }
 
 /** 📦️ Uses exact line and ellipse extrema, and the active positive-weight hull for spline trims. */
-export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], excluded: ReadonlySet<string>, slices: Slices): Promise<Box3> {
+export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], excluded: ReadonlySet<string>, slices: Slices, includeEdges = true): Promise<Box3> {
   const bounds = new Box3(), point = new Vector3(), direction = new Vector3(), world = new Matrix4();
   const include = () => {
     point.applyMatrix4(world);
@@ -43,7 +44,31 @@ export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], 
     if (ownedLayer === null || (ownedLayer !== undefined && excluded.has(ownedLayer))) continue;
     const layerOverride = assemblyPart ? ownedLayer : undefined;
     world.fromArray(matrixWorld());
-    const solid = payload.sphere ?? payload.torus;
+    let surfaced = includeEdges;
+    if (!surfaced && (payload.sphere || payload.torus)) {
+      const pending = [source];
+      while (pending.length && !surfaced) {
+        if (slices.due()) await slices.pause();
+        const object = pending.pop()!;
+        if (!object.visible) continue;
+        if (isIconMesh(object) && !excluded.has(layerOverride ?? object.userData[ICON_SOURCE_LAYER] ?? "")) {
+          const material = object.material, geometry = object.geometry;
+          const total = geometry.index?.count ?? geometry.getAttribute("position")?.count ?? 0;
+          const start = geometry.drawRange.start, end = Math.min(total, start + geometry.drawRange.count);
+          if (Array.isArray(material)) {
+            for (const group of geometry.groups) {
+              if (slices.due()) await slices.pause();
+              if (material[group.materialIndex ?? 0]?.visible && Math.min(end, group.start + group.count) - Math.max(start, group.start) >= 3) { surfaced = true; break; }
+            }
+          } else surfaced = material.visible && end - start >= 3;
+        }
+        if (!surfaced) for (const child of object.children) {
+          if (slices.due()) await slices.pause();
+          pending.push(child);
+        }
+      }
+    }
+    const solid = surfaced && (payload.sphere ?? payload.torus);
     if (solid && !excluded.has(layerOverride ?? "") && world.elements[3] === 0 && world.elements[7] === 0 && world.elements[11] === 0 && world.elements[15] === 1) {
       const linear = new Matrix3().setFromMatrix4(world), frame = solid.frame;
       const centre = new Vector3(...frame.origin).applyMatrix4(world);
@@ -56,9 +81,10 @@ export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], 
       }
       if ([...centre, ...extent].every(Number.isFinite)) bounds.expandByPoint(centre.clone().sub(extent)).expandByPoint(centre.clone().add(extent));
     }
-    for (const { layer, curve } of payload.edges) {
+    if (!includeEdges) continue;
+    for (const { layer, curve, periodicSeam } of payload.edges) {
       if (slices.due()) await slices.pause();
-      if (excluded.has(layerOverride ?? layer ?? "")) continue;
+      if (periodicSeam || excluded.has(layerOverride ?? layer ?? "")) continue;
       if (curve.kind === "ellipse") ellipseBounds(curve, world, bounds);
       else if (curve.kind === "line") {
         direction.fromArray(curve.direction);

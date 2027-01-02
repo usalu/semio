@@ -79,6 +79,30 @@ impl<T, const N: usize> UiFixedList<T, N> {
     pub fn try_place_reserved(&mut self, source: &mut Option<T>, bytes: usize) -> Result<PagedListProgress, PagedListError> {
         self.storage.place_reserved(source, bytes)
     }
+    /// 📏️ Quotes the original paid append into the already-reserved page.
+    pub fn push_reserved_source_demand(&self) -> Result<RetirementDemand, PagedListError> { self.storage.push_reserved_source_demand() }
+    /// ⛽️ Quotes the original paged append path.
+    pub fn push_reserved_source_work_demand(&self) -> Result<u64, PagedListError> { self.storage.push_reserved_source_work_demand() }
+    /// 📥️ Moves one original owner into a reserved page under its actual effect.
+    pub fn push_reserved_effect(&mut self, source: &mut Option<T>, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome { self.storage.push_reserved_effect(source, effect) }
+    /// 📏️ Quotes the original paged lookup depth.
+    pub fn next_get_depth_demand(&self, index: usize) -> Result<usize, PagedListError> { self.storage.next_get_depth_demand(index) }
+    /// ⛽️ Quotes the original paged lookup work.
+    pub fn get_source_work_demand(&self, index: usize) -> Result<u64, PagedListError> { self.storage.get_source_work_demand(index) }
+    /// 📖️ Reads one occupied element while reporting its actual bounded path work.
+    pub fn get_source_step(&self, index: usize, maximum: u64) -> semio_framework_value::RetainedWorkOutcome<Option<&T>, PagedListError> { self.storage.get_source_step(index, maximum) }
+    /// 📏️ Quotes the two original paged paths and fixed headers for a swap.
+    pub fn swap_source_demand(&self, left: usize, right: usize) -> Result<RetirementDemand, PagedListError> { self.storage.swap_source_demand(left, right) }
+    /// ⛽️ Quotes the original work for a paged swap.
+    pub fn swap_source_work_demand(&self, left: usize, right: usize) -> Result<u64, PagedListError> { self.storage.swap_source_work_demand(left, right) }
+    /// 🔀️ Swaps two original occupied entries under their funded paged paths.
+    pub fn swap_source_step(&mut self, left: usize, right: usize, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome<bool, ValueError> { self.storage.swap_source_step(left, right, effect) }
+    /// 📏️ Quotes the original funded tail removal.
+    pub fn pop_source_demand(&self) -> Result<RetirementDemand, PagedListError> { self.storage.pop_source_demand() }
+    /// ⛽️ Quotes the original paged tail-removal work.
+    pub fn pop_source_work_demand(&self) -> Result<u64, PagedListError> { self.storage.pop_source_work_demand() }
+    /// 🫴️ Moves one original tail owner into an empty output slot.
+    pub fn pop_source_step(&mut self, output: &mut Option<T>, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome { self.storage.pop_source_step(output, effect) }
     pub fn next_release_allocation_bytes(&self)->Result<usize,PagedListError>{self.storage.next_release_allocation_bytes()}
     /// 📐️ Borrows the original header copy the selected physical release writes.
     pub fn next_release_copy_byte_demand(&self)->Result<usize,PagedListError>{self.storage.next_release_copy_byte_demand()}

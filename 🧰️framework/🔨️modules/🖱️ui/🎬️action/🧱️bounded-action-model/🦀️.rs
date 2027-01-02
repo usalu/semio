@@ -66,6 +66,7 @@ impl FlatNode {
 pub enum ActionQueueReceiptSource {
     CanvasTextEditor,
     RetainedInput,
+    BoardSelection,
 }
 
 /// 🎫️ Identifies one member of an admitted renderer emission without changing its wire payload.

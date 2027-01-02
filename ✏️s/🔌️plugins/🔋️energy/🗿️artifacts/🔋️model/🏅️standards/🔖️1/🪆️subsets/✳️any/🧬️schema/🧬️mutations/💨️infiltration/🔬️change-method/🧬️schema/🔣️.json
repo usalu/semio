@@ -42,7 +42,8 @@
         "PerExteriorArea",
         "PerExteriorWallArea",
         "EffectiveLeakageArea",
-        "WindAndStack"
+        "WindAndStack",
+        "PerExteriorWallArea"
       ],
       "x-semio-ui": {
         "widget": "select",
@@ -75,6 +76,10 @@
           "WindAndStack": {
             "en": "Wind and stack",
             "de": "Wind und thermischer Auftrieb"
+          },
+          "PerExteriorWallArea": {
+            "en": "Per exterior wall area",
+            "de": "Pro Außenwandfläche"
           }
         },
         "group": "infiltration",

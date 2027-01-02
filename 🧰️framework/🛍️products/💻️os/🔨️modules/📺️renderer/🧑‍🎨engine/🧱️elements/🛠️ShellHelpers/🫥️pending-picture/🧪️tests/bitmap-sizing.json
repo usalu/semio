@@ -134,6 +134,21 @@
         60,
         250
       ]
+    },
+    {
+      "id": "small-turned-png",
+      "format": "png",
+      "width": 250,
+      "height": 60,
+      "orientation": 6,
+      "preview": [
+        60,
+        250
+      ],
+      "upright": [
+        60,
+        250
+      ]
     }
   ],
   "headerIO": {

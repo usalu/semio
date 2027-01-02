@@ -1,0 +1,120 @@
+{
+  "view": {
+    "bodyKey": "gui-alias",
+    "nodeKey": "list",
+    "open": true,
+    "offset": 8,
+    "rows": 24
+  },
+  "cases": [
+    {
+      "id": "unchanged",
+      "next": {
+        "bodyKey": "local",
+        "nodeKey": "list",
+        "open": true,
+        "offset": 8,
+        "rows": 24
+      },
+      "screen": 20,
+      "currentRows": 20,
+      "keeps": true
+    },
+    {
+      "id": "scrolled",
+      "next": {
+        "bodyKey": "local",
+        "nodeKey": "list",
+        "open": true,
+        "offset": 32,
+        "rows": 24
+      },
+      "screen": 20,
+      "currentRows": 20,
+      "keeps": false
+    },
+    {
+      "id": "resized",
+      "next": {
+        "bodyKey": "local",
+        "nodeKey": "list",
+        "open": true,
+        "offset": 8,
+        "rows": 24
+      },
+      "screen": 20,
+      "currentRows": 12,
+      "keeps": false
+    },
+    {
+      "id": "retired",
+      "screen": 20,
+      "keeps": false
+    },
+    {
+      "id": "new viewport",
+      "next": {
+        "bodyKey": "local",
+        "nodeKey": "list",
+        "open": true,
+        "offset": 0,
+        "rows": 24
+      },
+      "currentRows": 20,
+      "noSubmitted": true,
+      "keeps": false
+    },
+    {
+      "id": "folded",
+      "next": {
+        "bodyKey": "local",
+        "nodeKey": "list",
+        "open": false,
+        "offset": 8,
+        "rows": 24
+      },
+      "screen": 20,
+      "currentRows": 20,
+      "keeps": false
+    }
+  ],
+  "boards": [
+    {
+      "id": "same generation",
+      "page": 4,
+      "captured": 11,
+      "current": 11,
+      "keeps": true
+    },
+    {
+      "id": "new generation at same offset",
+      "page": 4,
+      "captured": 11,
+      "current": 12,
+      "keeps": false
+    },
+    {
+      "id": "retired generation",
+      "page": 4,
+      "captured": 11,
+      "keeps": false
+    },
+    {
+      "id": "unqualified nonzero page",
+      "page": 4,
+      "keeps": false
+    },
+    {
+      "id": "reset first page from previous generation",
+      "page": 0,
+      "captured": 11,
+      "current": 12,
+      "keeps": false
+    },
+    {
+      "id": "first page before navigation",
+      "page": 0,
+      "keeps": true
+    }
+  ]
+}

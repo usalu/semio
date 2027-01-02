@@ -286,3 +286,96 @@ fn native_board_segments_reconstruct_the_verified_graph() {
     assert_eq!(board.selection_json, "selection-new");
     assert_eq!(source.as_deref(), Some("old"));
 }
+
+#[test]
+fn verified_board_selection_shared_read_preserves_exact_owner() {
+    let law: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️board-selection-shared.json")).unwrap();
+    let generation = law["windowGeneration"].as_u64().unwrap();
+    let surface = ui_contract::UiNodeId(law["surfaceId"].as_u64().unwrap() as _);
+    let key = law["surfaceKey"].as_str().unwrap();
+    let node: ui_contract::UiNodeRecord = semio_framework_value::serde_json::from_str(r#"{"id":1,"key":"root","component":{"type":"container","role":"plain"},"layout":{"kind":"stack","axis":"horizontal","gap":"md","padding":{"all":"none"},"align":"stretch","justify":"start","grow":true,"wrap":false},"style":{},"activity":"idle","accessibility":{},"children":[]}"#).unwrap();
+    let mut document_lease = ui_contract::UiDocumentLease::try_publish(ui_contract::SurfaceId::try_from("document").unwrap(), ui_contract::UiDocumentAssemblyIdentity {
+        generation: law["documentGeneration"].as_u64().unwrap(),
+        revision: ui_contract::UiRevision(law["documentRevision"].as_u64().unwrap()),
+        root: Some(ui_contract::UiNodeId(1)), layout_epoch: 0,
+    }, vec![node]).unwrap();
+    let make_document = || {
+        let mut document = UiDocumentTree::new(document_lease.header().unwrap()).unwrap();
+        assert!(document.bind_source(&document_lease));
+        document
+    };
+    let mut document = make_document();
+    let replacement = make_document();
+    let unstamped = UiDocumentTree::new(document_lease.header().unwrap()).unwrap();
+    let text = law["selection"].as_str().unwrap();
+    let resource = WindowResource::new("window", "surface/lane/0", text).unwrap();
+    let quote = WindowLaneQuote::new(text.len(), [resource], 4096).unwrap();
+    let mut reader = WindowLaneResource::new(quote, resource.digest);
+    reader.begin_segment(0, resource, "window", "surface/lane/0").unwrap();
+    assert!(reader.acknowledge_action(0, resource, 1, quote.turn_grant()).is_some());
+    reader.begin_page(WindowResourcePage { resource, index: 1 }).unwrap();
+    let mut ledger = RetainedWorkLedger::new(quote.turn_grant());
+    assert!(!reader.append(text, &mut ledger, &mut None).unwrap());
+    assert!(reader.append(text, &mut RetainedWorkLedger::new(quote.turn_grant()), &mut None).unwrap());
+    reader.finish_page().unwrap();
+    assert!(reader.acknowledge_action(0, resource, 0, quote.turn_grant()).is_some());
+    let mut verified = VerifiedWorldLanes::default();
+    let lane_kind = semio_ui_scene::Board2dSceneLane::Selection;
+    assert!(verified.store(generation, surface, key, lane_kind, &mut reader, quote.turn_grant()).is_some());
+    let lane = verified.get_mut(lane_kind).unwrap();
+    let pointer = lane.owner.original().unwrap().as_ptr();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 8 };
+    assert!(lane.begin_board_selection_read(&document, generation, surface, key, grant, &mut None).result.unwrap().is_none());
+    lane.bind_board_selection_document(&unstamped);
+    assert!(lane.begin_board_selection_read(&unstamped, generation, surface, key, grant, &mut None).result.unwrap().is_none());
+    lane.bind_board_selection_document(&document);
+
+    assert!(lane.begin_board_selection_read(&replacement, generation, surface, key, grant, &mut None).result.unwrap().is_none());
+    for (g, id, k) in [
+        (law["wrongGeneration"].as_u64().unwrap(), surface, key),
+        (generation, ui_contract::UiNodeId(law["wrongSurfaceId"].as_u64().unwrap() as _), key),
+        (generation, surface, law["wrongSurfaceKey"].as_str().unwrap()),
+    ] {
+        assert!(lane.begin_board_selection_read(&document, g, id, k, grant, &mut None).result.unwrap().is_none());
+        assert_eq!(lane.owner.original().unwrap().as_ptr(), pointer);
+    }
+    assert!(lane.begin_board_selection_read(&document, generation, surface, key, RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant }, &mut None).result.is_err());
+    assert_eq!(lane.owner.original().unwrap().as_ptr(), pointer);
+    let mut occupied = Some(1);
+    assert!(lane.begin_board_selection_read(&document, generation, surface, key, grant, &mut occupied).result.is_err());
+    assert_eq!(occupied, Some(1));
+    assert_eq!(lane.owner.original().unwrap().as_ptr(), pointer);
+    let mut actual = None;
+    let progress = lane.begin_board_selection_read(&document, generation, surface, key, grant, &mut actual).result.unwrap().unwrap();
+    assert_eq!(actual, Some(progress.retained_capacity_bytes));
+    let (shared, lease_id) = lane.board_selection_source(&document, generation, surface, key).unwrap();
+    assert_eq!(shared.as_ptr(), pointer);
+    assert!(lane.board_selection_source(&document, generation + 1, surface, key).is_none());
+    let alias = lane.selection_shared.original().unwrap().clone();
+    document.revision = ui_contract::UiRevision(law["supersedingRevision"].as_u64().unwrap());
+    assert!(lane.board_selection_source(&document, generation, surface, key).is_none());
+    assert!(lane.end_board_selection_read(&document, generation, surface, key, lease_id, grant).unwrap().is_none());
+    document.revision = ui_contract::UiRevision(law["documentRevision"].as_u64().unwrap());
+    document.generation = law["supersedingGeneration"].as_u64().unwrap();
+    assert!(lane.board_selection_source(&document, generation, surface, key).is_none());
+    document.generation = law["documentGeneration"].as_u64().unwrap();
+    let stamp = document.source_stamp().unwrap();
+    document.observe_page_source((stamp.0, stamp.1.wrapping_add(1)));
+    assert!(lane.board_selection_source(&document, generation, surface, key).is_none());
+    assert!(lane.end_board_selection_read(&document, generation, surface, key, lease_id, grant).unwrap().is_none());
+    assert!(document.bind_source(&document_lease));
+    assert!(lane.end_board_selection_read(&document, generation, surface, key, lease_id + 1, grant).unwrap().is_none());
+    assert!(lane.end_board_selection_read(&document, generation, surface, key, lease_id, grant).is_err());
+    assert_eq!(lane.board_selection_source(&document, generation, surface, key).unwrap().0.as_ptr(), pointer);
+    drop(alias);
+    assert!(lane.end_board_selection_read(&document, generation, surface, key, lease_id, grant).unwrap().is_some());
+    assert_eq!(lane.owner.original().unwrap().as_ptr(), pointer);
+    assert_eq!(lane.owner.original().unwrap(), text);
+    let restored = lane.owner.take_original().unwrap();
+    assert_eq!(restored, text);
+    drop(document);
+    drop(replacement);
+    drop(unstamped);
+    drop(make_document);
+    while !document_lease.close_step() {}
+}

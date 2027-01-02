@@ -23,6 +23,7 @@ path = "../../🧪️tests/🔬️unit/🦀️.rs"
 semio-framework-diagnostic.workspace = true
 semio-framework-3d-brep-spline-trim.workspace = true
 semio-framework-3d-brep-axial-face-preview.workspace = true
+semio-framework-3d-brep-planar-preview.workspace = true
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-3d-brep-surface.workspace = true
 semio-framework-3d-brep-curve.workspace = true

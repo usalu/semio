@@ -1,5 +1,5 @@
 import { requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+import { PICKED_FILE_CONTENT_PROBE_MAXIMUM_BYTES_V1, readPickedFileHeadV1, type PickedFileContentProbeV1, type PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import type { BrowserFrameDroppedFile, BrowserFramePickedFile } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 
 /** 🛬️ How many OS files the page holds for the Worker at once; the oldest is released first. */
@@ -14,6 +14,7 @@ export type WgpuPickedFiles = Readonly<{
   pick: (accept: string, signal?: AbortSignal) => Promise<BrowserFramePickedFile | null>;
   pickMany: (accept: string, signal?: AbortSignal) => Promise<readonly BrowserFramePickedFile[]>;
   read: (token: number, start: number, end: number) => Promise<Uint8Array>;
+  probe: (token: number, probe: PickedFileContentProbeV1, signal?: AbortSignal) => Promise<string | null>;
   take: (token: number) => File;
   release: (token: number) => void;
 }>;
@@ -46,6 +47,21 @@ export function createWgpuPickedFiles(): WgpuPickedFiles {
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end - start > WGPU_PICKED_FILE_RANGE_MAX_BYTES) throw new Error("wgpu-picked-files.range");
       return new Uint8Array(await file.slice(start, end).arrayBuffer());
     },
+    probe: async (token, probe, signal = new AbortController().signal) => {
+      signal.throwIfAborted();
+      const file = held.get(token);
+      if (file === undefined) throw new Error("wgpu-picked-files.unknown-token");
+      if (!Number.isSafeInteger(probe.headBytes) || probe.headBytes <= 0 || probe.headBytes > PICKED_FILE_CONTENT_PROBE_MAXIMUM_BYTES_V1) {
+        throw new Error("wgpu-picked-files.probe-extent");
+      }
+      const head = await readPickedFileHeadV1(file, probe.headBytes, signal);
+      signal.throwIfAborted();
+      if (held.get(token) !== file) throw new Error("wgpu-picked-files.unknown-token");
+      const inspected = await probe.inspect(head, signal);
+      signal.throwIfAborted();
+      if (held.get(token) !== file) throw new Error("wgpu-picked-files.unknown-token");
+      return inspected;
+    },
     take: (token) => {
       const file = held.get(token);
       if (file === undefined) throw new Error("wgpu-picked-files.unknown-token");
@@ -67,6 +83,7 @@ export function wgpuFormatClaimsJson(catalog: PickedFileFormatCatalogPortV1 | un
   const formats = (catalog?.descriptors() ?? []).map((claim) => ({
     ...claim,
     ...owned(claim.kindId),
+    ...(catalog?.probeOf?.(claim.kindId) === undefined ? {} : { hostProbe: true }),
     revisions: (catalog?.revisionsOf?.(claim.kindId) ?? []).map((revision) => ({ ...owned(revision.kindId), window: revision.window, contains: revision.contains })),
   }));
   return JSON.stringify({ formats });

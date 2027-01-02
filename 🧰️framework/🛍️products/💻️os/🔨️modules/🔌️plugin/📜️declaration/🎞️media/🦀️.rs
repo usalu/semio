@@ -127,6 +127,12 @@ impl ArtifactOutputChunks {
     /// ⚖️ The declared final byte length, `0` while unknown.
     pub fn declared_total(&self) -> usize { self.inner.declared.load(std::sync::atomic::Ordering::Acquire) }
 
+    /// 📈️ Gives physically queued progress only once the producer declares a total.
+    pub fn physical_progress(&self) -> (u64, u64) {
+        let total = self.declared_total() as u64;
+        ((self.bytes() as u64).min(total), total)
+    }
+
     /// 📏️ Returns the bounded output extent admitted by its owner.
     pub fn maximum(&self) -> usize { self.inner.maximum }
 
@@ -552,12 +558,45 @@ impl semio_framework_value::retirement::RetireOwned for ArtifactMediaExportHandl
 #[derive(semio_framework_value::RetireOwned)]
 pub struct ArtifactMediaExportPublishedStatus{pub mime_type:String,pub total_bytes:u64,pub port:String,pub schema:String,pub media_type:MediaType}
 
+/// 🪪️ Carries an app code across media retirement without copying the worker's diagnostic allocations.
+#[derive(Clone, Debug, semio_framework_value::RetireOwned)]
+pub struct ArtifactMediaAppRefusal {
+    code: [u8; 128],
+    length: usize,
+}
+
+impl ArtifactMediaAppRefusal {
+    /// 📥️ Projects an unscoped, parameterless app error from the authenticated runtime call.
+    pub fn from_fault(fault: &Fault) -> Option<Self> {
+        if fault.origin != FaultOrigin::App || fault.severity != semio_framework::Severity::Error
+            || *fault.scope != Default::default() || fault.params.is_some() || !fault.causes.is_empty()
+            || fault.domain.is_some() || fault.span.is_some() || fault.source.is_some() || fault.retryable
+        {
+            return None;
+        }
+        let bytes = fault.code.0.as_bytes();
+        let mut code = [0; 128];
+        if bytes.len() > code.len() || !semio_framework::manifest::is_fault_notice_code(&fault.code.0) {
+            return None;
+        }
+        code[..bytes.len()].copy_from_slice(bytes);
+        Some(Self { code, length: bytes.len() })
+    }
+
+    /// 📤️ Reconstructs the bounded diagnostic after retirement has accepted the original media owner.
+    pub fn into_fault(self) -> Fault {
+        let code = std::str::from_utf8(&self.code[..self.length]).expect("the media app code was validated");
+        Fault::new(FaultOrigin::App, FaultCode::new(code), "The app refused this media export.")
+    }
+}
+
 /// 📡️ Result of advancing one submitted media export by at most one worker slice.
 #[derive(Clone, Debug,semio_framework_value::RetireOwned)]
 pub enum ArtifactMediaExportPoll {
     Running { applied_progress: u64, total_bytes: u64, checkpoint_available: bool },
     Complete(ArtifactMediaExportResult),
     Cancelled,
+    AppRefused(ArtifactMediaAppRefusal),
     Failed(String),
 }
 

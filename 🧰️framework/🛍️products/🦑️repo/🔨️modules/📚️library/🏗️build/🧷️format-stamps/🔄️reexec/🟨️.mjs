@@ -9,6 +9,11 @@ import{restartProgressV1}from"./📈️progress/🟨️.mjs";
 import{enterRestartScopeV1,offerRestartCustodiesV1,quietWaitMillisecondsV1,settleRestartCustodiesV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{sealedPhaseV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import{replacementEnvironmentV1,requestReplacementV1,supervisionOfV1,takeReplacementRequestV1}from"./🤝️supervision/🟨️.mjs";
+/** 🔌️ The ticket of a command that only waited for host capacity, as the environment of its replacement, asked of the port that command hung up; this module runs on every start and imports nothing of it. */
+const queueTicketOf=error=>globalThis[Symbol.for("semio.hostQueueOutside.v1")]?.ticket(error);
+/** ✅️ Says that this text hands the ticket of a waiting command to the front door: a command goes outside only when every part it needs says so, because files reach a machine one by one.
+ * @see ../../🚪️door/🔄️restart/🟦️.ts `letWaitOutsideV1` asks */
+export const WAITS_OUTSIDE_V1=true;
 const protocol=formatStampProtocolV1(),policy=policySchema.$defs.Policy.const;
 const writeStderr=text=>{try{writeSync(2,text);}catch{}};
 const pause=milliseconds=>new Promise(accept=>setTimeout(accept,milliseconds));
@@ -68,13 +73,19 @@ export async function settleHalfEditedLoadV1(stale,{sleep=pause,quiet=quietWaitM
  const modified=age(stale.path);return modified!==undefined&&modified<rule.recentMilliseconds+(now()-started);
 }
 const policyText=(language,key,values)=>policy.texts[language][key].replace(/\{([a-z]+)\}/gu,(_,name)=>String(values[name]));
-/** ♻️ Runs the outermost command again as a new process with the current implementation when it yielded because a declared format stamp moved or its loaded implementation was edited (a peer edit while the run was queued or running): nested commands only propagate the exit code, and the restarts are bounded by the schema. A process that ran for `progressMilliseconds` and published something (`noteRestartProgressV1`; `progressed` answers it) before it yielded made progress, a run that only waited (a held lock, a queue) did not however long it ran, so the restart it asks for starts a new count: only restarts that keep failing early are a loop. A restart that was asked for by a run which only waited for a peer's graph build (`yielded` answers the environment of the next start after the front door waited for the ticket) is not a failed restart and does not count. A nested command names its cause on stderr before it yields, so the failed task tail that the lane of the outermost command reads can be classified. The custodies the failed run parked (the machine capacity grant) are offered to the replacement, which takes them over instead of queueing for them again, and are settled once it ended or none was started. The replacement is the only child of the process that started the command (`superviseReplacementsV1`): a replacement that needs another restart ends with a request instead of starting a child of its own, so the chain never grows and no failed worker keeps its memory and leases; the command line of a replacement is the one the registered resumptions rewrite (`registerRestartResumptionV1`), and the load failure of a module that is still being edited waits for it to settle instead of using up a restart (`settleHalfEditedLoadV1`).
+/** ♻️ Runs the outermost command again as a new process with the current implementation when it yielded because a declared format stamp moved or its loaded implementation was edited (a peer edit while the run was queued or running): nested commands only propagate the exit code, and the restarts are bounded by the schema. A process that ran for `progressMilliseconds` and published something (`noteRestartProgressV1`; `progressed` answers it) before it yielded made progress, a run that only waited (a held lock, a queue) did not however long it ran, so the restart it asks for starts a new count: only restarts that keep failing early are a loop. A restart that was asked for by a run which only waited for a peer's graph build (`yielded` answers the environment of the next start after the front door waited for the ticket) is not a failed restart and does not count. A command that only waited for host capacity names its ticket in the request and is no failed restart either: the front door waits for it outside. A nested command names its cause on stderr before it yields, so the failed task tail that the lane of the outermost command reads can be classified. The custodies the failed run parked (the machine capacity grant) are offered to the replacement, which takes them over instead of queueing for them again, and are settled once it ended or none was started. The replacement is the only child of the process that started the command (`superviseReplacementsV1`): a replacement that needs another restart ends with a request instead of starting a child of its own, so the chain never grows and no failed worker keeps its memory and leases; the command line of a replacement is the one the registered resumptions rewrite (`registerRestartResumptionV1`), and the load failure of a module that is still being edited waits for it to settle instead of using up a restart (`settleHalfEditedLoadV1`).
  * @see ./🧬️schema/🔣️.json */
 export async function runWithStaleReexecV1(run,{environment=process.env,outermost,argv=process.argv,execPath=process.execPath,execArgv=process.execArgv,launch=launchReplacementProcessV1,write=writeStderr,canRestart=()=>true,ranMilliseconds=Math.round(process.uptime()*1000),sleep=pause,yielded,now=()=>Date.now(),settle=settleHalfEditedLoadV1,parentPid=process.ppid,resume=resumedArgumentsV1,progressed=(started=>()=>restartProgressV1()>started)(restartProgressV1())}={}){
  const leave=enterRestartScopeV1(outermost===true);
  try{await run();return{status:"completed"};}
  catch(error){
   if(!canRestart())throw error;
+  const ticket=outermost?queueTicketOf(error):undefined;
+  if(ticket){
+   const supervisor=supervisionOfV1(environment,parentPid);if(!supervisor)throw error;
+   requestReplacementV1(supervisor,resume(argv,await retainRestartResumptionsV1(supervisor.pid)),ticket);
+   return{status:"yielded",code:protocol.exitCode};
+  }
   let stale=staleImplementationOfV1(error,environment);
   if(!stale){
    const dangling=danglingDependencyStoreOfV1(error);if(!dangling)throw error;
@@ -85,7 +96,7 @@ export async function runWithStaleReexecV1(run,{environment=process.env,outermos
   if(stale.origin==="edit"&&sealedPhaseV1(error))throw error;
   const supervised=outermost?supervisionOfV1(environment,parentPid):undefined,replace=async(delta,args)=>{
    if(!supervised)return{status:"reexecuted",code:await superviseReplacementsV1({launch,execPath,execArgv,argv:resume(args),environment,first:delta})};
-   try{requestReplacementV1(supervised,resume(args,await retainRestartResumptionsV1(parentPid)),delta);}catch(failure){write(String(failure?.message??failure)+"\n");return{status:"exhausted",code:protocol.exitCode};}
+   try{requestReplacementV1(supervised,resume(args,await retainRestartResumptionsV1(supervised.pid)),delta);}catch(failure){write(String(failure?.message??failure)+"\n");return{status:"exhausted",code:protocol.exitCode};}
    return{status:"yielded",code:protocol.exitCode};
   };
   if(outermost&&yielded&&stale.origin==="exit"){const extra=await yielded(environment);if(extra){const handover=supervised?{}:await offerRestartCustodiesV1(environment);return await replace({...handover,...extra},argv);}}

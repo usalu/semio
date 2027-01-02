@@ -5,6 +5,7 @@ import { iconMaskFade } from "../🎨️material/mask-fade.ts";
 import { ICON_SOURCE_LAYER } from "../🖋️drawing/🗂️layers/🟦️.ts";
 import type { IconDrawingSection } from "../🖋️drawing/📤️svg/🟦️.ts";
 import { Slices } from "../🖋️drawing/⏱️slices/🟦️.ts";
+import { createRasterPngRows, rasterPngDensityChunk } from "./🧵️png-rows.ts";
 
 /** 🗺️ How one raster request splits into surfaces, vector sections and a background. */
 export interface IconRasterPlan {
@@ -27,7 +28,7 @@ export function iconRasterPlan(request: Pick<IconRenderRequest, "background" | "
   const drawing = request.drawing ?? {};
   const opacity = drawing.fillOpacity ?? 1;
   const mappings = new Map(drawing.layerMappings?.map((mapping) => [mapping.source, mapping]));
-  const restyled = [...mappings.values()].some((mapping) => mapping.visible !== false && mapping.fillColor !== undefined);
+  const restyled = [...mappings.values()].some((mapping) => mapping.visible !== false && (mapping.fillColor !== undefined || (mapping.opacity !== undefined && mapping.opacity !== 1)));
   const layerOpacity = new Map<string, number>();
   for (const [source, mapping] of mappings) {
     if (mapping.visible !== false && mapping.opacity !== undefined && mapping.opacity !== 1) {
@@ -168,7 +169,18 @@ function releaseRasterRenderer(owner: RasterRenderer, failed: boolean): void {
 }
 
 const RASTER_TILE_EDGE = 4096;
-type PaintRasterTile = (surface: HTMLCanvasElement, x: number, y: number) => void;
+export type PaintRasterTile = (surface: HTMLCanvasElement, x: number, y: number) => void;
+export type RasterTileRows = Readonly<{ maximumHeight: number; complete(y: number, height: number): Promise<void> }>;
+type RasterTilePainter = (paint: PaintRasterTile, rows: RasterTileRows) => Promise<void>;
+type PaintedTile = Readonly<{ x: number; y: number; width: number; height: number }>;
+const RASTER_STRIP_HEIGHT = 512;
+const RASTER_SINGLE_CANVAS_PIXELS = 16 * 1024 * 1024;
+
+/** 🖼️ Keeps large sheets below the full-canvas allocation budget. */
+export function shouldStreamIconRaster(width: number, height: number): boolean {
+  return width * height > RASTER_SINGLE_CANVAS_PIXELS;
+}
+
 
 function rasterTileExtent(requested: number, limit: number): number {
   const maximum = Math.min(RASTER_TILE_EDGE, limit);
@@ -180,7 +192,7 @@ function rasterTileExtent(requested: number, limit: number): number {
  * `(ambient + sun · max(n·l, 0)) · diffuse + emissive`, linear, without tone mapping.
  * Paint synchronously while the renderer owns the borrowed surface.
  */
-function* paintIconSurfaceTiles(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, paint: PaintRasterTile, section?: IconRenderRequest["section"], bounds?: THREE.Box3, excluded?: ReadonlySet<string>): Generator<void> {
+function* paintIconSurfaceTiles(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, paint: PaintRasterTile, section?: IconRenderRequest["section"], bounds?: THREE.Box3, excluded?: ReadonlySet<string>, maximumHeight = RASTER_TILE_EDGE): Generator<PaintedTile> {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) {
     throw new RangeError("Raster dimensions must be positive integers");
   }
@@ -204,7 +216,7 @@ function* paintIconSurfaceTiles(scene: THREE.Scene, camera: THREE.Camera, width:
     const renderbuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
     const limitX = Math.min(viewport?.[0] ?? 0, renderbuffer), limitY = Math.min(viewport?.[1] ?? 0, renderbuffer);
     if (gl.isContextLost() || !Number.isSafeInteger(limitX) || !Number.isSafeInteger(limitY) || limitX < 1 || limitY < 1) throw rasterSizeError();
-    const stepX = rasterTileExtent(width, limitX), stepY = rasterTileExtent(height, limitY);
+    const stepX = rasterTileExtent(width, limitX), stepY = rasterTileExtent(height, Math.min(limitY, maximumHeight));
     const tiled = stepX !== width || stepY !== height;
     renderer.localClippingEnabled = section !== undefined;
     const planes = section ? sectionPlanes(section) : null;
@@ -269,7 +281,7 @@ function* paintIconSurfaceTiles(scene: THREE.Scene, camera: THREE.Camera, width:
       renderer.render(scene, fitted);
       requireExactSize(tileWidth, tileHeight);
       paint(renderer.domElement, x, y);
-      if (x + tileWidth < width || y + tileHeight < height) yield;
+      yield { x, y, width: tileWidth, height: tileHeight };
     }
     failed = false;
   } finally {
@@ -286,9 +298,16 @@ export function paintIconSurfaces(scene: THREE.Scene, camera: THREE.Camera, widt
 }
 
 /** ⏳️ Paints a raster shot with cancellation between GPU tiles. */
-export async function paintIconSurfacesInSlices(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, paint: PaintRasterTile, section?: IconRenderRequest["section"], bounds?: THREE.Box3, excluded?: ReadonlySet<string>, signal?: AbortSignal): Promise<void> {
+export async function paintIconSurfacesInSlices(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, paint: PaintRasterTile, section?: IconRenderRequest["section"], bounds?: THREE.Box3, excluded?: ReadonlySet<string>, signal?: AbortSignal, rows?: RasterTileRows): Promise<void> {
   const slices = new Slices(signal);
-  for (const _ of paintIconSurfaceTiles(scene, camera, width, height, shadowEnabled, paint, section, bounds, excluded)) await slices.pause();
+  for (const tile of paintIconSurfaceTiles(scene, camera, width, height, shadowEnabled, paint, section, bounds, excluded, rows?.maximumHeight)) {
+    const endOfRow = tile.x + tile.width === width;
+    if (rows && endOfRow) {
+      signal?.throwIfAborted();
+      await rows.complete(tile.y, tile.height);
+    }
+    if (!endOfRow || tile.y + tile.height < height) await slices.pause();
+  }
 }
 
 /** 📸️ Copies a rendered surface when the caller needs a standalone canvas. */
@@ -387,6 +406,11 @@ export async function composeIconRaster(plan: IconRasterPlan, surfaces: RasterSu
   signal?.throwIfAborted();
   const png = await declareIconPngDensity(blob, resolution, signal);
   signal?.throwIfAborted();
+  return rasterDataUrl(png, signal);
+}
+
+function rasterDataUrl(png: Blob, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     const abort = () => reader.abort();
@@ -399,25 +423,97 @@ export async function composeIconRaster(plan: IconRasterPlan, surfaces: RasterSu
   });
 }
 
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+/** 📐️ Composites and encodes a large sheet one horizontal strip at a time. */
+export async function composeIconRasterStrips(plan: IconRasterPlan, surfaces: RasterTilePainter | null, vectorMarkup: string, width: number, height: number, resolution = 96, signal?: AbortSignal, progress?: (completedRows: number) => void): Promise<string> {
+  signal?.throwIfAborted();
+  const namespace = "http://www.w3.org/2000/svg";
+  const root = new DOMParser().parseFromString(vectorMarkup, "image/svg+xml").documentElement;
+  if (root.namespaceURI !== namespace || root.localName !== "svg") throw new Error("Invalid raster vector markup");
+  root.setAttribute("x", "0");
+  root.setAttribute("y", "0");
+  root.setAttribute("width", String(width));
+  root.setAttribute("height", String(height));
+  const vector = new Blob([new XMLSerializer().serializeToString(root)]);
+  const canvas = document.createElement("canvas");
+  const maximumHeight = Math.min(height, RASTER_STRIP_HEIGHT);
+  const encoder = createRasterPngRows(width, height, resolution, signal);
+  const slices = new Slices(signal);
+  let context: CanvasRenderingContext2D | undefined, top = 0;
+  const begin = (y: number, rows: number) => {
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== rows) canvas.height = rows;
+    const drawing = canvas.getContext("2d", { willReadFrequently: true });
+    if (!drawing) throw new Error("2d canvas unavailable");
+    drawing.globalCompositeOperation = "source-over";
+    drawing.globalAlpha = 1;
+    drawing.clearRect(0, 0, width, rows);
+    if (plan.background) {
+      drawing.fillStyle = plan.background;
+      drawing.fillRect(0, 0, width, rows);
+    }
+    drawing.globalAlpha = plan.surfaceOpacity;
+    top = y;
+    return drawing;
+  };
+  const complete = async (y: number, rows: number) => {
+    signal?.throwIfAborted();
+    const drawing = context;
+    if (!drawing || top !== y || canvas.height !== rows) throw new Error("Raster strip was not initialized");
+    const viewport = `<svg xmlns="${namespace}" width="${width}" height="${rows}"><g transform="translate(0 ${-y})">`;
+    const url = URL.createObjectURL(new Blob([viewport, vector, "</g></svg>"], { type: "image/svg+xml;charset=utf-8" }));
+    const image = new Image();
+    try {
+      image.src = url;
+      await awaitRasterWork(() => image.decode(), signal);
+      signal?.throwIfAborted();
+      drawing.globalAlpha = 1;
+      drawing.drawImage(image, 0, 0);
+      if (plan.ellipse) {
+        drawing.globalCompositeOperation = "destination-in";
+        drawing.beginPath();
+        drawing.ellipse(width / 2, height / 2 - y, width / 2, height / 2, 0, 0, Math.PI * 2);
+        drawing.fill();
+      }
+    } finally {
+      image.removeAttribute("src");
+      URL.revokeObjectURL(url);
+    }
+    const chunkRows = Math.max(1, Math.floor(1024 * 1024 / (width * 4)));
+    for (let start = 0; start < rows; start += chunkRows) {
+      signal?.throwIfAborted();
+      const count = Math.min(chunkRows, rows - start);
+      await encoder.write(drawing.getImageData(0, start, width, count).data, count);
+      if (slices.spent()) await slices.pause();
+    }
+    context = undefined;
+    progress?.(y + rows);
+  };
+  try {
+    if (surfaces) {
+      await surfaces((surface, x, y) => {
+        if (x === 0) context = begin(y, surface.height);
+        if (!context || top !== y || canvas.height !== surface.height) throw new Error("Raster tiles changed strip geometry");
+        context.drawImage(surface, x, 0);
+      }, { maximumHeight, complete });
+    } else {
+      for (let y = 0; y < height; y += maximumHeight) {
+        const rows = Math.min(maximumHeight, height - y);
+        context = begin(y, rows);
+        await complete(y, rows);
+      }
+    }
+    return await rasterDataUrl(await encoder.finish(), signal);
+  } catch (error) {
+    await encoder.cancel(error).catch(() => undefined);
+    throw error;
+  } finally {
+    canvas.width = canvas.height = 0;
   }
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 /** 📏️ Inserts one PNG density chunk after the header, reusing the original bytes for other chunks. */
 export async function declareIconPngDensity(source: Blob, resolution: number, signal?: AbortSignal): Promise<Blob> {
-  const density = new Uint8Array(21);
-  const chunk = new DataView(density.buffer);
-  chunk.setUint32(0, 9);
-  density.set([0x70, 0x48, 0x59, 0x73], 4);
-  chunk.setUint32(8, Math.round(resolution / 0.0254));
-  chunk.setUint32(12, Math.round(resolution / 0.0254));
-  density[16] = 1;
-  chunk.setUint32(17, crc32(density.subarray(4, 17)));
+  const density = rasterPngDensityChunk(resolution);
   const parts: BlobPart[] = [];
   let start = 0;
   for (let at = 8; at < source.size;) {

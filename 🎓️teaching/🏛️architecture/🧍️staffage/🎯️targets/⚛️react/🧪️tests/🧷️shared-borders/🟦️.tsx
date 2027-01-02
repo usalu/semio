@@ -1,11 +1,12 @@
 /** 🧷️ Grouped buttons and segmented choices use the shared border mechanism: one frame, one cell divider per seam.
  * @see ./🥒️.feature — the scenarios
  */
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, ButtonGroup, Notice, Segmented } from "../../🔨️modules/🪟️chrome/🟦️.tsx";
+import disclosure from "./🔣️disclosure.json";
+import { Button, ButtonGroup, Disclosure, Notice, PageFrame, Segmented } from "../../🔨️modules/🪟️chrome/🟦️.tsx";
 
 const source = (path: string): string => readFileSync(resolve(import.meta.dirname, "../../🔨️modules", path), "utf8");
 
@@ -13,6 +14,22 @@ const tokens = (element: Element): string[] => element.className.toString().spli
 
 describe("🧷️ shared borders", () => {
   afterEach(cleanup);
+
+  it.each(disclosure)("keeps native disclosure and shared edges ($name)", ({ open, summaryHidden, grouped }) => {
+    const { container } = render(<Disclosure label="Options" grouped={grouped} open={open} summaryHidden={summaryHidden}><Button>Export</Button></Disclosure>);
+    const details = container.querySelector("details")!;
+    const summary = details.querySelector("summary")!;
+    expect(details.open).toBe(open);
+    expect(summary.hidden).toBe(summaryHidden);
+    expect(details.hasAttribute("data-shared-border-cell")).toBe(grouped);
+    expect(summary.hasAttribute("data-shared-border-frame")).toBe(true);
+    expect(summary.getAttribute("data-shared-border-edges")).toBe("");
+    if (!summaryHidden) {
+      fireEvent.click(summary);
+      expect(details.open).toBe(!open);
+      expect(details.querySelector("button")?.textContent).toBe("Export");
+    }
+  });
 
   it("draws a button group as one frame with cell buttons", () => {
     const { container } = render(
@@ -45,6 +62,7 @@ describe("🧷️ shared borders", () => {
     const { container } = render(<Segmented label="Pick" value={1} onChange={() => undefined} options={[{ value: 1, label: "One" }, { value: 2, label: "Two" }, { value: 3, label: "Three" }]} />);
     const group = container.querySelector('[role="radiogroup"]')!;
     expect(group.hasAttribute("data-shared-border-frame")).toBe(true);
+    expect(tokens(group)).toContain("flex-1");
     const radios = [...group.querySelectorAll('[role="radio"]')];
     expect(radios).toHaveLength(3);
     for (const radio of radios) {
@@ -98,6 +116,17 @@ describe("🧷️ shared borders", () => {
     const context = source("🪟️chrome/📋️context/🟦️.tsx");
     expect(context).toMatch(/<SharedBorderRow [^>]+orientation="vertical" role="menu"/u);
     expect(context).toContain('role="menuitem" data-shared-border-cell=""');
+  });
+
+  it("uses the page heading row for adjacent toolbar actions", () => {
+    const { getByRole } = render(<PageFrame page="tools" title="Playground" actions={<><Button>Copy</Button><Button>Export</Button></>}>Canvas</PageFrame>);
+    const parent = getByRole("heading", { name: "Playground" }).closest("header");
+    expect(parent?.hasAttribute("data-shared-border-cells")).toBe(true);
+    for (const name of ["Copy", "Export"]) {
+      const button = getByRole("button", { name });
+      expect(button.parentElement).toBe(parent);
+      expect(button.hasAttribute("data-shared-border-cell")).toBe(true);
+    }
   });
 
   it("shows the navbar search only where it has room, never squeezed to zero width beside the language choice", () => {

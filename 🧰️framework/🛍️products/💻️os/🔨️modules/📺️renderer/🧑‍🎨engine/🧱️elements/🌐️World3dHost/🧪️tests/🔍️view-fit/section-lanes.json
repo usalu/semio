@@ -1,0 +1,174 @@
+[
+  {
+    "name": "face kept",
+    "positions": [
+      -4,
+      -1,
+      0,
+      -2,
+      1,
+      0
+    ],
+    "edges": [],
+    "click": [
+      -3,
+      0,
+      0
+    ],
+    "hit": true
+  },
+  {
+    "name": "face removed",
+    "positions": [
+      2,
+      -1,
+      0,
+      4,
+      1,
+      0
+    ],
+    "edges": [],
+    "click": [
+      3,
+      0,
+      0
+    ],
+    "hit": false
+  },
+  {
+    "name": "edge kept",
+    "positions": [],
+    "edges": [
+      -4,
+      0,
+      0,
+      -2,
+      0,
+      0
+    ],
+    "click": [
+      -3,
+      0,
+      0
+    ],
+    "hit": true
+  },
+  {
+    "name": "edge removed",
+    "positions": [],
+    "edges": [
+      2,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    "click": [
+      3,
+      0,
+      0
+    ],
+    "hit": false
+  },
+  {
+    "name": "mixed edge kept",
+    "positions": [
+      2,
+      -1,
+      0,
+      4,
+      1,
+      0
+    ],
+    "edges": [
+      -4,
+      0,
+      0,
+      -2,
+      0,
+      0
+    ],
+    "click": [
+      -3,
+      0,
+      0
+    ],
+    "hit": true
+  },
+  {
+    "name": "mixed crossing edge",
+    "positions": [
+      2,
+      -1,
+      0,
+      4,
+      1,
+      0
+    ],
+    "edges": [
+      -3,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    "click": [
+      -2,
+      0,
+      0
+    ],
+    "hit": true
+  },
+  {
+    "name": "mixed face kept",
+    "positions": [
+      -4,
+      -1,
+      0,
+      -2,
+      1,
+      0
+    ],
+    "edges": [
+      2,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    "click": [
+      -3,
+      0,
+      0
+    ],
+    "hit": true
+  },
+  {
+    "name": "mixed removed",
+    "positions": [
+      2,
+      -1,
+      0,
+      4,
+      1,
+      0
+    ],
+    "edges": [
+      2,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    "click": [
+      3,
+      0,
+      0
+    ],
+    "hit": false
+  }
+]

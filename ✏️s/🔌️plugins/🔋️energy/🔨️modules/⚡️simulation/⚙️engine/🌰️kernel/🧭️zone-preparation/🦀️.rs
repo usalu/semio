@@ -153,7 +153,11 @@ impl TimestepWork {
                             velocity_squared_coefficient: infiltration.velocity_squared_term_coefficient,
                             stack_height_m: infiltration.stack_height_m,
                         };
-                        work.infiltration_flow_m3_s += infiltration_flow_m3_s(&specification, zone.volume_m3, geometry.exterior_area_m2, self.weather.current.dry_bulb_c, work.zone_temp_c, self.weather.current.wind_speed_m_s, self.weather.current.atmospheric_pressure_pa);
+                        let areas = crate::air_exchange::InfiltrationAreas {
+                            exterior_m2: geometry.exterior_area_m2,
+                            exterior_wall_m2: geometry.exterior_wall_area_m2,
+                        };
+                        work.infiltration_flow_m3_s += infiltration_flow_m3_s(&specification, zone.volume_m3, areas, self.weather.current.dry_bulb_c, work.zone_temp_c, self.weather.current.wind_speed_m_s, self.weather.current.atmospheric_pressure_pa);
                     }
                     work.cursor += 1;
                 } else {

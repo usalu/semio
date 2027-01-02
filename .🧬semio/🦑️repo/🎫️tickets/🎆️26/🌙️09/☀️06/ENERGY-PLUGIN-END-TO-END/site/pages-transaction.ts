@@ -72,6 +72,8 @@ function restoreActiveFile(site: string, transaction: string, old: string, row: 
  assertImage(restore, row.old);
  fsyncFile(restore);
  probe("after:prepare-restore:" + row.name);
+ assertImage(restore, row.old);
+ assertImage(installed, row.next);
  durableRename(restore, installed);
  probe("after:restore:" + row.name);
 }
@@ -86,7 +88,15 @@ function recover(site:string,transaction:string,probe:(phase:string)=>void=()=>{
  for(const row of journal.trees){const staged=join(next,row.slot),installed=join(site,row.name);if(exists(staged))assertImage(staged,row.next);if(exists(installed))assertImage(installed,row.next);if(exists(staged)===exists(installed))throw Error("Pages transaction tree custody changed: "+row.name);if(journal.state==="committed"&&!exists(installed))throw Error("Committed Pages tree missing: "+row.name);}
  if(journal.state==="prepared"){
   for(const row of [...journal.files].reverse())restoreActiveFile(site,transaction,old,row,probe);
-  for(const row of [...journal.trees].reverse()){const installed=join(site,row.name);if(exists(installed)){probe("before:restore:"+row.name);durableRename(installed,join(next,row.slot));probe("after:restore:"+row.name);}}
+  for (const row of [...journal.trees].reverse()) {
+   const installed = join(site, row.name), staged = join(next, row.slot);
+   if (!exists(installed)) continue;
+   probe("before:restore:" + row.name);
+   assertImage(installed, row.next);
+   if (exists(staged)) throw Error("Pages rollback tree slot already exists: " + row.name);
+   durableRename(installed, staged);
+   probe("after:restore:" + row.name);
+  }
   for(const row of journal.files)assertImage(join(site,row.name),row.old);
  }
  if(journal.state==="committed"){
@@ -165,9 +175,33 @@ export async function withPagesTransaction<T>(input:string,body:(transaction:{re
    await validate("before");
    for(const row of journal.files){assertImage(join(site,row.name),row.old);assertImage(join(transaction,"old",row.slot),row.old);assertImage(join(transaction,"next",row.slot),row.next);}
    for(const row of journal.trees){assertImage(join(transaction,"next",row.slot),row.next);if(exists(join(site,row.name)))throw Error("Pages tree appeared: "+row.name);}
-   for(const row of journal.trees){await checkpoint("before:"+row.name);if(exists(join(site,row.name)))throw Error("Pages tree appeared: "+row.name);durableRename(join(transaction,"next",row.slot),join(site,row.name));await checkpoint("after:"+row.name);}
-   for(const row of journal.files){assertImage(join(site,row.name),row.old);await checkpoint("before:"+row.name);durableRename(join(transaction,"next",row.slot),join(site,row.name));await checkpoint("after:"+row.name);}
-   await validate("after");await checkpoint("before:commit");journal.state="committed";save(transaction,journal);await checkpoint("after:commit");recover(site,transaction,undefined,true,completion);
+   for (const row of journal.trees) {
+    await checkpoint("before:" + row.name);
+    const staged = join(transaction, "next", row.slot), installed = join(site, row.name);
+    assertImage(staged, row.next);
+    if (exists(installed)) throw Error("Pages tree appeared: " + row.name);
+    durableRename(staged, installed);
+    await checkpoint("after:" + row.name);
+   }
+   for (const row of journal.files) {
+    await checkpoint("before:" + row.name);
+    const staged = join(transaction, "next", row.slot), installed = join(site, row.name);
+    assertImage(staged, row.next);
+    assertImage(installed, row.old);
+    durableRename(staged, installed);
+    await checkpoint("after:" + row.name);
+   }
+   await checkpoint("before:commit");
+   await validate("after");
+   for (const row of [...journal.files, ...journal.trees]) {
+    const staged = join(transaction, "next", row.slot);
+    if (exists(staged)) throw Error("Pages transaction still holds an installed image: " + row.name);
+    assertImage(join(site, row.name), row.next);
+   }
+   journal.state = "committed";
+   save(transaction, journal);
+   await checkpoint("after:commit");
+   recover(site, transaction, undefined, true, completion);
   }catch(error){if(published)try{recover(site,transaction);}catch(failure){throw new AggregateError([error,failure],"Pages recovery refused; journal retained at "+transaction);}throw error;}finally{if(!published&&exists(temp))removeOwned(temp,site);}
  }});}finally{lease.release();}
 }

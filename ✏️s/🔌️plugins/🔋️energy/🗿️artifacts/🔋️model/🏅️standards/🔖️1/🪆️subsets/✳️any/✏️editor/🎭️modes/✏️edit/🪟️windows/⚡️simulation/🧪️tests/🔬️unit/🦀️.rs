@@ -292,7 +292,7 @@ fn getting_started_uses_localized_tree_nodes_and_actual_run_actions() {
 
 #[test]
 fn captured_station_is_rendered_only_for_its_selected_revision() {
-    let station: transient::CapturedStation = semio_framework_pack_json::from_json_str(include_str!("captured-station.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let law: serde_json::Value = serde_json::from_str(include_str!("captured-station.json")).unwrap();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("portable-preview.json")).unwrap();
     let selected = store::ArtifactLink {
         target: semio_framework_artifact_reference::ArtifactRef::parse_uri(fixture["target"].as_str().unwrap()).unwrap(),
@@ -306,6 +306,15 @@ fn captured_station_is_rendered_only_for_its_selected_revision() {
     let mut linked_weather = crate::session::denver_summary().unwrap().clone();
     linked_weather.location = "Wrong linked station".into();
     let linked = epw_binding::Station::ready(semio_framework_pack_json::to_json_string(&selected), linked_weather);
+    let revision = serde_json::from_value(law["revision"].clone()).unwrap();
+    let mut captured_weather = crate::session::denver_summary().unwrap().clone();
+    captured_weather.location = law["location"].as_str().unwrap().into();
+    let value = epw_binding::Station::ready(semio_framework_pack_json::to_json_string(&selected), &captured_weather);
+    let station = transient::CapturedStation { revision, station: value };
+    let answer = semio_framework_pack_json::to_json_string(&station);
+    for (revision, expected) in [(Some(revision), true), (Some([8; 32]), false), (None, false)] {
+        assert_eq!(!epw_binding::current_station_writes("station-window", &answer, Some(&selected), revision).is_empty(), expected);
+    }
     let view = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&linked), captured_station: Some(station) };
     let model = crate::model::Model::default();
     for locale in [Locale::En, Locale::De] {

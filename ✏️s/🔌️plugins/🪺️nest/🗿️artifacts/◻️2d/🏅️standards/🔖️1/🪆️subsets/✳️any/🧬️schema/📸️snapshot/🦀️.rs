@@ -390,64 +390,85 @@ pub fn packing_source(snapshot: &Nest2dSnapshot) -> String {
     }
 }
 
-/// 🔐️ Returns the versioned identity of every authored linear-plan field.
-pub fn linear_source_identity(plan: &Nest2dLinearSnapshot) -> String {
-    use std::fmt::Write;
-    let bits = |value: f64| if value == 0.0 { 0u64 } else { value.to_bits() };
-    let mut hash = semio_framework_hash::Sha256::new();
-    hash.update(b"semio.nest.linear.v2\0");
-    hash.update(&(plan.curve.len() as u64).to_be_bytes());
-    for point in &plan.curve { for coordinate in point { hash.update(&bits(*coordinate).to_be_bytes()); } }
-    hash.update(&(plan.elements.len() as u64).to_be_bytes());
-    for element in &plan.elements {
-        hash.update(&(element.part_id.len() as u64).to_be_bytes());
-        hash.update(element.part_id.as_bytes());
-        hash.update(&element.copy.to_be_bytes());
-        for point in [element.start, element.end] { for coordinate in point { hash.update(&bits(coordinate).to_be_bytes()); } }
-        match element.pinned_distance { Some(distance) => { hash.update(&[1]); hash.update(&bits(distance).to_be_bytes()); }, None => hash.update(&[0]) }
+#[path = "🔏️linear-source/🦀️.rs"]
+mod linear_identity;
+pub use linear_identity::{linear_curve_identity, linear_group_coordinate_identity, linear_source_identity, LinearSourcePreparation};
+
+/// 🔏️ Incrementally identifies one immutable pair of Curve result spans.
+pub struct LinearResultPreparation {
+    hash: Option<semio_framework_hash::Sha256>,
+    placements: (usize, usize),
+    unplaced: (usize, usize),
+    missing: bool,
+    index: usize,
+    id_bytes: usize,
+}
+
+impl LinearResultPreparation {
+    /// 🌱️ Starts the existing result identity over the selected frozen rows.
+    pub fn new(placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> Self {
+        let mut hash = semio_framework_hash::Sha256::new();
+        hash.update(b"semio.nest.linear-result.v1\0");
+        hash.update(&(placements.len() as u64).to_be_bytes());
+        Self { hash: Some(hash), placements: (placements.as_ptr() as usize, placements.len()), unplaced: (unplaced.as_ptr() as usize, unplaced.len()), missing: false, index: 0, id_bytes: 0 }
     }
-    hash.update(&bits(plan.gap).to_be_bytes());
-    hash.update(&[match plan.priority {
-        Nest2dLinearPriority::Input => 0,
-        Nest2dLinearPriority::LongestFirst => 1,
-        Nest2dLinearPriority::ShortestFirst => 2,
-    }]);
-    let mut result = String::from("linear-v2:");
-    for byte in hash.finalize() { write!(&mut result, "{byte:02x}").expect("writing to String"); }
-    result
+
+    fn check(&self, placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> Result<(), &'static str> {
+        if self.hash.is_none() || self.placements != (placements.as_ptr() as usize, placements.len()) || self.unplaced != (unplaced.as_ptr() as usize, unplaced.len()) { return Err("Curve result digest source changed"); }
+        Ok(())
+    }
+
+    /// ⏱️ Quotes one bounded ID page or section transition before any hashing work.
+    pub fn next_work(&self, placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> Result<u64, &'static str> {
+        self.check(placements, unplaced)?;
+        let key = if self.missing { unplaced.get(self.index) } else { placements.get(self.index).map(|row| &row.instance) };
+        match key {
+            Some(key) => Ok(1 + u64::try_from(key.part_id.len().checked_sub(self.id_bytes).ok_or("Curve result ID cursor changed")?.min(64)).map_err(|_| "Curve result ID work overflow")?),
+            None => Ok(1),
+        }
+    }
+
+    /// ➡️ Advances one ID page or section transition while the original rows remain immutable.
+    pub fn advance(&mut self, placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> Result<Option<[u8; 32]>, &'static str> {
+        self.check(placements, unplaced)?;
+        let row = if self.missing { None } else { placements.get(self.index) };
+        let key = if self.missing { unplaced.get(self.index) } else { row.map(|row| &row.instance) };
+        let Some(key) = key else {
+            if !self.missing {
+                self.hash.as_mut().expect("digest active").update(&(unplaced.len() as u64).to_be_bytes());
+                self.missing = true; self.index = 0;
+                return Ok(None);
+            }
+            return Ok(Some(self.hash.take().expect("digest active").finalize()));
+        };
+        let id = key.part_id.as_bytes();
+        let hash = self.hash.as_mut().expect("digest active");
+        if self.id_bytes == 0 { hash.update(&(id.len() as u64).to_be_bytes()); }
+        let end = id.len().min(self.id_bytes.saturating_add(64));
+        hash.update(&id[self.id_bytes..end]); self.id_bytes = end;
+        if end < id.len() { return Ok(None); }
+        hash.update(&key.copy.to_be_bytes());
+        if let Some(row) = row {
+            for value in [row.distance, row.translation[0], row.translation[1], row.angle] {
+                hash.update(&(if value == 0.0 { 0 } else { value.to_bits() }).to_be_bytes());
+            }
+        }
+        self.id_bytes = 0; self.index += 1;
+        Ok(None)
+    }
 }
 
 /// 🧷️ Identifies the exact ordered rows an undo operation is allowed to replace.
 pub fn linear_result_identity(placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> String {
-    use semio_framework_hash::Sha256;
     use std::fmt::Write;
-
-    fn key(hash: &mut Sha256, instance: &Nest2dInstanceKey) {
-        hash.update(&(instance.part_id.len() as u64).to_be_bytes());
-        hash.update(instance.part_id.as_bytes());
-        hash.update(&instance.copy.to_be_bytes());
-    }
-
-    let mut hash = Sha256::new();
-    hash.update(b"semio.nest.linear-result.v1\0");
-    hash.update(&(placements.len() as u64).to_be_bytes());
-    for row in placements {
-        key(&mut hash, &row.instance);
-        for value in [row.distance, row.translation[0], row.translation[1], row.angle] {
-            let bits = if value == 0.0 { 0 } else { value.to_bits() };
-            hash.update(&bits.to_be_bytes());
+    let mut preparation = LinearResultPreparation::new(placements, unplaced);
+    loop {
+        if let Some(digest) = preparation.advance(placements, unplaced).expect("immutable Curve result spans") {
+            let mut identity = String::from("linear-result-v1:");
+            for byte in digest { write!(identity, "{byte:02x}").expect("writing to String"); }
+            return identity;
         }
     }
-    hash.update(&(unplaced.len() as u64).to_be_bytes());
-    for instance in unplaced {
-        key(&mut hash, instance);
-    }
-
-    let mut identity = String::from("linear-result-v1:");
-    for byte in hash.finalize() {
-        write!(identity, "{byte:02x}").expect("writing to String");
-    }
-    identity
 }
 
 /// ⚙️ The nesting rules of the document.

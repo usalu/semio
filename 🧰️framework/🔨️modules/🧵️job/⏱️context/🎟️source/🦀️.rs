@@ -6,7 +6,7 @@ use semio_framework_job_context_ledger::origin::{OriginalReturnSource,OriginalRe
 
 #[path="🏠️native/🦀️.rs"]
 mod native;
-pub use native::{ORIGINAL_NATIVE_SOURCE_CAPACITY,OriginalNativeLease,OriginalNativeRetirement,OriginalNativeBorrow,OriginalNativeBorrowed,OriginalNativeRecipientIdentity,OriginalNativeRecipientClosed,OriginalNativeRetiredWitness};
+pub use native::{ORIGINAL_NATIVE_SOURCE_CAPACITY,OriginalNativeLease,OriginalNativeRetirement,OriginalNativeBorrow,OriginalNativeBorrowed,OriginalNativeRecipientIdentity,OriginalNativeRecipientClosed,OriginalNativeRetiredWitness,OriginalNativeRetirementScope};
 const SOURCE_CONTROL_WORK:u64=1;
 fn pay_source_close_metadata(effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->Result<bool,(ValueError,u128)>{let remaining=effect.remaining_work_units().map_err(|error|(error,0))?;if remaining<SOURCE_CONTROL_WORK{return Ok(false)}match effect.performed(SOURCE_CONTROL_WORK){Ok(true)=>Ok(true),Ok(false)=>Err((ValueError::literal(ValueRefusalKind::WorkLimit,"Source close exceeded its original Work grant"),u128::from(SOURCE_CONTROL_WORK))),Err(error)=>Err((error,0))}}
 type SourceClockOwner=semio_framework_value_retained_clone::retirement::controlled::RetainedOwnerGate<semio_framework_job_clock::OriginalSourceClock>;

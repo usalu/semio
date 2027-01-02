@@ -437,14 +437,31 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
     }
   };
   await slices.drain(edges());
-  for (const { target, lines, shown } of cuts) {
-    if (!shown) continue;
+  const cameraSeesCut = view.section && cuts.length > 0 && seesSection(camera, view.section);
+  const cutLines = shown.section || (shown.hidden && !cameraSeesCut) ? cuts : [];
+  for (const { target, lines, shown: materialShown } of cutLines) {
+    if (!materialShown) continue;
     for (const [a, b] of lines) {
       if (slices.due()) await slices.pause();
       const segment = clipEdge([clip(a), clip(b)]);
       if (!segment) continue;
       const from = projectPoint(segment[0], width, height), to = projectPoint(segment[1], width, height);
-      cleanup.insert([[from[0], from[1]], [to[0], to[1]]], "section", target);
+      if (cameraSeesCut) {
+        cleanup.insertEnds(from[0], from[1], to[0], to[1], "section", target);
+        continue;
+      }
+      const dx = to[0] - from[0], dy = to[1] - from[1];
+      if (!dx && !dy) continue;
+      const scan = scanned([from, to], function* (spans) {
+        for (const { range: [start, end], hidden } of spans) {
+          if (slices.due()) yield;
+          if (hidden ? shown.hidden : shown.section) cleanup.insertEnds(
+            from[0] + start * dx, from[1] + start * dy, from[0] + end * dx, from[1] + end * dy,
+            hidden ? "hidden" : "section", target,
+          );
+        }
+      });
+      if (scan) await slices.drain(scan);
     }
   }
   const chains: Record<LineClass, Chain[][]> = { section: layers.targets.map(() => []), hidden: layers.targets.map(() => []), visible: layers.targets.map(() => []), outline: layers.targets.map(() => []) };

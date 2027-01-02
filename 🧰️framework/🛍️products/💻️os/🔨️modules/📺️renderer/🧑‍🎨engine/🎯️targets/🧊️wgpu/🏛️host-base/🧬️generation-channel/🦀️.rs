@@ -114,7 +114,7 @@ impl NativeModelLease {
 
     /// 🪪️ Checks the accepted package and component identity against its retained offer.
     pub fn is_active_identity(&self, plugin: &str, package: &str, path: &std::path::Path, digest: &str) -> bool {
-        self.is_active() && self.slot.modules.iter().any(|module| module.plugin_id == plugin && module.package_id == package && module.wasm_sha256 == digest && std::path::Path::new(&module.root).join("📦️component.wasm") == path)
+        self.is_active() && self.slot.modules.iter().any(|module| module.plugin_id == plugin && module.package_id == package && module.wasm_sha256 == digest && path.strip_prefix(&module.root).is_ok_and(|component| component == std::path::Path::new("📦️component.wasm")))
     }
 
     /// 🧩️ Resolves an extension only inside this accepted immutable producer group.

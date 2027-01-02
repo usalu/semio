@@ -3,13 +3,13 @@ use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;
-fn grant() -> RetainedCloneGrant {
+pub(super) fn grant() -> RetainedCloneGrant {
     RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1024 * 1024 * 1024, maximum_capacity_bytes: 128 * 1024 * 1024, maximum_release_bytes: 128 * 1024 * 1024, maximum_depth: 512 }
 }
 fn input(body: &str) -> String {
     format!("ISO-10303-21;\r\nHEADER;FILE_DESCRIPTION(('x'),'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4X3_ADD2'));ENDSEC;DATA;{body}ENDSEC;END-ISO-10303-21;")
 }
-fn retire<T: semio_framework_value::retirement::RetireOwned>(value: T) {
+pub(super) fn retire<T: semio_framework_value::retirement::RetireOwned>(value: T) {
     let mut r = semio_framework_value::retirement::controlled::ControlledRetirement::new(value).ok().unwrap();
     while !r.terminal_is_empty() {
         r.step(grant()).unwrap();
@@ -832,5 +832,113 @@ fn paid_enumeration_tokens_keep_grammar_offsets_and_decoded_values() {
             _ => panic!("enumeration acceptance differed from the vector"),
         }
         retire((source, decoded));
+    }
+}
+
+#[test]
+fn plain_step_text_keeps_unicode_at_chunk_boundaries_in_the_real_reader() {
+    let repeated = format!("{}🧱{}", "a".repeat(1023), "é".repeat(1040));
+    let text = input(&format!("#1=A('{repeated}','the ''STEP'' name','first\tsecond');"));
+    let source = TxtSnapshot::from_body(&text);
+    let mut callback = |_| true;
+    let mut recipient = NativeDecodeRetirementRecipient::new();
+    let mut native = NativeDecodeControl::new(128 * 1024 * 1024, &mut callback);
+    native.install_retirement_recipient(&mut recipient).unwrap();
+    let graph = read(&source, &mut semio_os_kernel::NativeSnapshotDecodeOwner::new(&mut native, grant())).unwrap();
+    assert_eq!(graph.entities[0].args, [
+        IfcValue::String(repeated),
+        IfcValue::String("the 'STEP' name".into()),
+        IfcValue::String("firstsecond".into()),
+    ]);
+    assert!(!native.has_retirement_owner());
+    retire((source, graph));
+}
+
+#[test]
+fn original_entity_lookup_uses_real_source_turns_and_never_accepts_a_stale_snapshot() {
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+    use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::semantics::{IfcEntityLookup, IfcEntityLookupStep};
+    use std::sync::Arc;
+    let text = input("#9=A();#42=A();#3=A();");
+    let original = Arc::new(super::super::parse_ifc4x3_step(&text).unwrap());
+    let replacement = Arc::new(super::super::parse_ifc4x3_step(&text).unwrap());
+    let mut duplicated = original.as_ref().clone();
+    let target_row = duplicated.entities.iter().position(|entity| entity.id == 42).unwrap();
+    duplicated.entities.push(duplicated.entities[target_row].clone());
+    let duplicate = Arc::new(duplicated);
+    let mut scope = OriginalWorkFixture::hosted(1 << 20);
+    let mut foreign = OriginalWorkFixture::hosted(1 << 20);
+    let stock = OriginalWorkFixture::stock();
+    for (snapshot, id, expected) in [
+        (&original, 42, IfcEntityLookupStep::Unique { row: target_row }),
+        (&original, 11, IfcEntityLookupStep::Missing),
+        (&duplicate, 42, IfcEntityLookupStep::Ambiguous),
+    ] {
+        let mut lookup = None;
+        assert!(scope.turn(stock, |cx| IfcEntityLookup::admit(id, snapshot, &mut lookup, cx)).unwrap());
+        let mut lookup = lookup.unwrap();
+        assert!(foreign.turn(stock, |cx| lookup.advance(snapshot, cx)).is_err());
+        assert!(scope.turn(stock, |cx| lookup.advance(&replacement, cx)).is_err());
+        let mut denied = stock;
+        denied.maximum_copy_bytes = 0;
+        assert_eq!(scope.turn(denied, |cx| lookup.advance(snapshot, cx)).unwrap(), None);
+        let mut visited = 0;
+        let result = loop {
+            let step = scope.turn(stock, |cx| {
+                let fuel = cx.fuel_remaining();
+                let step = lookup.advance(snapshot, cx)?;
+                assert_eq!(fuel - cx.fuel_remaining(), 1);
+                Ok(step.unwrap())
+            }).unwrap();
+            match step {
+                IfcEntityLookupStep::Scanning { visited: progress, total } => {
+                    visited += 1;
+                    assert_eq!((progress, total), (visited, snapshot.entities.len()));
+                },
+                result => break result,
+            }
+        };
+        assert_eq!(result, expected);
+        assert!(lookup.terminal());
+    }
+    let mut lookup = None;
+    assert!(scope.turn(stock, |cx| IfcEntityLookup::admit(42, &original, &mut lookup, cx)).unwrap());
+    let mut lookup = lookup.unwrap();
+    assert!(scope.turn(stock, |cx| lookup.cancel(cx)).unwrap());
+    assert!(lookup.terminal());
+    assert!(scope.turn(stock, |cx| lookup.advance(&original, cx)).is_err());
+    foreign.finish();
+    scope.finish();
+    retire((Arc::try_unwrap(original).unwrap(), Arc::try_unwrap(replacement).unwrap()));
+    retire(Arc::try_unwrap(duplicate).unwrap());
+}
+
+#[test]
+fn actual_real_receiver_preserves_binary64_rounding_with_and_without_original_controls() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("native-step-real-cases.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let spelling = row["token"].as_str().unwrap();
+        let text = input(&format!("#1=A({spelling});"));
+        let source = TxtSnapshot::from_body(&text);
+        let mut callback = |_| true;
+        let mut recipient = NativeDecodeRetirementRecipient::new();
+        let mut native = NativeDecodeControl::new(1_048_576, &mut callback);
+        native.install_retirement_recipient(&mut recipient).unwrap();
+        let result = read(&source, &mut semio_os_kernel::NativeSnapshotDecodeOwner::new(&mut native, grant()));
+        if let Some(expected) = row["bits"].as_str() {
+            let graph = result.unwrap();
+            let IfcValue::Real(number) = graph.entities[0].args[0] else { panic!("STEP argument must be a real"); };
+            assert_eq!(format!("{:016x}", number.to_bits()), expected, "{}", row["id"]);
+            retire(graph);
+        } else {
+            let error = result.unwrap_err();
+            assert_eq!(error.offset, text.find(spelling).unwrap());
+            assert!(error.cause.message.contains("finite binary64"));
+            while native.has_retirement_owner() {
+                native.with_retirement(grant(), |loan| loan.close_retirement_recipient(grant())).unwrap();
+            }
+            retire(error);
+        }
+        retire(source);
     }
 }

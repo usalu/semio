@@ -58,6 +58,9 @@ fn world3d_presentation_true() -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct World3dScene {
+    /// 🪪️ Full committed render revision in canonical lowercase hex, when the producer has exact committed authority.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub committed_revision: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<World3dSnapshotLease>,
     pub camera_json: String,
@@ -212,6 +215,8 @@ scene_pack_wire!(World3dScenePack, World3dScene {
     // already treats every `Option` field above.
     #[serde(default)]
     lanes: Vec<SceneLaneRef>,
+    #[serde(default)]
+    committed_revision: Option<String>,
 });
 
 impl SceneDoc for World3dScene {
@@ -264,9 +269,25 @@ pub fn world3d_default_selection_json() -> String {
 }
 
 impl World3dScene {
+    /// 🪪️ Attaches a fixed-width render correlation value; its caller owns the committed-source proof.
+    pub fn set_committed_revision(&mut self, revision: Option<[u8; 32]>) {
+        use std::fmt::Write;
+        self.committed_revision = revision.map(|bytes| {
+            let mut text = String::with_capacity(64);
+            for byte in bytes { write!(&mut text, "{byte:02x}").expect("writing to String cannot fail"); }
+            text
+        });
+    }
+
+    /// 🪪️ Reads only canonical full revision text; this does not authenticate the producer.
+    pub fn committed_revision_text(&self) -> Option<&str> {
+        self.committed_revision.as_deref().filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+    }
+
     /** 🌐️ Builds a world-3d scene with optional extensions unset. */
     pub fn base(camera_json: String, meshes_json: String, instances_json: String, selection_json: String) -> Self {
         Self {
+            committed_revision: None,
             snapshot: None,
             camera_json,
             meshes_json,
@@ -307,6 +328,7 @@ impl World3dScene {
 impl ToValue for World3dScene {
     fn to_value(&self) -> DslValue {
         let mut entries = Vec::new();
+        value_push_option(&mut entries, "committedRevision", &self.committed_revision);
         value_push_option(&mut entries, "snapshot", &self.snapshot);
         value_push(&mut entries, "cameraJson", &self.camera_json);
         value_push(&mut entries, "meshesJson", &self.meshes_json);
@@ -348,6 +370,7 @@ impl FromValue for World3dScene {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
         let entries = value.into_object()?;
         Ok(Self {
+            committed_revision: value_decode_option(&entries, "committedRevision")?,
             snapshot: value_decode_option(&entries, "snapshot")?,
             camera_json: value_decode(&entries, "cameraJson")?,
             meshes_json: value_decode_default(&entries, "meshesJson", world3d_default_meshes_json)?,

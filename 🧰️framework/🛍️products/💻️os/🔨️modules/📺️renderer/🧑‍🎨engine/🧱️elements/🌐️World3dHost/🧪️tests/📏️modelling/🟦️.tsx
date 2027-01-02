@@ -14,6 +14,7 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BufferAttribute, BufferGeometry, Color, ColorManagement, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PerspectiveCamera, Plane, SRGBColorSpace, Vector3 } from "three";
 import { sceneWorld3dModellingFixture as fixture } from "@semio-tech/ui/testing/fixtures";
+import capOpacityCases from "./section-cap-opacity.json";
 
 const recorded = vi.hoisted(() => ({ frames: [] as ((state: unknown, delta: number) => void)[], camera: null as PerspectiveCamera | null, size: { width: 800, height: 600 } }));
 
@@ -386,7 +387,7 @@ describe("✂️ section plane", () => {
     const root = new Group();
     const instance = new Group();
     instance.userData.world3dInstanceRoot = true;
-    const solid = new Mesh(new BufferGeometry(), new MeshStandardMaterial());
+    const solid = new Mesh<BufferGeometry, MeshStandardMaterial | MeshStandardMaterial[]>(new BufferGeometry(), new MeshStandardMaterial());
     solid.userData.world3dSolid = true;
     const overlay = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
     const furniture = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
@@ -424,6 +425,50 @@ describe("✂️ section plane", () => {
     overlay.userData.world3dSectionExempt = true;
     expect(applyWorld3dSectionClipping(root, [plane])).toBe(1);
     expect((overlay.material as MeshBasicMaterial).clippingPlanes).toBeNull();
+  });
+
+  it("follows the section cap opacity cases", () => {
+    const { plane, root, solid } = scene();
+    const stencils = new World3dSectionCapStencils(plane);
+    const material = solid.material as MeshStandardMaterial;
+    for (const entry of capOpacityCases) {
+      material.transparent = entry.transparent;
+      material.opacity = entry.opacity;
+      expect(stencils.sync(root)).toEqual([solid]);
+      expect(stencils.count > 0).toBe(entry.cap);
+    }
+    stencils.dispose();
+  });
+
+  it("keeps zero-opacity solids available to outlines while updating their cap participation", () => {
+    const { plane, root, solid } = scene();
+    const material = solid.material as MeshStandardMaterial;
+    const stencils = new World3dSectionCapStencils(plane);
+    material.transparent = true;
+    material.opacity = 0;
+    expect(stencils.sync(root)).toEqual([solid]);
+    expect(stencils.count).toBe(0);
+    expect(solid.children).toHaveLength(0);
+    material.opacity = 0.5;
+    expect(stencils.sync(root)).toEqual([solid]);
+    expect(stencils.count).toBe(1);
+    material.opacity = 0;
+    expect(stencils.sync(root)).toEqual([solid]);
+    expect(stencils.count).toBe(0);
+    material.transparent = false;
+    stencils.sync(root);
+    expect(stencils.count).toBe(1);
+    const transparent = new MeshStandardMaterial({ transparent: true, opacity: 0 });
+    const visible = new MeshStandardMaterial({ transparent: true, opacity: 0.5 });
+    solid.material = [transparent, visible];
+    stencils.sync(root);
+    expect(stencils.count).toBe(1);
+    visible.visible = false;
+    expect(stencils.sync(root)).toEqual([solid]);
+    expect(stencils.count).toBe(0);
+    stencils.dispose();
+    transparent.dispose();
+    visible.dispose();
   });
 
   it("stencils exactly the solid meshes with a back-face increment and a front-face decrement pass, and retires them cleanly", () => {

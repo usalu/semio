@@ -1,0 +1,296 @@
+[
+  {
+    "id": "uint-max",
+    "encoded": [
+      "uint",
+      "18446744073709551615"
+    ],
+    "want": {
+      "uint": "18446744073709551615"
+    }
+  },
+  {
+    "id": "uint-overflow",
+    "encoded": [
+      "uint",
+      "18446744073709551616"
+    ],
+    "want": null
+  },
+  {
+    "id": "int-min",
+    "encoded": [
+      "int",
+      "-9223372036854775808"
+    ],
+    "want": {
+      "int": "-9223372036854775808"
+    }
+  },
+  {
+    "id": "int-max",
+    "encoded": [
+      "int",
+      "9223372036854775807"
+    ],
+    "want": {
+      "int": "9223372036854775807"
+    }
+  },
+  {
+    "id": "int-overflow",
+    "encoded": [
+      "int",
+      "9223372036854775808"
+    ],
+    "want": null
+  },
+  {
+    "id": "int-negative-zero",
+    "encoded": [
+      "int",
+      "-0"
+    ],
+    "want": null
+  },
+  {
+    "id": "float-negative-zero",
+    "encoded": [
+      "float",
+      "8000000000000000"
+    ],
+    "want": {
+      "float": "8000000000000000"
+    }
+  },
+  {
+    "id": "float-integral",
+    "encoded": [
+      "float",
+      "3ff0000000000000"
+    ],
+    "want": {
+      "float": "3ff0000000000000"
+    }
+  },
+  {
+    "id": "float-subnormal",
+    "encoded": [
+      "float",
+      "0000000000000001"
+    ],
+    "want": {
+      "float": "0000000000000001"
+    }
+  },
+  {
+    "id": "float-nan",
+    "encoded": [
+      "float",
+      "7ff8000000000001"
+    ],
+    "want": null
+  },
+  {
+    "id": "float-infinity",
+    "encoded": [
+      "float",
+      "7ff0000000000000"
+    ],
+    "want": null
+  },
+  {
+    "id": "float-uppercase",
+    "encoded": [
+      "float",
+      "3FF0000000000000"
+    ],
+    "want": null
+  },
+  {
+    "id": "float-short",
+    "encoded": [
+      "float",
+      "3ff000000000000"
+    ],
+    "want": null
+  },
+  {
+    "id": "raw-number",
+    "encoded": 1.5,
+    "want": null
+  },
+  {
+    "id": "raw-list",
+    "encoded": [
+      "x"
+    ],
+    "want": null
+  },
+  {
+    "id": "unknown-tag",
+    "encoded": [
+      "number",
+      "1"
+    ],
+    "want": null
+  },
+  {
+    "id": "wrong-payload",
+    "encoded": [
+      "list",
+      "x"
+    ],
+    "want": null
+  },
+  {
+    "id": "extra-elements",
+    "encoded": [
+      "uint",
+      "1",
+      "2"
+    ],
+    "want": null
+  },
+  {
+    "id": "empty-list",
+    "encoded": [
+      "list",
+      []
+    ],
+    "want": {
+      "list": []
+    }
+  },
+  {
+    "id": "nested-list",
+    "encoded": [
+      "list",
+      [
+        [
+          "int",
+          "-9"
+        ],
+        [
+          "list",
+          [
+            [
+              "float",
+              "8000000000000000"
+            ],
+            "hello"
+          ]
+        ]
+      ]
+    ],
+    "want": {
+      "list": [
+        {
+          "int": "-9"
+        },
+        {
+          "list": [
+            {
+              "float": "8000000000000000"
+            },
+            {
+              "text": "hello"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "map-and-primitive",
+    "encoded": {
+      "wall": [
+        "uint",
+        "41"
+      ],
+      "name": "Wall",
+      "enabled": true,
+      "missing": null
+    },
+    "want": {
+      "map": {
+        "wall": {
+          "uint": "41"
+        },
+        "name": {
+          "text": "Wall"
+        },
+        "enabled": {
+          "bool": true
+        },
+        "missing": {
+          "null": true
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-raw-number",
+    "encoded": [
+      "list",
+      [
+        1
+      ]
+    ],
+    "want": null
+  },
+  {
+    "id": "list-looks-like-tag",
+    "encoded": [
+      "list",
+      [
+        "uint",
+        "1"
+      ]
+    ],
+    "want": {
+      "list": [
+        {
+          "text": "uint"
+        },
+        {
+          "text": "1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "uint-negative",
+    "encoded": [
+      "uint",
+      "-1"
+    ],
+    "want": null
+  },
+  {
+    "id": "int-leading-zero",
+    "encoded": [
+      "int",
+      "01"
+    ],
+    "want": null
+  },
+  {
+    "id": "float-max-finite",
+    "encoded": [
+      "float",
+      "7fefffffffffffff"
+    ],
+    "want": {
+      "float": "7fefffffffffffff"
+    }
+  },
+  {
+    "id": "float-negative-infinity",
+    "encoded": [
+      "float",
+      "fff0000000000000"
+    ],
+    "want": null
+  }
+]

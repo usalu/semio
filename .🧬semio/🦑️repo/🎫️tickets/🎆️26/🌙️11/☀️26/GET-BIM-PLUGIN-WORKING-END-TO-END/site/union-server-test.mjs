@@ -33,7 +33,7 @@ try {
   assert.equal(built.success, true);
   const entries = new Map(), pending = [], handlers = {}; let network = 0;
   const cache = { async match(key) { const row = entries.get(key); return row && new Response(row.bytes, { headers: row.headers }); }, async put(key, response) { entries.set(key, { bytes: await response.arrayBuffer(), headers: Object.fromEntries(response.headers) }); }, async keys() { return []; } };
-  vm.runInNewContext(await built.outputs[0].text(), { addEventListener: (type, fn) => handlers[type] = fn, location: { origin: "http://127.0.0.1:" + port }, caches: { open: async () => cache }, fetch: req => { network++; return fetch(req); }, Response, Request, Headers, ReadableStream, URL, crypto, setTimeout, clearTimeout, indexedDB: undefined });
+  vm.runInNewContext(await built.outputs[0].text(), { addEventListener: (type, fn) => handlers[type] = fn, location: { origin: "http://127.0.0.1:" + port }, caches: { open: async () => cache }, fetch: req => { network++; return fetch(req); }, Response, Request, Headers, ReadableStream, TransformStream, AbortController, URL, crypto, setTimeout, clearTimeout, indexedDB: undefined });
   const worker = async headers => { let response; handlers.fetch({ request: new Request("http://127.0.0.1:" + port + "/old.hash/asset", { headers }), respondWith(value) { response = value; }, waitUntil(value) { pending.push(value); } }); return await response; };
   assert.equal(await (await worker({})).text(), "abcdefghij"); await Promise.all(pending); assert.ok(entries.has("/semio-release/" + digest));
   await unlink(current); await symlink(candidate, current);

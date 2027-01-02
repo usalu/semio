@@ -38,9 +38,9 @@ fn choices_are_kept_or_refused_and_a_finished_run_goes_into_the_comparison() {
 #[test]
 fn the_section_renders_without_results_in_both_languages_with_and_without_a_queue() {
     let catalog = catalog();
-    let mut driver = Driver::new("");
+    let mut driver = Driver::new("").expect("empty journal");
     let events = driver.queue().start(expand(&journal::axes(&journal::drafts(&chosen("4;6").parametric_axes)).expect("axes")), [1; 32]).expect("start");
-    driver.take(events);
+    driver.take(events).expect("record queue");
     for view in [chosen("4;6"), ResultsViewState { parametric_journal: driver.journal().to_string(), ..chosen("4;6") }] {
         for locale in [Locale::En, Locale::De] {
             render(&view, &catalog, Some([2; 32]), locale).expect("parametric section");
@@ -59,11 +59,11 @@ fn every_verb_is_declared_with_both_languages() {
 #[test]
 fn a_queue_stopped_by_an_edit_offers_to_continue_or_to_discard() {
     let catalog = catalog();
-    let mut driver = Driver::new("");
+    let mut driver = Driver::new("").expect("empty journal");
     let events = driver.queue().start(expand(&journal::axes(&journal::drafts(&chosen("4").parametric_axes)).expect("axes")), [1; 32]).expect("start");
-    driver.take(events);
+    driver.take(events).expect("record queue");
     let events = driver.queue().supersede([2; 32]);
-    driver.take(events);
+    driver.take(events).expect("record changed revision");
     assert_eq!(driver.queue().end(), Some(crate::session::run_queue::QueueEnd::Superseded));
     for locale in [Locale::En, Locale::De] {
         render(&ResultsViewState { parametric_journal: driver.journal().to_string(), ..chosen("4") }, &catalog, Some([2; 32]), locale).expect("stopped queue");

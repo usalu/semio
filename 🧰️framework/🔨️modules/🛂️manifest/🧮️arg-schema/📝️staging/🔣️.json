@@ -504,6 +504,23 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "textPrefill"
+            ],
+            "properties": {
+              "textPrefill": true
+            }
+          },
+          "then": {
+            "properties": {
+              "layout": {
+                "const": "preserve"
+              }
+            }
+          }
         }
       ],
       "properties": {
@@ -523,6 +540,9 @@
           "items": {
             "$ref": "#/$defs/BindingEdit"
           }
+        },
+        "textPrefill": {
+          "$ref": "#/$defs/TextPrefill"
         }
       }
     },
@@ -786,6 +806,28 @@
       "required": [
         "token",
         "page"
+      ]
+    },
+    "TextPrefill": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "maxLength": 512
+      },
+      "allOf": [
+        {
+          "if": {
+            "minItems": 2
+          },
+          "then": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
       ]
     }
   },

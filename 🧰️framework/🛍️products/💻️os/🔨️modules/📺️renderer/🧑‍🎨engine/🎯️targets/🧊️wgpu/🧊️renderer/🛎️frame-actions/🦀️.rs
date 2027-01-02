@@ -45,6 +45,24 @@ impl RuntimeDispatchCursor {
         Self { events, generation, discrete_index: 0,original:Some(original),inflight:None }
     }
 
+    /// 🛑️ A next-in-order cancellation may terminate an in-flight Board authority.
+    pub fn next_cancels_board(&self) -> bool {
+        let discrete = self.events.discrete.iter().skip(self.discrete_index).flatten().next();
+        let pointer = self.events.pointer_move.as_ref().map(|sample| sample.generation);
+        let discrete_generation = discrete.map(|event| event.generation);
+        if pointer.is_some() && (discrete_generation.is_none() || pointer < discrete_generation) { return false; }
+        discrete.is_some_and(|event| match &event.event {
+            ui_render::DispatchEvent::PointerCancel { .. } => true,
+            ui_render::DispatchEvent::KeyDown { key, modifiers, .. } => key.as_str() == "Escape" && !modifiers.ctrl && !modifiers.meta && !modifiers.alt,
+            _ => false,
+        })
+    }
+
+    /// 📥️ Whether this cursor still owns undispatched input.
+    pub fn has_remaining_events(&self) -> bool {
+        self.events.pointer_move.is_some() || self.events.discrete.iter().skip(self.discrete_index).any(Option::is_some)
+    }
+
     pub fn take_next(&mut self) -> Option<ui_render::DispatchEvent> {
         while self.discrete_index < self.events.discrete.len() && self.events.discrete[self.discrete_index].is_none() {
             self.discrete_index += 1;
@@ -103,11 +121,13 @@ pub struct FrameActionEnvelope {
     pub descriptor: ActionDescriptor,
     pub receipt: Option<semio_ui_action::ActionQueueReceipt>,
     pub cancelled: bool,
+    owned_string_bytes: usize,
 }
 
 /// 🧾️ Routes a renderer-local completion to the exact owner that admitted it.
 pub fn settle_renderer_action_receipt(receipt: semio_ui_action::ActionQueueReceipt, outcome: semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome<'_>) {
     match receipt.source {
+        semio_ui_action::ActionQueueReceiptSource::BoardSelection => semio_renderer_wgpu_engine_board::board2d::settle_board_action_receipt(receipt, matches!(outcome, semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted)),
         semio_ui_action::ActionQueueReceiptSource::CanvasTextEditor => semio_renderer_wgpu_engine_text::text_editor::settle_text_editor_action_receipt(receipt, outcome),
         semio_ui_action::ActionQueueReceiptSource::RetainedInput => {
             let discard = matches!(outcome, semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(reason) if semio_renderer_wgpu_shell_prefs::dispatch_refusal_discards_input_draft(reason));
@@ -136,6 +156,12 @@ impl Drop for FrameActionReceiptOwner {
 }
 
 impl FrameActionEnvelope {
+    /// 📥️ Donates only a live action whose independent receipt is already parked by its frame.
+    pub fn into_staged_descriptor(self) -> Result<ActionDescriptor, Self> {
+        if self.cancelled || self.receipt.is_some() { return Err(self); }
+        Ok(self.descriptor)
+    }
+    pub fn staged_descriptor_admissible(&self) -> bool { !self.cancelled && self.receipt.is_none() }
     pub fn cancel(self) {
         if let Some(receipt) = self.receipt {
             settle_renderer_action_receipt(receipt, semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Cancelled);
@@ -145,7 +171,7 @@ impl FrameActionEnvelope {
 
 impl From<semio_ui_action::QueuedActionDescriptor> for FrameActionEnvelope {
     fn from(queued: semio_ui_action::QueuedActionDescriptor) -> Self {
-        Self { descriptor: queued.descriptor, receipt: queued.receipt, cancelled: false }
+        Self { descriptor: queued.descriptor, receipt: queued.receipt, cancelled: false, owned_string_bytes: 0 }
     }
 }
 
@@ -173,6 +199,7 @@ pub struct FrameActionOwners {
     pub slots: [Option<FrameActionEnvelope>; WORLD3D_DEADLINE_CAPACITY],
     head: usize,
     pub len: usize,
+    retained_bytes: usize,
     pub batch: Option<FrameActionBatchOwner>,
     closing: Option<semio_framework_value_retirement::retirement::controlled::ControlledRetirement<(String, String, Option<semio_framework_value::DslValue>)>>,
     closing_receipt: Option<semio_ui_action::ActionQueueReceipt>,
@@ -180,7 +207,7 @@ pub struct FrameActionOwners {
 
 impl Default for FrameActionOwners {
     fn default() -> Self {
-        Self { slots: std::array::from_fn(|_| None), head: 0, len: 0, batch: None, closing: None, closing_receipt: None }
+        Self { slots: std::array::from_fn(|_| None), head: 0, len: 0, retained_bytes: 0, batch: None, closing: None, closing_receipt: None }
     }
 }
 
@@ -191,6 +218,24 @@ enum FrameActionBatchStage {
 }
 
 impl FrameActionOwners {
+    fn board_selection_waiting(&self) -> bool {
+        self.slots.iter().flatten().any(|action| action.receipt.is_some_and(|receipt| receipt.source == semio_ui_action::ActionQueueReceiptSource::BoardSelection))
+    }
+
+    fn can_push_owned(&self, bytes: usize) -> bool {
+        self.batch.is_none() && self.len < self.slots.len() && self.retained_bytes.checked_add(bytes).is_some_and(|sum| sum <= semio_ui_action::RETAINED_ACTION_STRING_BYTE_CAPACITY)
+    }
+
+    fn push_owned(&mut self, action: semio_ui_action::QueuedActionDescriptor, bytes: usize) -> Result<(), semio_ui_action::QueuedActionDescriptor> {
+        if !self.can_push_owned(bytes) { return Err(action); }
+        let index = (self.head + self.len) % self.slots.len();
+        if self.slots[index].is_some() { return Err(action); }
+        self.slots[index] = Some(FrameActionEnvelope { descriptor: action.descriptor, receipt: action.receipt, cancelled: false, owned_string_bytes: bytes });
+        self.retained_bytes += bytes;
+        self.len += 1;
+        Ok(())
+    }
+
     pub fn try_push_queued(&mut self, action: semio_ui_action::QueuedActionDescriptor) -> Result<(), semio_ui_action::QueuedActionDescriptor> {
         if self.batch.is_some() || self.len == self.slots.len() {
             return Err(action);
@@ -229,7 +274,7 @@ impl FrameActionOwners {
         if self.slots[index].is_some() {
             return Err(action);
         }
-        self.slots[index] = Some(FrameActionEnvelope { descriptor: action, receipt: None, cancelled: false });
+        self.slots[index] = Some(FrameActionEnvelope { descriptor: action, receipt: None, cancelled: false, owned_string_bytes: 0 });
         self.len = next_len;
         Ok(())
     }
@@ -333,11 +378,16 @@ impl FrameActionOwners {
         Some(Err(fault))
     }
 
+    pub fn front(&self) -> Option<&FrameActionEnvelope> {
+        if self.len == 0 { None } else { self.slots[self.head].as_ref() }
+    }
+
     pub fn pop_front(&mut self) -> Option<FrameActionEnvelope> {
         if self.len == 0 {
             return None;
         }
         let action = self.slots[self.head].take()?;
+        self.retained_bytes -= action.owned_string_bytes;
         self.head = self.head.checked_add(1).map(|index| index % self.slots.len())?;
         self.len = self.len.checked_sub(1)?;
         Some(action)
@@ -411,6 +461,8 @@ pub fn frame_action_metadata(cx: &mut semio_framework_job::StepContext<'_>) -> R
 pub enum FrameInputActionStep {
     Empty,
     Deferred,
+    DeferredOwned,
+    Blocked,
     Pending,
     Transferred,
 }
@@ -431,6 +483,24 @@ pub fn frame_input_action_line(controller_id: &str, action: &str) -> String {
 pub fn transfer_frame_input_action(input: &mut InputState<ActionDescriptor>, actions: &mut FrameActionOwners) -> Result<FrameInputActionStep, &'static str> {
     if let Some(step) = actions.retire_failed_batch_step(input) {
         return step;
+    }
+    let kind = match input.take_action_front_kind_step() {
+        Ok(kind) => kind,
+        Err(_) if actions.staged_batch_remaining().is_some() => return fail_frame_action_batch(input, actions, "bounded frame input action batch source faulted"),
+        Err(_) => return Err("bounded frame input action authority faulted"),
+    };
+    if actions.staged_batch_remaining().is_none() {
+        match kind {
+            semio_ui_action::ActionQueueFront::PendingRetained => return Ok(FrameInputActionStep::Blocked),
+            semio_ui_action::ActionQueueFront::Owned => {
+                let bytes = input.front_owned_action_bytes().ok_or("owned input action lost byte credits")?;
+                if !actions.can_push_owned(bytes) { return Ok(FrameInputActionStep::DeferredOwned); }
+                let action = input.take_owned_action_step().ok_or("owned input action lost its source")?;
+                actions.push_owned(action, bytes).map_err(|_| "owned input action lost its frame credits")?;
+                return Ok(FrameInputActionStep::Transferred);
+            }
+            _ => {}
+        }
     }
     let source_remaining = match input.take_action_batch_len_step() {
         Ok(remaining) => remaining,
@@ -480,7 +550,17 @@ pub struct FrameDeferredCursor {
     pub original: Option<RuntimeDispatchSource>,
     pub returning_original: bool,
     #[cfg(not(target_arch = "wasm32"))]
-    pub workspace_paste_receipt: Option<FrameActionReceiptOwner>,
+    pub deferred_action_receipt: Option<FrameActionReceiptOwner>,
+    #[cfg(not(target_arch = "wasm32"))]
+    staged_donor_identity: Option<u64>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub staged_refusal: Option<&'static str>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub staged_window: Option<semio_renderer_wgpu_shell_pointer::NativeFundedWindowScope>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub staged_frontier: Option<semio_renderer_wgpu_shell_pointer::NativeStagedFrontierReceipt>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub staged_window_retiring: bool,
     pub actions: FrameActionOwners,
     pub pump_sync: bool,
     pub flush_tutorial: bool,
@@ -514,8 +594,11 @@ pub enum FrameDeferredWork {
 
 impl FrameDeferredCursor {
     pub fn new(actions: FrameActionOwners, pump_sync: bool, flush_tutorial: bool, shell_maintenance: bool, settle: bool, generation: u64, cancel: semio_framework_async::CancelToken) -> Self {
-        Self { original: None, returning_original: false, #[cfg(not(target_arch = "wasm32"))] workspace_paste_receipt: None, actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
+        Self { original: None, returning_original: false, #[cfg(not(target_arch = "wasm32"))] deferred_action_receipt: None, #[cfg(not(target_arch = "wasm32"))] staged_donor_identity: None, #[cfg(not(target_arch = "wasm32"))] staged_refusal: None, #[cfg(not(target_arch = "wasm32"))] staged_window: None, #[cfg(not(target_arch = "wasm32"))] staged_frontier: None, #[cfg(not(target_arch = "wasm32"))] staged_window_retiring: false, actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
     }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn has_staged_authority(&self) -> bool { self.staged_window.is_some() || self.staged_frontier.is_some() }
 
     /// 🎟️ Admits the actual caller source for one checked-out deferred operation.
     pub fn admit_original(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -534,13 +617,21 @@ impl FrameDeferredCursor {
         self.original.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "deferred cursor original source has closed"))?.validate_retirement_context(cx)
     }
 
+    /// 🧾️ Parks one exact action receipt before async work; refusal returns the incoming owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn park_deferred_action_receipt(&mut self, receipt: FrameActionReceiptOwner) -> Result<(), FrameActionReceiptOwner> {
+        if self.deferred_action_receipt.is_some() { return Err(receipt); }
+        self.deferred_action_receipt = Some(receipt);
+        Ok(())
+    }
+
     /// ♻️ Returns the checked-out source before admitting another deferred operation.
     /// ♻ Cancels the exact suspended action receipt before releasing its source.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn close_workspace_paste_receipt(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        if self.workspace_paste_receipt.is_some() {
+    pub fn close_deferred_action_receipt(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.deferred_action_receipt.is_some() {
             if !frame_action_metadata(cx)? { return Ok(false); }
-            drop(self.workspace_paste_receipt.take());
+            drop(self.deferred_action_receipt.take());
             return Ok(false);
         }
         Ok(true)
@@ -548,7 +639,16 @@ impl FrameDeferredCursor {
 
     pub fn close_original_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         #[cfg(not(target_arch = "wasm32"))]
-        if !self.close_workspace_paste_receipt(cx)? { return Ok(false); }
+        if self.has_staged_authority() || self.staged_donor_identity.is_some() { return Ok(false); }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.staged_refusal.is_some() {
+            if !self.actions.close_retained_action_step(cx)? { return Ok(false); }
+            if !frame_action_metadata(cx)? { return Ok(false); }
+            self.staged_refusal = None;
+            return Ok(false);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.close_deferred_action_receipt(cx)? { return Ok(false); }
         let Some(original) = self.original.as_mut() else { return Ok(true) };
         self.returning_original = true;
         if !original.close_step(cx)? { return Ok(false); }
@@ -565,7 +665,9 @@ impl FrameDeferredCursor {
     }
 
     pub fn checkout_site(&self) -> &'static str {
-        if self.phase == 0 && self.shell_maintenance {
+        if self.actions.board_selection_waiting() {
+            "frame-deferred-action"
+        } else if self.phase == 0 && self.shell_maintenance {
             "frame-deferred-shell-maintenance"
         } else if self.phase <= 1 && self.pump_sync {
             "frame-deferred-pump-sync"
@@ -581,6 +683,9 @@ impl FrameDeferredCursor {
     }
 
     pub fn take_next(&mut self) -> Option<FrameDeferredWork> {
+        if self.actions.board_selection_waiting() {
+            return self.actions.pop_front().map(FrameDeferredWork::Action);
+        }
         if self.phase == 0 {
             self.phase = 1;
             if self.shell_maintenance {
@@ -617,7 +722,7 @@ impl FrameDeferredCursor {
 
     pub fn terminal_is_empty(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        if self.workspace_paste_receipt.is_some() { return false; }
+        if self.deferred_action_receipt.is_some() || self.staged_donor_identity.is_some() || self.staged_refusal.is_some() || self.has_staged_authority() || self.staged_window_retiring { return false; }
         !self.closing && self.work_is_empty() && self.original.is_none() && self.cancel.is_none() && self.cancel_close.is_none()
     }
 
@@ -883,3 +988,35 @@ pub struct FrameDirectives {
     pub wheel_zoom_deadline_cleared: bool,
 }
 //#endregion 📥️FrameBuildInputs
+
+#[cfg(test)]
+mod staged_window_front_tests {
+    use super::*;
+    fn action(name: &str) -> FrameActionEnvelope {
+        FrameActionEnvelope { descriptor: ActionDescriptor { controller_id: String::new(), action: name.to_owned(), args: None }, receipt: None, cancelled: false, owned_string_bytes: 0 }
+    }
+    #[test]
+    fn staged_descriptor_donation_preserves_original_and_refuses_cancelled() {
+        let envelope = action("exact");
+        let original = envelope.descriptor.action.as_ptr();
+        let descriptor = match envelope.into_staged_descriptor() { Ok(value) => value, Err(_) => panic!("valid frame action refused") };
+        assert_eq!(descriptor.action.as_ptr(), original);
+        let mut cancelled = action("cancelled"); cancelled.cancelled = true;
+        let original = cancelled.descriptor.action.as_ptr();
+        let returned = match cancelled.into_staged_descriptor() { Err(value) => value, Ok(_) => panic!("cancelled action donated") };
+        assert_eq!(returned.descriptor.action.as_ptr(), original);
+    }
+    #[test]
+    fn staged_window_preparation_reads_only_the_fifo_front() {
+        let mut actions = FrameActionOwners::default();
+        actions.slots[0] = Some(action("ordinary"));
+        actions.slots[1] = Some(action("fixed"));
+        actions.len = 2;
+        assert_eq!(actions.front().unwrap().descriptor.action, "ordinary");
+        assert_eq!(actions.front().unwrap().descriptor.action, "ordinary");
+        assert_eq!(actions.pop_front().unwrap().descriptor.action, "ordinary");
+        assert_eq!(actions.front().unwrap().descriptor.action, "fixed");
+        assert_eq!(actions.pop_front().unwrap().descriptor.action, "fixed");
+        assert!(actions.front().is_none());
+    }
+}

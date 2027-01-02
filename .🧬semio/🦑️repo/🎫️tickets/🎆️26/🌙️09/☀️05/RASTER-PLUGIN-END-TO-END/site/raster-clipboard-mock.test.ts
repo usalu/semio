@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 //! 🧪️ The isolated clipboard port retains MIME items and never calls the replaced clipboard.
+import { Blob as WebBlob } from "node:buffer";
 import { expect, it, vi } from "vitest";
 import { installRasterMemoryClipboardV1 } from "./raster-clipboard-gate.ts";
 
@@ -12,6 +14,7 @@ it("stores asynchronous PNG and text in memory", async () => {
   }
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: systemWrite, writeText: systemWrite } });
   vi.stubGlobal("ClipboardItem", Item);
+  vi.stubGlobal("Blob", WebBlob);
   try {
     installRasterMemoryClipboardV1();
     const item = new Item({ "image/png": Promise.resolve(new Blob([new Uint8Array([137,80,78,71])], { type: "image/png" })), "text/plain": new Blob(["fragment"], { type: "text/plain" }) });

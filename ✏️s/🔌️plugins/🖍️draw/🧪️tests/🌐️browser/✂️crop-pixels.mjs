@@ -52,10 +52,28 @@ export async function assertRenderedCropV1(bytes, fixture) {
   const bounds = frame(image, selectedHex);
   const excluded = fixture.colours.flat().filter(colour => !selectedHex.includes(colour)).map(rgba);
   for (let at = 0; at < data.length; at += 4) assert(!excluded.some(rgb => close(data, at, rgb)), "A cropped-away colour remains visible");
+  const scaleX = (bounds.right - bounds.left + 1) / fixture.crop.width;
+  const scaleY = (bounds.bottom - bounds.top + 1) / fixture.crop.height;
+  assert(Math.abs(scaleX - scaleY) * fixture.crop.width <= 2 + fixture.cropGeometryTolerance * Math.max(scaleX, scaleY),
+    "The painted crop must preserve its source aspect ratio");
+  const mapX = x => Math.round(bounds.left + x * scaleX);
+  const mapY = y => Math.round(bounds.top + y * scaleY);
   for (const sample of fixture.samples) {
-    const x = Math.round(bounds.left + sample.x / fixture.crop.width * (bounds.right - bounds.left + 1));
-    const y = Math.round(bounds.top + sample.y / fixture.crop.height * (bounds.bottom - bounds.top + 1));
+    const x = mapX(sample.x), y = mapY(sample.y);
     assert(close(data, (y * width + x) * 4, sample.rgba.slice(0, 3)), `Unexpected crop colour at ${x},${y}`);
+  }
+  for (const [row, colours] of fixture.colours.entries()) for (const [column, colour] of colours.entries()) {
+    const x = column * fixture.tile - fixture.crop.left, y = row * fixture.tile - fixture.crop.top;
+    const inset = fixture.interiorInset;
+    const startX = Math.max(0, x) + inset, endX = Math.min(fixture.crop.width, x + fixture.tile) - inset;
+    const startY = Math.max(0, y) + inset, endY = Math.min(fixture.crop.height, y + fixture.tile) - inset;
+    if (startX >= endX || startY >= endY) continue;
+    const rgb = rgba(colour), left = mapX(startX), right = mapX(endX);
+    for (let py = mapY(startY), bottom = mapY(endY); py < bottom; py++) {
+      for (let px = left; px < right; px++) {
+        if (!close(data, (py * width + px) * 4, rgb)) assert.fail(`Unexpected crop interior at ${px},${py}`);
+      }
+    }
   }
 }
 

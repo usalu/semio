@@ -1,0 +1,56 @@
+{
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        20,
+        62
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        32,
+        14
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        44,
+        62
+      ]
+    }
+  ],
+  "sample": [
+    32,
+    6
+  ],
+  "stroke": {
+    "color": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "width": 6,
+    "cap": "butt",
+    "join": "miter"
+  },
+  "cases": [
+    {
+      "name": "default",
+      "effective": 4
+    },
+    {
+      "name": "explicit-bevel",
+      "authored": 2,
+      "effective": 2
+    },
+    {
+      "name": "explicit-extended",
+      "authored": 8,
+      "effective": 8
+    }
+  ]
+}

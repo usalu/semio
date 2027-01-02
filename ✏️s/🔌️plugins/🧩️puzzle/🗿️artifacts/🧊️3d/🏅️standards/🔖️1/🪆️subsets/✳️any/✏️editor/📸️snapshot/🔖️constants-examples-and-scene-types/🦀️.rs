@@ -140,6 +140,8 @@ pub struct Puzzle3dObject {
     pub scale: Option<semio_framework_value::DslValue>,
     #[value(default, rename = "meshUrl")]
     pub mesh_url: Option<String>,
+    #[value(default, rename = "representationId")]
+    pub representation_id: Option<String>,
     #[value(default)]
     pub vortices: Vec<Puzzle3dVortex>,
     #[value(default)]

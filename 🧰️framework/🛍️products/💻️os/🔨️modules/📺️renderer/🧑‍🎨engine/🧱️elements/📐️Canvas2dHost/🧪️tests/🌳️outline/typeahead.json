@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "id": "circle",
+      "label": "Circle",
+      "selected": true
+    },
+    {
+      "id": "wheat",
+      "label": "Ähre",
+      "selected": false
+    },
+    {
+      "id": "anchor",
+      "label": "Anchor",
+      "selected": false
+    },
+    {
+      "id": "arc",
+      "label": "Bogen",
+      "selected": false
+    }
+  ],
+  "keys": [
+    {
+      "key": "a",
+      "ms": 0,
+      "active": "wheat",
+      "handled": true
+    },
+    {
+      "key": "a",
+      "ms": 90,
+      "active": "anchor",
+      "handled": true
+    },
+    {
+      "key": "n",
+      "ms": 190,
+      "active": "anchor",
+      "handled": true
+    },
+    {
+      "key": "b",
+      "ms": 1000,
+      "active": "arc",
+      "handled": true
+    },
+    {
+      "key": "a",
+      "ms": 1100,
+      "active": "arc",
+      "handled": false,
+      "metaKey": true
+    }
+  ]
+}

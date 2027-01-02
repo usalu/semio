@@ -1,0 +1,100 @@
+[
+  {
+    "name": "direct-hidden",
+    "kind": "direct",
+    "pattern": "",
+    "use": "",
+    "image": "visibility=\"hidden\"",
+    "expected": 0
+  },
+  {
+    "name": "use-hidden",
+    "kind": "use",
+    "pattern": "",
+    "use": "visibility=\"hidden\"",
+    "image": "",
+    "expected": 0
+  },
+  {
+    "name": "image-overrides-use",
+    "kind": "use",
+    "pattern": "",
+    "use": "visibility=\"hidden\"",
+    "image": "visibility=\"visible\"",
+    "expected": 1
+  },
+  {
+    "name": "use-display-none",
+    "kind": "use",
+    "pattern": "",
+    "use": "display=\"none\"",
+    "image": "visibility=\"visible\"",
+    "expected": 0
+  },
+  {
+    "name": "image-display-none",
+    "kind": "use",
+    "pattern": "",
+    "use": "",
+    "image": "display=\"none\"",
+    "expected": 0
+  },
+  {
+    "name": "pattern-hidden",
+    "kind": "direct",
+    "pattern": "visibility=\"hidden\"",
+    "use": "",
+    "image": "",
+    "expected": 0
+  },
+  {
+    "name": "pattern-visibility-override",
+    "kind": "direct",
+    "pattern": "visibility=\"hidden\"",
+    "use": "",
+    "image": "visibility=\"visible\"",
+    "expected": 1
+  },
+  {
+    "name": "inline-style-hidden",
+    "kind": "direct",
+    "pattern": "style=\"visibility:hidden\"",
+    "use": "",
+    "image": "style=\"visibility:inherit\"",
+    "expected": 0
+  },
+  {
+    "name": "use-overrides-pattern",
+    "kind": "use",
+    "pattern": "visibility=\"hidden\"",
+    "use": "visibility=\"visible\"",
+    "image": "",
+    "expected": 1
+  },
+  {
+    "name": "ancestor-hidden",
+    "kind": "direct",
+    "ancestor": "visibility=\"hidden\"",
+    "pattern": "",
+    "use": "",
+    "image": "",
+    "expected": 0
+  },
+  {
+    "name": "visibility-unset",
+    "kind": "direct",
+    "pattern": "visibility=\"hidden\"",
+    "use": "",
+    "image": "style=\"visibility:unset\"",
+    "expected": 0
+  },
+  {
+    "name": "visibility-initial",
+    "kind": "direct",
+    "pattern": "visibility=\"hidden\"",
+    "use": "",
+    "image": "style=\"visibility:initial\"",
+    "expected": 1,
+    "oracle": "chromium"
+  }
+]

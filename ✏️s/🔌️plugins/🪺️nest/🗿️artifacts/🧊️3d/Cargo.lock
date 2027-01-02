@@ -8807,9 +8807,77 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-nest-3d-document-store",
  "semio-s-artifact-nest-3d-mut-any",
  "semio-s-plugin-nest-spatial",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-store"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-document-demand",
+ "semio-s-artifact-nest-3d-document-initialization",
+ "semio-s-artifact-nest-3d-document-disposal",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-demand"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-cold-replay"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-initialization"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-document-receiving",
+ "semio-s-artifact-nest-3d-document-message",
+ "semio-s-artifact-nest-3d-document-cold-replay",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-message"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-disposal"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
 ]
 
 [[package]]
@@ -8994,10 +9062,47 @@ dependencies = [
  "semio-os-command",
  "semio-os-kernel",
  "semio-os-store-one-item",
+ "semio-s-artifact-nest-3d-snapshot",
  "semio-s-artifact-stdio-semio-mesh",
  "semio-s-plugin-nest-solid",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-snapshot"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-hash",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-command",
+ "semio-os-kernel",
+ "semio-os-store-one-item",
+ "semio-s-artifact-nest-3d-values",
+ "semio-s-artifact-stdio-semio-mesh",
+ "semio-s-plugin-nest-solid",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-values"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
 ]
 
 [[package]]
@@ -9514,6 +9619,7 @@ version = "0.1.0"
 dependencies = [
  "semio-s-plugin-nest-foundation",
  "semio-s-plugin-nest-solid",
+ "semio-s-plugin-nest-subset-priority",
 ]
 
 [[package]]
@@ -9954,6 +10060,10 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
+
+[[package]]
+name = "semio-s-plugin-nest-subset-priority"
+version = "0.1.0"
 
 [[package]]
 name = "serde"

@@ -1,0 +1,17 @@
+# Missing checkpoint observation worker module
+
+The live worker and actor-reservation action dispatcher import `👷️worker/🔍️checkpoint-observation/🟦️.ts`, which is absent. The path does not exist in HEAD or the locally available Git history. Searches of the live framework and active ticket found no definition of either imported symbol, `DOCUMENT_CHECKPOINT_OBSERVE_CAPABILITY_V1` or `observeMountedDocumentCheckpointV1`.
+
+The call site expects an owner-bound observation using the mounted artifact, exact browser document query owner, cancellation signal and a revalidation callback. The result must provide an answer and a final `assertCurrent` check. The worker selects this lane by capability and refuses a stale observation. The adjacent acknowledged-head helper verifies live remote state and pending queues but does not establish the missing capability string or answer schema, so it is not a sufficient replacement. Existing native `CheckpointPublicationSnapshot` is an actor-owned frontier and head edit identity, not a TypeScript implementation of this wire contract.
+
+No product files were changed. The new capability needs its owning implementation and contract or a coordinated rollback by its author; substituting a made-up capability or empty answer would compromise the owner and checkpoint guarantees. The canonical browser link remains blocked until that module is supplied.
+
+## Cross-ticket follow-up
+
+[IFC transport review](../../../🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/native-actor-checkpoint-transport-review.md) and [IFC private registry](../../../🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/native-private-checkpoint-registry.md) describe tested ticket-only closed owner wire, mailbox, Web Crypto pair verification and injected private registry prototypes. They explicitly say these are not registered worker or authenticated evidence and do not provide the live module or exact capability identifier. They identify the actual `BrowserDocumentQueryOwner` correlation but say it alone does not authorize the checkpoint fetch.
+
+[IFC fresh selection review](../../../🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/native-fresh-selection-owner-review.md) identifies a further unresolved Hub boundary: issuing an open plan mutates capability custody, and pair-supplied selection is not independent. Its proposed fresh read-only selection route is not an implemented public endpoint. Thus the prototype cannot be promoted merely to satisfy the linker. The [browser actor reservation](../../../🌙️09/☀️02/COMPLETE-SEMIO-END-TO-END/📓️root-browser-actor-document-reservation.md) documents private reservation and lifecycle ownership but does not define this checkpoint observation. The [procedural SVG download audit](../../../🌙️06/☀️08/PROCEDURAL-FEATURE-COMPLETE/current-svg-download-cause-audit-2026-12-28.md) traces download custody, not checkpoint observation. No active author identity or authoritative exact wire capability value is established in these notes. Internal repo blocker `g1-m10-1124` has been accepted for coordination.
+
+## Live resolution
+
+The shared tree now includes the mounted implementation and exports the `semio.document.checkpoint-observe.v1` capability. The canonical React linker resolved 2,635 modules with zero problems after the unrelated duplicate manifest declaration was reconciled (run `20270101T060450986Z-65922-3xrjrs`). Repository blocker `g1-m10-1124` is resolved at the linkage boundary. Packed runtime verification is pending.

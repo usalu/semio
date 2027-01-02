@@ -5,7 +5,18 @@ import {installStaticRoutesV1} from "../../../../../🧑‍💻dev/🚚️distri
 const records=indexedDbDocumentRecordsV1(indexedDB);
 const folder=browserFolderV1({records,locks:navigator.locks,channel:{post(){},listen(){return ()=>{};}},now:()=>1});
 const url=`/semio-backbone?uri=${encodeURIComponent("folder:///@browser/os/autosave")}&documentId=doc`;
-Object.assign(globalThis,{folderFixture:{async write(){const response=await folder.request(url,{method:"PUT",body:Uint8Array.of(1,2,3).buffer},"client");return response.status;},async read(){const response=await folder.request(url,undefined,"client");return {status:response.status,bytes:[...new Uint8Array(await response.arrayBuffer())]};},close(){folder.release(browserDocumentKeyV1("/@browser/os/autosave","doc"));},async staticRoute(){
+Object.assign(globalThis,{folderFixture:{async write(){const response=await folder.request(url,{method:"PUT",body:Uint8Array.of(1,2,3).buffer},"client");return response.status;},async read(){const response=await folder.request(url,undefined,"client");return {status:response.status,bytes:[...new Uint8Array(await response.arrayBuffer())]};},close(){folder.release(browserDocumentKeyV1("/@browser/os/autosave","doc"));},async publication(){
+ const path="/@browser/os/publication",id="proof",signal=new AbortController().signal;
+ const receipt=await folder.admitFresh(path,id,Uint8Array.of(7,8),signal,async()=>{},"catalog");
+ if(!receipt?.head.generation)throw new Error("publication admission failed");
+ const before=[];for await(const head of folder.pendingPublications(path,signal))before.push(head.documentId);
+ let calls=0;const publish=async()=>{calls++;return true;};
+ const first=await folder.publishPending(path,id,receipt.head.generation,publish,signal);
+ const repeated=await folder.publishPending(path,id,receipt.head.generation,publish,signal);
+ const foreign=await folder.publishPending(path,id,"other",publish,signal);
+ const after=[];for await(const head of folder.pendingPublications(path,signal))after.push(head.documentId);
+ return {before,first,repeated,foreign,calls,after,state:(await records.head(receipt.head.key))?.publicationState};
+},async staticRoute(){
  installStaticRoutesV1({version:1,files:[],entries:[]});
  const name=typeof document==="undefined"?"worker":"page",path=`/semio-backbone?uri=folder%3A%2F%2F%2Fsemio%2Fos&documentId=${name}`,body=Uint8Array.of(0,255,128,10,13,195,40);
  const write=await fetch(path,{method:"PUT",body}),error=write.ok?"":await write.text(),read=await fetch(path);

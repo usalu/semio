@@ -63,6 +63,32 @@
         "worldPointerDown",
         "worldPointerMove",
         "worldPointerUp"
+      ],
+      "requiredActionInputs": [
+        {
+          "action": "RemoveOutputVariable",
+          "fields": [
+            {
+              "id": "name",
+              "kind": "string"
+            },
+            {
+              "id": "key",
+              "kind": "string"
+            },
+            {
+              "id": "reportingFrequency",
+              "kind": "string",
+              "values": [
+                "Timestep",
+                "Hourly",
+                "Daily",
+                "Monthly",
+                "RunPeriod"
+              ]
+            }
+          ]
+        }
       ]
     }
   }

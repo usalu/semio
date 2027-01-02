@@ -1,0 +1,42 @@
+[
+ {
+  "name": "child of the supervisor",
+  "supervisor": 100,
+  "relay": {
+   "pid": 900,
+   "parent": 800
+  },
+  "workerParent": 100,
+  "answersTo": 100
+ },
+ {
+  "name": "child of the door role the supervisor started",
+  "supervisor": 100,
+  "relay": {
+   "pid": 200,
+   "parent": 100
+  },
+  "workerParent": 200,
+  "answersTo": 100
+ },
+ {
+  "name": "command the kernel started on its own",
+  "supervisor": 100,
+  "relay": {
+   "pid": 200,
+   "parent": 100
+  },
+  "workerParent": 300,
+  "answersTo": null
+ },
+ {
+  "name": "process that inherited the token further down cannot make itself the relay",
+  "supervisor": 100,
+  "relay": {
+   "pid": 400,
+   "parent": 300
+  },
+  "workerParent": 400,
+  "answersTo": null
+ }
+]

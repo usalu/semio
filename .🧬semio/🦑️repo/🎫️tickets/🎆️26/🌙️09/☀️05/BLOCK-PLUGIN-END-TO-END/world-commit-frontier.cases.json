@@ -1,0 +1,101 @@
+[
+  {
+    "name": "initial committed generation",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "7"
+    },
+    "valid": true
+  },
+  {
+    "name": "exact u64 maxima",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "18446744073709551615",
+      "committedDocumentIncarnation": "18446744073709551615"
+    },
+    "valid": true
+  },
+  {
+    "name": "zero is canonical",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "different Store generation",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "32",
+      "committedDocumentIncarnation": "7"
+    },
+    "valid": true
+  },
+  {
+    "name": "same revision in a new incarnation",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "8"
+    },
+    "valid": true
+  },
+  {
+    "name": "overflow",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "18446744073709551616",
+      "committedDocumentIncarnation": "7"
+    },
+    "valid": false
+  },
+  {
+    "name": "leading zero",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "07"
+    },
+    "valid": false
+  },
+  {
+    "name": "numeric incarnation",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": 7
+    },
+    "valid": false
+  },
+  {
+    "name": "trailing newline",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "7\n"
+    },
+    "valid": false
+  },
+  {
+    "name": "new blob field",
+    "frontier": {
+      "committedRevision": "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "7",
+      "source": "model.glb"
+    },
+    "valid": false
+  },
+  {
+    "name": "detached metadata",
+    "frontier": {
+      "committedStoreGeneration": "31",
+      "committedDocumentIncarnation": "7"
+    },
+    "valid": false
+  }
+]

@@ -4,6 +4,19 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, PartialEq, Eq)]
+enum StagedPanePaintChoice { Ordinary, Staged, Retire }
+
+#[cfg(not(target_arch = "wasm32"))]
+fn staged_pane_paint_choice(held: bool, current: bool) -> StagedPanePaintChoice {
+    match (held, current) {
+        (true, true) => StagedPanePaintChoice::Staged,
+        (true, false) => StagedPanePaintChoice::Retire,
+        _ => StagedPanePaintChoice::Ordinary,
+    }
+}
+
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
 impl<'ctx> PanelsViewCtx<'ctx> {
@@ -62,9 +75,47 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         if folded || !surface_fits_overlay(theme, window_rect) {
             return true;
         }
-        let documents = if search { &mut self.docs.window_search_documents } else { &mut self.docs.window_actions_documents };
-        let Some(document) = documents.remove(window_id) else { return true };
-        let surface = if search { window_search_surface_id(window_id) } else { window_actions_surface_id(window_id) };
+        #[cfg(not(target_arch = "wasm32"))]
+        let staged = if !search {
+            let mount = self.windows.window_control_mounts.get(window_id);
+            let held = self.docs.native_staged_panes.get(window_id);
+            let current = held.is_some_and(|pane| mount.is_some_and(|mount| pane.matches(&owner.plugin_id, owner.instance_id, &owner.app.id, window_id, mount, pane.surface())));
+            match staged_pane_paint_choice(held.is_some(), current) {
+                StagedPanePaintChoice::Staged => true,
+                StagedPanePaintChoice::Retire => {
+                    if self.docs.retire_native_staged_pane(window_id).is_err() { return false; }
+                    false
+                }
+                StagedPanePaintChoice::Ordinary => false,
+            }
+        } else { false };
+        #[cfg(target_arch = "wasm32")]
+        let staged = false;
+        let mut ordinary = if staged { None } else if search {
+            self.docs.window_search_documents.remove(window_id)
+        } else {
+            self.docs.window_actions_documents.remove(window_id)
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let (document, surface) = if staged {
+            let pane = self.docs.native_staged_panes.get(window_id).expect("current staged pane retained for this synchronous walk");
+            (pane.document(), pane.engine_surface())
+        } else {
+            let Some(document) = ordinary.as_ref() else { return true };
+            (document, if search { window_search_surface_id(window_id) } else { window_actions_surface_id(window_id) })
+        };
+        #[cfg(target_arch = "wasm32")]
+        let (document, surface) = {
+            let Some(document) = ordinary.as_ref() else { return true };
+            (document, if search { window_search_surface_id(window_id) } else { window_actions_surface_id(window_id) })
+        };
+        let document_owner = document.root_identity();
+        if cursor.pane_document_owner != document_owner {
+            cursor.pane_document_owner = document_owner;
+            cursor.document = UiDocumentFrameCursor::default();
+            cursor.scalar = 0;
+            cursor.flag = false;
+        }
         let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&surface).unwrap_or(theme.control_height * 2.0);
         let rect = match (search, interaction_input) {
             (true, true) => window_interaction_rect(theme, window_rect, height),
@@ -91,12 +142,14 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             let mut ctx = framework_widget_context(draw, overlay.as_deref_mut(), atlas, Some(icons), input, theme, scroll_offsets, collapsed_sections, open_selects, Some(widget_maps), viewport_height_for_widgets);
             ctx.pick_clip = Some(rect);
             cursor.document.set_authored_raster_roster(false);
-            render_ui_document_step(&mut cursor.document, &document, rect, semio_ui_theme::Level::Pane, &mut ctx, surface.as_str(), controller.as_str(), self.chrome.chrome_build.driver.drag, &mut hosts, cx)
+            render_ui_document_step(&mut cursor.document, document, rect, semio_ui_theme::Level::Pane, &mut ctx, surface.as_str(), controller.as_str(), self.chrome.chrome_build.driver.drag, &mut hosts, cx)
         };
-        if search {
-            self.docs.window_search_documents.insert(window_id.to_string(), document);
-        } else {
-            self.docs.window_actions_documents.insert(window_id.to_string(), document);
+        if let Some(document) = ordinary.take() {
+            if search {
+                self.docs.window_search_documents.insert(window_id.to_string(), document);
+            } else {
+                self.docs.window_actions_documents.insert(window_id.to_string(), document);
+            }
         }
         if complete {
             self.as_session().note_retained_body_painted(&surface);
@@ -107,7 +160,11 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             self.as_session().record_document_paint_fault(&surface);
         }
         push_chrome_group_border(draw, rect, theme);
-        self.input.register_retained_body_hits(&surface, rect, input);
+        if staged {
+            self.input.register_read_only_retained_body(&surface);
+        } else {
+            self.input.register_retained_body_hits(&surface, rect, input);
+        }
         true
     }
 }
@@ -115,3 +172,22 @@ impl<'ctx> PanelsViewCtx<'ctx> {
 //#endregion 🎬️WindowActionsAndSearchPanes
 //#endregion ActionPanelAndUtilities
 
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod staged_pane_paint_tests {
+    use super::*;
+    #[test]
+    fn neutral_vectors_choose_the_current_pane_and_retire_stale_owners() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("staged-paint.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let actual = staged_pane_paint_choice(row["held"].as_bool().unwrap(), row["current"].as_bool().unwrap());
+            let expected = match row["choice"].as_str().unwrap() {
+                "ordinary" => StagedPanePaintChoice::Ordinary,
+                "staged" => StagedPanePaintChoice::Staged,
+                "retire" => StagedPanePaintChoice::Retire,
+                _ => panic!("invalid fixture"),
+            };
+            assert_eq!(actual, expected, "{}", row["id"]);
+        }
+    }
+}

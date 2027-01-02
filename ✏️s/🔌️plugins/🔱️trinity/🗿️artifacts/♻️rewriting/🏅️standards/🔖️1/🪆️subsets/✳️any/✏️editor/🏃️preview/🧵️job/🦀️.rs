@@ -2,12 +2,17 @@
 //! tick, which redraws the preview windows. A newer request supersedes the running one inside the same job.
 
 use super::owner::RewritingInstanceOwner;
+
+#[path = "progress.rs"]
+mod progress;
+#[path = "ownership.rs"]
+mod ownership;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalTurnFailure, StepContext};
 use semio_framework_job_publication::{JobPublicationKind, RetainedJobPublication};
 use semio_framework_tool_run::{ToolRunCounter, ToolRunIdentity, ToolRunProgress, ToolRunState, ToolRunStepRing, ToolRunTickWriter};
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::{RetirementDemand, ValueError};
-use semio_plugin::{ArtifactInstanceOperationOwnerHandle, Fault, ToolRunJobPort};
+use semio_plugin::{ArtifactInstanceOperationOwnerHandle, Fault, FaultCode, FaultOrigin, ToolRunJobPort};
 
 /// ⛽️ Engine units one turn may spend.
 pub const TURN_FUEL: u32 = 4_096;
@@ -25,13 +30,16 @@ pub struct PreviewRunJob {
     complete: bool,
     closing: bool,
     turns: u32,
-    published: Option<(u64, bool, usize, bool)>,
+    published: Option<progress::Marker>,
 }
 
 impl PreviewRunJob {
     /// 🆕️ Attaches the job's port to the instance.
     pub fn new(owner: ArtifactInstanceOperationOwnerHandle, port: ToolRunJobPort, identity: ToolRunIdentity) -> Result<Self, Fault> {
         owner.with_mut::<RewritingInstanceOwner, _>(|held| {
+            if !ownership::may_bind(held.link.job, identity) {
+                return Err(Fault::new(FaultOrigin::App, FaultCode::new("trinity.rewriting.stale-preview-job"), "preview job identity is not newer than the current owner"));
+            }
             held.link.port = Some(port.clone());
             held.link.job = Some(identity);
             Ok(())
@@ -45,10 +53,11 @@ impl PreviewRunJob {
         self.staged = self.writer.finish().and_then(|tick| tick.encode().ok());
     }
 
-    fn turn(&mut self, cx: &mut StepContext<'_>) {
+    fn turn(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.turns = self.turns.wrapping_add(1);
         let cancelled = cx.is_cancelled();
-        let turn = self.owner.with_mut::<RewritingInstanceOwner, _>(|held| {
+        let turn = self.owner.with_original_mut::<RewritingInstanceOwner, _>(|held| {
+            if !ownership::owns(held.link.job, self.identity) { return Ok(None); }
             if cancelled {
                 held.preview.cancel();
             }
@@ -59,17 +68,19 @@ impl PreviewRunJob {
                 cx.consume_fuel(u64::from(used));
             }
             let shown = held.preview.shown();
-            let marker = shown.map(|shown| (shown.digest, shown.settled(), shown.steps.len(), shown.matches_complete));
-            Ok((held.preview.busy(), marker, shown.map_or(0, |shown| shown.matches.len()), shown.map_or(0, |shown| shown.steps.len())))
-        });
-        let Ok((busy, marker, matches, steps)) = turn else { return };
+            let marker = shown.map(|shown| progress::marker(shown.digest, shown.settled(), shown.matches.len(), shown.steps.len(), shown.matches_complete));
+            Ok(Some((held.preview.busy(), marker, shown.map_or(0, |shown| shown.matches.len()), shown.map_or(0, |shown| shown.steps.len()))))
+        })?;
+        let Some(Some((busy, marker, matches, steps))) = turn else { return Ok(false) };
+        if cancelled { return Ok(ownership::cancellation_observed(busy)); }
         if !busy {
             self.complete = true;
             self.stage(ToolRunState::Complete, matches, steps);
-        } else if marker != self.published && (self.published.is_none() || self.turns % PUBLISH_TURNS == 0) {
+        } else if progress::should_publish(marker, self.published, self.turns, PUBLISH_TURNS) {
             self.published = marker;
             self.stage(ToolRunState::Running, matches, steps);
         }
+        Ok(true)
     }
 
     fn close_demands(&self) -> Result<RetirementDemand, ValueError> {
@@ -100,12 +111,20 @@ impl PreviewRunJob {
     }
 
     fn step_outcome<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
+        let Some(current) = self.owner.inspect_original::<RewritingInstanceOwner, _>(|held| ownership::owns(held.link.job, self.identity))? else { return Ok(None) };
+        if !current {
+            if self.delivered || self.staged.is_some() || !self.publication.terminal_is_empty() {
+                self.retire_delivered(cx)?;
+                return Ok(None);
+            }
+            return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
+        }
         if self.delivered {
             self.retire_delivered(cx)?;
             return Ok(None);
         }
         if cx.is_cancelled() {
-            self.turn(cx);
+            if !self.turn(cx)? { return Ok(None); }
             return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
         }
         if self.staged.is_some() {
@@ -117,7 +136,7 @@ impl PreviewRunJob {
         if self.complete {
             return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
         }
-        self.turn(cx);
+        self.turn(cx)?;
         Ok(None)
     }
 }

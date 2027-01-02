@@ -2,6 +2,7 @@
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+#[cfg(test)]
 use std::sync::Arc;
 
 use crate::editor::rewriting::rule_gestures::fresh_variable;
@@ -12,7 +13,9 @@ use semio_s_artifact_stdio_semio_base::schema::geometry::{binary64_lexeme, Semio
 use semio_s_artifact_stdio_semio_graph::schema::mutations::{add_edge_property::AddEdgeProperty, add_node_port::AddNodePort, add_node_property::AddNodeProperty, change_node_kind::ChangeNodeKind, change_node_label::ChangeNodeLabel, create_edge::CreateEdge, create_node::CreateNode, delete_edge::DeleteEdge, delete_node::DeleteNode, move_node::MoveNode, remove_edge_property::RemoveEdgeProperty, remove_node_port::RemoveNodePort, remove_node_property::RemoveNodeProperty, resize_node::ResizeNode, set_edge_property::SetEdgeProperty, set_node_property::SetNodeProperty, SemioGraphMutation};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphPort, SemioGraphPortKind, SemioGraphSnapshot};
 use semio_s_artifact_stdio_semio_value_model::schema::snapshot::{SemioValue, SemioValueEntry, ValueId};
-use semio_s_trinity_port_graph_rewriting::{Effect, PortDirection, PropertyValue, Step, Target};
+use semio_s_trinity_port_graph_rewriting::{Effect, PortDirection, PropertyValue, SharedStep, Target};
+#[cfg(test)]
+use semio_s_trinity_port_graph_rewriting::Step;
 
 /// 💎️ An engine value as a stored value.
 pub fn semio_value(value: &PropertyValue) -> SemioValue {
@@ -49,12 +52,12 @@ struct Known {
 }
 
 /// 🧮️ The content child's leaves that replay `steps` on `base`, in order.
-pub fn graph_leaves(base: &SemioGraphSnapshot, steps: &[Arc<Step>]) -> Vec<SemioGraphMutation> {
+pub fn graph_leaves(base: &SemioGraphSnapshot, steps: &[SharedStep]) -> Vec<SemioGraphMutation> {
     graph_leaves_fitting(base, steps, usize::MAX).1
 }
 
 /// 🧯️ Converts the longest complete prefix within a mutation limit in one pass.
-pub fn graph_leaves_fitting(base: &SemioGraphSnapshot, steps: &[Arc<Step>], maximum: usize) -> (usize, Vec<SemioGraphMutation>) {
+pub fn graph_leaves_fitting(base: &SemioGraphSnapshot, steps: &[SharedStep], maximum: usize) -> (usize, Vec<SemioGraphMutation>) {
     if steps.is_empty() {
         return (0, Vec::new());
     }

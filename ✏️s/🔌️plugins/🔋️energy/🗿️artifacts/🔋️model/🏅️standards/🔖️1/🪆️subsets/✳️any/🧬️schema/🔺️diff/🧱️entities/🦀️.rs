@@ -9,47 +9,44 @@ use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToVa
 
 
 //#region 🔖️CompositeKeys
-/// 🩹 Sparse patch over one [`OutputVariableSpec`](crate::model::OutputVariableSpec) row, addressed by `(name, key)`.
+/// 🩹 Sparse patch over one [`OutputVariableSpec`](crate::model::OutputVariableSpec) row, addressed by `(name, key, reporting_frequency)`.
 #[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct OutputVariableSpecPatch {
     pub name: String,
     pub key: String,
-    #[value(default, skip_serializing_if = "Unchanged::unchanged")]
-    pub reporting_frequency: Option<crate::model::OutputReportFrequency>,
+    pub reporting_frequency: crate::model::OutputReportFrequency,
 }
 
 impl OutputVariableSpecPatch {
-    pub fn of(name: String, key: String) -> Self {
-        Self { name, key, reporting_frequency: None }
+    pub fn of(name: String, key: String, reporting_frequency: crate::model::OutputReportFrequency) -> Self {
+        Self { name, key, reporting_frequency }
     }
 }
 
 impl Unchanged for OutputVariableSpecPatch {
     fn unchanged(&self) -> bool {
-        self.reporting_frequency.unchanged()
+        true
     }
 }
 
 impl FieldPatch for OutputVariableSpecPatch {
     type Target = crate::model::OutputVariableSpec;
-    fn commit_onto(&self, target: &mut Self::Target) -> Result<(), MutationApplyError> {
-        self.reporting_frequency.commit_onto(&mut target.reporting_frequency)
+    fn commit_onto(&self, _target: &mut Self::Target) -> Result<(), MutationApplyError> {
+        Ok(())
     }
-    fn absorb(&mut self, later: Self) {
-        self.reporting_frequency.absorb(later.reporting_frequency);
-    }
-    fn inverse(&self, base: &Self::Target) -> Self {
-        Self { name: self.name.clone(), key: self.key.clone(), reporting_frequency: self.reporting_frequency.inverse(&base.reporting_frequency) }
+    fn absorb(&mut self, _later: Self) {}
+    fn inverse(&self, _base: &Self::Target) -> Self {
+        self.clone()
     }
 }
 
 impl RowPatch for OutputVariableSpecPatch {
-    type Key = (String, String);
-    fn key(&self) -> (String, String) {
-        (self.name.clone(), self.key.clone())
+    type Key = (String, String, crate::model::OutputReportFrequency);
+    fn key(&self) -> Self::Key {
+        (self.name.clone(), self.key.clone(), self.reporting_frequency)
     }
-    fn row_key(row: &crate::model::OutputVariableSpec) -> (String, String) {
-        (row.name.clone(), row.key.clone())
+    fn row_key(row: &crate::model::OutputVariableSpec) -> Self::Key {
+        (row.name.clone(), row.key.clone(), row.reporting_frequency)
     }
 }
 

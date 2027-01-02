@@ -198,10 +198,16 @@ pub(crate) static CHROME_ACCESSIBILITY: WorkerCell<ChromeAccessibilityPublicatio
 
 const ACCESSIBILITY_VISIBLE_WINDOW_CAPACITY: usize = 256;
 
+/// 🛂️ Controls whether a visible retained accessibility surface accepts input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessibilitySurfaceAccess { Interactive, ReadOnly }
+
 #[derive(Default)]
 pub(crate) struct AccessibilityVisibleWindows {
     pub published: Vec<String>,
     staging: Vec<String>,
+    published_read_only: Vec<String>,
+    staging_read_only: Vec<String>,
 }
 
 pub(crate) static ACCESSIBILITY_VISIBLE_WINDOWS: WorkerCell<AccessibilityVisibleWindows> = WorkerCell::new(Default::default);
@@ -224,20 +230,52 @@ pub fn presented_retained_clock_deadline(surfaces: &[(String, semio_ui_wgpu_engi
 }
 
 pub fn begin_accessibility_visible_documents() {
-    ACCESSIBILITY_VISIBLE_WINDOWS.borrow_mut().staging.clear();
+    let mut windows = ACCESSIBILITY_VISIBLE_WINDOWS.borrow_mut();
+    windows.staging.clear();
+    windows.staging_read_only.clear();
+}
+
+/// 🛂️ Stages a visible surface with an explicit input policy; read-only wins within a frame.
+pub fn note_accessibility_document(window_id: &str, access: AccessibilitySurfaceAccess) {
+    let mut windows = ACCESSIBILITY_VISIBLE_WINDOWS.borrow_mut();
+    if !windows.staging.iter().any(|visible| visible == window_id) {
+        if windows.staging.len() >= ACCESSIBILITY_VISIBLE_WINDOW_CAPACITY { return; }
+        windows.staging.push(window_id.to_string());
+    }
+    if access == AccessibilitySurfaceAccess::ReadOnly && !windows.staging_read_only.iter().any(|visible| visible == window_id) {
+        windows.staging_read_only.push(window_id.to_string());
+    }
 }
 
 pub fn note_accessibility_visible_document(window_id: &str) {
-    let mut windows = ACCESSIBILITY_VISIBLE_WINDOWS.borrow_mut();
-    if windows.staging.len() < ACCESSIBILITY_VISIBLE_WINDOW_CAPACITY && !windows.staging.iter().any(|visible| visible == window_id) {
-        windows.staging.push(window_id.to_string());
-    }
+    note_accessibility_document(window_id, AccessibilitySurfaceAccess::Interactive);
 }
 
 pub fn publish_accessibility_visible_documents() {
     let mut windows = ACCESSIBILITY_VISIBLE_WINDOWS.borrow_mut();
-    let AccessibilityVisibleWindows { published, staging } = &mut *windows;
+    let AccessibilityVisibleWindows { published, staging, published_read_only, staging_read_only } = &mut *windows;
     std::mem::swap(published, staging);
+    std::mem::swap(published_read_only, staging_read_only);
+}
+
+/// 🔎️ Reads only the accepted frame's accessibility access policy.
+pub fn accessibility_surface_access(window_id: &str) -> Option<AccessibilitySurfaceAccess> {
+    let windows = ACCESSIBILITY_VISIBLE_WINDOWS.borrow();
+    if !windows.published.iter().any(|visible| visible == window_id) { return None; }
+    Some(if windows.published_read_only.iter().any(|visible| visible == window_id) { AccessibilitySurfaceAccess::ReadOnly } else { AccessibilitySurfaceAccess::Interactive })
+}
+
+/// 🧾️ Makes read-only projections truthful without changing their authored content.
+pub fn apply_accessibility_surface_access(access: AccessibilitySurfaceAccess, nodes: &mut [ui_contract::AccessibilityProjectionNode]) {
+    if access != AccessibilitySurfaceAccess::ReadOnly { return; }
+    for node in nodes {
+        node.disabled |= node.focusable || node.tabbable || node.actionable || node.editable;
+        node.focusable = false;
+        node.tabbable = false;
+        node.actionable = false;
+        node.editable = false;
+        node.focused = false;
+    }
 }
 
 fn visible_presented_generation(visible: &[String], window_id: &str, accepted: impl FnOnce() -> Option<u64>) -> Option<u64> {
@@ -660,7 +698,7 @@ pub fn visible_retained_accessibility_target(pick: impl Fn(&[ui_contract::Access
     let visible = ACCESSIBILITY_VISIBLE_WINDOWS.borrow().published.clone();
     UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
-        visible.iter().find_map(|window_id| {
+        visible.iter().filter(|window_id| accessibility_surface_access(window_id) == Some(AccessibilitySurfaceAccess::Interactive)).find_map(|window_id| {
             let nodes = semio_ui_wgpu_hosting::accessibility::accessibility_projection(engine.tree(window_id)?);
             let node = nodes.get(pick(&nodes)?)?;
             Some(ui_render::AccessibilityTarget { window_id: window_id.clone(), window_generation: engine.surface_generation(window_id)?, node_id: node.node_id, node_key: node.key.clone() })
@@ -670,7 +708,7 @@ pub fn visible_retained_accessibility_target(pick: impl Fn(&[ui_contract::Access
 
 /// 🎯️ Finds a key only in the specified presented surface.
 pub fn visible_retained_accessibility_target_in_window(window_id: &str, key: &str) -> Option<ui_render::AccessibilityTarget> {
-    if !accessibility_window_is_visible(window_id) { return None; }
+    if accessibility_surface_access(window_id) != Some(AccessibilitySurfaceAccess::Interactive) { return None; }
     UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
         let nodes = semio_ui_wgpu_hosting::accessibility::accessibility_projection(engine.tree(window_id)?);
@@ -809,3 +847,48 @@ pub fn note_chrome_walk_parked(census: &str) {
 //#endregion 🎯️ChromeLedger
 
 pub use semio_renderer_wgpu_scene_state::{note_world3d_live_camera, take_world_camera_diagnostic, WORLD_CAMERA_LEDGER};
+
+#[cfg(test)]
+mod accessibility_surface_access_tests {
+    use super::*;
+    #[test]
+    fn neutral_vectors_preserve_content_and_remove_read_only_actions() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("accessibility-access.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let b = |key| row[key].as_bool().unwrap();
+            let access = match row["policy"].as_str().unwrap() {
+                "readOnly" => AccessibilitySurfaceAccess::ReadOnly,
+                "interactive" => AccessibilitySurfaceAccess::Interactive,
+                _ => panic!("invalid fixture"),
+            };
+            let mut node = ui_contract::AccessibilityProjectionNode {
+                key: "name".into(), role: "textbox".into(), label: Some("Name".into()), value_text: Some("Wall".into()),
+                focusable: b("focusable"), tabbable: b("tabbable"), actionable: b("actionable"), editable: b("editable"), disabled: b("disabled"),
+                ..Default::default()
+            };
+            apply_accessibility_surface_access(access, std::slice::from_mut(&mut node));
+            assert_eq!((node.focusable, node.tabbable, node.actionable, node.editable, node.disabled),
+                (b("outFocusable"), b("outTabbable"), b("outActionable"), b("outEditable"), b("outDisabled")), "{}", row["id"]);
+            assert_eq!((node.key.as_str(), node.role.as_str(), node.label.as_deref(), node.value_text.as_deref()), ("name", "textbox", Some("Name"), Some("Wall")));
+        }
+    }
+
+    #[test]
+    fn read_only_wins_per_frame_and_disappears_with_its_surface() {
+        begin_accessibility_visible_documents();
+        note_accessibility_document("readonly", AccessibilitySurfaceAccess::ReadOnly);
+        note_accessibility_visible_document("readonly");
+        note_accessibility_visible_document("normal");
+        publish_accessibility_visible_documents();
+        assert_eq!(accessibility_surface_access("readonly"), Some(AccessibilitySurfaceAccess::ReadOnly));
+        assert_eq!(accessibility_surface_access("normal"), Some(AccessibilitySurfaceAccess::Interactive));
+        assert_eq!(accessibility_surface_access("other"), None);
+        begin_accessibility_visible_documents();
+        note_accessibility_visible_document("readonly");
+        publish_accessibility_visible_documents();
+        assert_eq!(accessibility_surface_access("readonly"), Some(AccessibilitySurfaceAccess::Interactive));
+        assert_eq!(accessibility_surface_access("normal"), None);
+        begin_accessibility_visible_documents();
+        publish_accessibility_visible_documents();
+    }
+}

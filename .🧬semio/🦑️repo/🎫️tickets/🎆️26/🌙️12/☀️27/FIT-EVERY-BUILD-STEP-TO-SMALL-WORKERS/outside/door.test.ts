@@ -19,7 +19,7 @@ afterAll(()=>{for(const child of children)if(child.exitCode===null)child.kill("S
 const until=async(condition:()=>boolean,milliseconds:number,what:string)=>{const limit=Date.now()+milliseconds;while(!condition()){if(Date.now()>limit)throw Error("not reached: "+what);await Bun.sleep(100);}};
 const library=(path:string)=>JSON.stringify(pathToFileURL(join(import.meta.dir,"../../..",path)).href),gate=JSON.stringify(pathToFileURL(join(import.meta.dir,"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts")).href),wardenLoop=JSON.stringify(pathToFileURL(join(import.meta.dir,"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).href);
 
-test("the front door knows the variables without loading the module",()=>{expect(TRAMPOLINE_OUTSIDE_V1).toEqual({door:policy.doorEnvironment,ticket:policy.ticketEnvironment,offer:policy.offerEnvironment,round:policy.roundEnvironment,since:policy.sinceEnvironment});});
+test("the front door knows the variables without loading the module",()=>{expect<Readonly<Record<keyof typeof TRAMPOLINE_OUTSIDE_V1,string>>>(TRAMPOLINE_OUTSIDE_V1).toEqual({door:policy.doorEnvironment,ticket:policy.ticketEnvironment,offer:policy.offerEnvironment,round:policy.roundEnvironment,since:policy.sinceEnvironment});});
 
 test("without a ticket the environment stays; with one the door is replaced by the small program, and a door that cannot be goes on without the ticket and without leaving again",()=>{
  const plain={SEMIO_KEEP:"kept"};expect(standOutsideV1(["cargo","check"],plain)).toBe(plain);

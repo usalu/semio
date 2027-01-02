@@ -5,7 +5,7 @@ extern crate semio_s_plugin_energy_engine_props as props;
 extern crate semio_s_plugin_energy_engine_units as units;
 
 use crate::curves::PerformanceCurve;
-use crate::props::{glycol_cp_j_per_kg_k, glycol_density, water_cp_j_per_kg_k, water_density};
+use crate::props::{glycol_cp_j_per_kg_k, glycol_density, water_cp_j_per_kg_k, water_density, water_density_bounded};
 use crate::units::RHO_WATER;
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
@@ -45,13 +45,19 @@ pub struct Pump {
     pub part_load_curve: PerformanceCurve,
 }
 
+/// 🚫️ The pure-water loop cannot represent the pump inlet state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlantFluidError { Temperature, Mixture }
+
 impl Pump {
     /// ⚙️ Pump hydraulic and electrical power for a requested mass flow.
-    pub fn simulate(&self, inlet: PlantStream, requested_flow_kg_s: f64) -> PlantOutput {
+    pub fn simulate(&self, inlet: PlantStream, requested_flow_kg_s: f64) -> PlantOutput { self.simulate_with_density(inlet, requested_flow_kg_s, RHO_WATER) }
+
+    fn simulate_with_density(&self, inlet: PlantStream, requested_flow_kg_s: f64, density_kg_m3: f64) -> PlantOutput {
         let flow = requested_flow_kg_s.clamp(0.0, self.design_flow_kg_s * 1.2);
         let plr = self.part_load_curve.part_load(flow, self.design_flow_kg_s);
         let head = self.design_head_pa * self.part_load_curve.evaluate(plr);
-        let hydraulic_w = flow * head / RHO_WATER.max(1.0);
+        let hydraulic_w = flow * head / density_kg_m3;
         let motor_eta = self.motor_efficiency.clamp(0.1, 1.0);
         PlantOutput { thermal_power_w: 0.0, electrical_power_w: hydraulic_w / motor_eta, gas_power_w: 0.0, outlet: PlantStream::new(inlet.temperature_c, flow), heat_rejection_w: hydraulic_w * (1.0 - motor_eta) }
     }
@@ -321,6 +327,15 @@ pub struct PlantLoopSimulation {
 }
 
 impl PlantLoopSimulation {
+    /// 💧️ Runs the retained pure-water loop within the supported atmospheric-water temperature range.
+    pub fn simulate_water_checked(&self, demand_load_w: f64) -> Result<PlantOutput, PlantFluidError> {
+        if self.glycol_fraction != 0.0 { return Err(PlantFluidError::Mixture); }
+        let cp = water_cp_j_per_kg_k(self.supply.temperature_c);
+        let return_t = self.supply.temperature_c - demand_load_w / (self.supply.mass_flow_kg_s.max(0.01) * cp);
+        let density = water_density_bounded(return_t).ok_or(PlantFluidError::Temperature)?;
+        let pump = self.pump.simulate_with_density(PlantStream::new(return_t, self.return_stream.mass_flow_kg_s), self.supply.mass_flow_kg_s, density);
+        Ok(PlantOutput { thermal_power_w: demand_load_w, electrical_power_w: pump.electrical_power_w, outlet: pump.outlet, ..Default::default() })
+    }
     /// 🔄️ Solve one plant loop timestep with pump and demand heat exchanger.
     pub fn simulate(&self, demand_load_w: f64) -> PlantOutput {
         let rho = if self.glycol_fraction > 0.0 { glycol_density(self.supply.temperature_c, self.glycol_fraction) } else { water_density(self.supply.temperature_c) };

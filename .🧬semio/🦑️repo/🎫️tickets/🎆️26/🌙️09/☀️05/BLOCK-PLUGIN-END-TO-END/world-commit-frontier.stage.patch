@@ -1,0 +1,403 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/📇️catalog.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/📇️catalog.json
+@@ -226,6 +226,14 @@
+         ],
+         [
+           "committedRevision",
++          "?text"
++        ],
++        [
++          "committedStoreGeneration",
++          "?text"
++        ],
++        [
++          "committedDocumentIncarnation",
+           "?text"
+         ]
+       ]
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/🦀️.rs
+@@ -61,6 +61,10 @@
+     /// 🪪️ Full committed render revision in canonical lowercase hex, when the producer has exact committed authority.
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub committed_revision: Option<String>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub committed_store_generation: Option<String>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub committed_document_incarnation: Option<String>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub snapshot: Option<World3dSnapshotLease>,
+     pub camera_json: String,
+@@ -217,6 +221,10 @@
+     lanes: Vec<SceneLaneRef>,
+     #[serde(default)]
+     committed_revision: Option<String>,
++    #[serde(default)]
++    committed_store_generation: Option<String>,
++    #[serde(default)]
++    committed_document_incarnation: Option<String>,
+ });
+ 
+ impl SceneDoc for World3dScene {
+@@ -271,6 +279,8 @@
+ impl World3dScene {
+     /// 🪪️ Attaches a fixed-width render correlation value; its caller owns the committed-source proof.
+     pub fn set_committed_revision(&mut self, revision: Option<[u8; 32]>) {
++        self.committed_store_generation = None;
++        self.committed_document_incarnation = None;
+         use std::fmt::Write;
+         self.committed_revision = revision.map(|bytes| {
+             let mut text = String::with_capacity(64);
+@@ -279,6 +289,13 @@
+         });
+     }
+ 
++    /// 🎟️ Projects one committed render revision with the exact Store authority observed by its owner.
++    pub fn set_committed_frontier(&mut self, frontier: Option<([u8; 32], u64, u64)>) {
++        self.set_committed_revision(frontier.map(|(revision, _, _)| revision));
++        self.committed_store_generation = frontier.map(|(_, generation, _)| generation.to_string());
++        self.committed_document_incarnation = frontier.map(|(_, _, incarnation)| incarnation.to_string());
++    }
++
+     /// 🪪️ Reads only canonical full revision text; this does not authenticate the producer.
+     pub fn committed_revision_text(&self) -> Option<&str> {
+         self.committed_revision.as_deref().filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+@@ -288,6 +305,8 @@
+     pub fn base(camera_json: String, meshes_json: String, instances_json: String, selection_json: String) -> Self {
+         Self {
+             committed_revision: None,
++            committed_store_generation: None,
++            committed_document_incarnation: None,
+             snapshot: None,
+             camera_json,
+             meshes_json,
+@@ -329,6 +348,8 @@
+     fn to_value(&self) -> DslValue {
+         let mut entries = Vec::new();
+         value_push_option(&mut entries, "committedRevision", &self.committed_revision);
++        value_push_option(&mut entries, "committedStoreGeneration", &self.committed_store_generation);
++        value_push_option(&mut entries, "committedDocumentIncarnation", &self.committed_document_incarnation);
+         value_push_option(&mut entries, "snapshot", &self.snapshot);
+         value_push(&mut entries, "cameraJson", &self.camera_json);
+         value_push(&mut entries, "meshesJson", &self.meshes_json);
+@@ -371,6 +392,8 @@
+         let entries = value.into_object()?;
+         Ok(Self {
+             committed_revision: value_decode_option(&entries, "committedRevision")?,
++            committed_store_generation: value_decode_option(&entries, "committedStoreGeneration")?,
++            committed_document_incarnation: value_decode_option(&entries, "committedDocumentIncarnation")?,
+             snapshot: value_decode_option(&entries, "snapshot")?,
+             camera_json: value_decode(&entries, "cameraJson")?,
+             meshes_json: value_decode_default(&entries, "meshesJson", world3d_default_meshes_json)?,
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌐️world3d/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌐️world3d/🟦️.ts
+@@ -50,6 +50,8 @@
+ 
+ export type World3dScene = {
+   readonly committedRevision?: string | null;
++  readonly committedStoreGeneration?: string;
++  readonly committedDocumentIncarnation?: string;
+   readonly cameraJson: string;
+   readonly meshesJson: string;
+   /** 🧊️ Host-side only: the parsed mesh data of every `content` reference `meshesJson` names, filled by the surface view. */
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🦀️.rs
+@@ -74,13 +74,13 @@
+ 
+ /// ♻️ [`render`] of one committed document revision `(instance, content revision, provisional generation)`: the geometry lanes are kept while neither it nor the window's visibility changes.
+ #[expect(clippy::too_many_arguments, reason = "The world window reads each of these from a different owner.")]
+-pub fn render_revision(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels, revision: Option<(u32, [u8; 32], u64)>, committed_revision: Option<[u8; 32]>) -> UiAssemblyResult<BuiltNode> {
++pub fn render_revision(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels, revision: Option<(u32, [u8; 32], u64)>, committed_frontier: Option<([u8; 32], u64, u64)>) -> UiAssemblyResult<BuiltNode> {
+     let view = block3d_window_view(config, window_id);
+     let visible = visible_representations(definition, &view);
+     let key = revision.map(|(instance, revision, provisional)| Block3dGeometryKey::new(instance, revision, provisional, &view));
+     let geometry = GEOMETRY.with(|cache| cache.borrow_mut().geometry(key, definition, &view));
+     let mut scene = World3dScene::base(world_camera_json(definition, config), geometry.meshes_json.clone(), geometry.instances_json.clone(), world_selection_json(definition, &visible, marks, active_utility));
+-    scene.set_committed_revision(committed_revision);
++    scene.set_committed_frontier(committed_frontier);
+     let brush_preview = brush_preview.filter(|_| active_utility == crate::BLOCK3D_UTILITY_SURFACE_BRUSH);
+     scene.vortices_json = Some(world_vortices_json(definition, config, &visible, &view, active_utility, brush_preview, marks));
+     scene.interaction_json = Some(world_interaction_json(active_utility));
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🦀️.rs
+@@ -54,9 +54,9 @@
+ }
+ 
+ /// 🎥️ The world through the camera the config kept, with the live grip selection marked.
+-pub fn render_with_camera(definition: &Block5dSnapshot, labels: &Block5dLabels, selected_ids: &[String], camera: Option<&semio_s_plugin_block::BlockCamera3d>, committed_revision: Option<[u8; 32]>) -> UiAssemblyResult<BuiltNode> {
++pub fn render_with_camera(definition: &Block5dSnapshot, labels: &Block5dLabels, selected_ids: &[String], camera: Option<&semio_s_plugin_block::BlockCamera3d>, committed_frontier: Option<([u8; 32], u64, u64)>) -> UiAssemblyResult<BuiltNode> {
+     let mut scene = semio_s_artifact_block_5d_model::world_scene_with_camera(definition, true, selected_ids, camera);
+-    scene.set_committed_revision(committed_revision);
++    scene.set_committed_frontier(committed_frontier);
+     semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &scene, labels.window_world.as_str(), None)
+ }
+ //#endregion 🔖️Render
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️play-app/🦀️.rs
+@@ -433,7 +433,7 @@
+                 &Default::default(),
+                 labels,
+                 None,
+-                doc.committed_render_operation().map(|operation| operation.canonical_base_revision),
++                doc.committed_render_operation().zip(doc.committed_document_incarnation()).map(|(operation, incarnation)| (operation.canonical_base_revision, operation.generation.0, incarnation)),
+             )?,
+             document_panel::BLOCK3D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK3D_BODY_ARTIFACT))?,
+             inspection_panel::BLOCK3D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, active_representation_id, &[], labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK3D_BODY_INSPECTOR))?,
+@@ -464,7 +464,7 @@
+                 &block3d_marks(interaction),
+                 block3d_labels(view_state),
+                 doc.render_operation().map(|operation| (operation.app_instance_id, operation.canonical_base_revision, doc.provisional_generation())),
+-                doc.committed_render_operation().map(|operation| operation.canonical_base_revision),
++                doc.committed_render_operation().zip(doc.committed_document_incarnation()).map(|(operation, incarnation)| (operation.canonical_base_revision, operation.generation.0, incarnation)),
+             )?;
+             return Ok(semio_plugin::built_to_component_tree(root));
+         }
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -1294,7 +1294,7 @@
+         let labels = block5d_labels(view_state);
+         let node = match body_key {
+             board::BLOCK5D_BODY_BOARD => board::render(doc.snapshot, labels)?,
+-            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, &[], _cfg.snapshot.camera.as_ref(), doc.committed_render_operation().map(|operation| operation.canonical_base_revision))?,
++            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, &[], _cfg.snapshot.camera.as_ref(), doc.committed_render_operation().zip(doc.committed_document_incarnation()).map(|(operation, incarnation)| (operation.canonical_base_revision, operation.generation.0, incarnation)))?,
+             document_panel::BLOCK5D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK5D_BODY_ARTIFACT))?,
+             inspection_panel::BLOCK5D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK5D_BODY_INSPECTOR))?,
+             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
+@@ -1317,7 +1317,7 @@
+         let ids = &interaction.selection(BLOCK5D_INTERACTION_GRIP).ids;
+         let labels = block5d_labels(view_state);
+         let rendered = match body_key {
+-            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, ids, cfg.snapshot.camera.as_ref(), doc.committed_render_operation().map(|operation| operation.canonical_base_revision)).map(semio_plugin::built_to_component_tree),
++            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, ids, cfg.snapshot.camera.as_ref(), doc.committed_render_operation().zip(doc.committed_document_incarnation()).map(|(operation, incarnation)| (operation.canonical_base_revision, operation.generation.0, incarnation))).map(semio_plugin::built_to_component_tree),
+             board::BLOCK5D_BODY_BOARD => board::render_kept(doc.snapshot, labels, ids, &crate::board_view::current(cfg)).map(semio_plugin::built_to_component_tree),
+             document_panel::BLOCK5D_BODY_ARTIFACT => document_panel::render_with_selection(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK5D_BODY_ARTIFACT), ids).map(semio_plugin::built_to_component_tree),
+             inspection_panel::BLOCK5D_BODY_INSPECTOR => inspection_panel::render_with_selection(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK5D_BODY_INSPECTOR), ids).map(semio_plugin::built_to_component_tree),
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🧪️tests/🔬️unit/🦀️.rs
+@@ -195,7 +195,7 @@
+     let labels = semio_s_artifact_block_3d_editor_terminology::block3d_labels(&view);
+     for row in fixture["cases"].as_array().unwrap() {
+         let revision = row["committed"].as_bool().unwrap().then(|| [row["byte"].as_u64().unwrap() as u8; 32]);
+-        let node = render_revision(&definition, &Block3dConfig::default(), "block3d-window-1", "select", None, &Default::default(), labels, None, revision).unwrap();
++        let node = render_revision(&definition, &Block3dConfig::default(), "block3d-window-1", "select", None, &Default::default(), labels, None, revision.map(|value| (value, u64::MAX, 7))).unwrap();
+         let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
+         assert_eq!(scene.committed_revision_text(), row["expected"].as_str());
+     }
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🧪️tests/🔬️unit/🦀️.rs
+@@ -143,7 +143,7 @@
+     let labels = crate::terminology::block5d_labels(&view);
+     for row in fixture["cases"].as_array().unwrap() {
+         let revision = row["committed"].as_bool().unwrap().then(|| [row["byte"].as_u64().unwrap() as u8; 32]);
+-        let node = render_with_camera(&definition, labels, &[], None, revision).unwrap();
++        let node = render_with_camera(&definition, labels, &[], None, revision.map(|value| (value, u64::MAX, 7))).unwrap();
+         let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
+         assert_eq!(scene.committed_revision_text(), row["expected"].as_str());
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/world-committed.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/world-committed.ts
+@@ -6,6 +6,21 @@
+ const MAX_CORRELATION_LANE_BYTES = 16 * 1024;
+ type Cached = { revision: string; meshes: string; instances: string; meshHash: string; instanceHash: string; meshBytes: number; instanceBytes: number; valid: boolean };
+ const cached = new WeakMap<object, Cached>();
++
++type FrontierFields = Readonly<{ committedRevision?: unknown; committedStoreGeneration?: unknown; committedDocumentIncarnation?: unknown }>;
++function canonicalU64(value: unknown): value is string {
++  return typeof value === "string" && value.length > 0 && value.length <= 20 && !/[^0-9]/u.test(value) &&
++    (value.length === 1 || value[0] !== "0") && (value.length < 20 || value <= "18446744073709551615");
++}
++
++/** 🪪️ Projects the complete, canonical committed renderer frontier. */
++export function worldCommittedFrontierV1(scene: FrontierFields): Readonly<{ revision: string; generation: string; incarnation: string }> | undefined {
++  const { committedRevision: revision, committedStoreGeneration: generation, committedDocumentIncarnation: incarnation } = scene;
++  if (typeof revision !== "string" || revision.length !== 64 || !/^[0-9a-f]{64}$/u.test(revision) ||
++      !canonicalU64(generation) || !canonicalU64(incarnation)) return undefined;
++  return { revision, generation, incarnation };
++}
++
+ 
+ /** 🪪️ Returns correlation metadata only when both bounded World geometry lanes match their manifest. */
+ export function worldCommittedLaneRevisionV1(spine: Record<string, unknown>, texts: ReadonlyMap<string, string>): string | undefined {
+@@ -27,14 +42,22 @@
+ 
+ /** 🪟️ Removes unmatched correlation while preserving the rendered scene and its lane text. */
+ export function worldWithCommittedLaneRevisionV1(scene: Record<string, unknown>, spine: Record<string, unknown>, texts: ReadonlyMap<string, string>, verification?: WorldLaneVerificationV1): Record<string, unknown> {
+-  if (scene.committedRevision === undefined) return scene;
+-  const valid = worldCommittedLaneRevisionV1(spine, texts) === scene.committedRevision || (verification?.matches(spine, texts) === true && scene.committedRevision === spine.committedRevision);
+-  return valid ? scene : { ...scene, committedRevision: undefined };
++  const hasFrontier = scene.committedStoreGeneration !== undefined || scene.committedDocumentIncarnation !== undefined;
++  if (scene.committedRevision === undefined && !hasFrontier) return scene;
++  const valid = typeof scene.committedRevision === "string" &&
++    (worldCommittedLaneRevisionV1(spine, texts) === scene.committedRevision ||
++      (verification?.matches(spine, texts) === true && scene.committedRevision === spine.committedRevision));
++  if (!valid) return { ...scene, committedRevision: undefined, committedStoreGeneration: undefined, committedDocumentIncarnation: undefined };
++  if (!hasFrontier) return scene;
++  const frontier = worldCommittedFrontierV1({ committedRevision: scene.committedRevision, committedStoreGeneration: scene.committedStoreGeneration, committedDocumentIncarnation: scene.committedDocumentIncarnation });
++  return frontier && scene.committedStoreGeneration === spine.committedStoreGeneration &&
++    scene.committedDocumentIncarnation === spine.committedDocumentIncarnation ? scene :
++      { ...scene, committedStoreGeneration: undefined, committedDocumentIncarnation: undefined };
+ }
+ 
+ 
+ type LaneRef = { lane: string; bytes: number; hash: string };
+-type Capture = { spine: Record<string, unknown>; revision: string; meshRef: LaneRef; instanceRef: LaneRef; meshHash: string; instanceHash: string; meshBytes: number; instanceBytes: number; meshes: string; instances: string };
++type Capture = { spine: Record<string, unknown>; revision: string; generation: unknown; incarnation: unknown; meshRef: LaneRef; instanceRef: LaneRef; meshHash: string; instanceHash: string; meshBytes: number; instanceBytes: number; meshes: string; instances: string };
+ type VerificationProgress = Readonly<{ kind: "pending" | "verified" | "rejected" | "cancelled"; completedBytes: number; totalBytes: number }>;
+ export type WorldLaneVerificationV1 = { advance(maxUnits?: number): VerificationProgress; matches(spine: Record<string, unknown>, texts: ReadonlyMap<string, string>): boolean; cancel(): void };
+ 
+@@ -48,7 +71,7 @@
+   if (!Number.isSafeInteger(meshRef.bytes) || meshRef.bytes < 0 || !Number.isSafeInteger(instanceRef.bytes) || instanceRef.bytes < 0 || !Number.isSafeInteger(meshRef.bytes + instanceRef.bytes) || typeof meshRef.hash !== "string" || typeof instanceRef.hash !== "string") return undefined;
+   const meshText = texts.get("framework.scene.world3d.meshes"), instanceText = texts.get("framework.scene.world3d.instances");
+   if (meshText === undefined || instanceText === undefined) return undefined;
+-  return { spine, revision, meshRef, instanceRef, meshHash: meshRef.hash, instanceHash: instanceRef.hash, meshBytes: meshRef.bytes, instanceBytes: instanceRef.bytes, meshes: meshText, instances: instanceText };
++  return { spine, revision, generation: spine.committedStoreGeneration, incarnation: spine.committedDocumentIncarnation, meshRef, instanceRef, meshHash: meshRef.hash, instanceHash: instanceRef.hash, meshBytes: meshRef.bytes, instanceBytes: instanceRef.bytes, meshes: meshText, instances: instanceText };
+ }
+ 
+ /** 🧵️ Verifies exact borrowed lane text in bounded, cancellable UTF-8 pages. */
+@@ -80,7 +103,7 @@
+     matches(currentSpine, currentTexts) {
+       if (kind !== "verified" || !held || currentSpine !== held.spine) return false;
+       const now = captureWorldLanes(currentSpine, currentTexts);
+-      return !!now && now.revision === held.revision && now.meshRef === held.meshRef && now.instanceRef === held.instanceRef && now.meshHash === held.meshHash && now.instanceHash === held.instanceHash && now.meshBytes === held.meshBytes && now.instanceBytes === held.instanceBytes && now.meshes === held.meshes && now.instances === held.instances;
++      return !!now && now.revision === held.revision && now.generation === held.generation && now.incarnation === held.incarnation && now.meshRef === held.meshRef && now.instanceRef === held.instanceRef && now.meshHash === held.meshHash && now.instanceHash === held.instanceHash && now.meshBytes === held.meshBytes && now.instanceBytes === held.instanceBytes && now.meshes === held.meshes && now.instances === held.instances;
+     },
+     cancel() { held = undefined; kind = "cancelled"; },
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/world-verification.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/world-verification.ts
+@@ -15,6 +15,6 @@
+     const verifier = createWorldLaneVerificationV1(spine, texts);
+     if (!verifier) return;
+     return scheduleWorldLaneVerificationV1(verifier, verified => setHeld({ verifier: verified, owner }));
+-  }, [owner.store, owner.id, owner.key, owner.schema, spine, spine?.committedRevision, meshes, instances, meshRef, instanceRef, meshRef?.hash, meshRef?.bytes, instanceRef?.hash, instanceRef?.bytes]);
++  }, [owner.store, owner.id, owner.key, owner.schema, spine, spine?.committedRevision, spine?.committedStoreGeneration, spine?.committedDocumentIncarnation, meshes, instances, meshRef, instanceRef, meshRef?.hash, meshRef?.bytes, instanceRef?.hash, instanceRef?.bytes]);
+   return spine && texts && held?.owner.store === owner.store && held.owner.id === owner.id && held.owner.key === owner.key && held.owner.schema === owner.schema && held.verifier.matches(spine, texts) ? held.verifier : undefined;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts
+@@ -251,8 +251,10 @@
+     return advanced.records as WorldMeshRecord[];
+   }, [scene?.meshesJson, scene?.meshContent]);
+   const committedRevision = scene ? world3dCommittedRevisionV1(scene) : undefined;
+-  const geometryRevisionRef = useRef({source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, committedRevision, revision: 1});
+-  if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.meshes !== meshes || geometryRevisionRef.current.instances !== scene?.instancesJson || geometryRevisionRef.current.delta !== scene?.instancesDeltaJson || geometryRevisionRef.current.rig !== scene?.rigJson || geometryRevisionRef.current.committedRevision !== committedRevision) geometryRevisionRef.current = {source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, committedRevision, revision: geometryRevisionRef.current.revision + 1};
++  const committedStoreGeneration = scene?.committedStoreGeneration;
++  const committedDocumentIncarnation = scene?.committedDocumentIncarnation;
++  const geometryRevisionRef = useRef({source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, committedRevision, committedStoreGeneration, committedDocumentIncarnation, revision: 1});
++  if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.meshes !== meshes || geometryRevisionRef.current.instances !== scene?.instancesJson || geometryRevisionRef.current.delta !== scene?.instancesDeltaJson || geometryRevisionRef.current.rig !== scene?.rigJson || geometryRevisionRef.current.committedRevision !== committedRevision || geometryRevisionRef.current.committedStoreGeneration !== committedStoreGeneration || geometryRevisionRef.current.committedDocumentIncarnation !== committedDocumentIncarnation) geometryRevisionRef.current = {source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, committedRevision, committedStoreGeneration, committedDocumentIncarnation, revision: geometryRevisionRef.current.revision + 1};
+   useWorldSceneImagePublication(meshes);
+   const contentBounds = useMemo(() => worldShapedContentBoundsV1(worldSceneContentBounds(world3dFramingInstances(instances), references), world3dFramingInstances(instances), meshes), [instances, meshes, references]);
+   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🪪️committed-revision/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🪪️committed-revision/🟦️.test.ts
+@@ -8,7 +8,9 @@
+ 
+ test("the revision is exact, lowercase and survives scene lane assembly", () => {
+   const valid = new Ajv().compile(fixture.schema);
+-  expect(catalog.records.World3dScene.fields).toContainEqual(["committedRevision", "?text"]);
++  for (const name of ["committedRevision", "committedStoreGeneration", "committedDocumentIncarnation"]) {
++    expect(catalog.records.World3dScene.fields).toContainEqual([name, "?text"]);
++  }
+   for (const row of fixture.cases) {
+     expect(valid(row.value)).toBe(row.valid);
+     const scene = world3dSceneFromLanes({ cameraJson: "{}", meshesJson: "[]", instancesJson: "[]", selectionJson: "{}", committedRevision: row.value as string }, new Map());
+@@ -18,7 +20,7 @@
+ });
+ 
+ 
+-test("the retained typed scene projects the full revision as an owned source field", async () => {
++test("the retained typed scene projects each exact commit field and rejects an invalid option tag", async () => {
+   const { OwnedUiSceneProjectionCursor } = await import("@semio-tech/ui-contract/retained/scene/typed");
+   const { OwnedUiSceneCursor } = await import("@semio-tech/ui-contract/retained/scene");
+   const { RetainedUiTypedCursor } = await import("@semio-tech/ui-contract/retained/wire/typed");
+@@ -26,23 +28,75 @@
+   const text = (value: string) => { const bytes = Buffer.from(value); return Buffer.concat([Buffer.from([6, bytes.length]), bytes]); };
+   const revision = String(fixture.cases[0]!.value);
+   const fields: [string, Buffer][] = [["cameraJson", text("{}")], ["meshesJson", text("[]")], ["instancesJson", text("[]")], ["selectionJson", text("{}")], ["committedRevision", Buffer.concat([Buffer.from([9]), text(revision)])]];
+-  const bytes = Buffer.concat([Buffer.from([13, fields.length]), ...fields.flatMap(([key, value]) => [text(key), value])]);
+   const grant = { maxItems: 1, maxBytes: 4096 };
+   const finish = (cursor: { advance: (grant: typeof grant) => { kind: string }; failure?: string | null }) => { for (let i = 0; i < 200000; i++) { const next = cursor.advance(grant); if (next.kind === "ready") return; if (next.kind === "rejected") throw new Error(cursor.failure ?? "rejected"); } throw new Error("cursor did not finish"); };
+   const retire = (cursor: { advance: (grant: typeof grant) => { kind: string } }) => { for (let i = 0; i < 200000; i++) if (cursor.advance(grant).kind === "complete") return; throw new Error("retirement did not finish"); };
+   const close = (cursor: { beginClose: () => void; closeStep: (grant: typeof grant) => { kind: string } }) => { cursor.beginClose(); for (let i = 0; i < 200000; i++) if (cursor.closeStep(grant).kind === "complete") return; throw new Error("close did not finish"); };
+-  const wire = new RetainedUiTypedCursor(encodePackValue({ type: "surface", kind: "world-3d", docSchema: "world-3d@1", doc: { bytes: Array.from(bytes) }, bindings: [] }), "component");
+-  finish(wire); const input = wire.takeResult()!; close(wire);
+-  const parser = new OwnedUiSceneCursor(input); retire(input.beginClose()); finish(parser); const scene = parser.takeResult()!; close(parser);
+-  const projection = new OwnedUiSceneProjectionCursor(scene, { usizeBits: 64 }); retire(scene.beginClose()); finish(projection); const prepared = projection.takeResult()!; close(projection);
+-  const reader = prepared.beginRecord(); let source: number | null | undefined;
+-  for (;;) { const current = reader.advance(grant); if (current.kind === "value") source = current.value.fields.find(field => field.name === "committedRevision")?.source; if (current.kind === "complete") break; }
+-  expect(source).toBeNumber();
+-  const option = prepared.beginValue(source!); let textId: number | undefined;
+-  for (;;) { const current = option.advance(grant); if (current.kind === "value" && current.value.kind === "some") textId = current.value.first; if (current.kind === "complete") break; }
+-  expect(textId).toBeNumber();
+-  const textReader = prepared.beginText(textId!); let actual = "";
+-  for (;;) { const current = textReader.advance(grant); if (current.kind === "text") actual += current.value; if (current.kind === "complete") break; }
+-  expect(actual).toBe(revision);
+-  retire(textReader.beginClose()); retire(option.beginClose()); retire(reader.beginClose()); retire(prepared.beginClose());
++  const prepare = (entries: [string, Buffer][]) => {
++    const bytes = Buffer.concat([Buffer.from([13, entries.length]), ...entries.flatMap(([key, value]) => [text(key), value])]);
++    const wire = new RetainedUiTypedCursor(encodePackValue({ type: "surface", kind: "world-3d", docSchema: "world-3d@1", doc: { bytes: Array.from(bytes) }, bindings: [] }), "component");
++    finish(wire);
++    const input = wire.takeResult()!;
++    close(wire);
++    const parser = new OwnedUiSceneCursor(input);
++    retire(input.beginClose());
++    finish(parser);
++    const scene = parser.takeResult()!;
++    close(parser);
++    const projection = new OwnedUiSceneProjectionCursor(scene, { usizeBits: 64 });
++    retire(scene.beginClose());
++    return projection;
++  };
++  const expected = new Map([
++    ["committedRevision", revision],
++    ["committedStoreGeneration", "18446744073709551615"],
++    ["committedDocumentIncarnation", "0"],
++  ]);
++  const some = (value: string) => Buffer.concat([Buffer.from([9]), text(value)]);
++  for (const withCommit of [true, false]) {
++    const entries = withCommit ? [...fields.slice(0, -1), ...Array.from(expected, ([key, value]): [string, Buffer] => [key, some(value)])] : fields;
++    const projection = prepare(entries);
++    finish(projection);
++    const prepared = projection.takeResult()!;
++    close(projection);
++    const record = prepared.beginRecord();
++    const sources = new Map<string, number | null>();
++    for (;;) {
++      const current = record.advance(grant);
++      if (current.kind === "value") for (const field of current.value.fields) sources.set(field.name, field.source);
++      if (current.kind === "complete") break;
++    }
++    retire(record.beginClose());
++    for (const [name, value] of expected) {
++      const source = sources.get(name);
++      if (!withCommit && name !== "committedRevision") {
++        expect(source).toBeNull();
++        continue;
++      }
++      expect(source).toBeNumber();
++      const option = prepared.beginValue(source!);
++      let textId: number | undefined;
++      for (;;) {
++        const current = option.advance(grant);
++        if (current.kind === "value" && current.value.kind === "some") textId = current.value.first;
++        if (current.kind === "complete") break;
++      }
++      retire(option.beginClose());
++      expect(textId).toBeNumber();
++      const textReader = prepared.beginText(textId!);
++      let actual = "";
++      for (;;) {
++        const current = textReader.advance(grant);
++        if (current.kind === "text") actual += current.value;
++        if (current.kind === "complete") break;
++      }
++      retire(textReader.beginClose());
++      expect(actual).toBe(value);
++    }
++    retire(prepared.beginClose());
++  }
++  const rejected = prepare([...fields, ["committedStoreGeneration", text("17")]]);
++  expect(() => finish(rejected)).toThrow("scene-option-tag-invalid");
++  expect(rejected.takeResult()).toBeNull();
++  close(rejected);
+ });

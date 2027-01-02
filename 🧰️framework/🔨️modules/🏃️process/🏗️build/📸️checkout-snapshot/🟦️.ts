@@ -417,7 +417,9 @@ function checkoutSelectorV1(request:CheckoutSnapshotRequestV1,input:string,base:
  return {link,selected};
 }
 
-async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,holder:string,registered:(id:string)=>void,projection?:Readonly<{input:string;expectedDigest:string}>):Promise<CheckoutSnapshotV1>{
+type CheckoutInputProjectionV1=Readonly<{input:string;expectedDigest:string;additions?:ReadonlyMap<string,Uint8Array>}>;
+
+async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,holder:string,registered:(id:string)=>void,projection?:CheckoutInputProjectionV1):Promise<CheckoutSnapshotV1>{
  request.signal?.throwIfAborted();
  const origin=resolve(request.workspace),state=request.state?resolve(request.state):machinePathV1(origin,protocol.stateDirectory),environment=request.environment??process.env,base=checkoutSnapshotBaseV1(origin,environment),clock=request.now??Date.now,started=clock();
  const signal=request.signal??idleSignal;
@@ -538,6 +540,16 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    if(rewritten.size)throw refuseProcessV1("invalid","build.settled-checkout-snapshot-entry-is-not-a",{value:[...rewritten].sort().join(", ")});
   }
   const leafDirectories=new Set(seenDirectories);
+  for(const [name,content] of projection?.additions??[]){
+   signal.throwIfAborted();
+   const directory=dirname(join(input,name));
+   if(directory!==input&&!leafDirectories.has(directory))throw Error("Checkout additions require a retained directory");
+   const path=join(stage,name);
+   await mkdir(dirname(path),{recursive:true});
+   await writeFile(path,content,{flag:"wx"});
+   table.addFile(name,sha256Of(content),content.byteLength,false);
+  }
+  if(projection?.additions?.size&&(table.length>protocol.maximumFiles||table.totals().bytes>protocol.maximumTotalBytes))throw Error("Checkout source exceeds its capture limit");
   for(const directory of seenDirectories)leafDirectories.delete(dirname(directory));
   await pool([...leafDirectories],64,async directory=>{
    signal.throwIfAborted();
@@ -933,7 +945,7 @@ export type CheckoutBindingScopeV1=<R>(capture:(bindings:ReadonlyMap<string,stri
 
 export async function withCheckoutSnapshotV1<T>(request:CheckoutSnapshotRequestV1,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>,scope?:CheckoutBindingScopeV1):Promise<T>{return withCheckoutSnapshotOwnedV1(request,body,undefined,scope);}
 
-async function withCheckoutSnapshotOwnedV1<T>(request:CheckoutSnapshotRequestV1,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>,projection?:Readonly<{input:string;expectedDigest:string}>,scope?:CheckoutBindingScopeV1):Promise<T>{
+async function withCheckoutSnapshotOwnedV1<T>(request:CheckoutSnapshotRequestV1,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>,projection?:CheckoutInputProjectionV1,scope?:CheckoutBindingScopeV1):Promise<T>{
  const holder=String(process.pid)+"-"+randomBytes(protocol.scopedHolderTokenBytes).toString("hex"),ids=new Map<string,Readonly<{dev:bigint;ino:bigint}>>(),base=checkoutSnapshotBaseV1(request.workspace,request.environment);
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>|undefined,held:string|undefined;
  try{
@@ -1076,11 +1088,69 @@ export async function withProjectedCheckoutSnapshotV1<T>(request:Readonly<{works
   }
   if(checkoutSnapshotIdV1(expectedDigest)===id)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
   const entries=(await readdir(held.root)).filter(name=>name!==protocol.rowsName&&name!==protocol.receiptName);
-  return withCheckoutSnapshotOwnedV1({workspace:origin,entries,omitGeneratedOutputs:true,settle:false,signal,...request.onProgress?{onProgress:request.onProgress}:{}},async projected=>{
+  return withCheckoutSnapshotOwnedV1({workspace:origin,entries,omitGeneratedOutputs:true,settle:false,expectedDigest,signal,...request.onProgress?{onProgress:request.onProgress}:{}},async projected=>{
    const checked=await verifyCheckoutSnapshotV1(projected.root,{strictLinks:true,immutableFiles:true,signal,onProgress:files=>{if(files%protocol.progressEvery===0)request.onProgress?.(Object.freeze({phase:"seal",files,bytes:projected.bytes,text:say("progress",{phase:"seal",files,mebibytes:Math.round(projected.bytes/1048576)},process.env)}));}});
    if(!checked.ok||checked.extra.length||checked.digest!==expectedDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
    return body(projected);
   },{input:held.root,expectedDigest});
+ });
+}
+
+/** 🧾️ One explicit replacement of an existing source file or insertion into an existing source directory. */
+export type CheckoutSourceChangeV1=Readonly<{path:string;beforeSha256:string|null;content:Uint8Array}>;
+
+/** 🧊️ Seals an authenticated held checkout with only the declared source edits. */
+export async function withRevisedCheckoutSnapshotV1<T>(
+ request:Readonly<{workspace:string;sourceDigest:string;changes:readonly CheckoutSourceChangeV1[];signal:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void}>,
+ body:(snapshot:CheckoutSnapshotV1)=>Promise<T>,
+):Promise<T>{
+ const {workspace,sourceDigest,signal}=request,origin=resolve(workspace);
+ if(!/^[a-f0-9]{64}$/u.test(sourceDigest)||!request.changes.length)throw Error("Exact source digest and changes required");
+ const sourceRoot=join(checkoutSnapshotBaseV1(origin),checkoutSnapshotIdV1(sourceDigest));
+ const replacements=new Map<string,Readonly<{beforeSha256:string;content:Uint8Array}>>();
+ const additions=new Map<string,Uint8Array>();
+ for(const {path,beforeSha256,content} of request.changes){
+  if(path===protocol.receiptName||path===protocol.rowsName||path.split("/").some(part=>!part||part==="."||part===".."||/[\\:\p{Cc}]/u.test(part))||replacements.has(path)||additions.has(path))throw Error("Distinct physical checkout paths required");
+  if(beforeSha256===null)additions.set(path,Buffer.from(content));
+  else{
+   if(!/^[a-f0-9]{64}$/u.test(beforeSha256))throw Error("Exact previous source digest required");
+   replacements.set(path,{beforeSha256,content:Buffer.from(content)});
+  }
+ }
+ return withExistingCheckoutSnapshotV1(origin,sourceRoot,signal,async held=>{
+  const verified=await verifyCheckoutSnapshotV1(held.root,{strictLinks:true,immutableFiles:true,signal});
+  if(held.digest!==sourceDigest||!verified.ok||verified.extra.length||verified.digest!==sourceDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+  const hash=createHash("sha256"),pending=new Set(replacements.keys()),insertions=[...additions.keys()].sort(compareUtf8PathsV1);
+  let next=0;
+  const insert=()=>{const name=insertions[next++]!;hash.update("f\t"+name+"\t"+sha256Of(additions.get(name)!)+"\t-\n");};
+  const ledger=await visitCheckoutSnapshotRowLinesV1(held.root,reusePolicy.maximumRowsBytes,signal,line=>{
+   const [kind,name="",digest,executable]=line.split("\t");
+   while(next<insertions.length&&compareUtf8PathsV1(insertions[next]!,name)<0)insert();
+   if(additions.has(name))throw Error("Checkout addition overwrites a retained source");
+   const replacement=replacements.get(name);
+   if(!replacement){hash.update(line+"\n");return;}
+   if(kind!=="f"||digest!==replacement.beforeSha256)throw Error("Checkout replacement source differs from its declared digest");
+   pending.delete(name);
+   hash.update("f\t"+name+"\t"+sha256Of(replacement.content)+"\t"+executable+"\n");
+  });
+  while(next<insertions.length)insert();
+  if(pending.size||ledger.digest!==sourceDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+  const expectedDigest=hash.digest("hex");
+  if(expectedDigest===sourceDigest)throw Error("Checkout revision must change its source digest");
+  const entries=(await readdir(held.root)).filter(name=>name!==protocol.rowsName&&name!==protocol.receiptName);
+  return withCheckoutSnapshotOwnedV1({workspace:origin,entries,expectedDigest,signal,...request.onProgress?{onProgress:request.onProgress}:{},settle:async ({stage})=>{
+   for(const [name,{content}] of replacements){
+    signal.throwIfAborted();
+    const path=join(stage,name);
+    await chmod(path,0o644);
+    await writeFile(path,content);
+   }
+   return [...replacements.keys()];
+  }},async revised=>{
+   const result=await verifyCheckoutSnapshotV1(revised.root,{strictLinks:true,immutableFiles:true,signal});
+   if(!result.ok||result.extra.length||result.digest!==expectedDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+   return body(revised);
+  },{input:held.root,expectedDigest,additions});
  });
 }
 

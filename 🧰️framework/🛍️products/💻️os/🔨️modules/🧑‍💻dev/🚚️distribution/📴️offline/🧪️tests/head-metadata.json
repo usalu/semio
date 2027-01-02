@@ -1,0 +1,16 @@
+{
+  "fixed": {
+    "path": "static.bin",
+    "bytes": 1048576,
+    "mime": "application/octet-stream"
+  },
+  "alternate": {
+    "path": "code.wasm.gz.bin",
+    "source": "wasm fixture",
+    "mime": "application/octet-stream"
+  },
+  "manifest": {
+    "path": "semio-release.json",
+    "mime": "application/json"
+  }
+}

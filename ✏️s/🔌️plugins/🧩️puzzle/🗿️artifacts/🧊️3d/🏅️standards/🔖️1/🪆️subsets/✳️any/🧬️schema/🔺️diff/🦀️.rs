@@ -94,6 +94,8 @@ pub struct Puzzle3dObjectPatch {
     pub scale: Option<Option<Puzzle3dScale>>,
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
     pub mesh_url: Option<Option<String>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
+    pub representation_id: Option<Option<String>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub vortices: Option<Puzzle3dVorticesDelta>,
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -314,6 +316,9 @@ impl RowPatch<Puzzle3dObject> for Puzzle3dObjectPatch {
         if let Some(value) = &self.mesh_url {
             item.mesh_url = value.clone();
         }
+        if let Some(value) = &self.representation_id {
+            item.representation_id = value.clone();
+        }
         if let Some(delta) = &self.vortices {
             item.vortices = delta.commit_onto(&item.vortices, capability).map_err(|error| error.under(["vortices"]))?;
         }
@@ -347,6 +352,9 @@ impl RowPatch<Puzzle3dObject> for Puzzle3dObjectPatch {
         if later.mesh_url.is_some() {
             self.mesh_url = later.mesh_url;
         }
+        if later.representation_id.is_some() {
+            self.representation_id = later.representation_id;
+        }
         match (&mut self.vortices, later.vortices) {
             (Some(earlier), Some(next)) => earlier.absorb(next),
             (slot @ None, next) => *slot = next,
@@ -368,13 +376,14 @@ impl RowPatch<Puzzle3dObject> for Puzzle3dObjectPatch {
             orientation: self.orientation.as_ref().map(|_| base.orientation),
             scale: self.scale.as_ref().map(|_| base.scale),
             mesh_url: self.mesh_url.as_ref().map(|_| base.mesh_url.clone()),
+            representation_id: self.representation_id.as_ref().map(|_| base.representation_id.clone()),
             vortices: self.vortices.as_ref().map(|delta| delta.inverse(&base.vortices)),
             hidden: self.hidden.as_ref().map(|_| base.hidden),
             locked: self.locked.as_ref().map(|_| base.locked),
         }
     }
     fn is_empty(&self) -> bool {
-        self.label.is_none() && self.object_kind.is_none() && self.anchor.is_none() && self.origin.is_none() && self.orientation.is_none() && self.scale.is_none() && self.mesh_url.is_none() && self.vortices.as_ref().is_none_or(Puzzle3dVorticesDelta::is_empty) && self.hidden.is_none() && self.locked.is_none()
+        self.label.is_none() && self.object_kind.is_none() && self.anchor.is_none() && self.origin.is_none() && self.orientation.is_none() && self.scale.is_none() && self.mesh_url.is_none() && self.representation_id.is_none() && self.vortices.as_ref().is_none_or(Puzzle3dVorticesDelta::is_empty) && self.hidden.is_none() && self.locked.is_none()
     }
 }
 

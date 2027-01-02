@@ -36,6 +36,7 @@ pub struct Marks<'a> {
     pub labels: bool,
     pub load_step: usize,
     pub waiting_page: u32,
+    pub target_reveal: Option<&'a str>,
     pub section: Option<(usize, f64)>,
 }
 
@@ -57,7 +58,7 @@ pub fn extent(document: &Nest3dSnapshot, rows: &[Placement3d], children: Option<
 
 /// 🎯️ The cages and the working layout on the current waiting page for an explicit camera frame.
 pub fn frame_extent(document: &Nest3dSnapshot, rows: &[Placement3d], marks: &Marks<'_>, children: Option<&ViewerChildMeshes>) -> (V3, V3) {
-    let bins = bins_for_with(document, rows, children);
+    let bins = bins_for_reveal(document, rows, children, marks.target_reveal);
     let bounds = bin_extent(&bins);
     if marks.load_step != 0 { return bounds; }
     visible_in_with(document, marks, rows, &bins, children).iter().fold(bounds, |(min, max), body| (
@@ -299,19 +300,25 @@ fn visible_in_with(document: &Nest3dSnapshot, marks: &Marks<'_>, rows: &[Placeme
 }
 
 fn instances(document: &Nest3dSnapshot, bins: &[Bin], bodies: &[Body], children: Option<&ViewerChildMeshes>) -> Vec<semio_framework_pack_json::Value> {
+    instances_with_reveal(document, bins, bodies, children, None)
+}
+
+fn instances_with_reveal(document: &Nest3dSnapshot, bins: &[Bin], bodies: &[Body], children: Option<&ViewerChildMeshes>, reveal: Option<&str>) -> Vec<semio_framework_pack_json::Value> {
     let mut out = Vec::new();
     let mut cages = BTreeMap::new();
     for bin in bins {
         let Some(container) = document.container(&bin.container_id) else { continue };
         let target = format!("container:{}", container.id);
+        let copy_target = target_copy_id(&container.id, bin.copy);
+        let interaction = if reveal == Some(copy_target.as_str()) { copy_target.as_str() } else { target.as_str() };
         let shift = |p: V3| [0, 1, 2].map(|i| p[i] + bin.offset[i]);
         let edges = cages.entry(container.id.as_str()).or_insert_with(|| container_edges_with(container, children));
         for (index, &(from, to)) in edges.iter().enumerate() {
-            out.push(bar(format!("{target}@{}/{index}", bin.copy), &target, shift(from), shift(to), BAR));
+            out.push(bar(format!("{target}@{}/{index}", bin.copy), interaction, shift(from), shift(to), BAR));
         }
         for obstacle in &container.obstacles {
             let obstacle_target = obstacle_key(&container.id, &obstacle.id);
-            out.push(record(&format!("{target}@{}/obstacle:{}", bin.copy, obstacle.id), &obstacle_target, UNIT_MESH, shift([obstacle.x, obstacle.y, obstacle.z]), [0.0, 0.0, 0.0, 1.0], [obstacle.width, obstacle.depth, obstacle.height], &obstacle.id));
+            out.push(record(&format!("{obstacle_target}@{}", bin.copy), &obstacle_target, UNIT_MESH, shift([obstacle.x, obstacle.y, obstacle.z]), [0.0, 0.0, 0.0, 1.0], [obstacle.width, obstacle.depth, obstacle.height], &obstacle.id));
         }
     }
     for body in bodies {
@@ -340,7 +347,7 @@ pub fn selection_measurement(bodies: &[Body], selected: impl Fn(&str) -> bool) -
 
 /// 📐️ A command's measurement from the same projection as the viewport.
 pub fn layout_measurement(document: &Nest3dSnapshot, rows: &[Placement3d], marks: &Marks<'_>, children: Option<&ViewerChildMeshes>) -> Option<[V3; 2]> {
-    let bins = bins_for_with(document, rows, children);
+    let bins = bins_for_reveal(document, rows, children, marks.target_reveal);
     selection_measurement(&visible_in_with(document, marks, rows, &bins, children), |id| marks.selected.contains(id))
 }
 
@@ -422,11 +429,11 @@ pub fn world_with_projection(
     view: impl FnOnce((V3, V3), &[Bin], &[Body]) -> (Orbit, String),
 ) -> World3dScene {
     let rows = displayed_rows(document, marks);
-    let bins = bins_for_with(document, rows, children);
+    let bins = bins_for_reveal(document, rows, children, marks.target_reveal);
     let bounds = bin_extent(&bins);
     let bodies = visible_in_with(document, marks, rows, &bins, children);
     let (orbit, selection) = view(bounds, &bins, &bodies);
-    let instances = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(instances(document, &bins, &bodies, children)));
+    let instances = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(instances_with_reveal(document, &bins, &bodies, children, marks.target_reveal)));
     let part_indices: BTreeSet<_> = bodies.iter().map(|body| body.part).collect();
     let parts = part_indices.into_iter().filter_map(|index| document.parts.get(index));
     let mut scene = World3dScene::base(camera_at(bounds, &orbit), meshes_json_for(parts, children), instances, selection);
@@ -448,6 +455,16 @@ pub fn world_with_projection(
 #[cfg(test)]
 mod mesh_scale_tests {
     use super::*;
+
+    #[test]
+    fn revealed_target_cage_exposes_its_physical_copy_identity() {
+        let document = Nest3dSnapshot { containers: vec![crate::schema::snapshot::Container3d { id: "a#b".into(), quantity: 5, ..Default::default() }], ..Default::default() };
+        let target = target_copy_id("a#b", 4);
+        let bins = bins_for_reveal(&document, &[], None, Some(&target));
+        let records = instances_with_reveal(&document, &bins, &[], None, Some(&target));
+        assert!(records.iter().any(|row| row["interactionId"] == target && row["interactionGranularityId"] == "target-copy"));
+        assert!(records.iter().any(|row| row["interactionId"] == "container:a#b"));
+    }
 
     #[test]
     fn measuring_uses_the_rendered_copy_centres_and_hides_with_one_copy() {
@@ -529,7 +546,7 @@ mod mesh_scale_tests {
             }
             let copy = case["copy"].as_u64().unwrap() as u32;
             let bins = [Bin { container_id: container.into(), copy, offset: [0.0; 3], min: [0.0; 3], max: [10.0; 3] }];
-            let physical_id = format!("container:{container}@{copy}/obstacle:{obstacle}");
+            let physical_id = format!("{}@{copy}", obstacle_key(container, obstacle));
             let rows = instances(&document, &bins, &[], None);
             let row = rows.iter().find(|row| row["id"].as_str() == Some(&physical_id)).unwrap();
             let target = case["target"].as_str().unwrap();
@@ -539,6 +556,28 @@ mod mesh_scale_tests {
             assert_eq!(row["hoverTargets"], json!([{ "granularity": "obstacle", "id": target }]));
             assert!(rows.iter().any(|row| row["interactionGranularityId"].as_str() == Some("container")));
         }
+    }
+
+    #[test]
+    fn obstacle_instances_with_delimiters_keep_distinct_physical_ids() {
+        use crate::schema::snapshot::Obstacle;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/obstacle-instance-identity.json")).unwrap();
+        let mut document = Nest3dSnapshot::default();
+        let mut bins = Vec::new();
+        for case in fixture["cases"].as_array().unwrap() {
+            let container = case["container"].as_str().unwrap();
+            let obstacle = case["obstacle"].as_str().unwrap();
+            let copy = case["copy"].as_u64().unwrap() as u32;
+            assert_eq!(format!("container:{container}@{copy}/obstacle:{obstacle}"), fixture["oldCollision"].as_str().unwrap());
+            document.containers.push(Container3d { id: container.into(), obstacles: vec![Obstacle { id: obstacle.into(), x: 1.0, y: 1.0, z: 1.0, width: 1.0, depth: 1.0, height: 1.0 }], ..Default::default() });
+            bins.push(Bin { container_id: container.into(), copy, offset: [0.0; 3], min: [0.0; 3], max: [10.0; 3] });
+        }
+        let rows = instances(&document, &bins, &[], None);
+        let targets = fixture["cases"].as_array().unwrap().iter().map(|case| obstacle_key(case["container"].as_str().unwrap(), case["obstacle"].as_str().unwrap())).collect::<BTreeSet<_>>();
+        let surfaces = rows.iter().filter(|row| row["interactionId"].as_str().is_some_and(|id| targets.contains(id))).collect::<Vec<_>>();
+        assert_eq!(surfaces.len(), 2);
+        assert_eq!(surfaces.iter().map(|row| row["id"].as_str().unwrap()).collect::<BTreeSet<_>>().len(), 2);
+        assert_eq!(surfaces.iter().map(|row| row["interactionId"].as_str().unwrap()).collect::<BTreeSet<_>>().len(), 2);
     }
 
     #[test]

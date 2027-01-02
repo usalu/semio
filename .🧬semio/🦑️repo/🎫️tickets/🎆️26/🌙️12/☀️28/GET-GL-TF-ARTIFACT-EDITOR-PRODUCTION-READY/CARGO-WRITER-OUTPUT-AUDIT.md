@@ -1,0 +1,5 @@
+# Cargo writer output transport
+
+`🗂️workspaces/🦀️cargo/🟦️.ts:824–841` starts the synchronize child using `captureOwnedCommandResultV1` and only writes captured stderr after successful completion. A live headroom wait on that path is therefore hidden until the wait ends. A narrow repair should stream child stderr as it arrives while preserving the bounded capture needed for source-edit/failure parsing, original control and cancellation. A held-child test should emit a headroom line, assert the parent receives it before releasing the child, then cover success, failure and cancellation without duplicate output.
+
+The alternate `🎯️exact/🛠️preparation/🟦️.ts:25` uses `runOwnedCommand`, whose `🎛️owned-execution/🟦️.ts:223–226` forwards ordinary stderr while filtering internal admission-edge records; its onProgress callback only advances the invocation. Confirm which preparation launcher the canonical attempt takes before assigning this buffering boundary as its definitive cause. No product changes or build were made.

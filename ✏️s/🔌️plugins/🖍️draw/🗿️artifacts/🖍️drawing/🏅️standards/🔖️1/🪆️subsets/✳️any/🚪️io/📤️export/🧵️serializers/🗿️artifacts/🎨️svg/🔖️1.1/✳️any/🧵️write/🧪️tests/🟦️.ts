@@ -8,6 +8,7 @@ import {RasterSceneJob} from "../../../../../../../../../🧬️schema/🎬️sc
 import {resolvedSceneInput} from "../../../../../../../../../🧬️schema/🎬️scene/📋️prepare/🟦️.ts";
 import {stock} from "../../../../../../../../../🧬️schema/🎬️scene/🎨️paint/🧪️tests/🎟️funding/🟦️.ts";
 import {SvgWriteJob,type SvgWriteLimits} from "../🟦️.ts";
+import {SvgImportJob} from "../../../../../../../../📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🟦️.ts";
 import {sampleFill,samplePattern} from "../../../../../../../../../🧬️schema/🎨️fill/🎨️sampling/🟦️.ts";
 import rows from "./🧫️fixtures/🔣️.json";
 import inactiveMatte from "./🧫️fixtures/inactive-matte.json";
@@ -80,3 +81,35 @@ test("SVG inactive mattes preserve empty coverage",async()=>{
  for(const row of inactiveMatte.cases){const plan={assets:[],nodes:[node("content",[group],1,true),node("matte",[group,mask],row.opacity,row.visible),...("extraVisible" in row&&row.extraVisible?[node("matte2",[group,mask],1,true)]:[])]} as unknown as ScenePlanRead,w=bank(),job=new SvgWriteJob(plan,{viewBox:inactiveMatte.viewBox as [number,number,number,number],maxOutputBytes:65536,maxWork:1e9});
   const svg=finish(job,4096,w),pixels=await sharp(svg).ensureAlpha().raw().toBuffer(),raster=new RasterSceneJob(resolvedSceneInput(plan,{width:8,height:8,origin:[0,0],tolerance:.05,maxPixels:1000,maxSourceBytes:1000}));let done=false;while(!done)done=raster.advance(4096,stock(4096)).done;expect([...pixels]).toEqual([...raster.result().pixels]);expect([...pixels.subarray(0,4)]).toEqual(row.expected);const doc=new DOMParser().parseFromString(svg.toString(),"image/svg+xml");expect(doc.getElementsByTagName("clipPath").length).toBe(1);close(job,w);conserved(w);}
 });
+
+for(const [mediaType,orientation] of [["image/webp",1],["image/webp",6],["image/jpeg",6],["image/png",6]] as const){
+ test(`SVG exports ${mediaType} orientation ${orientation} as an editable PNG image`,async()=>{
+  const expected=new Uint8Array([255,0,0,255,0,0,255,255]);
+  const raw=orientation===1?{width:2,height:1,channels:4 as const}:{width:1,height:2,channels:4 as const};
+  const stored=orientation===1?expected:new Uint8Array([0,0,255,255,255,0,0,255]);
+  const encoder=sharp(stored,{raw}).withMetadata({orientation});
+  const source=await (mediaType==="image/webp"?encoder.webp({lossless:true}):mediaType==="image/png"?encoder.png():encoder.jpeg({quality:100,chromaSubsampling:"4:4:4"})).toBuffer();
+  const upright=await sharp(source).autoOrient().ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  expect([upright.info.width,upright.info.height]).toEqual([2,1]);
+  if(mediaType!=="image/jpeg")expect([...upright.data]).toEqual([...expected]);
+  const pixels=new Uint8Array(upright.data),image={width:2,height:1,pixels};
+  const picture={width:2,height:1,mediaType,orientation,bytes:new Uint8Array(source)};
+  const plan={assets:[{id:"image",image,picture}],nodes:[{id:"i",sourcePath:[0],lockedAncestors:0,groups:[],transform:[1,0,0,1,0,0],visible:true,opacity:1,blendMode:"normal",content:{kind:"image",asset:"image",width:2,height:1}}]} as unknown as ScenePlanRead;
+  const w=bank(),job=new SvgWriteJob(plan,limits),svg=finish(job,4096,w),xml=new DOMParser().parseFromString(svg.toString(),"image/svg+xml"),element=xml.getElementsByTagName("image")[0]!,href=element.getAttributeNS("http://www.w3.org/1999/xlink","href");
+  expect(href).toStartWith("data:image/png;base64,");
+  expect(element.getAttribute("transform")).toBeNull();
+  expect([...await sharp(Buffer.from(href!.slice(href!.indexOf(",")+1),"base64")).ensureAlpha().raw().toBuffer()]).toEqual([...pixels]);
+  expect([...await sharp(svg).ensureAlpha().raw().toBuffer()]).toEqual([...pixels]);
+  const previous=Reflect.get(globalThis,"DOMParser");
+  Reflect.set(globalThis,"DOMParser",DOMParser);
+  try{
+   const imported=new SvgImportJob(svg.toString(),"webp-round-trip");
+   for(let turn=0;turn<1_000&&!imported.step(8).done;turn++){}
+   expect(Object.values(imported.take().assets)).toHaveLength(1);
+  }finally{
+   if(previous===undefined)Reflect.deleteProperty(globalThis,"DOMParser");else Reflect.set(globalThis,"DOMParser",previous);
+  }
+  expect([...picture.bytes]).toEqual([...source]);
+  close(job,w);conserved(w);
+ });
+}

@@ -70,6 +70,19 @@ function updateChildren(parent, incoming) {
   }
 }
 
+/** 🎛️ Moves focus before a running or settled job disables its active control. */
+export function updateJobButtons(start, cancel, startEnabled, cancelEnabled) {
+  const active = (start ?? cancel)?.ownerDocument?.activeElement;
+  const destination = active === start && !startEnabled && cancelEnabled ? cancel :
+    active === cancel && !cancelEnabled && startEnabled ? start : null;
+  if (destination) {
+    destination.disabled = false;
+    destination.focus();
+  }
+  if (start) start.disabled = !startEnabled;
+  if (cancel) cancel.disabled = !cancelEnabled;
+}
+
 /** 🪟 Updates the workspace while keeping surviving controls attached. */
 export function updateMarkup(root, markup) {
   if (!root.firstChild) {

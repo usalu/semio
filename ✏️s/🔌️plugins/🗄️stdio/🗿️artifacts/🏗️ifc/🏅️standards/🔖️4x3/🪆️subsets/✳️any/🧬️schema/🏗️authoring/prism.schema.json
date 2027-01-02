@@ -5,7 +5,7 @@
   "items": {
     "type": "object", "required": ["kind", "entity", "name", "length", "thickness", "height", "x", "y"],
     "properties": {
-      "kind": { "enum": ["slab", "column"] }, "entity": { "enum": ["IFCSLAB", "IFCCOLUMN"] },
+      "kind": { "enum": ["slab", "column", "beam"] }, "entity": { "enum": ["IFCSLAB", "IFCCOLUMN", "IFCBEAM"] },
       "name": { "type": "string", "minLength": 1 }, "length": { "type": "number", "exclusiveMinimum": 0 },
       "thickness": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 },
       "x": { "type": "number" }, "y": { "type": "number" }

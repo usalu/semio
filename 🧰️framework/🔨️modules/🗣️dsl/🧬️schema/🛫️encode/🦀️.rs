@@ -3,6 +3,9 @@ use super::{DslField,DslVariants,FieldValue,RecordValue,NativeEncodeControl,Valu
 #[path="🧮️expression/🦀️.rs"]
 mod expression;
 pub use expression::{BorrowedExpressionSource,BorrowedExpressionView,RetainedExpressionCursor,RetainedExpressionStep};
+#[path = "🌿️canonical-pack.rs"]
+mod canonical_pack;
+pub use canonical_pack::{intrinsic_pack_key, intrinsic_pack_view};
 #[path = "⏱️projection-work/🦀️.rs"]
 mod projection_work;
 pub use projection_work::{

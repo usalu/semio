@@ -34,7 +34,7 @@ export async function drawSnapshotToSqliteDatabase(s:DrawingSnapshot,options:Art
   const[key,value]=assets[i]!,source=object(value.source);
   if(source.kind!=="inline")throw Error("Draw image source");
   const data=base64StandardDecode(text(source.data));
-  await put("asset",[1n,BigInt(i),key,u32(value.width),u32(value.height),member(value.mediaType,["image/png","image/jpeg"]),"inline",text(source.hash),BigInt(data.length),data]);
+  await put("asset",[1n,BigInt(i),key,u32(value.width),u32(value.height),member(value.mediaType,["image/png","image/jpeg","image/webp"]),"inline",text(source.hash),BigInt(data.length),data]);
  }
  const filled=async(layer:bigint,target:"fill"|"stroke",value:unknown)=>{const v=object(value),kind=member(v.kind,["solid","linearGradient","radialGradient","conicGradient","pattern"]),id=layer*2n+(target==="stroke"?1n:0n);await put("fill",[layer,target,kind],id);
   if(kind==="solid"){await put("fill_solid",await vector(v.color,4),id);return;}
@@ -98,7 +98,7 @@ export async function drawSnapshotFromSqliteDatabase(database:SqliteDatabase,opt
   const width=integer(row,4),height=integer(row,5);if(width<0n||width>0xffffffffn||height<0n||height>0xffffffffn)throw Error("Draw unsigned32 range");
   const data=row.values[10];
   if(string(row,7)!=="inline"||!(data instanceof Uint8Array)||integer(row,9)!==BigInt(data.length))throw Error("Draw image source");
-  assetOwner.append(key,{width:Number(width),height:Number(height),mediaType:member(string(row,6),["image/png","image/jpeg"]) as DrawingImageAsset["mediaType"],source:{kind:"inline",hash:string(row,8),data:base64StandardEncode(data)}});
+  assetOwner.append(key,{width:Number(width),height:Number(height),mediaType:member(string(row,6),["image/png","image/jpeg","image/webp"]) as DrawingImageAsset["mediaType"],source:{kind:"inline",hash:string(row,8),data:base64StandardEncode(data)}});
  }
  type Pending={row:SqliteRow;output:DrawingLayerNode[]};const pending:Pending[]=[];for(const row of(await list("layer",1n,1,3)).reverse())pending.push({row,output:result.layers});
  while(pending.length){const {row,output}=pending.pop()!;if((row.values[1]===null)===(row.values[2]===null))throw Error("ambiguous Draw forest ownership");const id=row.rowid,kind=string(row,4),base:DrawingLayerBase={id:string(row,5),name:string(row,6),visible:boolean(row,7),locked:boolean(row,8),opacity:scalar(row,9),blendMode:string(row,10),transform:fields("transform",id,["x","y","scaleX","scaleY","shear","rotation"]),attributes:await paint(id,string(row,11))};

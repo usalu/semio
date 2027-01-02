@@ -22,14 +22,27 @@ pub(super) fn energy_model_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(ENERGY_MODEL_RETAINED_RAW_BYTES, ENERGY_MODEL_RETAINED_WORK_ITEMS, 128, ENERGY_MODEL_OUTPUT_BYTES, 7_500)
 }
 
+/// 🌦️ The retained station scan needs one full EPW line plus source and receipt headroom.
+pub(super) fn energy_model_station_contract() -> ToolExecutionContract {
+    ToolExecutionContract { max_work_units_per_step: 16_384, ..energy_model_contract() }
+}
+
+pub(super) fn energy_model_contract_for(tool: &str) -> ToolExecutionContract {
+    if tool == crate::editor_commands::READ_WEATHER_STATION_ACTION_ID { energy_model_station_contract() } else { energy_model_contract() }
+}
+
 /// ⛔️ Refuses a first step whose document is larger than the declared retained extent, so an
 /// oversized model is rejected at admission rather than truncated mid-edit.
 pub(super) fn energy_model_extent(command: &EnergyModelEditorCommand, snapshot: &EnergyModelSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
     if !ENERGY_MODEL_RETAINED_TOOL_IDS.contains(&command.action_id()) {
         return None;
     }
+    match command {
+        EnergyModelEditorCommand::ApplyNativeMutation { mutation, .. } => return mutation.as_ref().map(|_| 1),
+        EnergyModelEditorCommand::ReadWeatherStation | EnergyModelEditorCommand::OpenWeatherFile | EnergyModelEditorCommand::StoreWeatherStation { .. } => return Some(1),
+        _ => {}
+    }
     let mut remaining = ENERGY_MODEL_EXTENT_ITEMS;
-    if let EnergyModelEditorCommand::ApplyNativeMutation { mutation, .. } = command { return mutation.as_ref().map(|_| 1); }
     native_tree_extent(&snapshot.model, &mut remaining, 0)?;
     Some(1)
 }
@@ -96,6 +109,10 @@ impl semio_plugin::ToolJobFactory for EnergyModelCommandJobFactory {
         energy_model_contract()
     }
 
+    fn execution_contract_of(&self, key: &ToolFactoryKey) -> ToolExecutionContract {
+        energy_model_contract_for(&key.tool_id)
+    }
+
     semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: ENERGY_MODEL_RETAINED_RAW_BYTES, checkpoint_resume: false);
 
 }
@@ -144,3 +161,7 @@ const fn tool_id_matches(left: &str, right: &str) -> bool {
 
 #[path="🧬️original/🦀️.rs"]mod original;
 pub(crate)use original::EnergyModelCommandWork;
+
+#[cfg(test)]
+#[path = "🌧️station-contract-test.rs"]
+mod station_contract_tests;

@@ -12,21 +12,16 @@ const descriptors = (entity: IfcEntity, isSubtype: (actual: string, expected: st
 const validGuid = (value: string): boolean => /^[0-3][0-9A-Za-z_$]{21}$/.test(value);
 const textBytes = (value: string): number => value.length > SEMANTIC_CONTRACT.maximumTextBytes ? value.length : new TextEncoder().encode(value).length;
 export const semanticIdentity = (id: bigint): string => "ifc-" + id;
-export function parseSemanticIdentity(value: string): bigint | undefined {
-  if (!/^ifc-[1-9][0-9]{0,19}$/.test(value)) return undefined;
-  const id = BigInt(value.slice(4)); return id <= 18446744073709551615n ? id : undefined;
-}
-function references(entity: IfcEntity, tick: () => void): Set<bigint> {
-  const ids = new Set<bigint>();
+export {parseIfcEntityIdentity as parseSemanticIdentity, parseStepEntityNumber} from "../../../../../../🪪️identity/🟦️.ts";
+function visitReferences(entity: IfcEntity, tick: () => void, visitId: (id: bigint) => void): void {
   const visit = (value: IfcValue, depth: number): void => {
     tick(); if (depth > 128) refusal("semantic-value-depth");
-    if (value.kind === "reference") ids.add(value.value);
+    if (value.kind === "reference") visitId(value.value);
     else if (value.kind === "aggregate") for (const item of value.value) visit(item, depth + 1);
     else if (value.kind === "typedValue") for (const item of value.value.items) visit(item, depth + 1);
   };
   for (const value of entity.args) visit(value, 0);
   for (const constituent of entity.complex ?? []) for (const value of constituent.args) visit(value, 0);
-  return ids;
 }
 /** 🔎️ Project declared IFC4 semantics and graph navigation under original caller control. */
 export function projectSemantics(snapshot: IfcSnapshot, id: bigint, tick: () => void = () => {}): SemanticProjection {
@@ -49,8 +44,18 @@ export function projectSemanticsWithSubtype(snapshot: IfcSnapshot, id: bigint, i
     return {descriptor, value: "?", state: "invalid" as const};
   });
   const forward: bigint[] = [], missing: bigint[] = [], back: bigint[] = [];
-  for(const reference of references(entity,tick)){tick();(entities.has(reference)?forward:missing).push(reference);}
-  for (const candidate of snapshot.entities) {tick(); if (references(candidate, tick).has(id)) back.push(candidate.id);}
+  const references = new Set<bigint>();
+  visitReferences(entity, tick, (reference) => references.add(reference));
+  for (const reference of references) {
+    tick();
+    (entities.has(reference) ? forward : missing).push(reference);
+  }
+  for (const candidate of snapshot.entities) {
+    tick();
+    let refersToSelection = false;
+    visitReferences(candidate, tick, (reference) => { refersToSelection ||= reference === id; });
+    if (refersToSelection) back.push(candidate.id);
+  }
   const order = (a: bigint, b: bigint): number => a < b ? -1 : a > b ? 1 : 0;
   return {id, row, type: entity.name, fields, forward: forward.sort(order), back: back.sort(order), missing: missing.sort(order)};
 }

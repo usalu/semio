@@ -39,7 +39,7 @@ mod sync_caches_and_surface_helpers;
 pub use sync_caches_and_surface_helpers::{
     begin_engine_surface_close_token, close_engine_surface_step, empty_engine_surface,
     engine_surface_terminal_nonopaque_is_empty, engine_surface_token, engine_surface_token_at,
-    engine_surface_wire_id, ensure_engine_surface, BoardSyncCache, EditorSyncCache, MapSyncCache,
+    engine_surface_wire_id, ensure_engine_surface, retire_board_selection_step, BoardSyncCache, EditorSyncCache, MapSyncCache,
     RasterSyncCache, ENGINE_SURFACES, MAP_TILE_ASSET_FAULT,
 };
 use sync_caches_and_surface_helpers::{
@@ -61,3 +61,8 @@ pub use text_editor_delivery_and_diagnostics::{
 pub use text_editor_delivery_and_diagnostics::text_editor_now_ms;
 #[cfg(not(target_arch="wasm32"))]
 pub use text_editor_delivery_and_diagnostics::text_editor_now_ms;
+
+/// 🚦️ Whether any Board selection claim still belongs to a live or retiring surface.
+pub fn board_pointer_owned_claims_pending() -> bool {
+    ENGINE_SURFACES.with(|cell| cell.try_borrow_mut().map_or(true, |registry| registry.board_pointer_owned_claims_pending()))
+}

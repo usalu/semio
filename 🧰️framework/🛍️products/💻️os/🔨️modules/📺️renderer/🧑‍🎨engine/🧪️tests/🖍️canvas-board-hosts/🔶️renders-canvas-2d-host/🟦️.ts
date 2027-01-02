@@ -5,7 +5,7 @@ import { act, renderHook } from "@testing-library/react";
 import { cleanup } from "@semio-tech/ui-react/test";
 import { frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
 import { afterEach, expect, it, vi } from "vitest";
-import { Canvas2dHost, Board2dHost, applyBoard2dHighlightedIds, board2dCameraActionArgs, coalesceBoard2dEvents } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { Canvas2dHost, Board2dHost, applyBoard2dHighlightedIds, board2dCameraActionArgs, coalesceBoard2dEventRows } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { useSceneState } from "../../../🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx";
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../../../🧱️elements/📐️Canvas2dHost/🟢️shared/🟦️.tsx";
 import { noopAction } from "../../🧰️engine-contract-helpers/🟦️.ts";
@@ -202,9 +202,9 @@ export function registerRendersCanvas2dHostTests(): void {
       { name: "camera", payload: { x: 2, y: 2, zoom: 1.5 } },
       { name: "nodeMove", payload: { id: "beta", x: 5, y: 5 } },
     ];
-    const { flushNow, eventsJson, camera } = coalesceBoard2dEvents(rows);
+    const { flushNow, rows: events, camera } = coalesceBoard2dEventRows(rows);
     expect(flushNow).toBe(false);
-    expect(JSON.parse(eventsJson)).toEqual([]);
+    expect(events).toEqual([]);
     expect(camera).toEqual({ x: 2, y: 2, zoom: 1.5 });
   });
 }

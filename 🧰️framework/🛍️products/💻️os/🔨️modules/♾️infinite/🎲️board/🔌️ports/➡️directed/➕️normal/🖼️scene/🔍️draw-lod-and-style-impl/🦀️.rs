@@ -58,10 +58,9 @@ pub fn annotation_paint_state_json(scene: &BoardSceneState, style: &BoardStyleSt
     let mut handles = Vec::new();
     let detail = matches!(board_draw_lod_for_frame(scene, style), BoardDrawLod::Detail | BoardDrawLod::Micro);
     for selected in [true, false] {
-        for edge in scene.edges.values().filter(|edge| edge.selected == selected && edge.label.is_some()) {
+        for edge in scene.edges.values().filter(|edge| edge.selected == selected && edge.label.as_ref().is_some_and(|label| !label.is_empty())) {
             if !edge_effectively_visible(scene, style, edge) { continue; }
-            let routes = routes.get_or_insert_with(|| BoardEdgeRoutes::new(scene));
-            let Some(curve) = routes.curve(scene, style, edge) else { continue };
+            let Some(curve) = routes.get_or_insert_with(|| BoardEdgeRoutes::new(scene)).curve(scene, style, edge) else { continue };
             if let Some(row) = annotation_row(scene, &edge.id, edge.label.as_deref(), curve.eval(0.5)) { edges.push(row); }
             if edges.len() + handles.len() == 128 { break; }
         }

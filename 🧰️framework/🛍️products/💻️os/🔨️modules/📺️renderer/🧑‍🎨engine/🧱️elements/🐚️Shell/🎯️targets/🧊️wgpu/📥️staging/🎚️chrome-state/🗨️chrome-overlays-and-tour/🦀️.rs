@@ -154,6 +154,28 @@ pub struct ChromeDialogOrigin {
     pub owner: (String, u32),
     pub app_id: String,
     pub window: Option<ChromeDialogWindowOrigin>,
+    pub kept_artifact: Option<ChromeKeptArtifactOrigin>,
+}
+
+/// 🗂️ The exact choices presented by this catalog page, scoped to the issuing dialog.
+#[derive(Clone, Debug)]
+pub struct ChromeKeptArtifactOrigin {
+    pub dialog_id: String,
+    pub seed: Option<DslValue>,
+    pub query: String,
+    pub page: usize,
+    pub candidates: Vec<ChromeKeptArtifactCandidate>,
+}
+
+/// 🪪️ A kept artifact's admission identity used to recheck a selected row.
+#[derive(Clone, Debug)]
+pub struct ChromeKeptArtifactCandidate {
+    pub document_id: String,
+    pub schema: String,
+    pub target: String,
+    pub plugin_id: String,
+    pub app_id: String,
+    pub admitted_at_ms: u64,
 }
 
 /// 🪟 The logical window and mount present when an action issued the dialog.
@@ -312,6 +334,8 @@ impl ChromeDialogRequest {
         let native = |en: &str, de: &str| LocalizedLabel::native(en, de).resolve(terminology, locale).to_string();
         Self {
             id: id.to_string(),
+            origin: None,
+            generation: 0,
             controller_id: controller_id.to_string(),
             title,
             body,

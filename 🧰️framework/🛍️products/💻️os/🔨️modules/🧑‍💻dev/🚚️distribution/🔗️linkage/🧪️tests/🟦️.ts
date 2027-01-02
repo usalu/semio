@@ -9,7 +9,10 @@ import { linkDistributionEntry } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "./🧫️fixtures/🔣️schema.json" with { type: "json" };
 
-test("the neutral linkage fixture follows its schema", () => { expect(new Ajv2020().validate(schema, fixture)).toBe(true); });
+test("the neutral linkage fixture follows its schema", () => {
+  const valid = new Ajv2020().compile(schema);
+  expect(valid(fixture), JSON.stringify(valid.errors)).toBe(true);
+});
 
 const root = mkdtempSync(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "linkage-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

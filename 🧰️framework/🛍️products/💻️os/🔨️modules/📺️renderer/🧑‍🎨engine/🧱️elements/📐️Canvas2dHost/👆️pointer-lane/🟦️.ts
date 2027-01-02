@@ -89,7 +89,7 @@ export function createFrameCoalescer(run: () => void, schedule: (callback: () =>
  * next microtask and gates nothing (the World3dHost wave-B33 lesson, same shape as `dispatchSettled`). */
 export type CanvasPointerDispatch = (action: string, args?: Record<string, unknown>) => void | Promise<unknown>;
 
-export type CanvasPointerGestureLane = GestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>;
+export type CanvasPointerGestureLane = GestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra> & { readonly offerThreshold: (sample: CanvasPointerSample) => void };
 
 /** 🧵️ Whether every captured sample of a gesture under `utility` is part of what it means: the stroke of pencil, brush and eraser and the region of the lasso. */
 export function keepsGesturePathV1(utility: string | null | undefined): boolean {
@@ -113,7 +113,12 @@ export function keepsGesturePathV1(utility: string | null | undefined): boolean 
  *     content without knowing the host's camera.
  * `width`/`height` accompany each sampled viewport; batches spanning a resize are sent in viewport order. */
 export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, size: () => { readonly width: number; readonly height: number }, keepsPath: () => boolean = () => false): CanvasPointerGestureLane {
-  return createGestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>({
+  const send = (samples: readonly CanvasPointerSample[]) => {
+    const last = samples[samples.length - 1];
+    const viewport = size();
+    return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: last[5] ?? viewport.width, height: last[6] ?? viewport.height, samples: samples.map(([x, y]) => [x, y]), worldSamples: samples.map((sample) => [sample[3], sample[4]]), ...(samples.some((sample) => sample[2].pressure !== undefined) ? { pressures: samples.map((sample) => sample[2].pressure ?? last[2].pressure ?? 0.5) } : {}) });
+  };
+  const lane = createGestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>({
     send(item) {
       switch (item.phase) {
         case "begin": {
@@ -122,11 +127,6 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
           return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, ...(extra.pressure === undefined ? {} : { pressure: extra.pressure }), ...(extra.pointerType === undefined ? {} : { pointerType: extra.pointerType }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
         }
         case "live": {
-          const send = (samples: readonly CanvasPointerSample[]) => {
-            const last = samples[samples.length - 1];
-            const viewport = size();
-            return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: last[5] ?? viewport.width, height: last[6] ?? viewport.height, samples: samples.map(([x, y]) => [x, y]), worldSamples: samples.map((sample) => [sample[3], sample[4]]), ...(samples.some((sample) => sample[2].pressure !== undefined) ? { pressures: samples.map((sample) => sample[2].pressure ?? last[2].pressure ?? 0.5) } : {}) });
-          };
           const samples = item.samples;
           if (samples.length === 0) return undefined;
           const differs = (a: CanvasPointerSample, b: CanvasPointerSample) => a[5] !== b[5] || a[6] !== b[6];
@@ -164,6 +164,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
     overflow: () => (keepsPath() ? "split" : "newest"),
     onFault: (error) => console.warn(`canvas2d gesture lane: ${error instanceof Error ? error.message : String(error)}`),
   });
+  return Object.assign(lane, { offerThreshold: (sample: CanvasPointerSample) => lane.after(() => send([sample])) });
 }
 //#endregion CanvasPointerGestureLane
 //#endregion JsonLayersCanvasSession

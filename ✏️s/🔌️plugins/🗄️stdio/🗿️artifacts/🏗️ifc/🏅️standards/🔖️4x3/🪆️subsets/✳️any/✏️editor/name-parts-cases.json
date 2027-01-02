@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "id": "empty", "prefix": "", "unit": "", "repeat": 0, "bytes": 0, "partBytes": [0], "accepted": true },
+    { "id": "short", "prefix": "Wall ", "unit": "é", "repeat": 3, "bytes": 11, "partBytes": [11], "accepted": true },
+    { "id": "ascii-maximum", "prefix": "", "unit": "a", "repeat": 255, "bytes": 255, "partBytes": [255], "accepted": true },
+    { "id": "ascii-too-long", "prefix": "", "unit": "a", "repeat": 256, "bytes": 256, "partBytes": [256], "accepted": false },
+    { "id": "supplementary-boundary", "prefix": "aa", "unit": "😀", "repeat": 253, "bytes": 1014, "partBytes": [510, 504], "accepted": true },
+    { "id": "maximum", "prefix": "", "unit": "😀", "repeat": 255, "bytes": 1020, "partBytes": [512, 508], "accepted": true },
+    { "id": "too-long", "prefix": "", "unit": "😀", "repeat": 256, "bytes": 1024, "partBytes": [512, 512], "accepted": false }
+  ]
+}

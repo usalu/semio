@@ -11,7 +11,9 @@ it("paints the current scene and parses each published snapshot once", async () 
     if (!methods.has(key)) methods.set(key, vi.fn());
     return methods.get(key);
   }, set: () => true }) as CanvasRenderingContext2D;
-  const canvas = { width: 100, height: 100, ownerDocument: document, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 100;
+  Object.defineProperty(canvas, "getContext", { value: () => ctx });
   const parse = vi.spyOn(JSON, "parse");
   const session = new JsonLayersCanvasSession(() => scene, { x: 0, y: 0, zoom: 1 }, () => {});
   const sceneParses = () => parse.mock.calls.filter(([value]) => value === first || value === second || value === nonArray).map(([value]) => value);

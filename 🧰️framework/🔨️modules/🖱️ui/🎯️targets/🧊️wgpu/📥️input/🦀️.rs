@@ -38,6 +38,16 @@ impl RetainedInputActionHandle {
     fn cancelled(&self)->bool{self.0.load(std::sync::atomic::Ordering::Acquire)}
 }
 
+/// 🎟️ Exclusive ownership of a detached retained action; dropping it cancels that claim.
+pub struct RetainedStringActionClaim { cancel: Option<RetainedInputActionHandle> }
+impl RetainedStringActionClaim {
+    /// ⛔️ Cancels only this claim, including after a later owner has claimed the slot.
+    pub fn cancel(&self) { if let Some(cancel) = &self.cancel { cancel.cancel(); } }
+}
+impl Drop for RetainedStringActionClaim {
+    fn drop(&mut self) { self.cancel(); }
+}
+
 enum RetainedInputActionSource {
     Root(ui_contract::TextRoot),
     Owned(String),
@@ -349,6 +359,7 @@ pub struct InputState<E> {
     hits: HitRegistry<E>,
     pub pending_actions: BoundedActionQueue,
     retained_action: Option<RetainedInputAction>,
+    retained_claim: Option<RetainedInputAction>,
     pending_keys: FixedKeyQueue,
     pub right_click_pos: Option<(f32, f32)>,
 }
@@ -379,6 +390,7 @@ impl<E> Default for InputState<E> {
             hits: HitRegistry::default(),
             pending_actions: BoundedActionQueue::default(),
             retained_action: None,
+            retained_claim: None,
             pending_keys: FixedKeyQueue::default(),
             right_click_pos: None,
         }
@@ -481,6 +493,38 @@ impl<E: Clone> InputState<E> {
         drag
     }
 
+    pub fn reserve_ordered_owned_string_action(&mut self, descriptor: ActionDescriptor, argument: String, source: String) -> Result<semio_ui_action::OwnedStringActionClaim, BoundedActionFault> {
+        self.pending_actions.reserve_owned_string(descriptor, argument, source)
+    }
+
+    /// 🧾️ Reserves an ordered owned action and its local completion receipt.
+    pub fn reserve_ordered_owned_string_action_with_receipt(&mut self, descriptor: ActionDescriptor, argument: String, source: String, receipt: Option<semio_ui_action::ActionQueueReceipt>) -> Result<semio_ui_action::OwnedStringActionClaim, BoundedActionFault> {
+        self.pending_actions.reserve_owned_string_with_receipt(descriptor, argument, source, receipt)
+    }
+
+    pub fn publish_ordered_owned_string_action(&mut self, claim: semio_ui_action::OwnedStringActionClaim) -> Result<(), BoundedActionFault> {
+        self.pending_actions.publish_owned_string(claim)
+    }
+
+    pub fn cancel_ordered_owned_string_action(&mut self, claim: semio_ui_action::OwnedStringActionClaim) -> Result<(), BoundedActionFault> {
+        self.pending_actions.cancel_owned_string(claim)
+    }
+
+    pub fn action_front_kind(&self) -> semio_ui_action::ActionQueueFront { self.pending_actions.front_kind() }
+
+    /// 🚦️ Reports a FIFO head after observing any pending input fault.
+    pub fn take_action_front_kind_step(&mut self) -> Result<semio_ui_action::ActionQueueFront, BoundedActionFault> {
+        if let Some(fault) = self.action_fault.take() { return Err(fault); }
+        Ok(self.pending_actions.front_kind())
+    }
+
+    /// 🔔️ A ready FIFO head can advance without another input event.
+    pub fn queued_action_runnable(&self) -> bool { matches!(self.pending_actions.front_kind(), semio_ui_action::ActionQueueFront::Flat | semio_ui_action::ActionQueueFront::Owned) }
+
+    pub fn front_owned_action_bytes(&self) -> Option<usize> { self.pending_actions.front_owned_bytes() }
+
+    pub fn take_owned_action_step(&mut self) -> Option<QueuedActionDescriptor> { self.pending_actions.pop_owned_front() }
+
     pub fn take_action_step(&mut self) -> Result<Option<BoundedAction>, BoundedActionFault> {
         if let Some(fault) = self.action_fault.take() {
             return Err(fault);
@@ -559,9 +603,36 @@ impl<E: Clone> InputState<E> {
         reservation.publish()
     }
 
+    fn discard_cancelled_retained_claim(&mut self) {
+        if self.retained_claim.as_ref().is_some_and(|claim| claim.cancel.cancelled()) { self.retained_claim = None; }
+    }
+
+    /// 🎟️ Reserves and owns one scalar action without making it visible to the frame pump.
+    pub fn claim_retained_string_action_owned(&mut self, descriptor: ActionDescriptor, argument: String, source: String) -> Result<RetainedStringActionClaim, BoundedActionFault> {
+        self.discard_cancelled_retained_claim();
+        if self.retained_action.is_some() || self.retained_claim.is_some() { return Err(BoundedActionFault::ItemCredits); }
+        let action = RetainedStringAction::new(descriptor, argument, source.len())?;
+        let cancel = RetainedInputActionHandle(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
+        self.retained_claim = Some(RetainedInputAction { source: RetainedInputActionSource::Owned(source), action, receipt: None, cancel: cancel.clone() });
+        Ok(RetainedStringActionClaim { cancel: Some(cancel) })
+    }
+
+    /// 📤️ Activates the exact detached claim after its owner commits.
+    pub fn publish_retained_string_action_claim(&mut self, mut claim: RetainedStringActionClaim) -> Result<(), BoundedActionFault> {
+        let Some(token) = claim.cancel.as_ref() else { return Err(BoundedActionFault::Structure) };
+        if token.cancelled() || self.retained_action.is_some() || !self.retained_claim.as_ref().is_some_and(|held| std::sync::Arc::ptr_eq(&held.cancel.0, &token.0)) {
+            return Err(BoundedActionFault::Structure);
+        }
+        let retained = self.retained_claim.take().ok_or(BoundedActionFault::Structure)?;
+        claim.cancel = None;
+        self.retained_action = Some(retained);
+        Ok(())
+    }
+
     /// 📦️ Starts one large scalar action from the immutable paged text root without flattening it.
     pub fn begin_retained_text_action(&mut self, descriptor: ActionDescriptor, argument: String) -> Result<(), BoundedActionFault> {
-        if self.retained_action.is_some() {
+        self.discard_cancelled_retained_claim();
+        if self.retained_action.is_some() || self.retained_claim.is_some() {
             return Err(BoundedActionFault::ItemCredits);
         }
         let source = RetainedInputActionSource::Root(self.text_buffer.root().clone());
@@ -576,7 +647,8 @@ impl<E: Clone> InputState<E> {
 
     /// 🧾️ Stages one complete string and preserves its locally addressed input receipt.
     pub fn begin_retained_string_action_owned_with_receipt(&mut self, descriptor: ActionDescriptor, argument: String, source: String, receipt: Option<semio_ui_action::ActionQueueReceipt>) -> Result<(), BoundedActionFault> {
-        if self.retained_action.is_some() {
+        self.discard_cancelled_retained_claim();
+        if self.retained_action.is_some() || self.retained_claim.is_some() {
             return Err(BoundedActionFault::ItemCredits);
         }
         let action = RetainedStringAction::new(descriptor, argument, source.len())?;
@@ -586,6 +658,7 @@ impl<E: Clone> InputState<E> {
 
     /// 📄 Copies at most one retained payload page and yields the complete atomic action once.
     pub fn drive_retained_action_step(&mut self) -> Result<Option<QueuedActionDescriptor>, BoundedActionFault> {
+        self.discard_cancelled_retained_claim();
         if self.retained_action.as_ref().is_some_and(|retained|retained.cancel.cancelled()){self.retained_action=None;return Ok(None);}
         let Some(retained) = self.retained_action.as_mut() else { return Ok(None) };
         let page = retained.source.copy_page(retained.action.copied_bytes())?;
@@ -599,6 +672,11 @@ impl<E: Clone> InputState<E> {
 
     pub fn retained_action_pending(&self) -> bool {
         self.retained_action.is_some()
+    }
+
+    /// 🚦️ Reports a runnable action or a live detached claim occupying the single retained slot.
+    pub fn retained_action_slot_busy(&self) -> bool {
+        self.retained_action.is_some() || self.retained_claim.as_ref().is_some_and(|claim| !claim.cancel.cancelled())
     }
 
     pub fn retained_action_handle(&self)->Option<RetainedInputActionHandle>{self.retained_action.as_ref().map(|retained|retained.cancel.clone())}
@@ -762,8 +840,16 @@ impl<E: Clone> InputState<E> {
             }
             return Ok(false);
         }
+        if let Some(action) = self.pending_actions.pop_owned_back() {
+            if let Some(receipt) = action.receipt { on_receipt(receipt); }
+            return Ok(false);
+        }
         if let Some(action) = self.retained_action.take() {
             if let Some(receipt) = action.receipt { on_receipt(receipt); }
+            return Ok(false);
+        }
+        if let Some(claim) = self.retained_claim.take() {
+            claim.cancel.cancel();
             return Ok(false);
         }
         if !self.pending_actions.close_claim_step() {
@@ -795,6 +881,8 @@ impl<E: Clone> InputState<E> {
         self.hits.is_empty()
             && self.workspace_clipboard_read.is_none()
             && self.pending_actions.is_empty()
+            && self.retained_action.is_none()
+            && self.retained_claim.is_none()
             && self.pending_keys.is_empty()
             && self.drag.points.is_empty()
             && self.drag.target_id.is_none()

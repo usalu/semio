@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::Model;
 
 fn snapshot_of(model: &Model) -> EnergyModelSnapshot {
     EnergyModelSnapshot::from_model(model).expect("admissible fixture model")

@@ -10,6 +10,7 @@ export type AccessibilityProjectionNode = {
   readonly depth: number;
   readonly label?: string;
   readonly description?: string;
+  readonly language?: string;
   readonly live: string;
   readonly shortcut?: string;
   readonly hidden?: boolean;
@@ -119,6 +120,7 @@ export function createAccessibilityMirror(root: HTMLElement, transport: Accessib
     element.dataset.nodeKey = node.key;
     if (node.role === "option") element.dataset.commandItemId = node.key;
     element.dataset.depth = String(node.depth);
+    if (node.language) element.lang = node.language;
     if (node.label !== undefined) element.setAttribute("aria-label", node.label);
     if ((node.role === "paragraph" || node.role === "heading") && node.label !== undefined) element.textContent = node.label;
     if (node.live !== "off") element.setAttribute("aria-live", node.live);

@@ -1,7 +1,7 @@
 /** 🧪️ Content that cannot fit a program's command wire is refused before it is sent, with a sentence in both languages. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { COMMAND_WIRE_CONTENT_BYTES, commandWireMarkupBytesV1, exceedsCommandWireV1 } from "../../🟦️.ts";
+import { COMMAND_WIRE_CONTENT_BYTES, commandWireMarkupBytesV1, exceedsCommandWireV1 } from "../../command-wire.ts";
 import { planDroppedFilesV1 } from "../../../../🏛️ShellHost/🛬️natural-file-drop/🧩️placement/🟦️.ts";
 import { documentTransferNoticeTextV1 } from "../../../🧾️transfer-checkin-tutorial/🟦️.ts";
 

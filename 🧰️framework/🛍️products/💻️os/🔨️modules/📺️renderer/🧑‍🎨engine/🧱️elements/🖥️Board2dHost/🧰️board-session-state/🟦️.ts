@@ -1,4 +1,6 @@
 /** 🧰️ Board2dHost session state: the scene, peer scope and window instance, the container, canvas, session and scheduler refs, the pending lanes, the gesture recognizer, the selection, epoch, error, context menu and suggestion state, the labels, the dispatchers, the vitals publishing, the render scheduler and the container size reader. */
+import { asPersonChoice, sceneInputOrigin } from "../../🗣️Interpreter/🙋️person-choice/🟦️.ts";
+import { createBoardEventActionLane } from "../📡️board-events/🟦️.ts";
 import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { useWindowUtilityV1 } from "../../🚦️input-order/🖱️viewport/window-utility.ts";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -47,22 +49,23 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
   const pendingCameraDispatchRef = useRef<{ readonly camera: BoardCamera } | null>(null);
   const [gestureRecognizer] = useState(() => new GestureRecognizer());
   const pendingSelectionJsonRef = useRef<string | null>(null);
-  const onPeerGestureEndedRef = useRef<(flushed: boolean) => void>(() => {});
+  const onPeerGestureEndedRef = useRef<Board2dPeer["onPeerGestureEnded"]>(() => {});
   const boardStatusRef = useRef<Board2dStatus>({ snapshotParsed: null, snapshotChars: 0, refusalReason: "", pendingEvents: 0, guestRevision: 0 });
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number; readonly suggestTarget: string | null }) | null>(null);
-  const appliedGuestSelectionJson = useRef("[]");
+  const boardSelectionPendingRef = useRef({ count: 0 });
+  const appliedGuestSelectionRef = useRef({ json: "[]" });
   const selectionRef = useRef({ json: "[]" });
   const [effectiveSelectionJson, setEffectiveSelectionJson] = useState("[]");
   const setLocalSelectionJson = useCallback((json: string | null) => {
-    const next = json ?? appliedGuestSelectionJson.current;
+    const next = json ?? appliedGuestSelectionRef.current.json;
     if (selectionRef.current.json === next) return;
     selectionRef.current = { json: next };
     setEffectiveSelectionJson(next);
     setContextMenu(null);
   }, []);
   const rememberGuestSelection = useCallback((json: string) => {
-    appliedGuestSelectionJson.current = json;
-    setLocalSelectionJson(null);
+    appliedGuestSelectionRef.current = { json };
+    if (boardSelectionPendingRef.current.count === 0) setLocalSelectionJson(null);
   }, [setLocalSelectionJson]);
   const [annotationFrame, setAnnotationFrame] = useState("");
   const [sessionEpoch, setSessionEpoch] = useState(0);
@@ -91,6 +94,24 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
     [node.controllerId, node.surfaceId, onAction],
   );
 
+  const dispatchSettledRef = useRef(dispatchSettled);
+  dispatchSettledRef.current = dispatchSettled;
+  const boardDocumentLane = useMemo(() => createBoardEventActionLane((action, args) => dispatchSettledRef.current(action, args)), [node.controllerId, node.surfaceId, factory?.create, factory?.pluginId, factory?.appId, factory?.instanceId, peerScope, board2dHostShellScope, Boolean(scene), windowInstanceId]);
+  const runBoardDocumentTask = useCallback((task: () => unknown, independent = false) => {
+    const owner = sessionRef.current;
+    return boardDocumentLane.run(() => {
+      if (!owner || sessionRef.current !== owner) return { kind: "refused" };
+      return task();
+    }, independent);
+  }, [boardDocumentLane]);
+  const dispatchBoardDocument = useCallback((action: string, args?: Record<string, unknown>, options?: { independent?: boolean; isCurrent?: () => boolean }) => {
+    const chosen = sceneInputOrigin() === "user";
+    return runBoardDocumentTask(() => {
+      if (options?.isCurrent && !options.isCurrent()) return;
+      return chosen ? asPersonChoice(() => dispatchSettled(action, args)) : dispatchSettled(action, args);
+    }, options?.independent);
+  }, [runBoardDocumentTask, dispatchSettled]);
+
   /** 💡️ The popup is a per-window surface, so the verbs that open, preview, place or close it
    * carry the exact window instance they belong to — a sibling pane must not adopt another pane's menu. */
   const dispatchSuggestion = useCallback(
@@ -100,9 +121,6 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
     [dispatch, windowInstanceId],
   );
 
-  const mapContextMenu = useMapContextMenuSpecs(
-    useCallback((action: string, args?: Record<string, unknown>) => (action === "openHandleSuggestions" ? dispatchSuggestion(action, args) : dispatch(action, args)), [dispatch, dispatchSuggestion]),
-  );
   const mapSuggestionMenu = useMapContextMenuSpecs(dispatchSuggestion);
   const shellContextMenuFallback = useShellContextMenuFallback();
 
@@ -156,7 +174,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
       },
     });
   }, [windowInstanceId, readContainerSize]);
-  return { annotationFrame, setAnnotationFrame, snapshotRefused, setSnapshotRefused, snapshotPending, setSnapshotPending, board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, readUtility, syncUtility, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, effectiveSelectionJson, selectionRef, rememberGuestSelection, mapContextMenu, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
+  return { appliedGuestSelectionRef, annotationFrame, setAnnotationFrame, snapshotRefused, setSnapshotRefused, snapshotPending, setSnapshotPending, board2dHostShellScope, boardStatusRef, boardSelectionPendingRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, readUtility, syncUtility, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, dispatchBoardDocument, runBoardDocumentTask, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, effectiveSelectionJson, selectionRef, rememberGuestSelection, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
 }
 
 export type BoardCore1 = ReturnType<typeof useBoardSessionState>;

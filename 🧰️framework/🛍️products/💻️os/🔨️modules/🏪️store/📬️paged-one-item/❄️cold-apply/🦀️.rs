@@ -290,6 +290,11 @@ where
         result
     }
 
+    fn original_base(&self) -> Result<Option<&S>, ValueError> {
+        let base = self.owners.base.as_ref().ok_or_else(|| fault("cold preparation lost its original base lease"))?;
+        Ok(Some(base.try_get().ok_or_else(|| fault("cold preparation returned its original base before folding"))?))
+    }
+
     fn last_turn_work(&self)->u64{self.last_work}
     fn has_pending_receiving_recovery(&self)->bool{false}
     fn pending_receiving_demand(&self)->Option<RetirementDemand>{None}

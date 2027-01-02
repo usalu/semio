@@ -132,21 +132,30 @@ const eventFile=(name:string):boolean=>name.endsWith(".json")&&!name.startsWith(
 
 const stampOf=(name:string):number=>Number(/^(\d{13})-/u.exec(name)?.[1]??Number.POSITIVE_INFINITY);
 
-/** 📖️ Reads the events of every folder, newest first up to `maximumEvents`; a file that is oversize, damaged or not an event is skipped and counted. With `sinceMs` a file whose name carries an earlier time is not opened at all. */
+type ClaimEventFileV1=Readonly<{name:string;path:string}>;
+const byNewestFile=(left:ClaimEventFileV1,right:ClaimEventFileV1):number=>{
+ const id=(name:string)=>name.slice(name.lastIndexOf("-")+1);
+ const compare=(a:string,b:string)=>a<b?-1:a>b?1:0;
+ return stampOf(right.name)-stampOf(left.name)||compare(id(right.name),id(left.name))||compare(left.path,right.path);
+};
+
+/** 📖️ Reads all folders in global newest-first order up to the policy maximum. Damaged files are skipped and counted. With sinceMs an earlier named file is never opened. */
 export function readClaimEventsV1(directories:readonly string[],sinceMs=0):Readonly<{events:readonly ClaimEventV1[];damaged:number}>{
- const events:ClaimEventV1[]=[];
+ const events:ClaimEventV1[]=[],files:ClaimEventFileV1[]=[];
  let damaged=0;
- for(const directory of directories){
-  let names:string[];try{names=readdirSync(directory).filter(name=>eventFile(name)&&stampOf(name)>=sinceMs).sort().reverse();}catch{continue;}
-  for(const name of names){
-   if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)return Object.freeze({events:Object.freeze(events),damaged});
-   const path=join(directory,name);
-   try{
-    if(statSync(path).size>FILE_CLAIMS_POLICY_V1.maximumEventBytes){damaged++;continue;}
-    const value:unknown=JSON.parse(readFileSync(path,"utf8"));
-    if(valid(value))events.push(value);else damaged++;
-   }catch{damaged++;}
-  }
+ for(const directory of new Set(directories)){
+  let names:string[];
+  try{names=readdirSync(directory);}catch{continue;}
+  for(const name of names)if(eventFile(name)&&stampOf(name)>=sinceMs)files.push({name,path:join(directory,name)});
+ }
+ files.sort(byNewestFile);
+ for(const {path} of files){
+  if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)break;
+  try{
+   if(statSync(path).size>FILE_CLAIMS_POLICY_V1.maximumEventBytes){damaged++;continue;}
+   const value:unknown=JSON.parse(readFileSync(path,"utf8"));
+   if(valid(value))events.push(value);else damaged++;
+  }catch{damaged++;}
  }
  return Object.freeze({events:Object.freeze(events),damaged});
 }
@@ -169,17 +178,21 @@ export async function readClaimEventsAsyncV1(directories:readonly string[],optio
   known?.set(path,value);
   return value;
  };
- scan:for(const directory of directories){
+ const files:ClaimEventFileV1[]=[];
+ for(const directory of new Set(directories)){
   options.signal?.throwIfAborted();
-  let names:string[];try{names=(await readdir(directory)).filter(eventFile).sort().reverse();}catch{continue;}
-  for(let start=0;start<names.length;start+=width){
-   options.signal?.throwIfAborted();
-   const batch=names.slice(start,start+width).map(name=>join(directory,name));
-   for(const path of batch)seen.add(path);
-   for(const value of await Promise.all(batch.map(load))){
-    if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)break scan;
-    if(value===null)damaged++;else events.push(value);
-   }
+  let names:string[];try{names=await readdir(directory);}catch{continue;}
+  for(const name of names)if(eventFile(name))files.push({name,path:join(directory,name)});
+ }
+ files.sort(byNewestFile);
+ scan:for(let start=0;start<files.length;start+=width){
+  if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)break;
+  options.signal?.throwIfAborted();
+  const batch=files.slice(start,start+width).map(({path})=>path);
+  for(const path of batch)seen.add(path);
+  for(const value of await Promise.all(batch.map(load))){
+   if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)break scan;
+   if(value===null)damaged++;else events.push(value);
   }
  }
  if(known!==undefined&&known.size>FILE_CLAIMS_POLICY_V1.maximumEvents*2)for(const path of known.keys())if(!seen.has(path))known.delete(path);

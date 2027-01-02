@@ -4,7 +4,7 @@ import {fleetCheckoutReplicaV1} from "../../🌐️remote-execution/🚀️offlo
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landPauseV1} from "../🪟️overlay/🟦️.ts";
-import {landSumCountsV1,landTestCountsV1,landTestRowsV1,type LandTestCountsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
+import {landSumCountsV1,landTestCountsV1,landTestRowsV1,type LandTestCountsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🧾️test-results/🟦️.ts";
 import {landTextV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import {LAND_FLEET_CIRCUIT_REASON_V1,landFleetCircuitV1} from "./🛑️circuit/🟦️.ts";
 

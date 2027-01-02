@@ -1,4 +1,5 @@
-import { assetAbort, bootAbort, closed, closeOwner, closing, frameTurns, frameTurnTasks, interactiveJobs, jobsCloseComplete, lifecycle, mediaRegistry, mediaRetirement, originalFrameSource, pendingFault, runtime, runtimeCloseComplete, scope, setAssetAbort, setClosed, setCloseOwner, setClosing, setFailed, setFrameTurnTasks, setJobsCloseComplete, setMediaRetirement, setPendingFault, setRuntimeCloseComplete } from "../🧵️state/🟦️.ts";
+import { assetAbort, bootAbort, closed, closeOwner, closing, frameTurns, frameTurnTasks, interactiveJobs, jobsCloseComplete, lifecycle, mediaRetirement, originalFrameSource, pendingFault, runtime, runtimeCloseComplete, scope, setAssetAbort, setClosed, setCloseOwner, setClosing, setFailed, setFrameTurnTasks, setJobsCloseComplete, setMediaRetirement, setPendingFault, setRuntimeCloseComplete } from "../🧵️state/🟦️.ts";
+import { mediaRegistry } from "../🎬️keep-artifact/🏃️runtime/🟦️.ts";
 import { ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { cancelPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
 import { retireWgpuLinkedArtifacts } from "../🔗️linked-artifacts/🟦️.ts";

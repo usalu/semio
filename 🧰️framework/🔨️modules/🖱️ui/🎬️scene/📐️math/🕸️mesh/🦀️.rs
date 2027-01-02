@@ -57,7 +57,7 @@ pub use scene_instance_materials::{
 
 #[path = "../📦️resource/🦀️.rs"]
 mod mesh3d_resource;
-pub use mesh3d_resource::{Mesh3dResourceIdentity, Mesh3dResourceLoan, Mesh3dResourceOwner, Mesh3dResourceReceiving, Mesh3dReceivingStep, MESH3D_RESOURCE_COMPONENT_COUNT_CAPACITY};
+pub use mesh3d_resource::{Mesh3dIssuedResourceIdentity, Mesh3dResourceIdentity, Mesh3dResourceLoan, Mesh3dResourceOwner, Mesh3dResourceReceiving, Mesh3dReceivingStep, MESH3D_RESOURCE_COMPONENT_COUNT_CAPACITY};
 
 //#endregion Mesh
 

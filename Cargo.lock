@@ -7391,6 +7391,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pixels-raster",
  "semio-framework-value",
+ "serde_json",
 ]
 
 [[package]]
@@ -21098,9 +21099,28 @@ dependencies = [
  "semio-plugin-host-guest-runtime",
  "semio-plugin-host-operation",
  "semio-plugin-host-process-transport",
+ "semio-plugin-host-shard-custody",
  "semio-plugin-job-ledger",
  "semio-ui-runtime",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-plugin-host-shard-custody"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-actor",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-os-services",
+ "semio-os-vcs",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host-guest-runtime",
+ "semio-ui-runtime",
  "serde_json",
 ]
 
@@ -22228,8 +22248,10 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-job",
  "semio-framework-value",
+ "semio-plugin-mounted-owner",
  "semio-plugin-ownership",
  "semio-plugin-retained-command-operation",
+ "serde_json",
 ]
 
 [[package]]
@@ -28124,6 +28146,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-dsl-record",
  "semio-framework-job",
  "semio-framework-pack-json",
  "semio-framework-replication",

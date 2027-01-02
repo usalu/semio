@@ -1,0 +1,5 @@
+# Descriptor progress at 06:07 UTC
+
+Read-only inspection, 2027-01-01. The 05:58 serial descriptor log shows its 768 MB command grant admitted after 387 seconds. Recent events advanced past the shared Bun activity to cargo:preparation:state:45483, :76898, cargo:identity, Cargo 1.99.0-nightly, native preparation of root Cargo.toml, cargo:fetch and synchronize complete. The shared Bun progress text alone therefore was not evidence of a stall.
+
+Repo leases status identifies the browser-describe producer as PID 38798 with parent PID 38004 and reports its standing progressing, with shared rustup and native storage/image leases. Repo capacity status reports that PID's command grant 768 MB reserved and 418 MB observed; host sample 3,334 MB available, warn pressure and warden guard hold. These are point-in-time observations; neither proves a producer-specific memory wait or the outcome of the next compiler request. The status view did not establish the full descendant process tree or identify the child executing cargo fetch. No signals, process changes, build or extra test were issued. Continue observing owned progress and any explicit capacity or terminal event.

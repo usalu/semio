@@ -1,0 +1,3 @@
+# Queue admission observation
+
+Current `repo capacity status` places request `3bfb55…`, PID 85893, in waiters and queue with decision `wait/memory`, jobs 0 and reserved 0 MB; it is not in the current grants. Its 512 MB request is short 900 MB at this sample. Host available was 4705 MB, floor 2457 MB, unrealized reservation 1408 MB and evaluation headroom -388 MB. The glTF release request was waiting on queue order behind 4865 MB and 3584 MB Cargo requests; no deadlocks were reported. A long wait does not establish a stale process or a leaked grant. No supported safe non-destructive recovery was identified, and no other task was altered.

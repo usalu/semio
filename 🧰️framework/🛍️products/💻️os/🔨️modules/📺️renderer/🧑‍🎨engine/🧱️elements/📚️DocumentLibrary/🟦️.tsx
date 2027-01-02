@@ -6,7 +6,7 @@ import { documentsHeldElsewhereV1, type BrowserTabV1 } from "../../../../🏪️
 import { type BrowserLibraryV1 } from "../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 import { waitForBrowserFileV1 } from "../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { THUMBNAIL_POLICY_V1 } from "./🖼️thumbnail/🟦️.ts";
+import { DocumentThumbnailRowV1, thumbnailVisibilityV1 } from "./🖼️thumbnail/📇️row/🟦️.tsx";
 import { isPortableArchiveV1 } from "../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🏷️magic/🟦️.ts";
 
 export type DocumentLibraryWordV1 = keyof typeof schema.definitions.Words.const;
@@ -42,111 +42,11 @@ const ACTIONS = ["open", "rename", "duplicate", "save", "delete"] as const;
 type Action = (typeof ACTIONS)[number];
 type Failure = Readonly<{ word: DocumentLibraryWordV1; name: string; reason: string; id: string | null }>;
 
-function thumbnailType(bytes: Uint8Array): string {
-  return bytes[0] === 0x89 ? "image/png" : bytes[0] === 0xff ? "image/jpeg" : bytes[0] === 0x52 ? "image/webp" : "image/svg+xml";
-}
-
-function thumbnailVisibility() {
-  const listeners = new Map<Element, (visible: boolean) => void>();
-  let observer: IntersectionObserver | null = null;
-  return (element: Element, notify: (visible: boolean) => void) => {
-    if (typeof IntersectionObserver === "undefined") { notify(true); return () => {}; }
-    observer ??= new IntersectionObserver(entries => {
-      for (const entry of entries) listeners.get(entry.target)?.(entry.isIntersecting);
-    });
-    listeners.set(element, notify);
-    observer.observe(element);
-    return () => {
-      listeners.delete(element);
-      observer?.unobserve(element);
-      if (listeners.size === 0) { observer?.disconnect(); observer = null; }
-    };
-  };
-}
-
-function Thumbnail({ library, id, observe }: Readonly<{ library: BrowserLibraryV1; id: string; observe: ReturnType<typeof thumbnailVisibility> }>): React.ReactElement {
-  const [display, setDisplay] = React.useState<{ library: BrowserLibraryV1; id: string; address: string } | null>(null);
-  const address = display?.library === library && display.id === id ? display.address : null;
-  const element = React.useRef<HTMLSpanElement | null>(null);
-  React.useEffect(() => {
-    const row = element.current?.closest("[data-semio-document-id]") ?? element.current;
-    if (!row) return;
-    let visible = false, live = true, revision = 0, issued = 0, attempts = 0, active = 0;
-    let owned: string | null = null, displayed: number | null = null, displayedBytes: Uint8Array | null = null;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let stop: (() => void) | undefined;
-    const clearRetry = () => { clearTimeout(retry); retry = undefined; };
-    const releasePicture = () => {
-      if (owned !== null) URL.revokeObjectURL(owned);
-      owned = null;
-      displayed = null;
-      displayedBytes = null;
-    };
-    const read = async () => {
-      if (!live || !visible || retry !== undefined || active >= 2 || issued === revision) return;
-      const reading = issued = revision;
-      attempts++;
-      active++;
-      try {
-        const picture = await library.thumbnail(id);
-        if (!live || !visible || reading !== revision) return;
-        if (picture !== null && owned !== null && displayed === picture.revision && displayedBytes !== null && displayedBytes.length === picture.bytes.length && displayedBytes.every((byte, index) => byte === picture.bytes[index])) return;
-        const next = picture === null ? null : URL.createObjectURL(new Blob([picture.bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(picture.bytes) }));
-        releasePicture();
-        owned = next;
-        displayed = picture?.revision ?? null;
-        displayedBytes = picture !== null && picture.bytes.length <= THUMBNAIL_POLICY_V1.maximumBytes ? picture.bytes : null;
-        setDisplay(next === null ? null : { library, id, address: next });
-      } catch {
-        if (live && visible && reading === revision && attempts < THUMBNAIL_POLICY_V1.readAttempts) {
-          retry = setTimeout(() => { retry = undefined; issued = 0; void read(); }, THUMBNAIL_POLICY_V1.readRetryMilliseconds * attempts);
-        }
-      } finally {
-        active--;
-        void read();
-      }
-    };
-    const refresh = () => { clearRetry(); revision++; attempts = 0; void read(); };
-    const unobserve = observe(row, next => {
-      if (!live || visible === next) return;
-      visible = next;
-      if (visible) {
-        stop = library.subscribe(change => {
-          if (!live || !visible || change.id !== id) return;
-          if (change.revision !== null && displayed !== null && change.revision > displayed) {
-            releasePicture();
-            setDisplay(null);
-          }
-          refresh();
-        });
-        refresh();
-      } else {
-        stop?.();
-        stop = undefined;
-        revision++;
-        clearRetry();
-        releasePicture();
-        setDisplay(null);
-      }
-    });
-    return () => {
-      live = false;
-      unobserve();
-      clearRetry();
-      stop?.();
-      releasePicture();
-    };
-  }, [library, id, observe]);
-  return <span ref={element} data-shared-border-cell="" aria-hidden="true" className="flex min-h-12 w-16 max-w-[25%] shrink-0 items-center justify-center bg-muted/40" data-semio-document-thumbnail={address === null ? "none" : "image"}>
-    {address === null ? null : <img src={address} alt="" className="max-h-12 max-w-full" />}
-  </span>;
-}
-
 /** 📚️ The start view over the documents this browser keeps: a list that follows the library by itself, driven by keyboard or pointer.
  * @see ./🧬️schema/🔣️.json */
 export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactElement {
   const { library, locale, activeId, subscribePresence, files = documentLibraryFilesV1, heldElsewhere = documentsHeldElsewhereV1 } = props;
-  const observeThumbnail = React.useMemo(thumbnailVisibility, []);
+  const observeThumbnail = React.useMemo(thumbnailVisibilityV1, []);
   const [elsewhere, setElsewhere] = React.useState<ReadonlySet<string>>(new Set());
   const held = React.useRef(heldElsewhere);
   held.current = heldElsewhere;
@@ -174,10 +74,8 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
   const reload = React.useCallback(async () => {
     const turn = ++generation.current;
     try {
-      const [keptRead, deletedRead] = await Promise.allSettled([library.list(), library.list({ deleted: true })]);
+      const [kept, deleted] = await Promise.all([library.list(), library.list({ deleted: true })]);
       if (turn !== generation.current) return;
-      if (keptRead.status === "rejected" || deletedRead.status === "rejected") { setUnreadable(true); return; }
-      const kept = keptRead.value, deleted = deletedRead.value;
       setDocuments({ kept, deleted });
       setUndo((held) => held && !deleted.some((entry) => entry.id === held.id) ? null : held);
       setUnreadable(false);
@@ -186,18 +84,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     }
   }, [library]);
   React.useEffect(() => {
-    let active = true, running = false, refresh = false, listing = false, listChanged = false;
-    const refreshCatalogue = async () => {
-      if (!active) return;
-      listChanged = true;
-      if (listing) return;
-      listing = true;
-      while (active && listChanged) {
-        listChanged = false;
-        await reload();
-      }
-      listing = false;
-    };
+    let active = true, running = false, refresh = false;
     const readPresence = async () => {
       running = true;
       while (active && refresh) {
@@ -211,9 +98,9 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       refresh = true;
       if (!running) void readPresence();
     };
-    const stop = library.subscribe(() => { void refreshCatalogue(); again(); });
-    void refreshCatalogue();
+    void reload();
     again();
+    const stop = library.subscribe(() => { void reload(); again(); });
     const stopPresence = subscribePresence?.(again);
     window.addEventListener("focus", again);
     return () => {
@@ -368,9 +255,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       const last = ACTIONS.length - (id === activeId ? 2 : 1);
       const next = ACTIONS[Math.max(0, Math.min(last, across ?? column))]!;
       setCurrent(id);
-      const control = target(next === "open" && renaming?.id === id ? "name" : `${next}:${id}`);
-      control?.focus({ preventScroll: true });
-      control?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      target(next === "open" && renaming?.id === id ? "name" : `${next}:${id}`)?.focus();
     } else if (event.key === "F2") {
       event.preventDefault();
       focus.current = "name";
@@ -428,7 +313,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
           const name = title(entry), tabIndex = entry.id === tabbed ? 0 : -1;
           const act = (action: Action, label: string, accessible: string, onClick: () => void) => button(`${action}:${entry.id}`, label, onClick, { "data-semio-action": action, "aria-label": accessible, tabIndex, disabled: busy });
           return <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={entry.id} data-semio-document-id={entry.id} onFocus={() => setCurrent(entry.id)} onKeyDown={(event) => rowKey(event, entry, index)}>
-            <Thumbnail library={library} id={entry.id} observe={observeThumbnail} />
+            <DocumentThumbnailRowV1 library={library} id={entry.id} observe={observeThumbnail} />
             <div data-shared-border-cell="" className="flex min-w-0 flex-[1_1_min(16rem,70%)] flex-col">
               {renaming?.id === entry.id
                 ? <SharedBorderRow as="form" framed={false} wrap onSubmit={(event) => { event.preventDefault(); if (request.current === null) rename(entry, renaming.value); }}>

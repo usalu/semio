@@ -244,7 +244,7 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
             Puzzle3dAddBrushObjectStage::PublishObject => {
                 let payload = self.payload.as_ref().ok_or_else(|| Fault::from("puzzle3d-brush-payload-owner"))?;
                 let scene_snapshot = puzzle3d_scene_snapshot_from_document(snapshot.typed());
-                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: None,
                     id: self.object_id.clone().ok_or_else(|| Fault::from("puzzle3d-brush-object-owner"))?,
                     label: Some(puzzle3d_next_object_label(&scene_snapshot.objects, &scene_snapshot, &payload.object_kind_id)),
                     object_kind: Some(payload.object_kind_id.clone()),

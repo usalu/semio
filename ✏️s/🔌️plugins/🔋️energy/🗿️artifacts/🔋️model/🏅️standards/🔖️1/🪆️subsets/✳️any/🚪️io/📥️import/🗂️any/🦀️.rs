@@ -72,7 +72,7 @@ pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, I
         Some('<') => deserialize_gbxml(bytes),
         first if matches!(first, Some('{' | '[' | '"' | '-' | '0'..='9')) || matches!(head.trim_end(), "true" | "false" | "null") => {
             let document = crate::json::parse_json_text(text).map_err(ImportError::MalformedJson)?;
-            if document.as_object().is_none() || document.get("schema").is_some_and(|schema| schema.as_str() != Some(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA)) {
+            if !document.get("schema").map_or_else(|| crate::epjson::is_epjson(&document), |schema| schema.as_str() == Some(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA)) {
                 return Err(ImportError::NotEnergyJson);
             }
             deserialize_json_value(&document).map_err(ImportError::InvalidJsonModel)

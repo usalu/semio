@@ -18,7 +18,9 @@ fn selected_entity_contract() {
     let definition = create_ifc4x3_any_editor();
     assert!(definition.interactions.iter().any(|domain| domain.id == semantics::DOMAIN));
     let window = definition.window_kinds.iter().find(|window| window.id == inspector::BODY_KEY).unwrap();
-    assert!(window.actions.is_empty());
+    let action=window.actions.iter().find(|action|action.id==name_cas::ACTION).expect("selected Name action");
+    assert_eq!(action.staging.as_ref().and_then(|stage|stage.revision_policy),Some(semio_plugin::action_staging::StagedRevisionPolicy::Fixed));
+    assert_eq!(action.staging.as_ref().map(|stage|stage.body_key.as_str()),Some(semio_plugin::action_staging::STAGED_FORM_BODY_KEY));
 }
 
 #[test]
@@ -84,4 +86,28 @@ fn ordinary_remove_never_silently_discards_attempted_revision_authority() {
         let result=<Ifc4x3AnyEditor as ArtifactEditor>::command_from_action(editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID,&mut args,&mut original_fault);
         assert_eq!(result.is_ok(),row["accepted"].as_bool().unwrap(),"{}",row["name"]);
     }
+}
+
+#[test]
+fn selected_name_opener_matches_neutral_wall_cases(){
+ use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue;
+ let cases:serde_json::Value=serde_json::from_str(include_str!("name-opener-cases.json")).unwrap();
+ let snapshot=crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap();
+ let original=snapshot.entities.iter().find(|entity|entity.id==16).unwrap();
+ for row in cases.as_array().unwrap(){
+  let mut entity=original.clone();entity.id=row["entityId"].as_u64().unwrap_or(16);entity.name=row["entity"].as_str().unwrap().into();
+  entity.args[2]=if let Some(name)=row["name"].as_str(){IfcValue::String(name.into())}else if let Some(unit)=row["unit"].as_str(){IfcValue::String(unit.repeat(row["repeat"].as_u64().unwrap() as usize))}else{IfcValue::Unset};
+  assert_eq!(selected_name_editable(&entity,16),row["accepted"].as_bool().unwrap(),"{}",row["id"]);
+ }
+}
+
+#[test]
+fn selected_name_opener_binds_the_selected_entity_and_controller(){
+ use semio_plugin::{plugin_app_close_prelude as ui,Buildable,UiText};
+ let _arena=semio_plugin::artifact_app_laws::FixtureUiArena::admit();super::tree_probe::warm_ui();
+ for(locale,label)in [(semio_ui_locale::Locale::En,"Edit selected Name"),(semio_ui_locale::Locale::De,"Name der Auswahl bearbeiten")]{
+  let details=ui::text(ui::Label(UiText::try_from_str("details").unwrap())).try_build().unwrap();
+  let output=super::tree_probe::retired_tree_serialization(selected_name_opener(16,locale,details).unwrap());
+  assert!(output.contains("ifc-edit-selected-name"));assert!(output.contains(label));assert!(output.contains(IFC4X3_CONTROLLER));assert!(output.contains(name_cas::ACTION));assert!(output.contains("entityId"));assert!(output.contains("16"));
+ }
 }

@@ -682,7 +682,7 @@ pub fn set_load_property(model: &crate::snapshot::state::EnergyRowsView<'_>, loa
             "schedule" => { let schedule = schedule()?; Ok(step_if(target.schedule_id != schedule, || crate::infiltration_mutations::change_infiltration_schedule(id, schedule))) }
             "method" => {
                 use crate::air_exchange::InfiltrationMethod;
-                let method = match value { "scheduledAch" => InfiltrationMethod::ScheduledAch, "perExteriorArea" => InfiltrationMethod::PerExteriorArea, "effectiveLeakageArea" => InfiltrationMethod::EffectiveLeakageArea, "windAndStack" => InfiltrationMethod::WindAndStack, _ => return Err(invalid_value(property, value)) };
+                let method = match value { "scheduledAch" => InfiltrationMethod::ScheduledAch, "perExteriorArea" => InfiltrationMethod::PerExteriorArea, "perExteriorWallArea" => InfiltrationMethod::PerExteriorWallArea, "effectiveLeakageArea" => InfiltrationMethod::EffectiveLeakageArea, "windAndStack" => InfiltrationMethod::WindAndStack, _ => return Err(invalid_value(property, value)) };
                 Ok(step_if(target.method != method, || crate::infiltration_mutations::change_infiltration_method(id, method)))
             }
             _ => Err(unknown_property("load", property)),

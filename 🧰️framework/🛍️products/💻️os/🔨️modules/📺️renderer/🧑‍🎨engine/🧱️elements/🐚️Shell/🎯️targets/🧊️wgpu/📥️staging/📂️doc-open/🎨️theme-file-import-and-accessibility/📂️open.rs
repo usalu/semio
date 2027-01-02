@@ -1,11 +1,14 @@
 //! 📂 Owns one picked natural file until its fresh program and archive can be mounted.
 use super::*;
-use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, ProgramFault, ProgramMediaPlaybackResource};
+use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
+use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, NativeWindowWitness, ProgramFault, ProgramMediaPlaybackResource};
 use std::{io::Read, path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicU8, Ordering}}};
 
 pub struct NativeOpenedFile {
     pub program: ProgramBridgeEntry,
     pub source_instance: u32,
+    pub source_app: Option<String>,
+    pub app_id: String,
     pub instance: u32,
     pub document_id: String,
     pub name: String,
@@ -23,8 +26,8 @@ pub struct NativeMediaArtifactTarget {
 
 impl NativeOpenedFile {
     /// 🗂️ A fresh instance holding a kept document read back from its `folder`, to be published or destroyed.
-    pub fn kept(program: ProgramBridgeEntry, name: String, source_instance: u32, instance: u32, document_id: String, folder: PathBuf) -> Self {
-        Self { program, source_instance, instance, document_id, name, folder, published: false, kept_output: false }
+    pub fn kept(program: ProgramBridgeEntry, app_id: String, name: String, source_instance: u32, instance: u32, document_id: String, folder: PathBuf) -> Self {
+        Self { program, source_instance, source_app: None, app_id, instance, document_id, name, folder, published: false, kept_output: false }
     }
 
     pub fn publish(mut self) { self.published = true; }
@@ -40,9 +43,17 @@ impl Drop for NativeOpenedFile {
 }
 
 impl OpeningState {
+    /// 🪟️ Cancels an Open bound to this exact retiring pane mount.
+    pub fn cancel_native_open_for_mount(&mut self, window: &str, mount: &str) -> bool {
+        let Some(opening) = self.document_opening.as_mut() else { return false; };
+        if !opening.running() || !opening.native_file_window.as_ref().is_some_and(|(id, original, _)| id == window && original == mount) { return false; }
+        if let Some(cancel) = &opening.cancel { cancel.cancel_now(); }
+        opening.cancel_requested = true; true
+    }
+
     pub fn start_native_file_open(
         &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32,
-        declaration: NativeMediaDeclaration, folder: PathBuf, label: String, source: Option<PathBuf>,
+        declaration: NativeMediaDeclaration, folder: PathBuf, label: String, source: Option<PathBuf>, window: Option<(String, String, NativeWindowWitness)>,
     ) -> bool {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() {
             return false;
@@ -53,12 +64,14 @@ impl OpeningState {
         let worker_cancel = cancel.clone();
         let progress = Arc::new(AtomicU8::new(0));
         let worker_progress = progress.clone();
-        let pending = ShellDetached::spawn(async move {
-            open_native_file(program, app, source_instance, declaration, folder, source, worker_cancel, worker_progress).await
+        let worker_window = window.as_ref().map(|(_, _, witness)| witness.clone());
+        let pending = ShellDetached::spawn_io_waking(async move {
+            open_native_file(program, app, source_instance, declaration, folder, source, worker_cancel, worker_progress, worker_window).await
                 .map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
         });
         let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
         opening.cancel = Some(cancel);
+        opening.native_file_window = window;
         opening.native_transfer_progress = progress;
         self.document_opening = Some(opening);
         true
@@ -68,12 +81,16 @@ impl OpeningState {
 impl OpeningState {
     /// 🎧️ Captures mounted playback and imports it through the target editor's natural format.
     pub fn start_native_media_artifact(
-        &mut self, source: ProgramBridgeEntry, declaration: NativeMediaDeclaration,
+        &mut self, source: ProgramBridgeEntry, source_app: &str, declaration: NativeMediaDeclaration,
         selection: ProgramMediaPlaybackResource, target: NativeMediaArtifactTarget, folder: PathBuf,
     ) -> bool {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() { return false; }
         let plugin_id = target.program.plugin_id.clone();
         let app_id = target.app.clone();
+        let media_source = NativeMediaNoticeOwner {
+            plugin_id: source.plugin_id.clone(), app_id: source_app.to_owned(), instance: selection.instance,
+            window_id: selection.window_id.clone(), package: source.package_id.clone(), component: source.component_sha256.clone(),
+        };
         let label = declaration.filename().to_owned();
         let name = label.clone();
         let cancel = CancelToken::root_now();
@@ -98,11 +115,12 @@ impl OpeningState {
                     folder, name, bytes, &worker_cancel).await? else { return Ok(None); };
                 imported.kept_output = true;
                 worker_progress.store(96, Ordering::Release);
-                keep_native_import(imported, &target.app, &worker_cancel).await
+                keep_native_import(imported, || worker_cancel.is_cancelled_now()).await.map_err(ProgramFault::from)
             }.await;
-            result.map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
+            result.map(ShellDocumentOpenAnswer::NativeFile)
         });
         let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
+        opening.native_media_source = Some(media_source);
         opening.cancel = Some(cancel);
         opening.native_transfer_progress = progress;
         self.document_opening = Some(opening);
@@ -143,7 +161,8 @@ async fn open_native_archive(
         None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["semio-archive"], false)).await.into_iter().next(),
     }) else { return Ok(None); };
     if cancel.is_cancelled_now() { return Ok(None); }
-    let (mut file, extent) = open_selected_file(&path, u64::MAX)?;
+    let (mut file, metadata) = open_selected_file(&path, u64::MAX)?;
+    let extent = metadata.len();
     let mut magic = [0; 8];
     let mut prefix = 0;
     while prefix < magic.len() {
@@ -177,7 +196,7 @@ async fn open_native_archive(
     progress.store(40, Ordering::Release);
     let archive = protocol::os_spr::decode_document_archive_bytes(&encoded).await.map_err(|error| error.to_string())?;
     let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
-    let mut opened = NativeOpenedFile { program, source_instance, instance, document_id: String::new(),
+    let mut opened = NativeOpenedFile { program, source_instance, source_app: None, app_id: app.clone(), instance, document_id: String::new(),
         name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned(), folder, published: false, kept_output: false };
     if cancel.is_cancelled_now() { return Ok(None); }
     opened.program.load_app_document_archive(instance, &archive).await.map_err(|error| error.to_string())?;
@@ -229,33 +248,109 @@ async fn open_native_archive(
 
 async fn open_native_file(
     program: ProgramBridgeEntry, app: String, source_instance: u32, declaration: NativeMediaDeclaration,
-    folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>,
+    folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>, window: Option<NativeWindowWitness>,
 ) -> Result<Option<NativeOpenedFile>, String> {
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
     if declaration.open_extensions().is_empty() { return Err("open-file.no-declared-extension".into()); }
     let Some(path) = (match source {
         Some(path) => Some(path),
         None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(declaration.open_extensions().iter().map(String::as_str), false)).await.into_iter().next(),
     }) else { return Ok(None); };
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
     if !declaration.accepts_open_path(&path) { return Err("open-file.no-native-codec".into()); }
-    if !route_native_pick(&path, &cancel)? { return Ok(None); }
+    let cancelled = || native_open_cancelled(&cancel, window.as_ref());
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned();
+    let probe = semio_os_io::registered_native_picked_file_probe(&name);
+    let initial_limit = if probe.is_some() {
+        u64::MAX
+    } else if declaration.natural_pdf_source().is_some() {
+        u64::from(u32::MAX)
+    } else {
+        declaration.natural_file_payload_limit().await? as u64
+    };
+    if cancelled() { return Ok(None); }
+    let (mut file, metadata) = open_selected_file(&path, initial_limit)?;
+    let extent = metadata.len();
+    if !route_native_pick(&path, &file, extent, &cancelled)? { return Ok(None); }
+    std::io::Seek::rewind(&mut file).map_err(|error| error.to_string())?;
+    if cancelled() { return Ok(None); }
+    let source_app = app.clone();
+    let (app, declaration, head) = if let Some(probe) = probe {
+        let Some(head) = read_native_file_probe(&mut file, extent, probe.head_bytes(), &cancelled).await? else { return Ok(None); };
+        verify_picked_file_metadata(&file, &metadata)?;
+        let coordinate = probe.identify(&head).ok_or("open-file.content-probe-mismatch")?;
+        if cancelled() { return Ok(None); }
+        let (app, declaration) = native_file_target(&program, app, declaration, &path, coordinate)?;
+        (app, declaration, head)
+    } else {
+        (app, declaration, Vec::new())
+    };
     if declaration.natural_pdf_source().is_none() {
-        let maximum_bytes = declaration.natural_file_payload_limit().await?;
-        let Some(bytes) = read_selected_file(&path, maximum_bytes, || cancel.is_cancelled_now()).await? else { return Ok(None); };
-        let Some(opened) = import_native_bytes(program, &app, source_instance, &declaration, folder, name, bytes, &cancel).await? else { return Ok(None); };
-        return keep_native_import(opened, &app, &cancel).await;
+        let maximum_bytes = if probe.is_some() { declaration.natural_file_payload_limit().await? as u64 } else { initial_limit };
+        let Some(bytes) = read_open_selected_file(file, metadata, maximum_bytes, head, cancelled, |done, total| {
+            let percent = if done == total { 100 } else { ((done as u128 * 100 / total as u128) as u8).min(99) };
+            progress.store(NATIVE_PICK_READ_BASE + percent, Ordering::Release);
+        }).await? else { return Ok(None); };
+        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
+        progress.store(NATIVE_PICK_IMPORTING, Ordering::Release);
+        let Some(mut opened) = import_native_bytes(program, &app, source_instance, &declaration, folder, name, bytes, &cancel).await? else { return Ok(None); };
+        opened.source_app = Some(source_app);
+        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
+        progress.store(NATIVE_PICK_KEEPING, Ordering::Release);
+        let opened = keep_native_import(opened, || native_open_cancelled(&cancel, window.as_ref())).await?;
+        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
+        if opened.is_some() {
+            progress.store(NATIVE_PICK_COMPLETE, Ordering::Release);
+            semio_framework_async::yield_once().await;
+            if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
+        }
+        return Ok(opened);
     }
-    let (file, extent) = open_selected_file(&path, u32::MAX as u64)?;
+    if extent > u64::from(u32::MAX) { return Err("open-file.inadmissible-extent".into()); }
+    std::io::Seek::rewind(&mut file).map_err(|error| error.to_string())?;
     let mut retained = None;
     let imported = program.import_native_pdf_source(
         &app, &declaration, file, extent as u32, &cancel,
         |done, total| progress.store((done * 100 / total) as u8 + 1, Ordering::Release),
-        |instance| retained = Some(NativeOpenedFile::kept(program.clone(), name.clone(), source_instance, instance, String::new(), folder.clone())),
+        |instance| retained = Some(NativeOpenedFile::kept(program.clone(), app.clone(), name.clone(), source_instance, instance, String::new(), folder.clone())),
     ).await?;
     if imported.is_none() { return Ok(None); }
-    keep_native_import(retained.ok_or("open-file.lost-source-instance")?, &app, &cancel).await
+    let mut opened = retained.ok_or("open-file.lost-source-instance")?;
+    opened.source_app = Some(source_app);
+    keep_native_import(opened, || native_open_cancelled(&cancel, window.as_ref())).await
+}
+
+/// 🧭️ Selects the exact registered edition within the active editor's own native program.
+fn native_file_target(program: &ProgramBridgeEntry, active_id: String, declaration: NativeMediaDeclaration, path: &Path, coordinate: &str) -> Result<(String, NativeMediaDeclaration), String> {
+    let active = program.manifest.apps.iter().find(|app| app.id == active_id).ok_or("open-file.editor-unavailable")?;
+    let active_coordinate = active.dialect.to_coordinate();
+    let (target_family, _) = coordinate.split_once('/').ok_or("open-file.declared-revision-unavailable")?;
+    if active_coordinate.split_once('/').is_some_and(|(family, _)| family == target_family) {
+        return Ok((active_id, declaration));
+    }
+    let mut matching = program.manifest.apps.iter().filter(|app| app.role == semio_framework::manifest::AppRole::Editor && app.dialect.to_coordinate() == coordinate);
+    let app = matching.next().ok_or("open-file.declared-revision-unavailable")?;
+    if matching.next().is_some() { return Err("open-file.declared-revision-unavailable".into()); }
+    let target = NativeMediaDeclaration::for_app(app, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
+        .filter(|target| target.accepts_open_path(path)).ok_or("open-file.declared-revision-unavailable")?;
+    Ok((app.id.clone(), target))
+}
+
+/// 🔬️ Reads the bounded format prefix from the descriptor retained for the actual import.
+async fn read_native_file_probe(file: &mut std::fs::File, extent: u64, head_bytes: usize, cancelled: impl Fn() -> bool) -> Result<Option<Vec<u8>>, String> {
+    let length = extent.min(head_bytes as u64) as usize;
+    let mut head = Vec::with_capacity(length);
+    let mut page = [0; 4096];
+    while head.len() < length {
+        if cancelled() { return Ok(None); }
+        let remaining = (length - head.len()).min(page.len());
+        let count = file.read(&mut page[..remaining]).map_err(|error| error.to_string())?;
+        if count == 0 { return Err("open-file.size-changed".into()); }
+        head.extend_from_slice(&page[..count]);
+        semio_framework_async::yield_once().await;
+    }
+    if cancelled() { return Ok(None); }
+    Ok(Some(head))
 }
 
 /// 📥️ Imports natural bytes into a fresh, unpublished actor.
@@ -265,7 +360,7 @@ async fn import_native_bytes(
 ) -> Result<Option<NativeOpenedFile>, String> {
     if cancel.is_cancelled_now() { return Ok(None); }
     let instance = program.create_app(app).await.map_err(|error| error.to_string())?;
-    let opened = NativeOpenedFile::kept(program, name, source_instance, instance, String::new(), folder);
+    let opened = NativeOpenedFile::kept(program, app.to_owned(), name, source_instance, instance, String::new(), folder);
     if cancel.is_cancelled_now() || !wait_native_file_import(cancel, opened.program.import_native_file(instance, declaration, bytes)).await? {
         return Ok(None);
     }
@@ -273,23 +368,24 @@ async fn import_native_bytes(
 }
 
 /// 🗂️ Keeps an imported actor's archive only after its document identity and bytes can be verified.
-async fn keep_native_import(mut opened: NativeOpenedFile, app: &str, cancel: &CancelToken) -> Result<Option<NativeOpenedFile>, String> {
+async fn keep_native_import(mut opened: NativeOpenedFile, cancelled: impl Fn() -> bool) -> Result<Option<NativeOpenedFile>, String> {
     let instance = opened.instance;
-    if cancel.is_cancelled_now() { return Ok(None); }
+    let cancelled = || cancelled() || opened.source_app.is_some() && !opened.program.native_generation_is_active();
+    if cancelled() { return Ok(None); }
     let owner = opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
     let document = owner.parent_document_id.as_deref().ok_or("open-file.no-document-identity")?;
     let archive = opened.program.read_app_document_archive(instance).await.map_err(|error| error.to_string())?;
-    let schema = opened.program.manifest.apps.iter().find(|candidate| candidate.id == app)
+    let schema = opened.program.manifest.apps.iter().find(|candidate| candidate.id == opened.app_id)
         .map(|candidate| candidate.io.artifact_schema.as_str()).ok_or("open-file.lost-declared-editor")?;
     let encoded = protocol::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
-    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner {
+    if cancelled() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner {
         return Ok(None);
     }
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if cancelled() { return Ok(None); }
     let storage = store_sync::sync::FolderEventLogStorage::new(opened.folder.clone());
     let created = storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
     if opened.is_kept_output() && !created { return Err("media-artifact.destination-identity-exists".into()); }
-    let before_publish_cancelled = || !opened.is_kept_output() && cancel.is_cancelled_now();
+    let before_publish_cancelled = || !opened.is_kept_output() && cancelled();
     let readback = storage.archive_matches(document, &encoded, before_publish_cancelled);
     if before_publish_cancelled() { return Ok(None); }
     if !readback.map_err(|error| error.to_string())? { return Err("open-file.archive-unverified".into()); }
@@ -304,22 +400,23 @@ fn native_refusal_text(reason: semio_os_io::PickedFileRefusal, file: &str) -> St
 
 /// 📖️ The picked file as a bounded random-access package source; a failed read is `None` and a cancel is the task's own token.
 struct NativePickSource<'a> {
-    path: &'a Path,
+    file: &'a std::fs::File,
     size: u64,
-    cancel: &'a CancelToken,
+    cancelled: &'a dyn Fn() -> bool,
 }
 
 impl semio_os_io::PackageSource for NativePickSource<'_> {
     fn size(&self) -> u64 { self.size }
     fn read(&self, start: u64, end: u64) -> Option<Vec<u8>> {
         use std::io::{Seek, SeekFrom};
-        let mut file = std::fs::File::open(self.path).ok()?;
+        if (self.cancelled)() || start > end || end > self.size { return None; }
+        let mut file = self.file;
         file.seek(SeekFrom::Start(start)).ok()?;
         let mut bytes = Vec::new();
-        file.take(end.saturating_sub(start)).read_to_end(&mut bytes).ok()?;
+        file.take(end - start).read_to_end(&mut bytes).ok()?;
         Some(bytes)
     }
-    fn cancelled(&self) -> bool { self.cancel.is_cancelled_now() }
+    fn cancelled(&self) -> bool { (self.cancelled)() }
 }
 
 /// 🧭️ The registered global format catalog as the picked-file routing port: the editor is already chosen by the declaration, so the owner of a kind is the kind itself, and only the registered revision and package claims can refuse.
@@ -333,11 +430,10 @@ impl semio_os_io::PickedFileCatalog for GlobalFormatCatalog {
 }
 
 /// 📂️ Routes the picked file through the one resolution and content check React's Open file runs before any document is created. `Ok(false)` is a cancel; an ambiguous name or content that contradicts it is refused with the shared notice text. A name the catalog does not know proceeds, because here the declared editor, not the catalog, chose the extension the picker admitted.
-fn route_native_pick(path: &Path, cancel: &CancelToken) -> Result<bool, String> {
+fn route_native_pick(path: &Path, file: &std::fs::File, size: u64, cancelled: &dyn Fn() -> bool) -> Result<bool, String> {
     use semio_os_io::{PickedFileRefusal, PickedFileRoute};
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-    let size = std::fs::metadata(path).map_err(|error| error.to_string())?.len();
-    let source = NativePickSource { path, size, cancel };
+    let source = NativePickSource { file, size, cancelled };
     let head = |bytes: usize| semio_os_io::PackageSource::read(&source, 0, (bytes as u64).min(size)).unwrap_or_default();
     match semio_os_io::route_picked_file(Some(&GlobalFormatCatalog), name, None, &head, Some(&source)) {
         Err(semio_os_io::PackageSniffCancelled) => Ok(false),
@@ -357,30 +453,66 @@ async fn wait_native_file_import(
     }
 }
 
-fn open_selected_file(path: &Path, maximum_bytes: u64) -> Result<(std::fs::File, u64), String> {
+fn native_open_cancelled(cancel: &CancelToken, window: Option<&NativeWindowWitness>) -> bool {
+    cancel.is_cancelled_now() || window.is_some_and(|witness| !witness.is_live())
+}
+
+fn open_selected_file(path: &Path, maximum_bytes: u64) -> Result<(std::fs::File, std::fs::Metadata), String> {
     let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
     let metadata = file.metadata().map_err(|error| error.to_string())?;
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > maximum_bytes {
         return Err("open-file.inadmissible-extent".into());
     }
-    Ok((file, metadata.len()))
+    Ok((file, metadata))
 }
 
-async fn read_selected_file(path: &Path, maximum_bytes: usize, cancelled: impl Fn() -> bool) -> Result<Option<Vec<u8>>, String> {
-    let (file, extent) = open_selected_file(path, maximum_bytes as u64)?;
-    let mut input = file.take(maximum_bytes as u64 + 1);
-    let mut data = Vec::with_capacity(extent as usize);
+pub(super) async fn read_selected_file(path: &Path, maximum_bytes: usize, cancelled: impl Fn() -> bool) -> Result<Option<Vec<u8>>, String> {
+    read_selected_file_progress(path, maximum_bytes, cancelled, |_, _| {}).await
+}
+
+async fn read_selected_file_progress(path: &Path, maximum_bytes: usize, cancelled: impl Fn() -> bool, progress: impl FnMut(u64, u64)) -> Result<Option<Vec<u8>>, String> {
+    if cancelled() { return Ok(None); }
+    let (file, metadata) = open_selected_file(path, maximum_bytes as u64)?;
+    read_open_selected_file(file, metadata, maximum_bytes as u64, Vec::new(), cancelled, progress).await
+}
+
+/// 📖️ Reads the same original file used during format routing and verifies its observed extent before publication.
+async fn read_open_selected_file(file: std::fs::File, metadata: std::fs::Metadata, maximum_bytes: u64, mut data: Vec<u8>, cancelled: impl Fn() -> bool, mut progress: impl FnMut(u64, u64)) -> Result<Option<Vec<u8>>, String> {
+    if cancelled() { return Ok(None); }
+    let extent = metadata.len();
+    if extent > maximum_bytes || data.len() as u64 > extent { return Err("open-file.inadmissible-extent".into()); }
+    let length = usize::try_from(extent).map_err(|_| "open-file.inadmissible-extent")?;
+    let mut input = file.take(maximum_bytes.saturating_sub(data.len() as u64).saturating_add(1));
+    data.try_reserve_exact(length - data.len()).map_err(|_| "open-file.inadmissible-extent")?;
     let mut page = [0; 4096];
+    progress((data.len() as u64).min(extent - 1), extent);
     loop {
         if cancelled() { return Ok(None); }
         let count = input.read(&mut page).map_err(|error| error.to_string())?;
         if count == 0 { break; }
-        if data.len() + count > maximum_bytes { return Err("open-file.input-cap-exceeded".into()); }
+        let after = data.len() as u64 + count as u64;
+        if after > maximum_bytes { return Err("open-file.input-cap-exceeded".into()); }
+        if after > extent { return Err("open-file.size-changed".into()); }
         data.extend_from_slice(&page[..count]);
+        if data.len() as u64 != extent { progress(data.len() as u64, extent); }
         semio_framework_async::yield_once().await;
     }
+    if cancelled() { return Ok(None); }
     if data.len() as u64 != extent { return Err("open-file.size-changed".into()); }
+    verify_picked_file_metadata(input.get_ref(), &metadata)?;
+    progress(extent, extent);
+    if cancelled() { return Ok(None); }
     Ok(Some(data))
+}
+
+/// 🧾️ Compares observable identity metadata on the retained opened descriptor.
+fn verify_picked_file_metadata(file: &std::fs::File, original: &std::fs::Metadata) -> Result<(), String> {
+    let observed = file.metadata().map_err(|error| error.to_string())?;
+    if observed.len() != original.len() { return Err("open-file.size-changed".into()); }
+    if original.modified().ok().zip(observed.modified().ok()).is_some_and(|(before, after)| before != after) {
+        return Err("open-file.modified-during-read".into());
+    }
+    Ok(())
 }
 
 pub fn native_local_documents() -> Option<PathBuf> {
@@ -401,6 +533,128 @@ fn is_portable_archive_magic(magic: &[u8; 8]) -> bool { magic == b"SEMIOAP1" }
 
 #[cfg(test)]
 mod tests {
+    fn run<F: std::future::Future>(future: F) -> F::Output {
+        let mut future = std::pin::pin!(future); let waker = std::task::Waker::noop(); let mut context = std::task::Context::from_waker(waker);
+        for _ in 0..10_000 { if let std::task::Poll::Ready(value) = future.as_mut().poll(&mut context) { return value; } }
+        panic!("native read did not settle")
+    }
+
+    #[test]
+    fn native_pick_reports_real_pages_and_honors_cancel() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-pick-read.json")).unwrap();
+        let folder = std::env::temp_dir().join(format!("semio-pick-read-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir(&folder).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let path = folder.join(row["id"].as_str().unwrap()); let size = row["size"].as_u64().unwrap() as usize;
+            std::fs::write(&path, vec![42; size]).unwrap();
+            let stop = std::cell::Cell::new(false); let ticks = std::cell::RefCell::new(Vec::new());
+            let result = run(super::read_selected_file_progress(&path, size + 4096, || stop.get(), |done, total| {
+                assert_eq!(total, size as u64); ticks.borrow_mut().push(done);
+                if row["cancelAfter"].as_u64() == Some(done) { stop.set(true); }
+            })).unwrap();
+            let expected: Vec<u64> = row["ticks"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect();
+            assert_eq!(*ticks.borrow(), expected, "{}", row["id"]);
+            assert_eq!(result.is_none(), row["cancelled"].as_bool().unwrap(), "{}", row["id"]);
+            if let Some(bytes) = result { assert_eq!(bytes, vec![42; size]); }
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn native_pick_rejects_growth_without_reporting_completion() {
+        use std::io::Write;
+        let folder = std::env::temp_dir().join(format!("semio-pick-growth-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir(&folder).unwrap(); let path = folder.join("model.ifc"); std::fs::write(&path, vec![42; 9000]).unwrap();
+        let ticks = std::cell::RefCell::new(Vec::new());
+        let result = run(super::read_selected_file_progress(&path, 12_000, || false, |done, _| {
+            ticks.borrow_mut().push(done);
+            if done == 4096 { std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(&[1]).unwrap(); }
+        }));
+        assert_eq!(result.unwrap_err(), "open-file.size-changed"); assert_eq!(*ticks.borrow(), vec![0, 4096, 8192]);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn native_pick_verifies_same_length_rewrites_before_completion() {
+        use std::{io::Write, time::{Duration, UNIX_EPOCH}};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-pick-read.json")).unwrap();
+        let folder = std::env::temp_dir().join(format!("semio-pick-modified-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir(&folder).unwrap();
+        for row in fixture["identityCases"].as_array().unwrap() {
+            let path = folder.join(row["id"].as_str().unwrap());
+            let size = row["size"].as_u64().unwrap() as usize;
+            std::fs::write(&path, vec![42; size]).unwrap();
+            let original = UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+            std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_modified(original).unwrap();
+            let mut ticks = Vec::new();
+            let result = run(super::read_selected_file_progress(&path, size + 4096, || false, |done, total| {
+                assert_eq!(total, size as u64);
+                ticks.push(done);
+                if row["modifyAfter"].as_u64() == Some(done) {
+                    let mut file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+                    file.write_all(&[1]).unwrap();
+                    file.set_modified(original + Duration::from_secs(60)).unwrap();
+                }
+            }));
+            assert_eq!(serde_json::json!(ticks), row["ticks"], "{}", row["id"]);
+            if let Some(fault) = row["fault"].as_str() {
+                assert_eq!(result.unwrap_err(), fault, "{}", row["id"]);
+            } else {
+                assert_eq!(result.unwrap().unwrap(), vec![42; size], "{}", row["id"]);
+            }
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn native_pick_routes_and_reads_the_same_open_descriptor() {
+        use semio_os_io::PackageSource;
+        use std::io::Seek;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-pick-read.json")).unwrap();
+        let row = &fixture["descriptorCase"];
+        let folder = std::env::temp_dir().join(format!("semio-pick-descriptor-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.join("model.ifc");
+        let bytes = row["contents"].as_str().unwrap().as_bytes();
+        let start = row["start"].as_u64().unwrap();
+        let end = row["end"].as_u64().unwrap();
+        std::fs::write(&path, bytes).unwrap();
+        let (mut file, metadata) = super::open_selected_file(&path, bytes.len() as u64).unwrap();
+        let source = super::NativePickSource { file: &file, size: metadata.len(), cancelled: &|| false };
+        assert_eq!(source.read(start, end).unwrap(), row["head"].as_str().unwrap().as_bytes());
+        assert_eq!(file.stream_position().unwrap(), end);
+        file.rewind().unwrap();
+        let head = run(super::read_native_file_probe(&mut file, metadata.len(), end as usize, || false)).unwrap().unwrap();
+        assert_eq!(head, &bytes[..end as usize]);
+        assert_eq!(file.stream_position().unwrap(), end);
+        let mut ticks = Vec::new();
+        assert_eq!(run(super::read_open_selected_file(file, metadata, bytes.len() as u64, head, || false, |done, _| ticks.push(done))).unwrap().unwrap(), bytes);
+        assert_eq!(ticks.first().copied(), Some(end));
+        assert_eq!(ticks.last().copied(), Some(bytes.len() as u64));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn native_pick_progress_distinguishes_reading_from_import_wait() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-pick-read.json")).unwrap();
+        let mut opening = super::ShellDocumentOpening::new(String::new(), super::ShellDocumentOpenPhase::Instantiating, String::new(), String::new(), None, None);
+        for row in fixture["phaseCases"].as_array().unwrap() {
+            opening.observed_native_transfer_progress = row["raw"].as_u64().unwrap() as u8;
+            assert_eq!(opening.native_pick_phase(), Some((row["phase"].as_str().unwrap(), row["percent"].as_u64().map(|value| value as u8))));
+        }
+    }
+
+    #[test]
+    fn native_open_observes_session_witness_revocation() {
+        let registry = semio_renderer_wgpu_program_bridge::NativeWindowRegistry::default();
+        let witness = registry.issue("plugin", 7, "editor", "pane").expect("valid window");
+        let cancel = super::CancelToken::root_now();
+        assert!(!super::native_open_cancelled(&cancel, Some(&witness)));
+        registry.revoke_program("plugin", 7, "editor");
+        assert!(super::native_open_cancelled(&cancel, Some(&witness)));
+        assert!(!super::native_open_cancelled(&cancel, None));
+    }
+
     #[test]
     fn native_archive_detects_magic() {
         assert!(super::is_portable_archive_magic(b"SEMIOAP1"));

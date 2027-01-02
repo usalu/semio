@@ -40,6 +40,18 @@ async fn brep_data_url_survives_real_document_authoring_and_undo() {
         if caller.turn(grant, |cx| representation.step(&local, source_id, &mut data, &mut output, cx)).unwrap() { break; }
     }
     let mutation = output.take().expect("funded BRep representation mutation");
+    let candidate = <crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_id("openImportBrep", &mutation).unwrap();
+    assert_eq!(candidate, law["representationId"].as_str().unwrap());
+    assert!(<crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_id("importMesh", &mutation).is_none());
+    let mut indexed = mutation.clone();
+    let Block3dMutation::CreateRepresentation(create) = &mut indexed else { panic!("BRep must create one representation") };
+    create.index = Some(0);
+    assert!(<crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_id("openImportBrep", &indexed).is_none());
+    let mut missing_source = mutation.clone();
+    let Block3dMutation::CreateRepresentation(create) = &mut missing_source else { panic!("BRep must create one representation") };
+    create.representation.mesh_url = None;
+    assert!(<crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_id("openImportBrep", &missing_source).is_none());
+
     assert!(caller.turn(grant, |cx| representation.step(&local, source_id, &mut data, &mut output, cx)).is_err());
 
     for _ in 0..maximum_turns {
@@ -56,6 +68,8 @@ async fn brep_data_url_survives_real_document_authoring_and_undo() {
             return;
         }
         let row = snapshot.representations.last().unwrap();
+        assert!(<crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_present(snapshot, &row.id));
+        assert!(!<crate::Block3dPlayApp as ArtifactEditor>::original_picker_replacement_present(snapshot, "foreign-id"));
         assert_eq!(row.id, law["representationId"].as_str().unwrap());
         assert_eq!(row.name, law["name"].as_str().unwrap());
         assert_eq!(row.mesh_url.as_deref(), Some(url.as_str()));

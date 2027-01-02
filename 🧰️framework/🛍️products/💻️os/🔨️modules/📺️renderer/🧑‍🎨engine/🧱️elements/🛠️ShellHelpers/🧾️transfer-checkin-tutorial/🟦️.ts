@@ -1,3 +1,4 @@
+export { matchesGeneratedMediaImportV1 } from "./📄️natural-file-format.ts";
 import { portableCatalogBindingNotice } from "../🎒️portable-catalog/binding-notice.ts";
 /** 🧾️ Document transfer notices, open-with grouping, check-in and sync status, and the tutorial UI bridge.
  *

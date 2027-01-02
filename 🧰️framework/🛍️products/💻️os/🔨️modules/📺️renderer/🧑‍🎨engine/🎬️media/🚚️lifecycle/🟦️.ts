@@ -1,9 +1,35 @@
+import { faultNotice, SemioFaultError, type AppDefinition, type Fault } from "@semio-tech/framework";
 import type { MediaExportHandle, MediaExportStatus } from "@semio-tech/framework-os";
 import { MEDIA_PLAYBACK_OUTPUT_PORT } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
 import { SEGMENTED_DOWNLOAD_CONTRACT } from "../../🧱️elements/📤️SegmentedDownload/🟦️.ts";
 import policy from "./🧬️schema/🔣️.json" with { type: "json" };
+import playbackLabels from "./playback-labels.json" with { type: "json" };
 
 export const MEDIA_EXPORT_OPERATION_POLICY = policy.const;
+
+/** 🧯️ A terminal app poll refusal retains its authenticated fault. */
+export class MediaExportTerminalFault extends SemioFaultError {
+  constructor(fault: Fault) { super(fault); this.name = "MediaExportTerminalFault"; }
+}
+
+/** 📣️ A localized declared refusal with its terminal lifecycle state. */
+export class MediaExportNotice extends Error {
+  constructor(readonly notice: string | null, readonly terminal: boolean) {
+    super(notice ?? "media-export.refused");
+    this.name = "MediaExportNotice";
+  }
+}
+
+/** 🪪️ Resolves only an app refusal owned by the current plugin, app and instance. */
+export function mediaAppFaultNotice(error: SemioFaultError, app: Pick<AppDefinition, "id" | "faultNotices">, pluginId: string, instanceId: number, locale: Parameters<typeof faultNotice>[3], terminology: Parameters<typeof faultNotice>[2]): string | null {
+  const fault = error.fault, scope = fault.scope;
+  if (fault.origin !== "app" || scope.pluginId !== undefined && scope.pluginId !== pluginId || scope.appId !== undefined && scope.appId !== app.id || scope.instanceId !== undefined && scope.instanceId !== String(instanceId)) return null;
+  return faultNotice(fault, app.faultNotices ?? [], terminology, locale)?.text ?? null;
+}
+
+
+/** 🌍️ The playback status labels for an explicit supported locale. */
+export function mediaPlaybackLabelsV1(locale: "en" | "de") { return playbackLabels[locale]; }
 
 export type MediaExportChunk = {
   readonly handle: MediaExportHandle;
@@ -12,7 +38,7 @@ export type MediaExportChunk = {
 };
 
 export type MediaTransportPort = {
-  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number, windowId?: string, windowConfigGeneration?: bigint) => Promise<MediaExportHandle>;
+  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number, windowId?: string, windowConfigGeneration?: bigint, checkpoint?: string) => Promise<MediaExportHandle>;
   readonly pollMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportStatus>;
   readonly cancelMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<void>;
   readonly takeMediaExportChunk: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportChunk>;
@@ -166,7 +192,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       await yieldTurn();
     }
   } catch (error) {
-    await cancelOnce().catch(() => {});
+    if (!(error instanceof MediaExportTerminalFault)) await cancelOnce().catch(() => {});
     throw error;
   }
   if (status.state === "cancelled") { sample(now(), "producer-cancelled"); return null; }

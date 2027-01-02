@@ -145,14 +145,14 @@ it("reuses dense scene bounds across pans and measures each changed placement or
     const [width, height] = row.image ?? [];
     const layer: CanvasSceneNode = {
       ...source, segments: collections[key], transform: [1, 0, 0, 1, row.offset, 0],
-      stroke: row.stroke === undefined ? undefined : { width: row.stroke },
+      stroke: row.stroke === undefined ? undefined : { width: row.stroke, join: row.join, cap: row.cap, miterLimit: row.miterLimit },
       image: width && height ? { width, height } : undefined,
     };
     paintCompositedLayers(root, [layer], () => undefined, () => surface(), { cache, contentBounds, draft: false, stamp: "" });
     const window = show.mock.calls.at(-1)?.[1];
     const points = width && height ? [...snapshot[key], [0, 0], [width, height]] : snapshot[key];
     const box = measure.get(row.offset, row.offset, JSON.stringify(points)) as { left: number; top: number; right: number; bottom: number };
-    const pad = (row.stroke ?? 0) * 4 * Math.SQRT2;
+    const pad = row.strokePad ?? (row.stroke ?? 0) * 5 * Math.SQRT2;
     expect(window?.content).toEqual([box.left - pad, box.top - pad, box.right + pad, box.bottom + pad]);
     expect(sweeps, row.name).toBe(row.sweeps);
   }

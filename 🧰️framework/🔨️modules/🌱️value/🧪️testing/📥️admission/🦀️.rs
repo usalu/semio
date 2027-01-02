@@ -14,7 +14,7 @@ pub use drive_impl::{drive,lend_pair};
 #[path="🪙️finite/🦀️.rs"]
 mod finite;
 pub use finite::{FiniteWork,finite_work,sourced_work};
-pub use semio_framework_value_clone_source_testing::{admit_owned,FixtureAdmissionRecovery,FixtureSource,FixtureSourceBirth};
+pub use semio_framework_value_clone_source_testing::{admit_owned,admit_projected,FixtureAdmissionRecovery,FixtureSource,FixtureSourceBirth};
 
 pub fn denials(g:RetainedCloneGrant,d:crate::RetirementDemand)->impl Iterator<Item=RetainedCloneGrant>{[(true,RetainedCloneGrant{maximum_items:0,..g}),(d.copy_bytes>0,RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes.saturating_sub(1),..g}),(d.capacity_bytes>0,RetainedCloneGrant{maximum_capacity_bytes:d.capacity_bytes.saturating_sub(1),..g}),(d.release_bytes>0,RetainedCloneGrant{maximum_release_bytes:d.release_bytes.saturating_sub(1),..g}),(d.depth>0,RetainedCloneGrant{maximum_depth:d.depth.saturating_sub(1),..g})].into_iter().filter_map(|(yes,g)|yes.then_some(g))}
 /// ♻️ Exclusively retains the actual controlled owner across every original borrowed close action.

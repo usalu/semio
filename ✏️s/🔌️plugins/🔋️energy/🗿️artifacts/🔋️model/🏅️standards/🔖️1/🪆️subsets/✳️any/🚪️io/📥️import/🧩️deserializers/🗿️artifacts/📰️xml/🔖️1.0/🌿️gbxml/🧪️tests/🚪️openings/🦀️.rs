@@ -108,3 +108,40 @@ fn opaque_door_keeps_its_original_concave_ring() {
     reversed.reverse();
     assert!(door.vertices_m == vertices || door.vertices_m == reversed);
 }
+
+fn number(value: &Value, key: &str) -> f64 { value.get(key).and_then(Value::as_f64).unwrap_or_else(|| panic!("{key} is missing")) }
+fn close_value(actual: f64, expected: f64, what: &str) { assert!((actual - expected).abs() <= 1e-5 * expected.abs().max(1.0), "{what}: {actual} != {expected}"); }
+
+#[test]
+fn gbxml_keeps_an_original_concave_opening_through_snapshot_capture() {
+    let law = parse(include_str!("../🧫️fixtures/concave-opening.json"), JsonMemberPolicy::Reject).expect("concave opening fixture");
+    let opening = law.get("opening").and_then(Value::as_str).unwrap();
+    let scale = number(&law, "feetToMeters");
+    let points = law.get("pointsFeet").and_then(Value::as_array).unwrap();
+    let mut xml = String::new();
+    let expected: Vec<[f64; 3]> = points.iter().map(|point| {
+        let point = point.as_array().unwrap();
+        xml.push_str("<CartesianPoint>");
+        let coordinates = std::array::from_fn(|axis| {
+            let value = point[axis].as_f64().unwrap();
+            xml.push_str(&format!("<Coordinate>{value}</Coordinate>"));
+            value * scale
+        });
+        xml.push_str("</CartesianPoint>");
+        coordinates
+    }).collect();
+    let begin = IMPERIAL.find(&format!("<Opening id=\"{opening}\"")).unwrap();
+    let start = begin + IMPERIAL[begin..].find("<PolyLoop>").unwrap() + "<PolyLoop>".len();
+    let end = start + IMPERIAL[start..].find("</PolyLoop>").unwrap();
+    let text = format!("{}{xml}{}", &IMPERIAL[..start], &IMPERIAL[end..]);
+    let imported = semio_s_artifact_energy_model_import::gbxml::deserialize_bytes(text.as_bytes()).expect("gbXML concave aperture");
+    let model = imported.value.to_reference().unwrap().model;
+    let [window] = model.fenestrations.as_slice() else { panic!("expected one aperture") };
+    assert_eq!(window.vertices_m.len(), expected.len());
+    for (actual, expected) in window.vertices_m.iter().zip(expected) {
+        for axis in 0..3 {
+            close_value(actual[axis], expected[axis], "concave opening vertex");
+        }
+    }
+    close_value(window.area_m2, number(&law, "areaM2"), "concave opening area");
+}

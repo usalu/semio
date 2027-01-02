@@ -75,7 +75,7 @@ fn world_instances_json(models: &[ShootingShotModel<'_>]) -> String {
             "label": asset.name.as_str(),
             "color": "#6b7280",
             "highlighted": model.role == Some("cutter"),
-            "opacity": if model.role == Some("cutter") { 0.35 } else { model.opacity.unwrap_or(1.0) },
+            "opacity": model.opacity.unwrap_or(if model.role == Some("cutter") { 0.35 } else { 1.0 }),
             "selected": false,
             "hovered": false,
         })

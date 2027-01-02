@@ -223,6 +223,10 @@
         [
           "domainGranularityId",
           "?text"
+        ],
+        [
+          "committedRevision",
+          "?text"
         ]
       ]
     },
@@ -624,12 +628,31 @@
         [
           "pageResolution",
           "?#BoardPageResolution"
+        ],
+        [
+          "selectionAction",
+          "?text"
         ]
       ],
-      "defaults": { "browse": false }
+      "defaults": {
+        "browse": false
+      }
     },
     "BoardPageResolution": {
-      "fields": [["requested", "u32"], ["resolved", "u32"]]
+      "fields": [
+        [
+          "requested",
+          "u32"
+        ],
+        [
+          "resolved",
+          "u32"
+        ],
+        [
+          "generation",
+          "u32"
+        ]
+      ]
     },
     "IconRenderScene": {
       "fields": [

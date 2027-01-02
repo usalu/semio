@@ -1,0 +1,46 @@
+[
+  {
+    "id": "native::ifc",
+    "kind": "mesh",
+    "window": "native::ifc::mesh",
+    "plugin": "stdio",
+    "app": "ifc"
+  },
+  {
+    "id": "native::ifc",
+    "kind": "details",
+    "window": "native::ifc::details",
+    "plugin": "stdio",
+    "app": "ifc"
+  },
+  {
+    "id": "peer::ifc",
+    "kind": "mesh",
+    "window": "peer::ifc::mesh",
+    "plugin": "stdio",
+    "app": "ifc",
+    "hidden": true
+  },
+  {
+    "id": "other::ifc",
+    "kind": "mesh",
+    "window": "other::ifc::mesh",
+    "plugin": "other",
+    "app": "ifc"
+  },
+  {
+    "id": "ghost::ifc",
+    "kind": "mesh",
+    "window": "ghost::ifc::mesh",
+    "parent": "another-window",
+    "plugin": "other",
+    "app": "ifc"
+  },
+  {
+    "id": "",
+    "kind": "mesh",
+    "window": "primary::mesh",
+    "plugin": "",
+    "app": "ifc"
+  }
+]

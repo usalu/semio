@@ -144,7 +144,7 @@ async function readGlbResponse(url: URL, signal: AbortSignal): Promise<ArrayBuff
     if (length !== null && (encoding === "identity" || response.type === "basic" && encoding === null) && bytes.byteLength < Number(length)) {
       throw new GlbTransportFailure("GLB response ended before its declared length", true);
     }
-    return bytes;
+    return bytes instanceof ArrayBuffer ? bytes : new Uint8Array(bytes).slice().buffer;
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof TypeError) throw new GlbTransportFailure(error.message, true);
@@ -649,7 +649,7 @@ async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: 
   let surfaces: HTMLCanvasElement | null = null;
   if (plan.surfaces) {
     const bounds = await new Slices(signal).drain(scanIconModelBounds(request, scene, model));
-    surfaces = renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section, bounds);
+    surfaces = renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section, bounds, new Set(excludedIconLayers(request)));
   }
   const vector = await renderIconSvg(scene, camera, request, model, signal, breps, progress, plan.sections);
   signal?.throwIfAborted();

@@ -112,8 +112,9 @@ export class CanvasEffectCache {
   show(scope: string, request: EffectView, render: (surface: CanvasRenderingContext2D) => void): EffectBitmap | null {
     const factor = request.draft ? DRAFT_SCALE : 1;
     const [padLeft, padTop, padRight, padBottom] = effectOutsets(request.effect), [left, top, right, bottom] = request.view;
+    const fringeX = 1 / (request.scaleX * factor), fringeY = 1 / (request.scaleY * factor);
     const content: EffectBox | null = request.content
-      ? [request.content[0] - padLeft, request.content[1] - padTop, request.content[2] + padRight, request.content[3] + padBottom]
+      ? [request.content[0] - padLeft - fringeX, request.content[1] - padTop - fringeY, request.content[2] + padRight + fringeX, request.content[3] + padBottom + fringeY]
       : null;
     const visible: EffectBox = [left - padRight, top - padBottom, right + padLeft, bottom + padTop];
     const needed = content ? overlap(content, visible) : visible;

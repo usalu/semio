@@ -18,6 +18,24 @@ fn document() -> Nest2dSnapshot {
 }
 
 #[test]
+fn sheet_extents_match_the_drawn_stock_ring() {
+    let mut document = document();
+    document.stock.truncate(1);
+    document.placements.clear();
+    document.stock[0].quantity = 1;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stock-display-bounds.json")).unwrap();
+    for case in fixture["rectangles"].as_array().unwrap() {
+        document.stock[0].outline = Nest2dStockOutline::Rectangle(Nest2dRectangle { width: case[0].as_f64().unwrap(), height: case[1].as_f64().unwrap() });
+        assert_eq!(sheets(&document)[0].local, bounds(&stock_ring(&document.stock[0])));
+    }
+    let mut segments = vec![Nest2dSegment::Arc(Nest2dArcSegment { to: [30.0, 0.0], bulge: 1.0 }), Nest2dSegment::Line(Nest2dLineSegment { to: [30.0, 20.0] })];
+    segments.extend(std::iter::repeat_n(Nest2dSegment::Cubic(Nest2dCubicSegment { control1: [25.0, 22.0], control2: [35.0, 22.0], to: [30.0, 20.0] }), 200));
+    segments.extend([[10.0, 20.0], [10.0, 0.0]].map(|to| Nest2dSegment::Line(Nest2dLineSegment { to })));
+    document.stock[0].outline = Nest2dStockOutline::Contour(Nest2dContour { start: [10.0, 0.0], segments });
+    assert_eq!(sheets(&document)[0].local, bounds(&stock_ring(&document.stock[0])));
+}
+
+#[test]
 fn shared_canvas_surface_matches_direct_payload() {
     let document = document();
     for (id, locale, camera) in [("nest2d-view-layout", semio_ui_locale::Locale::En, [0.0, 0.0, 1.0]), ("nest2d-layout", semio_ui_locale::Locale::De, [12.0, -3.0, 2.0])] {

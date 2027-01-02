@@ -1,0 +1,429 @@
+[
+  {
+    "id": "handle",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a.out"
+    ],
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      "ab"
+    ],
+    "nodeDeletes": 0,
+    "edgeDeletes": 0
+  },
+  {
+    "id": "node",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a"
+    ],
+    "nodes": [
+      "b"
+    ],
+    "edges": [],
+    "nodeDeletes": 1,
+    "edgeDeletes": 1
+  },
+  {
+    "id": "edge",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "ab"
+    ],
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [],
+    "nodeDeletes": 0,
+    "edgeDeletes": 1
+  },
+  {
+    "id": "mixed",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a.out",
+      "b"
+    ],
+    "nodes": [
+      "a"
+    ],
+    "edges": [],
+    "nodeDeletes": 1,
+    "edgeDeletes": 1
+  },
+  {
+    "id": "collision",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "source": "a",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a"
+    ],
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      "ab"
+    ],
+    "nodeDeletes": 0,
+    "edgeDeletes": 0
+  },
+  {
+    "id": "edge-handle-collision",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "a.out",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a.out"
+    ],
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      "a.out"
+    ],
+    "nodeDeletes": 0,
+    "edgeDeletes": 0
+  },
+  {
+    "id": "node-edge-collision",
+    "snapshot": {
+      "schema": "board.ports.directed.v1",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "a.out",
+              "handleKind": "output",
+              "angle": 0
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "x": 200,
+          "y": 0,
+          "width": 100,
+          "height": 50,
+          "shape": "rectangle",
+          "handles": [
+            {
+              "id": "b.in",
+              "handleKind": "input",
+              "angle": 3.14
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "a",
+          "source": "a.out",
+          "target": "b.in"
+        }
+      ]
+    },
+    "selection": [
+      "a"
+    ],
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      "a"
+    ],
+    "nodeDeletes": 0,
+    "edgeDeletes": 0
+  }
+]

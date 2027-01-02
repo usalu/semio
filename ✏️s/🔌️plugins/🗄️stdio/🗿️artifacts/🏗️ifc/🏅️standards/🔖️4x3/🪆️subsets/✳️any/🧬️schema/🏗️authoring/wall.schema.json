@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
-    "kind": { "enum": ["wall", "slab", "column", "round-column"] },
+    "kind": { "enum": ["wall", "slab", "column", "beam", "round-column"] },
     "position": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["x", "y"], "additionalProperties": false },
     "firstId": {
       "type": "string",

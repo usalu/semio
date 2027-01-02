@@ -10,6 +10,9 @@ use crate::squeeze::{Progress, Squeeze};
 use semio_s_plugin_nest_foundation::{InstanceId, Rng, StockId};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "📥️lane-queue.rs"]
+pub(crate) mod lane_queue;
+
 /// 🏆️ Lexicographic quality of a load, smaller first.
 pub type Score = [f64; 6];
 
@@ -130,52 +133,70 @@ fn resolution(index: u8) -> u32 {
     [64, 96, 48, 80][usize::from(index) % 4]
 }
 
-/// 🔀️ Order in which parts enter: later stops first, then priority, sturdiness, group and size;
-/// `noise` perturbs size.
-pub fn order(context: &Context, instances: &mut [InstanceId], rule: u8, noise: f64, rng: &mut Rng) {
-    let problem = &context.model.problem;
-    let measure = |part: usize| {
-        let size = context.model.orientations[part][0].bounds.size();
-        let volume = context.model.orientations[part][0].volume;
-        let longest = size[0].max(size[1]).max(size[2]);
-        match rule % 3 {
-            0 => volume,
-            1 => longest,
-            _ => size[0] * size[1],
-        }
-    };
-    let mut groups: BTreeMap<u32, f64> = BTreeMap::new();
-    for i in instances.iter() {
-        if let Some(g) = problem.parts[i.part as usize].group {
-            let entry = groups.entry(g).or_insert(0.0);
-            *entry = entry.max(measure(i.part as usize));
-        }
+pub(crate) struct LaneOrderKey(u32, i32, bool, f64, u32, pub(crate) InstanceId);
+
+impl Ord for LaneOrderKey {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.cmp(&other.0).then(self.1.cmp(&other.1)).then(self.2.cmp(&other.2))
+            .then(self.3.total_cmp(&other.3)).then(other.4.cmp(&self.4)).then(other.5.cmp(&self.5))
     }
-    let mut keyed: Vec<_> = instances
-        .iter()
-        .map(|&i| {
-            let part = &problem.parts[i.part as usize];
-            let stop = if problem.rules.unload_order { part.stop.unwrap_or(u32::MAX) } else { 0 };
-            let sturdy = !part.fragile && part.stackable;
-            let size = part.group.map_or_else(|| measure(i.part as usize), |g| groups[&g]) * (1.0 + noise * (rng.next_f64() - 0.5));
-            (stop, part.priority, sturdy, size, part.group.unwrap_or(u32::MAX), i)
-        })
-        .collect();
-    keyed.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)).then(a.3.total_cmp(&b.3)).then(b.4.cmp(&a.4)).then(b.5.cmp(&a.5)));
-    for (slot, k) in instances.iter_mut().zip(keyed) {
-        *slot = k.5;
+}
+impl PartialOrd for LaneOrderKey { fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(other)) } }
+impl PartialEq for LaneOrderKey { fn eq(&self, other: &Self) -> bool { self.cmp(other).is_eq() } }
+impl Eq for LaneOrderKey {}
+
+fn order_measure(context: &Context, part: usize, rule: u8) -> f64 {
+    let solid = &context.model.orientations[part][0];
+    let size = solid.bounds.size();
+    match rule % 3 {
+        0 => solid.volume,
+        1 => size[0].max(size[1]).max(size[2]),
+        _ => size[0] * size[1],
     }
 }
 
+pub(crate) fn lane_order_group(context: &Context, i: InstanceId, rule: u8, groups: &mut BTreeMap<u32, f64>) {
+    if let Some(group) = context.model.problem.parts[i.part as usize].group {
+        let size = groups.entry(group).or_insert(0.0);
+        *size = size.max(order_measure(context, i.part as usize, rule));
+    }
+}
+
+pub(crate) fn lane_order_key(context: &Context, i: InstanceId, rule: u8, noise: f64, rng: &mut Rng, groups: &BTreeMap<u32, f64>) -> LaneOrderKey {
+    let problem = &context.model.problem;
+    let part = &problem.parts[i.part as usize];
+    let stop = if problem.rules.unload_order { part.stop.unwrap_or(u32::MAX) } else { 0 };
+    let sturdy = !part.fragile && part.stackable;
+    let size = part.group.map_or_else(|| order_measure(context, i.part as usize, rule), |group| groups[&group]) * (1.0 + noise * (rng.next_f64() - 0.5));
+    LaneOrderKey(stop, part.priority, sturdy, size, part.group.unwrap_or(u32::MAX), i)
+}
+
+/// 🔀️ Order in which parts enter: later stops first, then priority, sturdiness, group and size.
+/// The lane noise perturbs size.
+pub fn order(context: &Context, instances: &mut [InstanceId], rule: u8, noise: f64, rng: &mut Rng) {
+    let mut groups = BTreeMap::new();
+    for &i in instances.iter() { lane_order_group(context, i, rule, &mut groups); }
+    let mut keyed: Vec<_> = instances.iter().map(|&i| lane_order_key(context, i, rule, noise, rng, &groups)).collect();
+    keyed.sort();
+    for (slot, key) in instances.iter_mut().zip(keyed) { *slot = key.5; }
+}
+
 impl Lane {
-    /// 📥️ A lane whose initial load will be replayed by its owner.
-    pub fn unloaded(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
-        let mut rng = Rng::from_seed(seed ^ (u64::from(index) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
-        let mut queue: Vec<InstanceId> = instances.iter().copied().filter(|i| !fixed.contains(i) && !holds.removed.contains(i)).collect();
-        order(context, &mut queue, index, if index == 0 { 0.0 } else { 0.4 }, &mut rng);
+    pub(crate) fn empty(index: u8, seed: u64) -> Self {
+        let rng = Rng::from_seed(seed ^ (u64::from(index) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let load = Load::new(resolution(index));
-        Self { rng: LaneRng(rng), index, load, queue, failed: Vec::new(), incumbent: holds.fixed.clone(), incumbent_score: [f64::INFINITY; 6], building: true, stall: 0, iterations: 0, ceiling: f64::INFINITY, squeeze: None, pending: Vec::new(), probe: None, compacted: None }
+        Self { rng: LaneRng(rng), index, load, queue: Vec::new(), failed: Vec::new(), incumbent: Vec::new(), incumbent_score: [f64::INFINITY; 6], building: true, stall: 0, iterations: 0, ceiling: f64::INFINITY, squeeze: None, pending: Vec::new(), probe: None, compacted: None }
+    }
+
+    /// 📥️ The bulk lane constructor used to check incremental ordering parity.
+    #[cfg(test)]
+    pub fn unloaded(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
+        let mut lane = Self::empty(index, seed);
+        let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
+        lane.queue = instances.iter().copied().filter(|i| !fixed.contains(i) && !holds.removed.contains(i)).collect();
+        order(context, &mut lane.queue, index, if index == 0 { 0.0 } else { 0.4 }, &mut lane.rng.0);
+        lane.incumbent = holds.fixed.clone();
+        lane
     }
 
     /// ⏭️ One work unit.

@@ -15,9 +15,11 @@ import { UTILITY_CATEGORY_ICON_ID } from "../../../🎛️UtilityTree/🟦️.ts
 import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
 import type { useHostModeState } from "../🔶️host-mode/🟦️.tsx";
+import type { ShellCoreAfterDocumentTransferAndTabs } from "../../📤️document-transfer-tabs/🟦️.tsx";
+import { SharedCheckpointPanelV1 } from "../🔍️checkpoint/panel.tsx";
 
 /** 🔹 Builds autoCheckinSchedulerRef, uncommittedEditCountRef, closingSpaceId, historyDomElementRef of useCheckInAndSync. */
-export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTransferPaused, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: Pick<ReturnType<typeof useHostModeState>, "hubSessionPresence" | "setPayloadTransferPaused" | "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
+export function useAutoCheckinSchedulerState({ core, hubSessionPresence, setPayloadTransferPaused, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: { core:ShellCoreAfterDocumentTransferAndTabs } & Pick<ReturnType<typeof useHostModeState>, "hubSessionPresence" | "setPayloadTransferPaused" | "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
   useEffect(() => {
     const previous = previousCheckpointIdRef.current;
     const next = historyCheckpointId;
@@ -38,7 +40,7 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
       return;
     }
     const scheduler: AutoCheckinScheduler = new AutoCheckinScheduler(() => {
-      if (!dispatchCheckpoint("auto")) scheduler.defer();
+      if (!dispatchCheckpoint("auto", "automatic")) scheduler.defer();
     });
     autoCheckinSchedulerRef.current = scheduler;
     return () => scheduler.cancel();
@@ -61,7 +63,7 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
   const closingSpaceId = openSpaceIdRef.current;
   useCheckpointOnCloseV1(checkpointOnCloseKeyV1(isEditorSession, session, currentDocumentId), () => {
     if (uncommittedEditCountRef.current === 0) return;
-    dispatchCheckpoint("auto");
+    dispatchCheckpoint("auto", "automatic");
     if (closingSpaceId && currentDocumentId && currentDocumentId !== SPACE_INDEX_DOCUMENT_ID) void touchSpaceIndexArtifact(closingSpaceId, currentDocumentId);
   });
 
@@ -116,6 +118,7 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
                 control: staticSiteV1() ? (
                   <p className="text-sm">{staticSiteSyncNoticeV1(uiLocale)}</p>
                 ) : (
+                  <>
                   <SyncAttachCard
                     uiLocale={uiLocale}
                     onPayloadTransferPaused={(paused) => (syncBackboneUri ? setPayloadTransferPaused(syncBackboneUri.replace(/^actor:\/\//, ""), paused) : undefined)}
@@ -133,6 +136,8 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
                     onBlobUploadPaused={(paused) => (syncBackboneUri ? setBlobUploadPaused(syncBackboneUri.replace(/^actor:\/\//, ""), paused) : undefined)}
                     onBrowsePath={() => (syncCardKind === "folder" ? browseSyncBackbonePath("folder") : syncCardKind === "file" ? browseSyncBackbonePath("file") : undefined)}
                   />
+                  <SharedCheckpointPanelV1 core={core} runtimeKey={currentDocumentRuntimeKey} locale={uiLocale}/>
+                  </>
                 ),
               },
             ],
@@ -140,6 +145,6 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
         ],
       },
     });
-  }, [site, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, hubSessionPresence, quarantinedConflicts, uiLocale]);
+  }, [core, currentDocumentRuntimeKey, site, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, hubSessionPresence, quarantinedConflicts, uiLocale]);
   return { historyDomRef, frameworkHistoryTab, frameworkSyncTab };
 }

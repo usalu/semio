@@ -219,6 +219,6 @@ impl<T:NativeReceive<DslValue>+Sync> Drop for OriginalJsonOutputReceiving<T>{fn 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
 
 #[path="🎟️source/🦀️.rs"]mod source;
-pub use source::{OriginalJsonOutputSource,OriginalJsonOutputOutcome,OriginalJsonOutputClose};
+pub use source::{OriginalJsonOutputSource,OriginalJsonOutputOutcome,OriginalJsonOutputClose,OriginalJsonStagedSource};
 pub use semio_framework_value_native_owned::native_decoding::NativeReceivingFailure;
 pub use semio_framework_job_native_decode::OriginalReceivingRefusal;

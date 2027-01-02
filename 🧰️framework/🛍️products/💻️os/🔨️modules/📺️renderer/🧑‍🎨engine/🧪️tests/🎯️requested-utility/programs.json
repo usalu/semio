@@ -74,5 +74,28 @@
     "left::detail",
     "left::plan",
     "right::main"
-  ]
+  ],
+  "visibility": {
+    "owner": "left",
+    "instance": 3,
+    "window": "main",
+    "events": [
+      {
+        "mounted": false,
+        "revision": 3,
+        "utility": "draw"
+      },
+      {
+        "mounted": true,
+        "revision": 3,
+        "utility": "draw"
+      }
+    ],
+    "writes": [
+      [
+        "left::main",
+        "draw"
+      ]
+    ]
+  }
 }

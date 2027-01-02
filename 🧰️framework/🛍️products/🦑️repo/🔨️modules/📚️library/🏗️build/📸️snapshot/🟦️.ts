@@ -6,7 +6,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {snapshotBatchCopyV1,snapshotCopyMaximumV1} from "./🪟️copy/batch.ts";
 import {snapshotFillHashesV1,snapshotInsideTargetV1} from "./🧮️digest/📁️files/🟦️.ts";
-import {appendFileSync,chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
+import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -23,7 +23,7 @@ import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
 import {snapshotPreparationChildEnvironmentV1,snapshotPreparationGrantOfV1} from "./🪶️preparation/🟦️.ts";
 import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
 import {snapshotRequireRemoteStoreV1} from "./🌐️remote-only/🟦️.ts";
-import {graphRowsOfPackedV1,snapshotGraphDigestV1,snapshotGraphQuietV1} from "./🕸️graph-identity/🟦️.ts";
+import {graphRowsOfCaptureV1,graphRowsOfPackedV1,snapshotGraphDigestV1,snapshotGraphQuietV1} from "./🕸️graph-identity/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,snapshotRequireLeaseV1,withSnapshotLeaseMutationV1} from "./🔒️lease/🟦️.ts";
 import {neverInputDirectoryV1,NEVER_INPUT_V1} from "../🕸️graph/🧭️roster/🟨️.mjs";
@@ -35,7 +35,7 @@ import {discardSnapshotChildV1,discardSnapshotProvisionalV1,publishSnapshotTermi
 import {snapshotAdjustmentLimitV1,snapshotUnmaterializedEntriesV1,snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,snapshotNativePathsV1,type SnapshotAdjustmentsV1} from "./📋️inventory/🟦️.ts";
 import {snapshotExecutableV1,snapshotIdentityV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
-import {snapshotReplayProgressV1} from "./📈️progress/📒️journal.ts";
+import {snapshotReplayProgressV1,withSnapshotProgressJournalV1} from "./📈️progress/📒️journal.ts";
 import {snapshotRecordCaptureEntriesV1,withSnapshotScratchEntriesV1,type SnapshotCaptureEntriesV1} from "./🗃️entries/🔌️capture.ts";
 import {createSnapshotProgressV1,snapshotProgressProtocolV1,type SnapshotProgressV1} from "./📈️progress/🟦️.ts";
 import {packedDocumentV1,type PackedTableV1} from "./🗜️packed-table/🟦️.ts";
@@ -535,7 +535,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
    if(++mutations%128===0){await new Promise<void>(resolve=>setImmediate(resolve));ports.signal?.throwIfAborted();ports.progress?.(128);}
   }
   ports.progress?.(mutations%128);
-  if(todo.length)await profilePhaseV1("snapshot.capture.copy",async()=>{
+  if(todo.length)await profilePhaseV1("snapshot.capture.copy",()=>withSnapshotProgressJournalV1(whole?progressPath:undefined,async append=>{
    let native=todo.length>=64&&!ports.afterCopy,hashed=0,done=0;
    const kept=whole&&round===1?entries.size-todo.filter(path=>entries.has(path)).length:0;
    const tell=()=>{if(whole&&round===1&&(done===todo.length||now()-toldAt>=limits.capture.waitReportSeconds*1000)){toldAt=now();ports.wait?.({reason:"rebuild",seconds:Math.round((toldAt-began)/1000),count:kept+done,total:kept+todo.length});}};
@@ -557,7 +557,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
        entries.set(path,entry);
       if(typeof result!=="string")hashed++;
       copied++;
-      if(whole)appendFileSync(progressPath,JSON.stringify([path,...entry,String(lstatSync(join(directory,path),{bigint:true}).mtimeNs)])+"\n");
+      append?.([path,...entry,String(lstatSync(join(directory,path),{bigint:true}).mtimeNs)]);
      }
      if(++mutations%128===0)await new Promise<void>(resolve=>setImmediate(resolve));
     }
@@ -566,7 +566,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
     done+=paths.length;tell();
    }
    if(hashed)profileMarkV1("snapshot.capture.native-copy-hashes",String(hashed));
-  });
+  }));
   if(adjustments){
    for(const paths of [gone,todo]){
     for(const path of paths){
@@ -595,7 +595,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
  if(open)await profilePhaseV1("snapshot.manifest.publish",()=>publishClosedSnapshotManifestV1(manifestPath,entriesOf().publicationRows(),ports.signal));
  rmSync(progressPath,{force:true});
  const {digest,files}=await profilePhaseV1("snapshot.manifest.digest",()=>snapshotSealedDigestV1(manifestPath,()=>entriesOf().digestRows(),ports.signal));
- const graphDigest=snapshotGraphDigestV1(graphRowsOfPackedV1(live??packed!)),receipt:SnapshotReceiptV1={version:1,digest,files,copied,removed,rounds,consistent,graphDigest,graphConsistent:consistent||lastGraphQuiet,...consistent?{}:{moved:moved.slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:directory,mode:request.mode??"root"};
+ const graphDigest=snapshotGraphDigestV1(live?graphRowsOfCaptureV1(live.rows()):graphRowsOfPackedV1(packed!)),receipt:SnapshotReceiptV1={version:1,digest,files,copied,removed,rounds,consistent,graphDigest,graphConsistent:consistent||lastGraphQuiet,...consistent?{}:{moved:moved.slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:directory,mode:request.mode??"root"};
  return Object.freeze(receipt);
 }
 

@@ -4,7 +4,9 @@ import { dispatchNaturalBindV1 } from "../../receipt.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 
 test.each(fixture.cases)("settles a natural-file bind with a $outcome.kind receipt", async ({ outcome, error }) => {
-  const owner = { instanceId: 7 };
+  const original = { instanceId: 7 };
+  const replacement = { instanceId: 8 };
+  const owner = "reason" in outcome && outcome.reason === "owner-mismatch" ? replacement : original;
   const args = { value: "artifact-ref" };
   const result = dispatchNaturalBindV1(owner, "bind", args, (target, action, values) => {
     expect(target).toBe(owner);

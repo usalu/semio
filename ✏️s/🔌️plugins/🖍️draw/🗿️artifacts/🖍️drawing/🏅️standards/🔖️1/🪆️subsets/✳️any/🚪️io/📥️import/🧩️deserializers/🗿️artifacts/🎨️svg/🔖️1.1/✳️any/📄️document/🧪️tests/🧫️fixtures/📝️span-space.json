@@ -1,0 +1,25 @@
+{
+  "spans": [
+    {
+      "x": 10,
+      "y": 20,
+      "space": "preserve",
+      "text": "  A   B  ",
+      "expected": "  A   B  "
+    },
+    {
+      "x": 10,
+      "y": 32,
+      "space": "preserve",
+      "text": "   ",
+      "expected": "   "
+    },
+    {
+      "x": 10,
+      "y": 45,
+      "space": "default",
+      "text": "  A   B  ",
+      "expected": "A B"
+    }
+  ]
+}

@@ -1,16 +1,17 @@
 //! 🌉 Addresses the real bounded native KernelClient and returns one correlated SPR reply.
 use super::driver;
-use super::super::{KernelClient, wasm_program_exchange::{app_frame_error_message, exchange, next_seq, read_app_document_identity}};
+use super::super::{KernelClient, wasm_program_exchange::{app_frame_program_fault, exchange, next_seq, read_app_document_identity}};
 use protocol::{AppCommand, AppDocumentIdentity, AppFrame};
+use semio_renderer_wgpu_contracts::ProgramFault;
 
 pub(super) struct SavePeer<'a> { pub(super) client: &'a KernelClient, pub(super) instance: u32 }
 
 impl driver::NativeMediaPeer for SavePeer<'_> {
     fn next_seq(&mut self) -> u64 { next_seq() }
 
-    async fn request(&mut self, command: AppCommand, sequence: u64) -> Result<AppFrame, String> {
-        let outcome = exchange(self.client, self.instance, vec![command]).await.map_err(|error| error.to_string())?;
-        driver::one_save_reply(outcome.frames, sequence, app_frame_error_message)
+    async fn request(&mut self, command: AppCommand, sequence: u64) -> Result<AppFrame, driver::NativeMediaRequestFault> {
+        let outcome = exchange(self.client, self.instance, vec![command]).await.map_err(driver::NativeMediaRequestFault::Exchange)?;
+        driver::one_save_reply(outcome.frames, sequence, app_frame_program_fault)
     }
 
     async fn current(&mut self, instance: u32) -> Result<AppDocumentIdentity, String> {
@@ -23,7 +24,7 @@ pub async fn save_media(
     client: &KernelClient, owner: &AppDocumentIdentity, declaration: &super::NativeMediaDeclaration,
     selection: Option<&super::super::native_handle_doors::ProgramMediaPlaybackResource>, path: &std::path::Path,
     cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
-) -> Result<driver::NativeSaveOutcome, String> {
+) -> Result<driver::NativeSaveOutcome, ProgramFault> {
     use driver::NativeMediaPeer;
     let mut peer = SavePeer { client, instance: owner.app_instance_id };
     if cancelled() || peer.current(owner.app_instance_id).await? != *owner || cancelled() {
@@ -55,7 +56,7 @@ pub async fn capture_selected_media(
     client: &KernelClient, owner: &AppDocumentIdentity, declaration: &super::NativeMediaDeclaration,
     resource: &super::super::native_handle_doors::ProgramMediaPlaybackResource, maximum: usize,
     cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
-) -> Result<Option<Vec<u8>>, String> {
+) -> Result<Option<Vec<u8>>, ProgramFault> {
     use driver::NativeMediaPeer;
     let mut peer = SavePeer { client, instance: owner.app_instance_id };
     if cancelled() || peer.current(owner.app_instance_id).await? != *owner || cancelled() { return Ok(None); }
@@ -79,12 +80,12 @@ pub async fn capture_selected_media(
     }
 }
 
-/// 📦 Collects a bounded, source-checked current snapshot Pack.
+/// 📦 Collects a bounded snapshot Pack while fencing the source's live revision.
 pub async fn read_snapshot_pack(
-    client: &KernelClient, instance: u32, document: &str, revision: u64,
+    client: &KernelClient, instance: u32, document: &str, revision: u64, checkpoint: Option<&str>,
     cancelled: impl Fn() -> bool, mut progress: impl FnMut(u64, u64),
 ) -> Result<Vec<u8>, String> {
     let owner = AppDocumentIdentity { app_instance_id: instance, parent_document_id: Some(document.into()), base_revision: revision };
     let mut peer = SavePeer { client, instance };
-    super::snapshot::collect(&mut peer, &owner, &cancelled, &mut progress).await
+    super::snapshot::collect(&mut peer, &owner, checkpoint, &cancelled, &mut progress).await
 }

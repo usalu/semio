@@ -24,7 +24,7 @@ def times(mac,paths):
     for i in range(0,len(paths),40):
         r=subprocess.run(["repo","fleet","mesh","call",mac,"read","--input=-","--json","--language=en"],input=json.dumps({"paths":paths[i:i+40]},ensure_ascii=False).encode(),capture_output=True,timeout=90,cwd=L).stdout.decode();k=r.find("{")
         if k<0:return None
-        for x in json.JSONDecoder().raw_decode(r[k:])[0].get("result",{}).get("rows",[]):got[x["path"]]=x.get("mtimeMs")
+        for x in json.JSONDecoder().raw_decode(r[k:])[0].get("result",{}).get("rows",[]):got.update({x["path"]:x.get("mtimeMs")} if "sha256" in x or x.get("error")=="missing" else {})
     return got if len(got)==len(set(paths)) else None
 def journal(mac,folders,since):
     out={}

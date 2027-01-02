@@ -214,6 +214,12 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     fn admitted_work_demands(&self, input: &ArtifactCommandInputs<'_, A>, cx: &StepContext<'_>) -> Result<RetirementDemand, ValueError> {
         self.work_demands(input, cx.retained_grant().maximum_copy_bytes)
     }
+    /// 🎟️ Quotes one indivisible retained work turn when ordinary physical demand is insufficient.
+    fn admitted_work_turn_demand(
+        &self, _input: &ArtifactCommandInputs<'_, A>, _cx: &StepContext<'_>,
+    ) -> Result<Option<(semio_framework_job::OriginalConstructionDemand, u64)>, ValueError> {
+        Ok(None)
+    }
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure>;
     /// 🛠️ Lends the original producer's mounted instance owner during a work turn.
     fn step_with_instance_owner(

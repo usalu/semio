@@ -1,4 +1,4 @@
-import { readPictureExifOrientationV1 } from "../🧭️exif-orientation/🟦️.ts";
+import { readPicturePagedExifOrientationV1 } from "../🧭️exif-orientation/🟦️.ts";
 
 const WEBP_METADATA_PAGE_BYTES = 4096;
 
@@ -69,7 +69,7 @@ async function scanWebpOrientation(file: Blob, options?: WebpScan): Promise<Webp
       featureFlags = flags.getUint8(0);
     }
     if (type === 0x45584946) {
-      const orientation = await readPictureExifOrientationV1(read, payload, payload + length);
+      const orientation = await readPicturePagedExifOrientationV1(read, payload, payload + length, current);
       return orientation === undefined ? undefined : { orientation, exif: at, featureFlags };
     }
     at = payload;

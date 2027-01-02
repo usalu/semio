@@ -31,7 +31,7 @@ impl Nest2dMutation {
             ResizeStock(op) => Some(&op.id),
             MoveStockAnchor(op) => Some(&op.id),
             SetStockQuantity(op) => Some(&op.id),
-            ChangeLinear(_) | SetLinearGroupQuantity(_) => Some("rules.linear"),
+            ChangeLinear(_) | SetLinearGroupQuantity(_) | SetLinearPins(_) | SetLinearCurve(_) | SetLinearSettings(_) | SetLinearGroupGeometry(_) => Some("rules.linear"),
             BeginLinearResult(_) | AppendLinearResult(_) | SealLinearResult(_) | ClearLinearStage(_) | TruncateLinearStage(_) | UnsealLinearResult(_) => Some("linearResult"),
             ChangeRules(_) | ReplaceContent(_) => None,
         }

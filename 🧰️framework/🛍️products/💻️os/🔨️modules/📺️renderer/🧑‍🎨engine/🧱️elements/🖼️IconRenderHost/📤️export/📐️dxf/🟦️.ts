@@ -29,7 +29,7 @@ function clipLine(a: DrawingPoint, b: DrawingPoint, clip?: Clip): readonly [Draw
 export function writeIconDxf(markup: string): Uint8Array {
   const { root, millimetres: [width, height], view: [x, y, columns, rows] } = drawingSheet(markup);
   const sx = width / columns, sy = height / rows;
-  const layers = new Set(["0"]);
+  const logicalLayers = new Set(["0"]);
   const clips = new Map<string, Clip>();
   const entities: Group[] = [];
   let handle = 0x100;
@@ -40,7 +40,7 @@ export function writeIconDxf(markup: string): Uint8Array {
   const entity = (type: string, subclass: string, style: Style, fill = false): void => {
     const [red, green, blue] = drawingColor(fill ? style.fill : style.stroke);
     const rgb = red * 65536 + green * 256 + blue;
-    layers.add(style.layer);
+    logicalLayers.add(style.layer);
     const values = style.dash.map(value => rounded(value * (sx + sy) / 2));
     const key = values.join(",");
     let pattern = dashPatterns.get(key);
@@ -155,8 +155,13 @@ export function writeIconDxf(markup: string): Uint8Array {
     if ((own["clip-path"] && (!clipId || !clip)) || own.transform) throw new Error("DXF export received an unsupported drawing transform");
     const sectionNames: Record<string, string> = { background: "BACKGROUND", fills: "FILL", "section-fills": "CUT", "section-hatch": "CUT", "hidden-lines": "HIDDEN", "visible-lines": "VISIBLE", "outline-lines": "OUTLINE", "section-lines": "CUT" };
     const section = sectionNames[own.id ?? ""] ?? inherited.layer;
-    const source = own["data-layer"]?.replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", "\"");
-    const layer = (source ? `${section}-${source}` : section).replace(/[<>/\\":;?*|=,\u0000-\u001f]/gu, "_").slice(0, 255) || "0";
+    const source = own["data-layer"]?.replace(/&(?:amp|lt|gt|quot|apos|#(?:x[0-9a-fA-F]+|[0-9]+));/gu, reference => {
+      const named: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&apos;": "'" };
+      if (named[reference] !== undefined) return named[reference];
+      const value = reference.startsWith("&#x") ? parseInt(reference.slice(3, -1), 16) : parseInt(reference.slice(2, -1), 10);
+      return value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff) ? String.fromCodePoint(value) : reference;
+    });
+    const layer = source ? `${section}-${source}` : section;
     const style: Style = {
       layer, ...(clip === undefined ? {} : { clip }), stroke: own.stroke ?? inherited.stroke, fill: own.fill ?? inherited.fill,
       dash: own["stroke-dasharray"] === undefined ? inherited.dash : own["stroke-dasharray"] === "none" ? [] : own["stroke-dasharray"].trim().split(/[ ,]+/u).map(drawingNumber),
@@ -176,6 +181,30 @@ export function writeIconDxf(markup: string): Uint8Array {
     }
   };
   for (const child of root.children) draw(child, { layer: "0", stroke: "none", fill: "black", dash: [], opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1 });
+  const reserved = ["0", "BACKGROUND", "FILL", "CUT", "HIDDEN", "VISIBLE", "OUTLINE"];
+  const names = new Map(reserved.map(name => [name, name]));
+  const used = new Set(reserved.map(name => name.toLowerCase()));
+  const clean = (name: string): string => name.replace(/[<>/\\":;?*|=,\u0000-\u001f]/gu, "_") || "0";
+  const limit = (name: string, length: number): string => Array.from(name).slice(0, length).join("");
+  const ordered = [...logicalLayers].filter(name => !names.has(name)).sort((a, b) => {
+    const unchanged = (name: string) => clean(name) === name && Array.from(name).length <= 255;
+    return Number(unchanged(b)) - Number(unchanged(a)) || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  for (const logical of ordered) {
+    const base = clean(logical);
+    let name = limit(base, 255), suffix = 2;
+    while (used.has(name.toLowerCase())) {
+      const ending = `_${suffix++}`;
+      name = limit(base, 255 - ending.length) + ending;
+    }
+    names.set(logical, name);
+    used.add(name.toLowerCase());
+  }
+  for (let index = 0; index < entities.length; index++) {
+    const group = entities[index]!;
+    if (group[0] === 8) entities[index] = [8, names.get(String(group[1]))!];
+  }
+  const layers = new Set([...logicalLayers].map(name => names.get(name)!));
   const nextHandle = (): string => (handle++).toString(16).toUpperCase();
   const lineTypes = nextHandle(), layerTable = nextHandle();
   const tables: Group[] = [

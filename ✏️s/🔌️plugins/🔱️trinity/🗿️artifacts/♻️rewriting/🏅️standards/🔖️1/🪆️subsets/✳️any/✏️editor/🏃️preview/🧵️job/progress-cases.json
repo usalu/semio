@@ -1,0 +1,91 @@
+[
+  {
+    "name": "first match",
+    "previous": null,
+    "current": [
+      7,
+      false,
+      1,
+      0,
+      false
+    ],
+    "turn": 1,
+    "publish": true
+  },
+  {
+    "name": "later match at throttle",
+    "previous": [
+      7,
+      false,
+      1,
+      0,
+      false
+    ],
+    "current": [
+      7,
+      false,
+      2,
+      0,
+      false
+    ],
+    "turn": 8,
+    "publish": true
+  },
+  {
+    "name": "later match before throttle",
+    "previous": [
+      7,
+      false,
+      1,
+      0,
+      false
+    ],
+    "current": [
+      7,
+      false,
+      2,
+      0,
+      false
+    ],
+    "turn": 7,
+    "publish": false
+  },
+  {
+    "name": "unchanged at throttle",
+    "previous": [
+      7,
+      false,
+      2,
+      0,
+      false
+    ],
+    "current": [
+      7,
+      false,
+      2,
+      0,
+      false
+    ],
+    "turn": 8,
+    "publish": false
+  },
+  {
+    "name": "search complete",
+    "previous": [
+      7,
+      false,
+      2,
+      0,
+      false
+    ],
+    "current": [
+      7,
+      false,
+      2,
+      0,
+      true
+    ],
+    "turn": 16,
+    "publish": true
+  }
+]

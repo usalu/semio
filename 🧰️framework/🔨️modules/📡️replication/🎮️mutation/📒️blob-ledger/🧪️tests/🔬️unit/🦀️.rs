@@ -3,7 +3,7 @@ use crate::byte_reference::{ByteReference, StoredReference};
 use crate::image_reference::ImageReference;
 use std::collections::HashMap;
 
-const FIXTURE: &str = include_str!("../../🧫️fixtures/🔣️.json");
+const FIXTURE: &str = include_str!("../🧫️fixtures/🔣️.json");
 
 #[test]
 fn the_ledger_follows_the_shared_scenario() {

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "same-turn",
+      "source": "same",
+      "accepted": true
+    },
+    {
+      "name": "next-same-issuer",
+      "source": "next",
+      "accepted": true
+    },
+    {
+      "name": "foreign",
+      "source": "foreign",
+      "accepted": false
+    },
+    {
+      "name": "missing",
+      "source": "missing",
+      "accepted": false
+    }
+  ]
+}

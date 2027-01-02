@@ -33,8 +33,12 @@ fn commit_pointer_legacy_differential(scene: &mut BoardSceneState, focus: &mut B
             focus.sync_selection_screen_overlay(start_screen, &screen_points);
             focus.interaction = Interaction::Selection { initial_ids, points, screen_points, start, start_screen };
         }
-        BoardPointerPlanKind::SelectionCommit => {
-            if !matches!(focus.interaction, Interaction::SelectionPending { .. } | Interaction::Selection { .. }) {
+        BoardPointerPlanKind::SelectionCommit | BoardPointerPlanKind::SelectionReconcile => {
+            let valid = match plan.kind {
+                BoardPointerPlanKind::SelectionReconcile => matches!(focus.interaction, Interaction::None),
+                _ => matches!(focus.interaction, Interaction::SelectionPending { .. } | Interaction::Selection { .. }),
+            };
+            if !valid {
                 return false;
             }
             focus.interaction = Interaction::None;

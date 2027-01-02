@@ -1,0 +1,9 @@
+# Draw original image demand on zoom
+
+The renderer now cancels an original read when the current viewport has enough detail or needs only a bounded version. A completed full image satisfies lower zoom levels, avoiding a second read. A bounded image stays available during an ordinary upgrade and retires once the full decode can paint. When both variants would exceed the pixel budget, the renderer releases the bounded copy before decoding the full one and can use the embedded preview during that transition. Full-read refusal falls back to bounded detail. A cancelled decode keeps its worker slot and pixel reservation until it settles.
+
+The lifecycle fixture reproduced six demand and retention failures in `20270101T110820674Z-3706-qq1ava`. A separate isolation case reproduced the worker-slot leak in `20270101T110948395Z-12113-a8napx`. Sharp generated the embedded preview and independently verified its dimensions. All 19 original-image tests passed in `20270101T111011049Z-14102-lq223t` and the adjacent 35 Draw input tests passed in `20270101T111024473Z-15488-mjeye3`. The decode worker test uses controlled promises and does not measure browser decode speed. The release Vite source policy already includes the changed renderer module.
+
+[SVG URL casing](svg-paint-url-case.md) now passes 128 TypeScript importer cases with shared native regression coverage still unrun. [Pattern picker eviction](picker-retention-eviction-stage-jan01.md) has a tested policy fixture, with funded runtime eviction still open. [Cross-root Boolean duplication](duplicate-boolean-jan01.md) has retained custody stages behind its refusal guard and still needs paid graph admission and native budget verification.
+
+At `20270101T111024476Z-15485-g4iyj6` the ordered release chain remained live and native work still awaited capacity. Signed browser acceptance and the new Pages stage remain pending. The Pages checkout holds its previous preview.

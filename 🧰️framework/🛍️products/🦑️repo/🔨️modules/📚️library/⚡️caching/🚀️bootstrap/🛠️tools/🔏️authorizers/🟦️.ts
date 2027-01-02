@@ -57,7 +57,7 @@ export function nxAuthorizerCapturedImageV1(source:NxAuthorizerSourcesV1,path:st
  return Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength);
 }
 /** 📦️ Installed third-party tool packages that stay outside the captured closure and load natively from the pinned installation. */
-export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite"]);
+export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite","vitest/config"]);
 const runtimeDataCompanionPathsV1=new Set(authorizerSchema.$defs.RuntimeDataCompanions.const.flatMap(row=>row.paths));
 const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalledPackagesV1]),maximumSourceFiles=authorizerSchema.properties.sources.maxItems,computedRoots=new Map<string,readonly string[]>(authorizerSchema.$defs.ComputedImportSites.const.filter(row=>row.roots.length).map(row=>[row.owner,Object.freeze([...row.roots])] as const)),runtimeDataCompanions=new Map<string,readonly string[]>([...new Set([...authorizerSchema.$defs.RuntimeDataCompanions.const.map(row=>row.owner),...computedRoots.keys()])].map(owner=>[owner,Object.freeze([...authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===owner).flatMap(row=>row.paths),...(computedRoots.get(owner)??[])])] as const));
 /** 🚫️ The owners whose computed-site roots a capture of one entry leaves out (`ComputedRootExclusions`), by entry. */

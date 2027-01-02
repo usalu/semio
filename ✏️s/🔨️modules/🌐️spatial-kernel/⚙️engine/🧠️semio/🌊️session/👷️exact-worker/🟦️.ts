@@ -1,5 +1,5 @@
 import { validateExactCutRequest, validateExactSeparationRequest, validateExactPreviewIdentity } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️";
-import type { ExactCutProgress, ExactSeparationWorkerRequest, ExactCutWorkerResult, ExactWorkerCommand, ExactWorkerEndpoint, ExactWorkerReply } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️";
+import type { ExactCutProgress, ExactCutWorkerRequest, ExactCutWorkerResult, ExactWorkerCommand, ExactWorkerEndpoint, ExactWorkerReply } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️";
 
 /** 🌊️ The exact worker uses one session authority for its whole pipeline. */
 export interface ExactSolidSession {
@@ -26,7 +26,7 @@ export function serveExactSolidWorker(scope: ExactWorkerEndpoint, factory: () =>
       scope.removeEventListener("message", listener); scope.close?.();
     }
   };
-  const run = async (kind: "run" | "separation", id: number, request: ExactSeparationWorkerRequest, signal: AbortSignal) => {
+  const run = async (kind: "run" | "separation", id: number, request: ExactCutWorkerRequest, signal: AbortSignal) => {
     let session: ExactSolidSession | undefined, result: ExactCutWorkerResult | undefined, failure: Error | undefined;
     let disjoint: boolean | undefined;
     const fail = (error: unknown, fallback: string) => {

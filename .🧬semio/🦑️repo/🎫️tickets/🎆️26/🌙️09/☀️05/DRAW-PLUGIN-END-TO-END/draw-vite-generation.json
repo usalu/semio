@@ -1,0 +1,65 @@
+{
+  "files": {
+    "index.html": "<script type=\"module\" src=\"/assets/main.js\"></script>",
+    "assets/main.js": "console.log('release')",
+    "assets/helper.js": "export const ready = true;",
+    ".semio-vite-sources.json": "{\"version\":2}"
+  },
+  "cases": [
+    {
+      "name": "same physical generation",
+      "change": "none",
+      "valid": true
+    },
+    {
+      "name": "other output directory",
+      "change": "directory",
+      "valid": false
+    },
+    {
+      "name": "wrong producer owner",
+      "change": "owner",
+      "valid": false
+    },
+    {
+      "name": "wrong successful command",
+      "change": "command",
+      "valid": false
+    },
+    {
+      "name": "failed producer",
+      "change": "failed",
+      "valid": false
+    },
+    {
+      "name": "no publication in log",
+      "change": "absent",
+      "valid": false
+    },
+    {
+      "name": "ambiguous publication in log",
+      "change": "duplicate",
+      "valid": false
+    },
+    {
+      "name": "later runtime output",
+      "change": "output",
+      "valid": false
+    },
+    {
+      "name": "later source witness",
+      "change": "witness",
+      "valid": false
+    },
+    {
+      "name": "later distribution custody",
+      "change": "custody",
+      "valid": false
+    },
+    {
+      "name": "unlisted payload",
+      "change": "extra",
+      "valid": false
+    }
+  ]
+}

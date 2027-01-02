@@ -44,7 +44,7 @@ pub(crate) fn step_pointer_commit_operation(scene: &mut BoardSceneState, focus: 
             true
         }
         BoardPointerPlanKind::SelectionPreview { start, start_screen } => step_selection_preview_commit(scene, focus, outbox, operation, start, start_screen),
-        BoardPointerPlanKind::SelectionCommit => step_selection_commit(scene, focus, outbox, operation),
+        BoardPointerPlanKind::SelectionCommit | BoardPointerPlanKind::SelectionReconcile => step_selection_commit(scene, focus, outbox, operation),
         BoardPointerPlanKind::LinkMove { source, target, hover, compat_key, ring_key, end_world, activated, start_screen } => match operation.phase {
             0 => {
                 if !matches!(focus.interaction, Interaction::LinkAtSourceHandle { .. } | Interaction::LinkDragSnap { .. }) {
@@ -175,6 +175,11 @@ fn step_selection_preview_commit(scene: &mut BoardSceneState, focus: &mut BoardF
             false
         }
         3 => {
+            if let Some(id) = operation.plan.pop_retained_selection_id() {
+                scene.set_pointer_selection_flag(&id, true);
+                focus.preselect.insert(id);
+                return false;
+            }
             if operation.cursor < operation.plan.delta_len {
                 let delta = operation.plan.deltas[usize::from(operation.cursor)].expect("selection preview id");
                 let id = operation.plan.id(delta.id).to_owned();
@@ -283,6 +288,14 @@ fn step_selection_preview_commit(scene: &mut BoardSceneState, focus: &mut BoardF
 fn step_selection_commit(scene: &mut BoardSceneState, focus: &mut BoardFocusState, outbox: &mut BoardOutboxState, operation: &mut BoardPointerCommitOperation) -> bool {
     match operation.phase {
         0 => {
+            if matches!(operation.plan.kind, BoardPointerPlanKind::SelectionReconcile) {
+                if !matches!(focus.interaction, Interaction::None) {
+                    operation.faulted = true;
+                    return true;
+                }
+                operation.phase = 1;
+                return false;
+            }
             let previous = std::mem::replace(&mut focus.interaction, Interaction::None);
             match previous {
                 Interaction::SelectionPending { initial_ids, .. } => operation.retiring_ids = initial_ids,
@@ -296,6 +309,9 @@ fn step_selection_commit(scene: &mut BoardSceneState, focus: &mut BoardFocusStat
                     operation.faulted = true;
                     return true;
                 }
+            }
+            if operation.plan.is_retained_selection_commit() {
+                operation.retained_selection_anchor = Some(std::mem::take(&mut operation.retiring_ids));
             }
             operation.phase = 1;
             false
@@ -338,6 +354,11 @@ fn step_selection_commit(scene: &mut BoardSceneState, focus: &mut BoardFocusStat
             false
         }
         6 => {
+            if let Some(id) = operation.plan.pop_retained_selection_id() {
+                scene.set_pointer_selection_flag(&id, true);
+                focus.selection.insert(id);
+                return false;
+            }
             if operation.cursor < operation.plan.delta_len {
                 let delta = operation.plan.deltas[usize::from(operation.cursor)].expect("selection commit id");
                 let id = operation.plan.id(delta.id).to_owned();
@@ -371,6 +392,7 @@ fn step_selection_commit(scene: &mut BoardSceneState, focus: &mut BoardFocusStat
             operation.phase = 9;
             false
         }
+        9 if matches!(operation.plan.kind, BoardPointerPlanKind::SelectionReconcile) && operation.plan.discard_retained_selection_id() => false,
         _ => {
             scene.bump_content_scene_generation();
             true

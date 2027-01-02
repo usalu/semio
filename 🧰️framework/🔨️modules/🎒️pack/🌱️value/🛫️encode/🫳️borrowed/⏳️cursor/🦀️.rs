@@ -132,7 +132,7 @@ fn failed_turn(reason: ValueError, progress: RetainedCloneProgress) -> BorrowedP
 
 /// 🧭️ Locators own no text; symbol pages remain retained until their whole physical close grant.
 pub struct BorrowedProjectedPackCursor {
-    identity: Option<usize>, root_spec: Option<BorrowedRecordSpec>, intrinsic_field: Option<u16>, phase: Phase, symbols: PagedList<Symbol, SYMBOL_LIMIT>, order: PagedList<u32, SYMBOL_LIMIT>,
+    identity: Option<usize>, root_spec: Option<BorrowedRecordSpec>, intrinsic_field: Option<u16>, canonical_intrinsic_objects: bool, phase: Phase, symbols: PagedList<Symbol, SYMBOL_LIMIT>, order: PagedList<u32, SYMBOL_LIMIT>,
     frames: PagedList<Frame,64>, path: [usize; 64], depth: usize, reset:usize,
     buckets: PagedList<Bucket, BUCKET_ROWS>, hash: u32, probe: u32, sort: Sort,
     note: Option<Symbol>, compare_offset: usize, compare_left: Option<u8>,
@@ -145,7 +145,7 @@ pub struct BorrowedProjectedPackCursor {
 }
 
 impl Default for BorrowedProjectedPackCursor {
-    fn default() -> Self { Self { identity: None, root_spec: None, intrinsic_field: None, phase: Phase::Initialize, symbols: PagedList::empty(), order: PagedList::empty(), frames: PagedList::empty(), path: [0; 64], depth: 0, reset:0, buckets: PagedList::empty(), hash: 0, probe: NONE, sort: Sort::default(), note: None, compare_offset: 0, compare_left: None, compare_readers:Default::default(), output_reader:Default::default(), selected: 0, symbol_index: 0, symbol_offset: 0, pending: [0; 24], pending_length: 0, pending_offset: 0,chunks:PagedList::empty(),chunk_note:None,chunk_index:0,chunking:false,replaying:false,maximum_source_depth:63,expression:Default::default(),expression_state:Default::default() } }
+    fn default() -> Self { Self { identity: None, root_spec: None, intrinsic_field: None, canonical_intrinsic_objects: false, phase: Phase::Initialize, symbols: PagedList::empty(), order: PagedList::empty(), frames: PagedList::empty(), path: [0; 64], depth: 0, reset:0, buckets: PagedList::empty(), hash: 0, probe: NONE, sort: Sort::default(), note: None, compare_offset: 0, compare_left: None, compare_readers:Default::default(), output_reader:Default::default(), selected: 0, symbol_index: 0, symbol_offset: 0, pending: [0; 24], pending_length: 0, pending_offset: 0,chunks:PagedList::empty(),chunk_note:None,chunk_index:0,chunking:false,replaying:false,maximum_source_depth:63,expression:Default::default(),expression_state:Default::default() } }
 }
 
 fn prepare_view<'a>(source:&'a dyn FieldProjectionSource,path:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{
@@ -185,6 +185,12 @@ impl BorrowedProjectedPackCursor {
     }
     pub fn section(&self)->BorrowedPackSection { match self.phase {Phase::SymbolsCount|Phase::Symbols|Phase::SymbolBytes|Phase::Reset=>BorrowedPackSection::Symbols,Phase::Body|Phase::Expression|Phase::ChunkReserve=>BorrowedPackSection::Body,Phase::Complete if !self.is_complete()=>BorrowedPackSection::Body,Phase::Complete=>BorrowedPackSection::Complete,Phase::Closing=>BorrowedPackSection::Closing,Phase::Closed=>BorrowedPackSection::Closed,_=>BorrowedPackSection::Discovery} }
     pub fn symbol_count(&self)->Option<usize>{(!matches!(self.section(),BorrowedPackSection::Discovery|BorrowedPackSection::Closing|BorrowedPackSection::Closed)).then_some(self.selected)}
+    pub(crate) fn with_intrinsic_key_order(canonical_intrinsic_objects: bool) -> Self {
+        let mut cursor = Self::default();
+        cursor.canonical_intrinsic_objects = canonical_intrinsic_objects;
+        cursor
+    }
+
     pub fn field_count(&self)->Option<usize>{self.is_complete().then_some(if self.intrinsic_field.is_some(){1}else{self.frames[0].count})}
     /// 🔁️ Replays immutable source bytes from retained canonical symbol locators without another birth.
     pub fn restart_emission(&mut self)->Result<(),ValueError>{if !self.is_complete(){return Err(invalid("Pack replay requires complete raw output custody"));}self.phase=Phase::SymbolsCount;self.symbol_index=0;self.symbol_offset=0;self.pending_length=0;self.pending_offset=0;self.depth=0;self.chunk_index=0;self.replaying=true;Ok(())}
@@ -645,7 +651,15 @@ impl BorrowedProjectedPackCursor {
                 V::List(length) if matches!(frame.shape, Some(B::Table(_))) => { self.queue_number(Some(TAG_TABLE_SOA),length as u64); self.frames[self.depth].phase=10; self.frames[self.depth].length=length; }
                 V::List(length) | V::Tuple(length) => { self.frames[self.depth].phase = 4; self.frames[self.depth].length = length; self.frames[self.depth].flags = if length == 0 { 0 } else { 3 }; }
                 V::IntrinsicArray(length) => { self.queue_number(Some(TAG_LIST),length as u64);self.frames[self.depth].phase=5;self.frames[self.depth].length=length; }
-                V::IntrinsicObject(length) => { self.queue_number(Some(TAG_MAP),length as u64);self.frames[self.depth].phase=21;self.frames[self.depth].length=length; }
+                V::IntrinsicObject(length) => {
+                    self.frames[self.depth].length = length;
+                    if self.canonical_intrinsic_objects {
+                        self.frames[self.depth].phase = 30;
+                    } else {
+                        self.queue_number(Some(TAG_MAP), length as u64);
+                        self.frames[self.depth].phase = 21;
+                    }
+                }
                 V::Map(length)=>{self.frames[self.depth].phase=30;self.frames[self.depth].length=length;self.frames[self.depth].previous=u32::MAX;self.frames[self.depth].offset=usize::MAX;},
                 V::Statements(length)=>{self.queue_number(Some(TAG_STATEMENTS),length as u64);self.frames[self.depth].phase=50;self.frames[self.depth].length=length;},
                 V::Wire(directed)=>{self.queue(&[TAG_WIRE]);self.frames[self.depth].phase=40;self.frames[self.depth].flags=u8::from(directed.is_some())|u8::from(directed==Some(true))<<1;},

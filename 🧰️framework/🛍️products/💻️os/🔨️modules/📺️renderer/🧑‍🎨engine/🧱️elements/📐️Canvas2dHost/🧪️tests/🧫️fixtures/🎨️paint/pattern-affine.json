@@ -1,0 +1,81 @@
+{
+  "canvas": [
+    128,
+    96
+  ],
+  "tileColors": [
+    "#e52229",
+    "#135fe8"
+  ],
+  "tilePixels": [
+    20,
+    12
+  ],
+  "tileSize": [
+    20,
+    12
+  ],
+  "tileMatrix": [
+    0,
+    1,
+    -1,
+    0.3,
+    36,
+    3
+  ],
+  "strokeMatrix": [
+    1,
+    0.25,
+    0.3,
+    1,
+    7,
+    5
+  ],
+  "nodeMatrix": [
+    1.5,
+    0.12,
+    0.25,
+    0.8,
+    15,
+    12
+  ],
+  "path": "M 3 4 L 56 4 L 56 40 L 3 40 Z",
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        3,
+        4
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        56,
+        4
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        56,
+        40
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        3,
+        40
+      ]
+    },
+    {
+      "kind": "close"
+    }
+  ],
+  "strokeWidth": 8,
+  "fillOpacity": 0.65,
+  "strokeOpacity": 0.4,
+  "minimumSamples": 400,
+  "tolerance": 5
+}

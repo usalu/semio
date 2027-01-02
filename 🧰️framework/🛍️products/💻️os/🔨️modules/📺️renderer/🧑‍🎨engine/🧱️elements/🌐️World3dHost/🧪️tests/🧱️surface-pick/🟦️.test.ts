@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Quaternion, Raycaster, Vector3, Plane, Ray } from "three";
-import { SECTION_CUT_TOLERANCE, instancePlacer, rayTriangleDistance, raycastSurfaceHit, raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
+import { instancePlacer, rayTriangleDistance, raycastSurfaceHit, raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
+import { SECTION_CUT_TOLERANCE } from "../../📐️working-plane/🧱️surface/✂️cut-tolerance.ts";
 import type { WorldInstanceRecord, WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 import fixture from "../../🧫️fixtures/🧱️surface-pick.json";
 import shared from "../../🧫️fixtures/🧱️surface-shared.json";

@@ -468,7 +468,11 @@ pub fn next_schedule_id(view: &EnergyModelView<'_>) -> u32 {
 /// 🏷️ How a row reads in a list: its name, else its family and id, followed by the zone it belongs to.
 pub fn title(view: &EnergyModelView<'_>, family: &Family, row: &[(String, DslValue)], index: usize, locale: Locale) -> String {
     let base = match value_of(row, "name").and_then(DslValue::as_str) {
-        Some(name) if family.id_space == "index" => format!("{name} · {}", value_of(row, "key").and_then(DslValue::as_str).unwrap_or("")),
+        Some(name) if family.id_space == "index" => {
+            let frequency = value_of(row, "reporting_frequency").and_then(DslValue::as_str).unwrap_or("");
+            let cadence = create_leaf(&family.family).and_then(|leaf| leaf.input("reportingFrequency")).and_then(|input| input.options.iter().find(|(id, _)| id == frequency)).map_or(frequency, |(_, label)| label.get(locale));
+            if cadence.is_empty() { format!("{name} · {}", value_of(row, "key").and_then(DslValue::as_str).unwrap_or("")) } else { format!("{name} · {} · {cadence}", value_of(row, "key").and_then(DslValue::as_str).unwrap_or("")) }
+        },
         Some(name) => name.to_string(),
         None if family.id_space == "pair" => format!("{} {} ↔ {}", family.label.get(locale), number_of(row, "surface_a_id").unwrap_or(0), number_of(row, "surface_b_id").unwrap_or(0)),
         None => format!("{} {}", family.label.get(locale), number_of(row, &family.key_field).map_or(index as u32 + 1, |id| id)),
@@ -1028,7 +1032,7 @@ fn set_output_variable(row: &[(String, DslValue)], index: usize, field: &str, te
     let current = |name: &str| value_of(row, name).cloned().unwrap_or(DslValue::Null);
     let next = |name: &str| if name == field { DslValue::String(text.to_string()) } else { current(name) };
     Ok(vec![
-        mutation("removeOutputVariable", vec![entry("name", current("name")), entry("key", current("key"))])?,
+        mutation("removeOutputVariable", vec![entry("name", current("name")), entry("key", current("key")), entry("reportingFrequency", current("reporting_frequency"))])?,
         mutation("addOutputVariable", vec![entry("index", uint(index as u64)), entry("name", next("name")), entry("key", next("key")), entry("reportingFrequency", next("reporting_frequency"))])?,
     ])
 }

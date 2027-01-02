@@ -81,6 +81,7 @@ pub(super) fn append_table_stepper_accessibility_nodes(window_id: &str, tree: &s
         }
         let focused = focus.as_ref().is_some_and(|focus| focus.0 == window_id && focus.1 == entry.scene_node && focus.2 == entry.host_id && focus.3 == entry.cell.target.row_id && focus.4 == entry.cell.target.column_id);
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -162,6 +163,7 @@ pub(super) fn append_table_editable_text_accessibility_nodes(window_id: &str, tr
         }
         let focused = focus.as_ref().is_some_and(|focus| focus.0 == window_id && focus.2 == entry.scene_node && focus.3 == entry.host_id && focus.4 == entry.cell.target.row_id && focus.5 == entry.cell.target.column_id);
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,
@@ -275,6 +277,7 @@ pub(super) fn append_table_button_accessibility_nodes(tree: &semio_ui_retained_t
             break;
         }
         nodes.push(ui_contract::AccessibilityProjectionNode {
+            language: None,
             value_step: None,
             invalid: false,
             set_size: None,

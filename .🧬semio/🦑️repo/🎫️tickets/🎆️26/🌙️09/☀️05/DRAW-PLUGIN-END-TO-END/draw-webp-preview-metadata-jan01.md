@@ -1,0 +1,13 @@
+# WebP preview and browser import orientation
+
+The shared pending picture scanner made 1,610 Blob reads for a valid orientation-6 WebP with 1,600 empty RIFF chunks before EXIF. The same read count was observed after retiring its document during the second read. A 36,000-chunk input read 36,010 times before preview. The neutral fixture reproduced these failures in 20270101T141354659Z-96741-8nxkag.
+
+The scanner reuses the 33-byte header and reads contiguous metadata windows of at most 4,096 bytes. It jumps over each chunk payload and honors the same cancellation and read budget while reading EXIF. The optional preview stops at 64 window reads, or immediately after the in-flight window settles on retirement. That budget applies to the optional preview. The import scanner keeps complete traversal. Explicit JPEG orientation is also used for small, unscaled previews.
+
+The browser differential probe 20270101T141851139Z-3004-0nor9l showed Chromium returned the source 7×3 bitmap under both orientation options while WebKit returned a rotated 3×7 bitmap under both. An explicit width alone also yielded the wrong scaled extent on WebKit. Pending previews and the shared browser raster codec now decode a neutral WebP with the EXIF chunk renamed to JUNK and its VP8X flag cleared where present. The Blob is assembled from file slices and small replacement bytes. The manual canvas transform applies the orientation once. Existing original file ownership and retention continue to use the original Blob.
+
+The five targeted Vitest suites passed 63 tests in 20270101T142009819Z-31165-hk22m3. The actual Chromium and WebKit check 20270101T142040525Z-41981-76jwi1 passed for 12 PNG, JPEG and WebP cases per engine, with independently oriented Sharp pixel and geometry references. The metadata-heavy WebP required five Blob reads including the header in each engine. Rotated, mirrored and resized WebP pending previews and shared browser codec output agreed. The actual browser check covers the authored browser modules, pending full production Pages acceptance.
+
+Release status at 20270101T142047697Z-44956-tlbw3b was the existing Pages preview. Native production remained in capacity admission and the separate native regression had reached compilation of the actor input crate. Frontend staging, signed browser acceptance and local Pages promotion are following the exact native generation.
+
+Expanded suites after splitting by their declared runner passed 85 Vitest tests (20270101T142207087Z-72533-9b86of) and 35 Bun tests (20270101T142207069Z-72534-o9xlrs). The browser fixture rerun passed both engines after moving the extra WebP cases into the language-neutral fixture (20270101T142146574Z-65022-njdjz3).

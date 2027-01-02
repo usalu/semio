@@ -1,0 +1,11 @@
+# Portable SVG image export and re-import
+
+Draw’s SVG writer now embeds upright PNG derivatives for WebP and for images with nonidentity EXIF orientation. Unoriented PNG and JPEG can use their encoded bytes. The drawing keeps its original image source. Both implementations use the scene’s passthrough policy, and the native PNG branch emits one data-URI prefix.
+
+The previous writer passed identity WebP through, so Draw’s own SVG reader could drop it on reopening. The new tests exercise the authored TypeScript writer, compare its embedded and rendered pixels against Sharp, and open the output through the authored SVG reader. WebP orientations 1 and 6, JPEG orientation 6, and PNG orientation 6 all reopen as an admitted image. The SVG writer, scene picture, and SVG importer suites passed 163 tests and 96,944 assertions in `20270101T182222339Z-40269-2ctpky`. Fifteen affected Rust sources independently parsed in `20270101T182222340Z-40270-ime8vq`. The native regression remains uncompiled.
+
+For each of those four cases, the actual authored TypeScript writer’s SVG rendered with zero differences across 18,432 RGBA bytes in both Chrome and Playwright WebKit in `20270101T182311130Z-42673-olq7fi`. The source pixels for these browser fixtures were prepared independently with Sharp.
+
+The direct browser tests found different interpretations of embedded EXIF WebP in Chrome and WebKit. WebKit also showed distorted quarter-turn images when inline CSS suppressed orientation in direct embedded WebP, PNG and JPEG. This explains why explicit upright PNG output is more portable than ad hoc image orientation matrices. The SVG spec defines image sizing from the intrinsic image aspect ratio, and the CSS images spec defines orientation before layout. Direct browser receipts are `20270101T181641558Z-23828-948rkb` and `20270101T182126807Z-37550-3mmd48`. [SVG 2 embedded images](https://www.w3.org/TR/SVG/embedded.html) · [CSS Images Module Level 3](https://www.w3.org/TR/css-images/)
+
+Third-party SVG containing raw WebP still depends on the staged native verifier and import lifecycle work. The managed release remains queued, and the Pages checkout still has the previous preview. [SVG import lifecycle and stage](svg-webp-roundtrip.md) · [Pinned release evidence](draw-native-source-preflight-jan01.md)

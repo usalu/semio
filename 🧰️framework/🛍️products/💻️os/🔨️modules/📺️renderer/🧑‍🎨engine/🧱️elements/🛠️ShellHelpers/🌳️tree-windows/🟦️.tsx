@@ -439,7 +439,7 @@ function treeWindowSendableIdentifierV1(bodyKey: string, nodeKey: string, report
  * cache below keys on identity rather than on a closure rebuilt every render. */
 export type TreeWindowHostV1 = {
   readonly setFormPage?: (bodyKey: string, windowId: string, page: number) => void;
-  readonly resolveFormPage?: (bodyKey: string, windowId: string, requested: number, resolved: number) => boolean;
+  readonly resolveFormPage?: TreeWindowSchedulerV1["resolveFormPage"];
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
   readonly setOpen: (bodyKey: string, nodeKey: string, open: boolean) => void;
   readonly reportWindows: (bodyKey: string, requests: readonly TreeWindowReportV1[], viewportRows: number) => void;

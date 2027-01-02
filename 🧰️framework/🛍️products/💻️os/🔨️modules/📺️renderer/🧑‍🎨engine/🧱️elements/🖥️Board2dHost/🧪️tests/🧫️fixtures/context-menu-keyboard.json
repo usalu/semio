@@ -1,0 +1,33 @@
+{
+  "keys": [
+    {
+      "key": "ContextMenu",
+      "modifiers": {},
+      "opens": true
+    },
+    {
+      "key": "F10",
+      "modifiers": {
+        "shiftKey": true
+      },
+      "opens": true
+    },
+    {
+      "key": "F10",
+      "modifiers": {},
+      "opens": false
+    }
+  ],
+  "selection": [
+    {
+      "domain": "node",
+      "ids": [
+        "chosen"
+      ]
+    }
+  ],
+  "point": {
+    "x": 400,
+    "y": 300
+  }
+}

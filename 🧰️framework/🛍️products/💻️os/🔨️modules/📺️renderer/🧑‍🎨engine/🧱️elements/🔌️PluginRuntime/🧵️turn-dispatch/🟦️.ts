@@ -72,6 +72,7 @@ export function getThunkScheduler(): TurnScheduler<ThunkTurnPayload, undefined> 
   sharedThunkScheduler ??= new TurnScheduler<ThunkTurnPayload, undefined>({
     mailboxCapacity: SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY,
     budgetFor: () => undefined,
+    onDropped: (actorId, payload) => payload.reject(new Error(`serializePerActor: actor ${actorId} queue evicted a lower-priority turn`)),
     runTurn: async (_actorId, payload) => {
       try {
         payload.resolve(await payload.run());
@@ -88,10 +89,22 @@ export function getThunkScheduler(): TurnScheduler<ThunkTurnPayload, undefined> 
  * this file's pre-existing contract), while independent `actorId`s run fully concurrently. Backed by
  * {@link getThunkScheduler} — bounded, so a caller that floods one `actorId` gets a rejected promise
  * once {@link SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY} is exceeded rather than growing memory forever. */
-export function serializePerActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number): Promise<T> {
+export function serializePerActor<T>(actorId: string, run: () => Promise<T>, lane: Lane = "Interactive", order?: number, signal?: AbortSignal): Promise<T> {
+  const scheduler = getThunkScheduler();
   return new Promise<T>((resolve, reject) => {
-    const backpressure = getThunkScheduler().enqueue(actorId, { lane, order, payload: { run, resolve: resolve as (value: unknown) => void, reject } });
-    if (backpressure.kind === "rejected") reject(new Error(`serializePerActor: actor ${actorId}'s queue is full (>${SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY} pending turns) — rejected rather than growing unbounded`));
+    signal?.throwIfAborted();
+    const unwatch = () => signal?.removeEventListener("abort", cancel);
+    const payload: ThunkTurnPayload = {
+      run: () => { unwatch(); return run(); },
+      resolve: resolve as (value: unknown) => void,
+      reject: (error) => { unwatch(); reject(error); },
+    };
+    const cancel = () => {
+      if (scheduler.cancelQueuedTurn(actorId, lane, payload)) payload.reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+    const backpressure = scheduler.enqueue(actorId, { lane, order, payload });
+    if (backpressure.kind === "rejected") payload.reject(new Error(`serializePerActor: actor ${actorId}'s queue is full (>${SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY} pending turns) — rejected rather than growing unbounded`));
   });
 }
 
@@ -117,8 +130,10 @@ export function serializePerActor<T>(actorId: string, run: () => Promise<T>, lan
  * caller — refresh-ui, typed-operation drains, job completion, extension completion, document-port
  * settle — passes none, so those may legitimately wait behind an input's follow-up but keep their
  * relative order. Absent everywhere ⇒ plain FIFO, byte-for-byte the pre-`order` behaviour. */
-export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number): Promise<T> {
-  return serializePerActor(`command-ingress:${actorId}`, async () => {
+export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number, signal?: AbortSignal): Promise<T> {
+  let entered = false;
+  const queued = serializePerActor(`command-ingress:${actorId}`, async () => {
+    entered = true;
     ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 0) + 1);
     try {
       return await run();
@@ -132,7 +147,13 @@ export function serializeCommandIngressForActor<T>(actorId: string, run: () => P
         for (const listener of [...ingressReleases]) listener();
       }
     }
-  }, lane, order);
+  }, lane, order, signal);
+  return signal === undefined ? queued : queued.catch((error: unknown) => {
+    if (!entered && signal.aborted && Object.is(error, signal.reason) && !commandIngressBusyV1(actorId)) {
+      for (const listener of [...ingressReleases]) listener();
+    }
+    throw error;
+  });
 }
 
 export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promise<T>): Promise<T> {

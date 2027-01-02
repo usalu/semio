@@ -118,6 +118,27 @@ describe("natural source transfer", () => {
     expect(cases.readChunkBytes).toBe(NATURAL_SOURCE_READ_CHUNK_BYTES);
   });
 
+  it.each(cases.invalidPageReceipts)("cancels the owned transfer after $name", async ({ pageIndex, result }) => {
+    const guest = fakeGuest();
+    const progress = vi.fn();
+    const transfer = streamNaturalSourceV1({
+      instanceId: 7, seq: 3n, declaration, file: new Blob(["x"]), signal: new AbortController().signal, progress,
+    }, {
+      now: () => 0,
+      yieldTurn: async () => {
+        if (guest.turns() > 5) throw Error("the malformed receipt left the transfer running");
+      },
+      cross: async crossing => {
+        const response = await guest.cross(crossing);
+        if (!crossing.page) return response;
+        return { tag: response!.tag, val: { ...response!.val as object, pageIndex: Number(pageIndex), result } };
+      },
+    });
+    await expect(transfer).rejects.toMatchObject({ reason: "foreign-ack" });
+    expect(guest.log).toEqual(["prepare", "begin", "cancel"]);
+    expect(progress.mock.calls).toEqual([[0, 1]]);
+  });
+
   it("offers a refused page again", async () => {
     const guest = fakeGuest({ retryPage: 0 });
     expect(await run(new Blob(["x".repeat(200_000)]), guest)).toBe("completed");

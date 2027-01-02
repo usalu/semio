@@ -15,9 +15,11 @@ def ask(m):
     try:
         have,g={},{}
         for i in range(0,len(D),60):
-            rows=call(m,"listing",{"dirs":D[i:i+60]})["rows"]
-            if len(rows)!=len(D[i:i+60]):return m,None
+            r=call(m,"listing",{"dirs":D[i:i+60]});rows=r["rows"]
+            if len(rows)!=len(D[i:i+60]) or r.get("truncated") or r.get("rest"):return m,None
             for w in rows:
+                if w.get("error")=="missing":continue
+                if w.get("error") or not isinstance(w.get("entries"),list):return m,None
                 for e in w.get("entries") or []:have[(w["dir"]+"/" if w["dir"] not in("",".") else "")+e[0]]=e[2]
         todo,part,total=[],[],0
         for p in P:

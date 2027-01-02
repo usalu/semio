@@ -29,10 +29,10 @@ use ui_render::{CursorRequest, DispatchEvent, EventModifiers, ImeEvent, Invalida
 #[path = "🎞️frame-generation-and-os-host/🦀️.rs"]
 mod frame_generation_and_os_host;
 use frame_generation_and_os_host::{
-    advance_frame_generation, collect_scheduler_redraw, invalidate_scheduler_redraw,
+    collect_scheduler_redraw, invalidate_scheduler_redraw,
 };
 #[cfg(test)]
-use frame_generation_and_os_host::{enqueue_host_event, enqueue_host_metrics, FrameGenerationHold};
+use frame_generation_and_os_host::{advance_frame_generation, enqueue_host_event, enqueue_host_metrics, schedule_worker_refresh, FrameGenerationHold};
 #[cfg(not(target_arch="wasm32"))]
 use frame_generation_and_os_host::ime_event_from_winit;
 #[cfg(not(target_arch="wasm32"))]

@@ -1,0 +1,5 @@
+# Generated media importer linkage
+
+Restored `matchesGeneratedMediaImportV1` in the ShellHelpers transfer module and the neutral fixture already referenced by the checked-media export suite. Generated media is eligible only for an editor with matching binary natural open/save declarations, matching format kind and media type, and the declared import/export format. Conflicting duplicate declarations and duplicate required arguments are refused. The existing caller additionally checks the actual import handle and handles ambiguous owners.
+
+The schema-validated neutral Bun test checks seven positive/negative fixture cases and conflicting duplicates; Ajv is the independent schema validator. Run `20270101T160158576Z-62948-7bfzhn` passed 10 assertions. The exact Draw authored linkage check passed across 2,374 modules, run `20270101T160121346Z-61141-lfecxb`. A preliminary Vitest invocation did not select the repo suite because its filename is `🟦️.ts`, outside default Vitest discovery; it produced no test result. No native build ran.

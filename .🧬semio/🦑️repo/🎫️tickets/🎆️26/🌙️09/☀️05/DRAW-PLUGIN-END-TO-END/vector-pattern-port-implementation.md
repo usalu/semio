@@ -1,0 +1,7 @@
+# Borrowed vector pattern
+
+The Rust and TypeScript vector port now represent a pattern with its asset key, tile width and height, and six-value transform. Rust borrows the key from the original Draw snapshot; the vector graph continues to expose the original asset through its existing asset index. Draw projects both implementations from the same authored fields.
+
+The shared vector law fixture drives Rust and TypeScript assertions for a non-identity pattern and original graph asset. The native test also checks the key's original address and no retained allocation. The fixture and source projections passed static symmetry checks. The parent ran the TypeScript oracle against Three.js Matrix3; all nine laws, including pattern, passed (run 20270101T053324254Z-37604-ml2f22). The native test request remains pending under managed capacity.
+
+The repository-wide VectorFillHead and VectorPaintSourceV1 search identified the Rust and TypeScript Layout drawing cursors and composition steps, plus STEP background. Both Layout composition implementations reject non-solid paint before visual emission. STEP background is being handled separately. After that TypeScript pattern pass, the same Rust and TypeScript contract and Draw projections gained a Conic descriptor and indexed stop parity, with a shared fixture case and native/TypeScript regressions. Static symmetry checks passed; its tests remain pending.

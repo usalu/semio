@@ -308,6 +308,11 @@ impl BoardSession {
         match &mut self.mutate().host { __host => board_delete_selection(&mut __host.scene, &mut __host.outbox, &mut __host.commit) };
     }
 
+    #[wasm_bindgen(js_name = setExtendedSelectionEnabled)]
+    pub fn set_extended_selection_enabled_wasm(&mut self, enabled: bool) {
+        self.mutate().host.outbox.extended_selection_enabled = enabled;
+    }
+
     #[wasm_bindgen(js_name = drainEventsJson)]
     pub fn drain_events_json_wasm(&mut self) -> String {
         crate::editor::puzzle2d::engine::board_host::drain_board_events_json(&mut self.mutate().host)

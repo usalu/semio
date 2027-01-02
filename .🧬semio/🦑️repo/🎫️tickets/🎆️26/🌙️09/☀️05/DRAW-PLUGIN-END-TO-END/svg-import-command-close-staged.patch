@@ -1,0 +1,88 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs
+@@ -16,8 +16,8 @@
+ const WORK_UNITS:u64=1<<16;
+ /// 🤝️ The one execution contract of `importDocument`, shared by the factory and its proof.
+ pub const CONTRACT:semio_framework::ToolExecutionContract=semio_framework::ToolExecutionContract::resumable(DRAWING_IMPORT_RAW_BYTES,4096,WORK_UNITS,262144,7500,64,1);
+-pub struct Work{extract:ImportExtractor,job:Option<SvgImportJob>,complete:bool}
+-impl Work{pub fn new(extract:ImportExtractor)->Self{Self{extract,job:None,complete:false}}}
++pub struct Work{extract:ImportExtractor,job:Option<SvgImportJob>,complete:bool,closing:bool}
++impl Work{pub fn new(extract:ImportExtractor)->Self{Self{extract,job:None,complete:false,closing:false}}}
+ fn invariant(message:&'static str)->Fault{Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), message)}
+ /// 🩺️ A reader refusal as the notice the user sees: the stated code, else that the file is unreadable.
+ fn refusal(message:String)->Fault{Fault::from(if message.starts_with("drawing.import."){message.as_str()}else{"drawing.import.unreadable"})}
+@@ -36,7 +36,7 @@
+  fn work_demands(&self,_input:&ArtifactCommandInputs<'_,A>,_maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()})}
+  fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,semio_framework_job::OriginalTurnFailure>{
+   let original:Result<_,Fault>=(||{
+-   if self.complete||cx.is_cancelled(){return Err(invariant("Document import cancelled or terminal"));}
++   if self.complete||self.closing||cx.is_cancelled(){return Err(invariant("Document import cancelled or terminal"));}
+    let Some(payload)=(self.extract)(input.command) else{return Err(invariant("drawing-import-command-required"));};
+    import_document::validate(payload)?;
+    if payload.payload.is_empty(){self.complete=true;cx.consume_fuel(1);return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit::effect(import_document::request_effect())));}
+@@ -63,6 +63,7 @@
+     if progress.done{
+      let notice=svg_import_notice(job.dropped(),german);
+      let snapshot=job.take().map_err(Fault::from)?;
++      if !job.terminal_is_empty(){return Err(invariant("SVG result published before retirement"));}
+      self.job=None;
+      semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot).admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(&snapshot))?;
+      self.complete=true;
+@@ -73,8 +74,23 @@
+   })();
+   original.map_err(semio_framework_job::OriginalTurnFailure::from)
+  }
+- fn begin_close(&mut self){self.job=None;}
+- fn terminal_frame_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
++ fn begin_close(&mut self){self.closing=true;if let Some(job)=self.job.as_mut(){job.begin_close();}}
++ fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
++  use semio_framework_job::InteractiveJobCloseStep;
++  if !self.closing{return Ok(InteractiveJobCloseStep::Blocked)}
++  let Some(job)=self.job.as_mut() else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})};
++  let body=cx.retained_grant().maximum_copy_bytes;
++  let demand=job.close_demands(body)?;
++  let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|job.close_step(body,effect))?;
++  if job.terminal_is_empty(){self.job=None;}
++  Ok(if self.job.is_none(){InteractiveJobCloseStep::Complete{progress:step.progress()}}else{InteractiveJobCloseStep::Pending{progress:step.progress()}})
++ }
++ fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.job.as_ref().map_or(Ok(0),|job|job.close_demands(0).map(|d|d.copy_bytes))}
++ fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,semio_framework_value::ValueError>{self.job.as_ref().map_or(Ok(0),|job|job.close_demands(body).map(|d|d.capacity_bytes))}
++ fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.job.as_ref().map_or(Ok(0),|job|job.close_demands(0).map(|d|d.release_bytes))}
++ fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.job.as_ref().map_or(Ok(0),|job|job.close_demands(0).map(|d|d.depth))}
++ fn terminal_is_empty(&self)->bool{self.closing&&self.job.is_none()}
++ fn terminal_frame_release_bytes(&self)->Option<usize>{(self.closing&&self.job.is_none()).then_some(size_of::<Self>())}
+ }
+ pub struct DrawingImportCommandJobFactory<A>{keys:Vec<semio_framework::ToolFactoryKey>,app:std::marker::PhantomData<fn()->A>}
+ impl<A> DrawingImportCommandJobFactory<A>{pub fn new(controller:&str)->Self{Self{keys:vec![semio_framework::ToolFactoryKey::new(controller,"importDocument")],app:std::marker::PhantomData}}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🧪️tests/🔬️unit/🦀️.rs
+@@ -34,3 +34,29 @@
+     ArtifactCommandWork::<App>::begin_close(&mut work);
+     caller.retire_exact();
+ }
++
++#[test]
++fn cancelled_svg_document_keeps_child_until_funded_close() {
++    use semio_framework_job::InteractiveJobCloseStep;
++    let source=format!(r#"<svg width="10" height="10"><image width="10" height="10" href="data:image/webp;base64,{}"/></svg>"#, "UklGRhgAAABXRUJQVlA4TAwAAAAvAAAAAK6GNKJB/Q8=");
++    let command=DrawingCommand::ImportDocument(ImportDocument{payload:source,name:Some("picture.svg".into())});
++    let snapshot=DrawingSnapshot::default();let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();
++    let operation=semio_plugin::AppOperationContext{app_instance_id:1,parent_document_id:"plans".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:"plans".into()};
++    let input=ArtifactCommandInputs::<App>{command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};
++    let ample=RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<29,maximum_capacity_bytes:1<<29,maximum_release_bytes:1<<29,maximum_depth:128};
++    let mut caller=OriginalJobFixtureCaller::admit(OperationId(1),Generation(1),RetainedCloneGrant{maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);
++    let mut work=Work::new(extract);
++    for _ in 0..4 {caller.turn(ample,|cx|cx.with_original_work_loan(1,u64::MAX,|cx|{assert!(!matches!(work.step(&input,cx)?,ArtifactCommandWorkStep::Complete(_)));Ok(())})).unwrap();}
++    ArtifactCommandWork::<App>::begin_close(&mut work);
++    assert!(!ArtifactCommandWork::<App>::terminal_is_empty(&work));
++    let denied=caller.turn(RetainedCloneGrant::default(),|cx|cx.with_original_retirement(|cx|ArtifactCommandWork::<App>::close_step(&mut work,cx))).unwrap();
++    assert!(matches!(denied,InteractiveJobCloseStep::Pending{progress} if progress==Default::default()));assert!(!ArtifactCommandWork::<App>::terminal_is_empty(&work));
++    for _ in 0..100_000 {
++        let copy=ArtifactCommandWork::<App>::next_close_copy_byte_demand(&work).unwrap();
++        let release=ArtifactCommandWork::<App>::next_close_release_byte_demand(&work).unwrap();
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:ArtifactCommandWork::<App>::next_close_capacity_byte_demand(&work,copy.max(release)).unwrap(),maximum_release_bytes:release,maximum_depth:ArtifactCommandWork::<App>::next_close_depth_demand(&work).unwrap()};
++        let step=caller.turn(grant,|cx|cx.with_original_retirement(|cx|ArtifactCommandWork::<App>::close_step(&mut work,cx))).unwrap();
++        match step{InteractiveJobCloseStep::Pending{progress}=>assert!(progress.fits(grant)),InteractiveJobCloseStep::Complete{progress}=>{assert!(progress.fits(grant));assert!(ArtifactCommandWork::<App>::terminal_is_empty(&work));caller.retire_exact();return},other=>panic!("unexpected close: {other:?}")}
++    }
++    panic!("SVG close stalled");
++}

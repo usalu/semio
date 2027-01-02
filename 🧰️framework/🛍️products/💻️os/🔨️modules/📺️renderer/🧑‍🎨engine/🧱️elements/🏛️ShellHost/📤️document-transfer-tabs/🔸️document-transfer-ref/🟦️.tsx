@@ -38,7 +38,7 @@ import { surfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-poin
 import { externalTextFragment } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { droppedSizeV1, planDroppedFilesV1 } from "../../🛬️natural-file-drop/🧩️placement/🟦️.ts";
 import { naturalFileActionV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
-import { commandWireMarkupBytesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { commandWireMarkupBytesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/command-wire.ts";
 import { answerFileKeyV1, EVERYTHING_SAVED_LABEL_V1, naturalFileFormatV1, documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
@@ -49,7 +49,7 @@ import { gestureCommandBindingV1, gestureCommandsOfActionsV1, registerGestureCom
 import { captureShortcutDispatchV1, runAfterGestureLanesV1, runAfterReleaseV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1, type NaturalFileTreeV1 } from "../../🛬️natural-file-drop/🟦️.ts";
-import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
+import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningOwnerV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
@@ -180,28 +180,44 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
   const droppedDocumentSignals = (): DroppedDocumentSignalsV1 => {
     const focused = core.sessionRef.current;
     const opening = documentOpeningV1.get();
+    const switches = core.documents.documentSwitchesV1;
+    const choice = switches.choiceMark();
+    const activeSwitch = switches.current();
     return {
       opening: opening?.kind ?? null,
       openingId: opening?.documentId ?? null,
-      choice: core.documents.documentSwitchesV1.choiceMark().made,
+      ...(activeSwitch ? {openingSignal: activeSwitch.signal} : {}),
       ...core.browserOpeningRef.current,
       loading: focused !== null && core.documentLoadGateRef.current.loading(focused.pluginId, focused.instanceId),
+      choice: choice.made + Number(choice.running),
     };
   };
   const holdDroppedRef = useRef<NaturalFileHoldV1>(() => undefined);
-  holdDroppedRef.current = (files, client) => {
-    if (!droppedFilesHeldV1(droppedDocumentSignals())) return undefined;
-    const names = files.map((file) => file.name).join(", ");
+  holdDroppedRef.current = (files, client, signal) => {
+    const initial = droppedDocumentSignals();
+    const owned = droppedOpeningOwnerV1(initial);
+    const names = files.map(file => file.name).join(", ");
     const tell = (notice: "waiting" | "not-opened") => showTransientNotice(droppedOpeningTextV1(notice, names, uiLocale), notice === "waiting" ? "info" : "warning", droppedOpeningCodeV1(notice));
-    return holdDroppedFilesV1(droppedDocumentSignals, () => tell("waiting"), () => new Promise((resolve) => setTimeout(resolve, DROP_OPENING_POLL_MS_V1))).then((outcome) => {
+    const current = () => {
+      if (signal.aborted) return false;
+      if (owned(droppedDocumentSignals())) return true;
+      tell("not-opened");
+      return false;
+    };
+    if (!droppedFilesHeldV1(initial)) return {current};
+    const wait = holdDroppedFilesV1(droppedDocumentSignals, () => tell("waiting"), () => new Promise(resolve => setTimeout(resolve, DROP_OPENING_POLL_MS_V1)),
+      next => !signal.aborted && owned(next),
+    ).then(outcome => {
+      if (signal.aborted) return null;
       if (outcome !== "not-opened") return document.elementFromPoint?.(client.x, client.y) ?? document.body;
       tell("not-opened");
       return null;
     });
+    return {current, wait};
   };
   useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file),
     (files, target, client, tree) => placeDroppedFilesRef.current(files, target, client, tree),
-    (files, client) => holdDroppedRef.current(files, client),
+    (files, client, signal) => holdDroppedRef.current(files, client, signal),
     (deliver) => core.documents.openingStateV1.keep(DROPPED_FILES_CHOICE_V1, deliver),
     (target) => shellOwnsInputV1(core.scope.rootRef.current, target)), [core.scope.rootRef, core.documents.openingStateV1]);
   //#endregion 📤️DocumentTransfer

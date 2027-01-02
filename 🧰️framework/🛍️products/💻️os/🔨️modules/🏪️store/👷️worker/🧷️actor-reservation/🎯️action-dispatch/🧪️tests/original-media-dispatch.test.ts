@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
-import { parseBrowserActorActionRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { parseBrowserActorActionRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import { decodeBrowserActorHostEffectsV1, encodeBrowserActorHostEffectV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import { encodePackValue } from "@semio-tech/framework/packs";
@@ -76,7 +76,7 @@ test("the signed Store delivers claimed geometry while the operation is still pe
 });
 
 test("the signed Store dispatcher binds the issued loan, stages the exact page and releases the delayed commit", async () => {
-  const { owner } = fixture;
+  const { owner, completeReplay } = fixture;
   const issued: SignedOriginalMediaLoan = {
     kind: 240,
     maximumFileBytes: 8192,
@@ -99,6 +99,8 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   const custodyPhases: string[] = [];
   let completionPending = false;
   let guestCommitted = false;
+  const committing = Promise.withResolvers<void>();
+  const finishCommit = Promise.withResolvers<void>();
   let completionTurns = 0;
   const nativeCommit = { operation: 8n, revision: 9n };
   let completionOffers = 0;
@@ -125,6 +127,8 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
         expect(event.val.control.tag).toBe("complete");
         ++completionOffers;
         if (guestCommitted) {
+          committing.resolve();
+          await finishCommit.promise;
           const { originalMediaAck } = acknowledged("complete", "accepted");
           return ingress({ ...originalMediaAck!, commit: { tag: "some", val: nativeCommit } });
         }
@@ -140,7 +144,7 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
       return ingress();
     },
   };
-  const artifact = { docAbort, artifactBootstrap: null, artifactRebootstrapRequired: null, requiredTailFrontier: null, actorRecovery: DOCUMENT_ACTOR_RECOVERY_FRESH_V1 };
+  const artifact = { docAbort, openClientInstanceId: completeReplay.clientInstanceId, artifactBootstrap: null, artifactRebootstrapRequired: null, requiredTailFrontier: null, actorRecovery: DOCUMENT_ACTOR_RECOVERY_FRESH_V1 };
   const lease = {
     fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain", appId: "terrain-app" }, package: { pluginId: "terrain-plugin" } }),
     renderSurfaces: () => ({ windows: [{ key: "terrain" }], panels: [] }),
@@ -155,7 +159,11 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
     surfaces: { async refreshDocumentSurfaces() {} },
     patches: {
       async driveTurnResult(value: unknown, __: unknown, ___: unknown, publication: { frames: number; hostEffects: Array<readonly number[]> }, _reply?: unknown, observe?: (value: unknown) => void) {
-        if (observe) { observe(value); return 0; }
+        if (observe) {
+          if ((value as { originalMediaAck?: { commit?: unknown } }).originalMediaAck?.commit) publication.hostEffects.push(hostEffect);
+          observe(value);
+          return 0;
+        }
         publication.frames = 1;
         publication.hostEffects.push(hostEffect);
         return 0;
@@ -174,17 +182,25 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   const requestValidator = validator.getSchema(schema.$id + "#/definitions/request")!;
   const resultValidator = validator.getSchema(schema.$id + "#/definitions/result")!;
   const failures: Error[] = [];
+  const terminalRequests: BrowserActorActionRequestV1[] = [];
+  let dropped: BrowserActorActionResultV1 | undefined;
+  let latestRequest: BrowserActorActionRequestV1 | undefined;
   const mailbox: BrowserActorActionMailboxV1 = new BrowserActorActionMailboxV1(request => {
+    latestRequest = request;
     void (async () => {
       expect(requestValidator(request)).toBe(true);
-      const result = await dispatcher.dispatchAction(request);
+      const result = await dispatcher.dispatchAction(request, completeReplay.clientInstanceId);
       expect(resultValidator(result)).toBe(true);
+      if (result.originalMediaReceipt?.phase === "complete" && result.originalMediaReceipt.result === "accepted") {
+        terminalRequests.push(request);
+        if (dropped === undefined) { dropped = result; return; }
+      }
       expect(mailbox.settle(result)).toBe(true);
     })().catch(error => {
       failures.push(error);
       mailbox.close(error.message);
     });
-  });
+  }, completeReplay.timeoutMs);
   const media = (frame: SignedOriginalMediaInput["frame"], loan = issued) => mailbox.crossOriginalMedia(owner, { kind: "original-media", issued: loan, frame });
   const begin = { phase: "begin", extent: 3, name: "hourly.json", mediaType: "application/json" } as const;
 
@@ -207,14 +223,31 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   const unobserved = await media({ phase: "complete" });
   expect(unobserved.originalMediaReceipt?.result).toBe("pending");
   expect(unobserved.commit).toBeNull();
-  const complete = await media({ phase: "complete" });
+  const outstanding = media({ phase: "complete" });
+  await committing.promise;
+  const joined = dispatcher.dispatchAction(latestRequest!, completeReplay.clientInstanceId);
+  finishCommit.resolve();
+  const complete = await outstanding;
+  expect(await joined).toBe(dropped!);
+  expect(complete.hostEffects).toEqual([hostEffect]);
   expect(complete.originalMediaReceipt?.result).toBe("accepted");
   expect(complete.commit).toEqual(expectedCommit);
-  expect(completionOffers).toBe(3);
-  expect(staged).toHaveLength(1);
+  expect(complete).toEqual(dropped!);
+  expect(terminalRequests).toHaveLength(completeReplay.terminalSends);
+  expect(terminalRequests[1]).toEqual(terminalRequests[0]!);
+  const terminal = terminalRequests[0]!;
+  const changed = parseBrowserActorActionRequestV1({ ...terminal, payload: { kind: "original-media", issued, frame: { phase: "complete", preview: true } } });
+  expect((await dispatcher.dispatchAction(changed, completeReplay.clientInstanceId)).outcome).toBe("rejected");
+  expect((await dispatcher.dispatchAction(terminal, "different-client")).outcome).toBe("rejected");
+  session.documentBindingGeneration++;
+  expect((await dispatcher.dispatchAction(terminal, completeReplay.clientInstanceId)).outcome).toBe("rejected");
+  session.documentBindingGeneration--;
+  expect(completionOffers).toBe(completeReplay.guestCompleteOffers);
+  expect(staged).toHaveLength(completeReplay.stagedPages);
   expect(staged[0]!.cursor).toMatchObject({ instance: 0, owner: 0n, seq: 1n, generation: 2n, pageIndex: 0, pageCount: 1, metadata: 3 });
   expect([...staged[0]!.bytes]).toEqual([65, 66, 67]);
   await expect(media({ phase: "cancel" })).rejects.toThrow("signed-original-media.stale-owner");
+  expect((await dispatcher.dispatchAction(terminal, completeReplay.clientInstanceId)).outcome).toBe("rejected");
   expect(failures).toEqual([]);
   expect(retirement).toBe(0);
 });

@@ -1,0 +1,17 @@
+{
+  "initial": "#ff0000",
+  "cases": [
+    {
+      "name": "unfinished valid text",
+      "input": "#00ff00",
+      "submit": false,
+      "invalidBefore": false
+    },
+    {
+      "name": "rejected text",
+      "input": "not a colour",
+      "submit": true,
+      "invalidBefore": true
+    }
+  ]
+}

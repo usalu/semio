@@ -687,7 +687,7 @@ async fn deleting_the_middle_time_series_schedule() {
 
 #[semio_framework_async_macros::async_test]
 async fn removing_the_middle_output_variable() {
-    holds(seed(), |m| m.output_variables = (1..=3).map(|n| crate::model::OutputVariableSpec { name: format!("VARIABLE {n}"), key: "KEY".to_string(), reporting_frequency: crate::model::OutputReportFrequency::Hourly }).collect(), crate::model_simulation_mutations::remove_output_variable("VARIABLE 2".to_string(), "KEY".to_string())).await;
+    holds(seed(), |m| m.output_variables = (1..=3).map(|n| crate::model::OutputVariableSpec { name: format!("VARIABLE {n}"), key: "KEY".to_string(), reporting_frequency: crate::model::OutputReportFrequency::Hourly }).collect(), crate::model_simulation_mutations::remove_output_variable("VARIABLE 2".to_string(), "KEY".to_string(), crate::model::OutputReportFrequency::Hourly)).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -792,4 +792,16 @@ async fn adding_an_output_variable_at_a_middle_index_is_undone_by_its_removal() 
 #[semio_framework_async_macros::async_test]
 async fn adding_plant_loop_equipment_at_a_middle_index_is_undone_by_its_removal() {
     holds(seed(), |m| m.plant_loops = vec![crate::model::PlantLoopConfig { equipment_ids: vec![id(10), id(30)], ..plant_loop(1) }], crate::plant_loop_mutations::add_plant_loop_equipment(id(1), id(20), Some(1))).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn same_key_distinct_output_frequencies_restore_exactly() {
+    holds(seed(), |m| m.output_variables = vec![crate::model::OutputVariableSpec { name: "Temperature".into(), key: "Zone".into(), reporting_frequency: crate::model::OutputReportFrequency::Hourly }], crate::model_simulation_mutations::add_output_variable("Temperature".into(), "Zone".into(), crate::model::OutputReportFrequency::Daily, None)).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn removing_one_frequency_restores_only_that_registration() {
+    for frequency in [crate::model::OutputReportFrequency::Hourly, crate::model::OutputReportFrequency::Daily] {
+        holds(seed(), |m| m.output_variables = [crate::model::OutputReportFrequency::Hourly, crate::model::OutputReportFrequency::Daily].into_iter().map(|reporting_frequency| crate::model::OutputVariableSpec { name: "Temperature".into(), key: "Zone".into(), reporting_frequency }).collect(), crate::model_simulation_mutations::remove_output_variable("Temperature".into(), "Zone".into(), frequency)).await;
+    }
 }

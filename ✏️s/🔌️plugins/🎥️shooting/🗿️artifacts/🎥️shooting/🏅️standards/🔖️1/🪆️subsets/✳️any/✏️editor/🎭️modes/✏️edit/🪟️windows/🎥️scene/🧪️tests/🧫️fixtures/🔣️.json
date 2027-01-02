@@ -125,6 +125,95 @@
         "a": 1,
         "b": 0.35
       }
+    },
+    {
+      "selected": [
+        "b"
+      ],
+      "sources": [
+        {
+          "id": "b",
+          "role": "cutter",
+          "opacity": 0.6
+        }
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": {
+        "b": 0.6
+      }
+    }
+  ],
+  "sourceVisibility": [
+    {
+      "sources": [
+        "b"
+      ],
+      "selected": [],
+      "ids": [
+        "b"
+      ],
+      "urls": [
+        "b.glb"
+      ]
+    },
+    {
+      "sources": [
+        "b"
+      ],
+      "selected": [
+        "a",
+        "c"
+      ],
+      "ids": [
+        "b"
+      ],
+      "urls": [
+        "b.glb"
+      ]
+    },
+    {
+      "sources": [],
+      "selected": [
+        "a"
+      ],
+      "ids": [],
+      "urls": []
+    },
+    {
+      "sources": [
+        "a",
+        "b"
+      ],
+      "selected": [
+        "b"
+      ],
+      "ids": [
+        "a",
+        "b"
+      ],
+      "urls": [
+        "a.glb",
+        "b.glb"
+      ]
+    },
+    {
+      "sources": [
+        "b",
+        "a"
+      ],
+      "selected": [
+        "c"
+      ],
+      "ids": [
+        "b",
+        "a"
+      ],
+      "urls": [
+        "b.glb",
+        "a.glb"
+      ]
     }
   ]
 }

@@ -159,7 +159,7 @@ pub fn puzzle2d_board_scene(_document_json: &str, envelope: &Puzzle2dScene, pane
         selection_json,
         highlighted_ids_json: envelope.interaction.referenced_json(),
         interactive: pane == crate::editor::puzzle2d::config::PUZZLE2D_OVERVIEW_WINDOW_KIND_ID,
-        browse: false, page_resolution: None,
+        browse: false, page_resolution: None, selection_action: None,
         hovered_id: envelope.interaction.hovered_id(),
         active_utility: Some(envelope.active_utility.clone()),
         selection_method: "rectangle".into(),

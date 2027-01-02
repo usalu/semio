@@ -216,7 +216,7 @@ fn settle_shutdown(queue: &KernelRequestQueue) -> (bool, usize, usize) {
 fn fixed_kernel_request_queue_shutdown_releases_create_fields_one_owner_per_grant() {
     let queue = KernelRequestQueue::default();
     queue
-        .try_push(KernelRequest::CreateApp { owner: create_owner("plugin", "app"), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None }, Arc::new(ResponseSlot::default()), None)
+        .try_push(KernelRequest::CreateApp { owner: create_owner("plugin", "app"), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None, close_preparation: None }, Arc::new(ResponseSlot::default()), None)
         .unwrap_or_else(|_| panic!("fixture request queue admission"));
     assert!(queue.begin_shutdown());
     assert_eq!(settle_shutdown(&queue), (true, 1, 0));
@@ -264,7 +264,7 @@ fn a_live_extension_activation_is_interleavable_creditless_and_shut_down_like_it
         assert!(queue.begin_shutdown());
         settle_shutdown(&queue)
     };
-    let create = KernelRequest::CreateApp { owner: owner(), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None };
+    let create = KernelRequest::CreateApp { owner: owner(), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None, close_preparation: None };
     assert_eq!(drain(request), drain(create), "the extension request's owner closes like a create owner");
 }
 
@@ -287,4 +287,93 @@ fn preflight_rejects_digest_matching_malformed_component() {
     let result = semio_framework_async::block_on(KernelClient::get().preflight_component(&path, "preflight-test", &digest, None, None));
     std::fs::remove_file(path).expect("remove candidate");
     assert!(result.is_err());
+}
+
+#[test]
+fn prepared_close_reserves_before_scheduling_and_drop_starts_the_exact_close() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("prepared-close.fixture.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let generation = fixture["generation"].as_u64().unwrap();
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let mut owner = close_submission(&registry, instance, generation);
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    Arc::get_mut(&mut owner).unwrap().pool = pool.clone();
+    let prepared = semio_renderer_wgpu_kernel_protocol::KernelPreparedClose::try_prepare(KernelCloseHandle { owner: owner.clone() }).unwrap_or_else(|_| panic!("close reservation"));
+    assert!(registry.contains(instance, generation));
+    assert_eq!(fixture["registryCapacity"].as_u64().unwrap() as usize, KERNEL_CLOSE_SUBMISSION_CAPACITY);
+    let conflict = fixture["conflictingInstance"].as_u64().unwrap() as u32;
+    let conflict_generation = fixture["conflictingGeneration"].as_u64().unwrap();
+    let mut other = close_submission(&registry, conflict, conflict_generation);
+    Arc::get_mut(&mut other).unwrap().pool = pool.clone();
+    let denied = semio_renderer_wgpu_kernel_protocol::KernelPreparedClose::try_prepare(KernelCloseHandle { owner: other.clone() });
+    assert!(denied.is_err());
+    assert_eq!(other.phase.load(std::sync::atomic::Ordering::Acquire), KERNEL_CLOSE_UNADMITTED);
+    drop(denied);
+    assert!(!registry.contains(conflict, conflict_generation));
+    assert_eq!(owner.phase.load(std::sync::atomic::Ordering::Acquire), KERNEL_CLOSE_READY);
+    assert!(owner.queue.try_next().is_none());
+    drop(prepared);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let request = loop {
+        if let Some(request) = owner.queue.try_next() { break request; }
+        assert!(std::time::Instant::now() < deadline, "prepared close was not scheduled");
+        std::thread::yield_now();
+    };
+    assert!(matches!(request, (KernelRequest::DestroyApp { owner: close }, _) if Arc::ptr_eq(&close, &owner)));
+    owner.finish(KernelCloseStatus::Complete);
+    assert!(!registry.contains(instance, generation));
+    while owner.reservation.lock().unwrap().is_some() {
+        assert!(std::time::Instant::now() < deadline, "close wake reservation was not released");
+        std::thread::yield_now();
+    }
+    assert!(pool.shutdown().is_ok());
+}
+
+#[test]
+fn abandoned_temporary_create_reply_starts_its_reserved_close() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("prepared-close.fixture.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let generation = fixture["generation"].as_u64().unwrap();
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let queue = Arc::new(KernelRequestQueue::default());
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    let preparation = semio_renderer_wgpu_kernel_protocol::KernelClosePreparation::reserve(queue.clone(), pool.clone(), registry.clone(), generation).unwrap();
+    assert!(!registry.contains(instance, generation));
+    let close = preparation.bind(instance).unwrap_or_else(|_| panic!("temporary close slot"));
+    assert!(registry.contains(instance, generation));
+    let conflicting = fixture["conflictingInstance"].as_u64().unwrap() as u32;
+    let next_generation = fixture["conflictingGeneration"].as_u64().unwrap();
+    let rejected = semio_renderer_wgpu_kernel_protocol::KernelClosePreparation::reserve(queue.clone(), pool.clone(), registry.clone(), next_generation).unwrap();
+    assert!(rejected.bind(conflicting).is_err());
+    assert!(!registry.contains(conflicting, next_generation));
+    let slot = Arc::new(ResponseSlot::default());
+    slot.state.lock().unwrap().prepared_close = Some(close);
+    slot.deliver(KernelOutcome::Created(Ok(instance)));
+    drop(slot);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let (request, _) = loop {
+        if let Some(request) = queue.try_next() { break request; }
+        assert!(std::time::Instant::now() < deadline, "abandoned create did not close");
+        std::thread::yield_now();
+    };
+    let KernelRequest::DestroyApp { owner } = request else { panic!("expected temporary actor close") };
+    assert_eq!(owner.instance, instance);
+    owner.finish(KernelCloseStatus::Complete);
+    while owner.reservation.lock().unwrap().is_some() {
+        assert!(std::time::Instant::now() < deadline, "temporary close wake was not released");
+        std::thread::yield_now();
+    }
+    assert!(!registry.contains(instance, generation));
+    assert!(pool.shutdown().is_ok());
+}
+
+#[test]
+fn canceled_unbound_temporary_creation_releases_its_wake() {
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let queue = Arc::new(KernelRequestQueue::default());
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    let preparation = semio_renderer_wgpu_kernel_protocol::KernelClosePreparation::reserve(queue.clone(), pool.clone(), registry, 11).unwrap();
+    drop(preparation);
+    assert!(queue.try_next().is_none());
+    assert!(pool.shutdown().is_ok());
 }

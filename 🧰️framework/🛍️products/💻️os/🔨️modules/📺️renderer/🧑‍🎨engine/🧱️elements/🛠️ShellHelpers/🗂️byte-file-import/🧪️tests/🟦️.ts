@@ -10,7 +10,8 @@ import { browserBlobStore } from "../../../../../../🏪️store/👷️worker/�
 import { IndexedDbDouble } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { byteFileSources } from "../../../🌐️World3dHost/🫙️byte-file-source/🟦️.ts";
 import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { BYTE_FILE_ABOVE_ARG, appDeclaresByteFilesV1, byteFileAboveV1, createByteFileStagingV1, fileCatalogSchemaV1, retireSavedByteFilesV1, trackSubmittedByteFileV1 } from "../🟦️.ts";
+import { BYTE_FILE_ABOVE_ARG, appDeclaresByteFilesV1, byteFileAboveV1, fileCatalogSchemaV1 } from "../📜️declaration.ts";
+import { createByteFileStagingV1, retireSavedByteFilesV1, trackSubmittedByteFileV1 } from "../🟦️.ts";
 import handoff from "./handoff.json" with { type: "json" };
 
 const acceptedCustody = async (_hashes: readonly string[], release: () => Promise<boolean>) => release();

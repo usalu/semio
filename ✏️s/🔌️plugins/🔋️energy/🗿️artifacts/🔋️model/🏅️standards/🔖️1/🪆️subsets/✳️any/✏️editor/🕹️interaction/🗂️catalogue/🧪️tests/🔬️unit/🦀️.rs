@@ -261,3 +261,25 @@ fn the_coverage_notes_come_from_the_engine_declaration() {
         assert_eq!(family_note(&family.family, Locale::En).is_some(), family_note(&family.family, Locale::De).is_some());
     }
 }
+
+#[test]
+fn output_rows_show_cadence_and_support_add_edit_delete() {
+    let mut model = demo();
+    model.output_variables.clear();
+    let first = created(&snapshot_of(&model), "output_variables", "");
+    let daily = apply(&first, &set(&first.model.read(), "o0", "reporting_frequency", "Daily").unwrap());
+    let both = created(&daily, "output_variables", "");
+    let view = both.model.read();
+    let family = family("output_variables").unwrap();
+    let input = create_leaf("output_variables").unwrap().input("reportingFrequency").unwrap();
+    for (index, frequency) in ["Daily", "Hourly"].into_iter().enumerate() {
+        let row = row(&view, "output_variables", index).unwrap();
+        let option = input.options.iter().find(|(id, _)| id == frequency).unwrap();
+        for locale in [Locale::En, Locale::De] {
+            assert_eq!(title(&view, family, &row, index, locale), format!("Zone Mean Air Temperature · * · {}", option.1.get(locale)));
+        }
+    }
+    let removed = apply(&both, &delete(&view, "o1").unwrap());
+    assert_eq!(plain(&removed)["output_variables"].as_array().unwrap().len(), 1);
+    assert_eq!(plain(&removed)["output_variables"][0]["reporting_frequency"], "Daily");
+}

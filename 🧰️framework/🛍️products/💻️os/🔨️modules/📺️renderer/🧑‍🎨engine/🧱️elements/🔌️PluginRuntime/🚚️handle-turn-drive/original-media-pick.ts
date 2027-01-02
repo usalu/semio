@@ -59,6 +59,7 @@ export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
   };
   try {
     if (!owned()) { await cancelIssued(); return "cancelled"; }
+    if (request.source) throw new Error("original-media.draft-unavailable");
     const selected = await select();
     if (!owned() || selected.length === 0) { await cancelIssued(); return "cancelled"; }
     if (selected.length !== 1) throw new Error("original-media.selection-count");

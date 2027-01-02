@@ -24,8 +24,12 @@ pub struct ResultsViewState {
     pub district_heating_per_kwh: f64,
     pub district_cooling_per_kwh: f64,
     pub other_fuel_per_kwh: f64,
+    /// 💰️ One bit per authored price in tariff order; an entered zero stays present.
+    pub price_presence: u32,
     /// 🌿️ The entered and preset factors, the text form of the ledger's factor set.
     pub factors: String,
+    pub parametric_axes: String,
+    pub parametric_journal: String,
     pub kept: String,
     pub kept_count: u32,
 }
@@ -48,7 +52,10 @@ impl Default for ResultsViewState {
             district_heating_per_kwh: 0.0,
             district_cooling_per_kwh: 0.0,
             other_fuel_per_kwh: 0.0,
+            price_presence: 0,
             factors: String::new(),
+            parametric_axes: String::new(),
+            parametric_journal: String::new(),
             kept: String::new(),
             kept_count: 0,
         }
@@ -58,7 +65,7 @@ impl Default for ResultsViewState {
 impl ResultsViewState {
     /// ✅️ Prices are finite and not negative and the kept runs stay within their bound.
     pub fn is_valid(&self) -> bool {
-        [self.electricity_per_kwh, self.electricity_per_kw_month, self.electricity_per_month, self.electricity_export_per_kwh, self.natural_gas_per_kwh, self.district_heating_per_kwh, self.district_cooling_per_kwh, self.other_fuel_per_kwh].iter().all(|price| price.is_finite() && *price >= 0.0) && self.kept.len() <= KEPT_BYTES && semio_s_plugin_energy_engine_results::ledger::Factors::from_text(&self.factors).is_some() && self.currency.len() <= 16
+        [self.electricity_per_kwh, self.electricity_per_kw_month, self.electricity_per_month, self.electricity_export_per_kwh, self.natural_gas_per_kwh, self.district_heating_per_kwh, self.district_cooling_per_kwh, self.other_fuel_per_kwh].iter().all(|price| price.is_finite() && *price >= 0.0) && self.price_presence <= 255 && self.kept.len() <= KEPT_BYTES && self.parametric_axes.len() <= 512 && self.parametric_journal.len() <= 8192 && semio_s_plugin_energy_engine_results::ledger::Factors::from_text(&self.factors).is_some() && self.currency.len() <= 16
     }
 }
 

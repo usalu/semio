@@ -58,6 +58,7 @@ export interface TurnSchedulerOptions<TPayload, TBudget> {
    * instead, same "never let one actor's failure wedge the dispatch loop" reasoning as `ShardClient`'s
    * own per-request reject-not-throw contract. */
   readonly onTurnError?: (actorId: string, error: unknown) => void;
+  readonly onDropped?: (actorId: string, payload: TPayload) => void;
 }
 //#endregion 🧬️Types
 
@@ -102,7 +103,7 @@ export class TurnScheduler<TPayload, TBudget = unknown> {
   private mailboxFor(actorId: string): BoundedMailbox<TPayload> {
     let mailbox = this.mailboxes.get(actorId);
     if (!mailbox) {
-      mailbox = createBoundedMailbox<TPayload>(this.options.mailboxCapacity);
+      mailbox = createBoundedMailbox<TPayload>(this.options.mailboxCapacity, this.options.onDropped ? ({ payload }) => this.options.onDropped?.(actorId, payload) : undefined);
       this.mailboxes.set(actorId, mailbox);
       this.laneCounts.set(actorId, freshLaneCounts());
     }
@@ -125,6 +126,13 @@ export class TurnScheduler<TPayload, TBudget = unknown> {
   //#endregion 📨️Enqueue
 
   //#region ❌️Cancellation
+  /** 🧷️ Removes one matching queued turn without interrupting an active turn or reordering its neighbors. */
+  cancelQueuedTurn(actorId: string, lane: Lane, payload: TPayload): boolean {
+    if (!this.mailboxes.get(actorId)?.remove(lane, payload)) return false;
+    this.laneCounts.get(actorId)![lane] -= 1;
+    return true;
+  }
+
   /** ❌️ Drops every turn still QUEUED (not yet dispatched) for `actorId` — call before suspending or
    * tearing down an actor so stale work never runs against state that's about to disappear. Returns
    * the number of turns dropped. A turn already in flight (this actor is mid-`runTurn`) is untouched

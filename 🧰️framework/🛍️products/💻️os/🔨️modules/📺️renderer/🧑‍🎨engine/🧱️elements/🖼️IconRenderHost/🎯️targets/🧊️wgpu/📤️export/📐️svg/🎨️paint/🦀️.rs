@@ -100,7 +100,7 @@ pub(super) fn parse_linear(value: &str) -> [f32; 3] {
 
 pub(super) fn parse_color(value: &str) -> [f32; 4] {
     let hex = value.trim().strip_prefix('#').filter(|hex| hex.is_ascii()).unwrap_or("94a3b8");
-    let expanded = if hex.len() == 3 { hex.chars().flat_map(|digit| [digit, digit]).collect::<String>() } else { hex.to_string() };
+    let expanded = if matches!(hex.len(), 3 | 4) { hex.chars().flat_map(|digit| [digit, digit]).collect::<String>() } else { hex.to_string() };
     if expanded.len() < 6 {
         return parse_color("#94a3b8");
     }

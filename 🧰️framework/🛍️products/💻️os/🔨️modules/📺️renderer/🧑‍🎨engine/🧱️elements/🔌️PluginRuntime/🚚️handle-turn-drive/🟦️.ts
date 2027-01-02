@@ -795,7 +795,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
   };
 
   /** 📚️ Holds the instance's command lane for one natural source transfer. */
-  const holdNaturalSourceLane = <T,>(instanceId: number, run: (lane: NaturalSourceLaneV1) => Promise<T>): Promise<T> => {
+  const holdNaturalSourceLane = <T,>(instanceId: number, run: (lane: NaturalSourceLaneV1) => Promise<T>, signal: AbortSignal): Promise<T> => {
     const actorId = requireActorId(instanceId);
     const activation = shardClient.captureActorActivation(actorId);
     if (!Number.isSafeInteger(state.eventSeq + 1)) throw new Error("natural-source.sequence");
@@ -814,7 +814,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       settle: async (turns, acks) => {
         if (!state.disposing && !closingInstances.has(instanceId)) await settleIngressTurns(instanceId, actorId, turns, acks, undefined, activation, call);
       },
-    }), "UserVisible"));
+    }), "UserVisible", undefined, signal));
   };
 
   const openOriginalMediaIngress = (instanceId: number, issued: unknown) => {

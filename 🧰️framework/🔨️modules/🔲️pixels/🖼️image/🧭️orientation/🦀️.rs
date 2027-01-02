@@ -2,7 +2,7 @@
 use crate::RasterImage;
 
 /// 🧭️ The eight EXIF orientations (tag 0x0112): the transform that turns the stored pixels upright for display.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, semio_framework_value::RetireOwned)]
 pub enum Orientation {
     #[default]
     NoTransforms,
@@ -16,6 +16,26 @@ pub enum Orientation {
 }
 
 impl Orientation {
+    pub(crate) fn upright_extent(self,width:usize,height:usize)->(usize,usize){
+        match self {
+            Self::Rotate90|Self::Rotate270|Self::Rotate90FlipHorizontal|Self::Rotate270FlipHorizontal=>(height,width),
+            _=>(width,height),
+        }
+    }
+
+    pub(crate) fn source_pixel(self,x:usize,y:usize,width:usize,height:usize)->(usize,usize){
+        match self {
+            Self::NoTransforms=>(x,y),
+            Self::FlipHorizontal=>(width-1-x,y),
+            Self::Rotate180=>(width-1-x,height-1-y),
+            Self::FlipVertical=>(x,height-1-y),
+            Self::Rotate90=>(y,height-1-x),
+            Self::Rotate270=>(width-1-y,x),
+            Self::Rotate90FlipHorizontal=>(y,x),
+            Self::Rotate270FlipHorizontal=>(width-1-y,height-1-x),
+        }
+    }
+
     /// 🔢️ Maps the EXIF value `1..=8`; any other value names no orientation.
     pub fn from_exif(value: u16) -> Option<Self> {
         Some(match value {
@@ -46,7 +66,7 @@ impl Orientation {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, semio_framework_value::RetireOwned)]
 enum OrientationRead {
     Signature,
     JpegMarker(usize),
@@ -60,7 +80,7 @@ enum OrientationRead {
 }
 
 /// 📖️ Reads one fixed header or directory entry at a time from an encoded PNG or JPEG.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, semio_framework_value::RetireOwned)]
 pub struct EncodedOrientationCursor {
     state: OrientationRead,
 }
@@ -82,6 +102,15 @@ fn long(bytes: &[u8], little: bool) -> u32 {
 impl EncodedOrientationCursor {
     /// 🧱️ Size of the cursor's largest fixed metadata record.
     pub const MAXIMUM_READ_BYTES: usize = 12;
+
+    /// 🧾️ Reads a TIFF block already located and bounded by an owning container.
+    pub fn from_tiff_range(start:usize,end:usize)->Self{
+        let state=if start.checked_add(8).is_some_and(|header_end|header_end<=end){
+            OrientationRead::TiffHeader{start,end}
+        }else{OrientationRead::Done(None)};
+        Self{state}
+    }
+
 
     /// 📏️ Bounds each read to at most one TIFF entry. Offsets can skip large image payloads.
     pub fn next_read(&self) -> Option<(usize, usize)> {
@@ -141,7 +170,7 @@ impl EncodedOrientationCursor {
                     None => absent,
                 }
             }
-            TiffHeader { start, end } if start + 8 <= end => {
+            TiffHeader { start, end } if start.checked_add(8).is_some_and(|bound|bound<=end) => {
                 let little = match &bytes[..4] {
                     b"II*\0" => true,
                     b"MM\0*" => false,
@@ -156,7 +185,7 @@ impl EncodedOrientationCursor {
                 let remaining = short(bytes, little);
                 if remaining > 0 { TiffEntry { offset: offset + 2, end, little, remaining } } else { absent }
             }
-            TiffEntry { offset, end, little, remaining } if offset + 12 <= end => {
+            TiffEntry { offset, end, little, remaining } if offset.checked_add(12).is_some_and(|bound|bound<=end) => {
                 let orientation = if short(bytes, little) == 0x0112 && short(&bytes[2..], little) == 3 && long(&bytes[4..], little) == 1 {
                     Orientation::from_exif(short(&bytes[8..], little))
                 } else { None };
@@ -192,23 +221,11 @@ pub fn encoded_orientation(bytes: &[u8]) -> Orientation {
 /// 🔄️ Applies `orientation` to `image`, returning the upright pixels (width and height swap for the four quarter-turn cases).
 pub fn apply_orientation(image: &RasterImage, orientation: Orientation) -> RasterImage {
     let (width, height) = (image.width as usize, image.height as usize);
-    let (out_width, out_height) = match orientation {
-        Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipHorizontal | Orientation::Rotate270FlipHorizontal => (height, width),
-        _ => (width, height),
-    };
-    let mut out = RasterImage::new(out_width as u32, out_height as u32);
-    for y in 0..out_height {
-        for x in 0..out_width {
-            let (source_x, source_y) = match orientation {
-                Orientation::NoTransforms => (x, y),
-                Orientation::FlipHorizontal => (width - 1 - x, y),
-                Orientation::Rotate180 => (width - 1 - x, height - 1 - y),
-                Orientation::FlipVertical => (x, height - 1 - y),
-                Orientation::Rotate90 => (y, height - 1 - x),
-                Orientation::Rotate270 => (width - 1 - y, x),
-                Orientation::Rotate90FlipHorizontal => (y, x),
-                Orientation::Rotate270FlipHorizontal => (width - 1 - y, out_width - 1 - x),
-            };
+    let (out_width,out_height)=orientation.upright_extent(width,height);
+    let mut out=RasterImage::new(out_width as u32,out_height as u32);
+    for y in 0..out_height{
+        for x in 0..out_width{
+            let (source_x,source_y)=orientation.source_pixel(x,y,width,height);
             out.pixels[(y * out_width + x) * 4..][..4].copy_from_slice(&image.pixels[(source_y * width + source_x) * 4..][..4]);
         }
     }

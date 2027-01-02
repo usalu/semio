@@ -1,0 +1,110 @@
+{
+  "size": [
+    12,
+    8
+  ],
+  "tileColors": [
+    "#e52222",
+    "#2264e5"
+  ],
+  "tileSize": [
+    2,
+    1
+  ],
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        11,
+        1
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        11,
+        7
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        1,
+        7
+      ]
+    },
+    {
+      "kind": "close"
+    }
+  ],
+  "cases": [
+    {
+      "name": "matching",
+      "fill": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "stroke": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "patterns": 1
+    },
+    {
+      "name": "different translation",
+      "fill": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "stroke": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "patterns": 2
+    },
+    {
+      "name": "different image",
+      "fill": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "stroke": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "strokeAsset": "other",
+      "patterns": 2
+    }
+  ]
+}

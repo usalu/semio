@@ -1,0 +1,46 @@
+[
+  {
+    "key": "ArrowRight",
+    "alt": true,
+    "shift": false,
+    "pass": true
+  },
+  {
+    "key": "ArrowUp",
+    "alt": true,
+    "shift": true,
+    "pass": true
+  },
+  {
+    "key": "+",
+    "alt": true,
+    "shift": false,
+    "pass": false
+  },
+  {
+    "key": "Delete",
+    "alt": true,
+    "shift": false,
+    "pass": false
+  },
+  {
+    "key": "ArrowLeft",
+    "alt": false,
+    "shift": false,
+    "pass": true
+  },
+  {
+    "key": "ArrowRight",
+    "alt": true,
+    "shift": false,
+    "ctrl": true,
+    "pass": false
+  },
+  {
+    "key": "ArrowUp",
+    "alt": true,
+    "shift": false,
+    "meta": true,
+    "pass": false
+  }
+]

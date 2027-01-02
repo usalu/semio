@@ -2,6 +2,97 @@
  "runs": 3,
  "baseRevision": 1,
  "scripts": [
+    {
+      "name": "duplicateCurrentRunCannotRebind",
+      "steps": [
+        {
+          "run": 77,
+          "tag": [
+            1,
+            0,
+            0
+          ],
+          "state": "running",
+          "completed": 2,
+          "total": 4
+        },
+        {
+          "run": 88,
+          "tag": [
+            1,
+            0,
+            0
+          ],
+          "state": "complete",
+          "completed": 4,
+          "total": 4,
+          "outcome": 500
+        },
+        "resume:88",
+        {
+          "run": 77,
+          "tag": [
+            1,
+            0,
+            0
+          ],
+          "state": "complete",
+          "completed": 4,
+          "total": 4,
+          "outcome": 3
+        }
+      ],
+      "expected": [
+        {
+          "status": [
+            "running",
+            "waiting",
+            "waiting"
+          ],
+          "stale": [],
+          "end": null,
+          "requested": null,
+          "running": 77,
+          "share": 0.16666666666666666
+        },
+        {
+          "status": [
+            "running",
+            "waiting",
+            "waiting"
+          ],
+          "stale": [],
+          "end": null,
+          "requested": null,
+          "running": 77,
+          "share": 0.16666666666666666
+        },
+        {
+          "status": [
+            "running",
+            "waiting",
+            "waiting"
+          ],
+          "stale": [],
+          "end": null,
+          "requested": null,
+          "running": 77,
+          "share": 0.16666666666666666
+        },
+        {
+          "status": [
+            "done",
+            "requested",
+            "waiting"
+          ],
+          "stale": [],
+          "end": null,
+          "requested": 1,
+          "running": null,
+          "share": 0.3333333333333333
+        }
+      ]
+    },
   {
    "name": "completesAllWithOneFault",
    "steps": [

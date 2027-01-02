@@ -8,6 +8,38 @@ use crate::details::{owned_step, retire_self, settled};
 #[path="guided-work.rs"]
 mod guided;
 use guided::GuidedWork;
+#[path="mesh-alias.rs"]
+mod mesh_alias;
+pub use mesh_alias::Ifc4x3MountedMeshAlias;
+#[path="mesh-driver.rs"]
+mod mesh_driver;
+pub use mesh_driver::{Ifc4x3MountedPageSeed,Ifc4x3MountedMeshDriver,Ifc4x3MeshDriverPhase,UiNativeMeshResource,UiNativeRenderBundle};
+pub use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::geometry::Ifc4MeshWireInfo;
+
+use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::geometry::{Ifc4RetainedGeometryRender,preparation::PreparationRequest};
+enum MountedMeshExtent{Bytes(usize),Graph(usize)}
+
+/// 🌱️ Admits a donated snapshot with its measured byte-source extent.
+pub fn admit_mounted_mesh_preparation(body:&str,source:&mut Option<std::sync::Arc<IfcSnapshot>>,source_bytes:usize,request:&PreparationRequest,doc:&ArtifactView<'_,IfcSnapshot>,output:&mut Option<Ifc4RetainedGeometryRender>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    admit_mounted_mesh(body,source,MountedMeshExtent::Bytes(source_bytes),request,doc,output,cx)
+}
+/// 🌳️ Admits the actual parsed graph under an explicit entity bound.
+pub fn admit_mounted_mesh_graph_preparation(body:&str,source:&mut Option<std::sync::Arc<IfcSnapshot>>,maximum_entities:usize,request:&PreparationRequest,doc:&ArtifactView<'_,IfcSnapshot>,output:&mut Option<Ifc4RetainedGeometryRender>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    admit_mounted_mesh(body,source,MountedMeshExtent::Graph(maximum_entities),request,doc,output,cx)
+}
+fn admit_mounted_mesh(body:&str,source:&mut Option<std::sync::Arc<IfcSnapshot>>,extent:MountedMeshExtent,request:&PreparationRequest,doc:&ArtifactView<'_,IfcSnapshot>,output:&mut Option<Ifc4RetainedGeometryRender>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    let invalid=||ValueError::literal(ValueRefusalKind::InvariantViolated,"IFC4X3 mounted mesh preparation authority changed");
+    if cx.is_cancelled(){return Err(invalid().into());}
+    if cx.should_yield() || cx.fuel_remaining()<4096{return Ok(false);}
+    cx.consume_fuel(4096);
+    let operation=doc.render_operation().ok_or_else(invalid)?;
+    let snapshot=source.as_ref().ok_or_else(invalid)?;
+    let document=doc.parent_document_id().ok_or_else(invalid)?;
+    let identity=&request.identity;
+    if body!=MeshWindowKit::KIND_ID || !request.valid() || !std::ptr::eq(snapshot.as_ref(),doc.snapshot) || identity.standard!=4 || identity.instance!=operation.app_instance_id || identity.revision!=operation.canonical_base_revision || identity.operation!=cx.operation().0 || identity.generation!=cx.generation().0 || identity.source_len as usize!=document.len() || &identity.source[..identity.source_len as usize]!=document.as_bytes() {return Err(invalid().into());}
+    if !cx.retained_work_can_enter(Ifc4RetainedGeometryRender::admission_demand()){return Ok(false);}
+    match extent{MountedMeshExtent::Bytes(bytes)=>Ifc4RetainedGeometryRender::admit(source,bytes,*request,output,cx),MountedMeshExtent::Graph(maximum)=>Ifc4RetainedGeometryRender::admit_graph(source,maximum,*request,output,cx)}
+}
 
 pub struct Ifc4x3RenderWork {
     binding: Option<RenderBinding>,
@@ -22,6 +54,7 @@ pub struct Ifc4x3RenderWork {
 struct RenderBinding {
     source: usize,
     revision: [u8;32],
+    instance: u32,
 }
 
 impl Ifc4x3RenderWork {
@@ -43,15 +76,23 @@ impl Ifc4x3RenderWork {
         GuidedWork::receive(&mut self.guided,&mut self.construction,donor,cx)
     }
     pub fn demand(&self,maximum:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
-        if self.staged{if let Some(work)=&self.guided{return work.demand();}return Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<GuidedWork>()+std::mem::size_of::<Box<GuidedWork>>(),capacity_bytes:std::mem::size_of::<GuidedWork>(),depth:1,..Default::default()});}self.details.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"IFC render details are closed"))?.demands().map(|demand|{let _=maximum;demand})
+        if self.staged{if let Some(work)=&self.guided{return work.demand(maximum);}return Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<GuidedWork>()+std::mem::size_of::<Box<GuidedWork>>(),capacity_bytes:std::mem::size_of::<GuidedWork>(),depth:1,..Default::default()});}self.details.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"IFC render details are closed"))?.demands().map(|demand|{let _=maximum;demand})
     }
 
-    pub fn render(&mut self,body: &str,source:&std::sync::Arc<IfcSnapshot>,doc: &ArtifactView<'_,IfcSnapshot>,view: &semio_plugin::ViewModel,cx: &mut StepContext<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+    pub fn admitted_turn_demand(&self)->Result<Option<(semio_framework_job::OriginalConstructionDemand,u64)>,ValueError>{match &self.guided{Some(work)=>work.admitted_turn_demand(),None=>Ok(None)}}
+
+    #[cfg(test)]
+    pub fn render(&mut self,body:&str,source:&std::sync::Arc<IfcSnapshot>,doc:&ArtifactView<'_,IfcSnapshot>,view:&semio_plugin::ViewModel,cx:&mut StepContext<'_>)->semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree>{
+        let state=Default::default();let hover=Default::default();let peers=Default::default();let drafts=Default::default();
+        self.render_in_context(body,source,doc,view,&InteractionView::new(&state,&hover,&peers,&drafts),cx)
+    }
+
+    pub fn render_in_context(&mut self,body: &str,source:&std::sync::Arc<IfcSnapshot>,doc: &ArtifactView<'_,IfcSnapshot>,view: &semio_plugin::ViewModel,interaction:&InteractionView<'_>,cx: &mut StepContext<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         if !std::ptr::eq(source.as_ref(),doc.snapshot){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"IFC original render source loan changed").into());}
         if body!=if self.staged{semio_plugin::action_staging::STAGED_FORM_BODY_KEY}else{editing::SNAPSHOT_DETAILS_BODY_KEY}{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"IFC retained render body changed").into());}
         if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"IFC original render query cancelled").into());}
         let operation=doc.render_operation().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"IFC retained render query requires canonical source provenance"))?;
-        let binding=RenderBinding{source:doc.snapshot as *const _ as usize,revision:operation.canonical_base_revision};
+        let binding=RenderBinding{source:doc.snapshot as *const _ as usize,revision:operation.canonical_base_revision,instance:operation.app_instance_id};
         if let Some(original)=self.binding{
             if original!=binding{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"IFC retained render source revision or request changed").into());}
         }else{
@@ -63,7 +104,7 @@ impl Ifc4x3RenderWork {
             cx.consume_fuel(1);
             return Ok(None);
         }
-        if self.staged{return self.guided.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"staging.original-donor-required"))?.render(source,doc,binding.revision,view,cx);}
+        if self.staged{return self.guided.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"staging.original-donor-required"))?.render(source,doc,binding.revision,binding.instance,view,interaction,cx);}
         let revision=semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
         let details=self.details.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"IFC render details are closed"))?;
         if !details.advance::<crate::details::Ifc4x3DetailsProfile>(doc.snapshot,revision.0,cx)?{return Ok(None);}

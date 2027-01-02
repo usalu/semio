@@ -165,6 +165,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             .with_committed_render_snapshot(std::sync::Arc::ptr_eq(source, snapshot).then_some(child_composition.document_incarnation))
             .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
             .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
+            .with_streamed_transaction_tool(self.stores.store.open_transaction().map(|open| open.transaction.tool.as_str()))
             .with_instance(self.tools.instance_operation_owner.clone())
             .with_operations(&operation_progress)
             .with_linked_window_config(linked_window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot))).with_linked_window_transient(linked_window_transient.as_ref().map(|authority| &authority.snapshot));

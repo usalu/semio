@@ -102,6 +102,7 @@ fn prepared_curve_projects_fixture_and_enforces_run_boundaries() {
 #[test]
 fn warm_fill_keeps_accepted_poses_and_places_remaining_elements() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("warm-fill.json")).unwrap();
+    let distances = |key: &str| serde_json::from_value::<Vec<f64>>(fixture[key].clone()).unwrap();
     let make = |length| Problem {
         curve: vec![Point { x: 0.0, y: 0.0 }, Point { x: length, y: 0.0 }],
         elements: fixture["sizes"].as_array().unwrap().iter().enumerate().map(|(copy, size)| Element {
@@ -122,7 +123,7 @@ fn warm_fill_keeps_accepted_poses_and_places_remaining_elements() {
         }
     };
     let accepted = placements(Nester::new(make(fixture["oldLength"].as_f64().unwrap())).unwrap());
-    assert_eq!(serde_json::json!(accepted.iter().map(|p| p.distance).collect::<Vec<_>>()), fixture["warmDistances"]);
+    assert_eq!(accepted.iter().map(|p| p.distance).collect::<Vec<_>>(), distances("warmDistances"));
     let next = make(fixture["newLength"].as_f64().unwrap());
     let warm: Vec<_> = accepted.iter().map(|row| WarmPlacement { instance: row.instance, distance: row.distance, angle: row.angle, translation: row.translation }).collect();
     let filled = placements(Nester::with_pins_and_warm(next.clone(), Vec::new(), &warm).unwrap());
@@ -143,8 +144,8 @@ fn warm_fill_keeps_accepted_poses_and_places_remaining_elements() {
         drop(preparation);
     }
     let regular = placements(Nester::new(next).unwrap());
-    assert_eq!(serde_json::json!(filled.iter().map(|p| p.distance).collect::<Vec<_>>()), fixture["filledDistances"]);
-    assert_eq!(serde_json::json!(regular.iter().map(|p| p.distance).collect::<Vec<_>>()), fixture["regularDistances"]);
+    assert_eq!(filled.iter().map(|p| p.distance).collect::<Vec<_>>(), distances("filledDistances"));
+    assert_eq!(regular.iter().map(|p| p.distance).collect::<Vec<_>>(), distances("regularDistances"));
     assert_eq!(filled[0], accepted[0]);
     assert_eq!(filled[2], accepted[1]);
 }
@@ -211,4 +212,51 @@ fn priority_fixture_orders_stably_and_preserves_pins() {
     let mut placed = Vec::new();
     loop { match nester.advance() { Step::Placed(p) => { if p.instance == pin.instance { assert_eq!(p.distance, pin.distance); } placed.push(p.instance.copy); }, Step::Unplaced(_) => {}, Step::Done => break } }
     placed.sort(); assert_eq!(serde_json::json!(placed), fixture["pinned"]["placed"]);
+}
+
+#[test]
+fn incremental_construction_preserves_fixed_order_and_refusals() {
+    let law: Value = serde_json::from_str(include_str!("🧫️fixtures/incremental-construction.json")).unwrap();
+    let make = || Problem {
+        curve: vec![Point { x: 0.0, y: 0.0 }, Point { x: law["curveLength"].as_f64().unwrap(), y: 0.0 }],
+        elements: law["sizes"].as_array().unwrap().iter().enumerate().map(|(i, size)| Element { instance: InstanceId::new(i as u32, 0), start: Point { x: 0.0, y: 0.0 }, end: Point { x: size.as_f64().unwrap(), y: 0.0 } }).collect(),
+        gap: law["gap"].as_f64().unwrap(),
+    };
+    let pins: Vec<_> = law["pinDistances"].as_array().unwrap().iter().enumerate().map(|(i, distance)| Pin { instance: InstanceId::new(i as u32, 0), distance: distance.as_f64().unwrap() }).collect();
+    for credit in law["credits"].as_array().unwrap() {
+        let mut preparation = NesterPreparation::new(make(), pins.clone());
+        assert!(preparation.advance(0).unwrap().is_none());
+        let credit = credit.as_u64().unwrap() as usize;
+        let mut steps = 0;
+        let mut nester = loop {
+            let (before, total) = preparation.progress();
+            let ready = preparation.advance(credit).unwrap();
+            let (after, current_total) = preparation.progress();
+            assert_eq!(current_total, total);
+            assert!((1..=credit).contains(&(after - before)));
+            if let Some(nester) = ready {
+                assert_eq!(after, total);
+                break nester;
+            }
+            steps += 1;
+            assert!(steps < total);
+        };
+        for expected in law["expectedDistances"].as_array().unwrap() { let Step::Placed(actual) = nester.advance() else { panic!("expected placement") }; assert_eq!(actual.distance, expected.as_f64().unwrap()); }
+        assert_eq!(nester.advance(), Step::Done);
+    }
+    let mut invalid = make(); invalid.gap = f64::NAN; invalid.curve.clear(); invalid.elements[0].end = invalid.elements[0].start;
+    assert!(matches!(Nester::with_pins(invalid, pins.clone()), Err(Refusal::Gap)));
+    let mut invalid = make(); invalid.curve.clear(); invalid.elements[0].end = invalid.elements[0].start;
+    assert!(matches!(Nester::with_pins(invalid, pins.clone()), Err(Refusal::Curve)));
+    let mut invalid = make(); invalid.elements[0].end = invalid.elements[0].start; invalid.elements[1].instance = invalid.elements[0].instance;
+    assert!(matches!(Nester::with_pins(invalid, pins.clone()), Err(Refusal::Element)));
+    let mut invalid = make(); invalid.elements[1].instance = invalid.elements[0].instance;
+    assert!(matches!(Nester::with_pins(invalid, pins.clone()), Err(Refusal::Duplicate)));
+    let invalid_pins = vec![pins[0], pins[0]];
+    let mut preparation = NesterPreparation::new(make(), invalid_pins);
+    assert!(matches!(preparation.advance(usize::MAX), Err(Refusal::Pin)));
+    assert!(matches!(preparation.advance(1), Err(Refusal::Pin)));
+    while !preparation.retire(1) {}
+    assert!(preparation.advance(usize::MAX).unwrap().is_none());
+    assert!(matches!(Nester::with_pins(make(), vec![pins[0], Pin { distance: 2.0, ..pins[1] }]), Err(Refusal::Pin)));
 }

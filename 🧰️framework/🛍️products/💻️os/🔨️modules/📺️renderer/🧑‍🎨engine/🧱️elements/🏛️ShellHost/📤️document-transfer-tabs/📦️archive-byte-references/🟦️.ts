@@ -1,17 +1,31 @@
 import type { AppDefinition } from "@semio-tech/framework";
-import { appDeclaresByteFilesV1 as archiveDeclaresByteFilesV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
-import { isByteReference, parseStoredReferenceLine, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { appDeclaresByteFilesV1 as archiveDeclaresByteFilesV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/📜️declaration.ts";
+import { BYTE_FILE_URL_SCHEME, ENVELOPE_REFERENCES_MAXIMUM_BYTES, isByteReference, parseByteFileUrl, parseStoredReferenceLine, storedReferenceLine, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import type { DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import type { PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
-import { decodeArchiveByteFileReferencesV1 } from "../🫧️byte-files/🟦️.ts";
-import { ENVELOPE_REFERENCES_MAXIMUM_BYTES, storedReferenceLine } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { decodeCurrentByteReferencesV1 } from "@semio-tech/framework/browser-bundle/document-query";
+import schema from "./📜️member-references-v2.schema.json" with { type: "json" };
+import { decodeCurrentByteReferencesV1 } from "../../../../../../../../../🔨️modules/🌐️browser-bundle/🔍️document-query/current-byte-files.ts";
 
 type Control = Readonly<{ signal: AbortSignal; progress?: (completed: number, total: number | null) => void }>;
 type ArchiveApp = Pick<AppDefinition, "id" | "commands"> & Partial<Pick<AppDefinition, "modes">>;
 type ArchiveHandle = Pick<PluginWasmHandle, "createApp" | "destroyApp" | "loadAppDocumentArchive" | "readDecodedState">;
 
 export { archiveDeclaresByteFilesV1 };
+
+const MAXIMUM_REFERENCES = schema.definitions.references.maxItems;
+
+/** 🧾️ Decodes the bounded byte-reference receipt returned by the owning document query. */
+export function decodeArchiveByteFileReferencesV1(value: unknown): ByteReference[] {
+  const invalid = () => new Error("archive-byte-files.invalid-receipt");
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 2 || !("version" in value) || value.version !== 1 || !("references" in value) || !Array.isArray(value.references) || value.references.length > MAXIMUM_REFERENCES) throw invalid();
+  const roots = new Set<string>();
+  return value.references.map((reference: unknown) => {
+    const file = typeof reference === "string" ? parseByteFileUrl(BYTE_FILE_URL_SCHEME + reference) : null;
+    if (file === null || roots.has(file.root)) throw invalid();
+    roots.add(file.root);
+    return file;
+  });
+}
 
 type MemberReceipt = { ordinal: number; reference: unknown; owner: unknown; references: unknown };
 
@@ -31,7 +45,7 @@ function sameOwner(value: unknown, expected: DocumentArchivePack["members"][numb
 export function decodeArchiveMemberByteReferencesV2(value: unknown, archive: DocumentArchivePack) {
   const invalid = () => new Error("archive-byte-files.invalid-member-receipt");
   if (!exactFields(value, ["version", "references", "members"]) || value.version !== 2 || !Array.isArray(value.members) || value.members.length !== archive.members.length) throw invalid();
-  if (!Array.isArray(value.references) || value.references.length > 1024) throw invalid();
+  if (!Array.isArray(value.references) || value.references.length > MAXIMUM_REFERENCES) throw invalid();
   let count = value.references.length;
   const references = decodeArchiveByteFileReferencesV1({ version: 1, references: value.references });
   const roots = new Map(references.map(reference => [reference.root, reference]));
@@ -39,19 +53,19 @@ export function decodeArchiveMemberByteReferencesV2(value: unknown, archive: Doc
     const expected = archive.members[index]!;
     const member = value.members[index] as MemberReceipt;
     if (!exactFields(member, ["ordinal", "reference", "owner", "references"]) || member.ordinal !== expected.ordinal || !sameArtifact(member.reference, expected.reference) || !sameOwner(member.owner, expected.owner)) throw invalid();
-    if (!Array.isArray(member.references) || (count += member.references.length) > 1024) throw invalid();
+    if (!Array.isArray(member.references) || (count += member.references.length) > MAXIMUM_REFERENCES) throw invalid();
     for (const reference of decodeArchiveByteFileReferencesV1({ version: 1, references: member.references })) {
       const previous = roots.get(reference.root);
       if (previous && previous.byteSize !== reference.byteSize) throw invalid();
       roots.set(reference.root, reference);
-      if (roots.size > 1024) throw invalid();
+      if (roots.size > MAXIMUM_REFERENCES) throw invalid();
     }
   }
   return [...roots.values()].sort((a, b) => a.root < b.root ? -1 : a.root > b.root ? 1 : 0);
 }
 
 /** 🔎️ Reads byte-file references from an already admitted exact archive instance. */
-export async function readArchiveByteReferencesV1(handle: ArchiveHandle, instance: number, archive: DocumentArchivePack, signal: AbortSignal) {
+export async function readArchiveByteReferencesV1(handle: Pick<ArchiveHandle, "readDecodedState">, instance: number, archive: DocumentArchivePack, signal: AbortSignal) {
   signal.throwIfAborted();
   const value = await handle.readDecodedState(instance, { part: archive.members.length ? "archive-byte-references-v2" : "archive-byte-references-v1" });
   signal.throwIfAborted();
@@ -101,7 +115,7 @@ export async function archiveByteFileLinesV1(handle: Pick<ArchiveHandle, "readDe
   const known = byInstance.get(instance) ?? new Set<string>();
   byInstance.set(instance, known);
   try {
-    const lines = byteReferenceLinesV1(archive.members.length ? await readArchiveByteReferencesV1(handle as ArchiveHandle, instance, archive, signal) : await readCurrentByteReferencesV1(handle, instance, signal));
+    const lines = byteReferenceLinesV1(archive.members.length ? await readArchiveByteReferencesV1(handle, instance, archive, signal) : await readCurrentByteReferencesV1(handle, instance, signal));
     for (const line of lines) known.add(line);
     return lines;
   } catch (error) {

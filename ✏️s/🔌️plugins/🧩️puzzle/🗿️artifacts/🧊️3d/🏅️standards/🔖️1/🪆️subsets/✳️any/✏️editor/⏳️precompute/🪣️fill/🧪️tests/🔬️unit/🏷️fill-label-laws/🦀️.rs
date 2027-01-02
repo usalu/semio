@@ -1,7 +1,7 @@
 /// 🏷️ Fill label laws: the incremental label index equals the peer scan on a large synthetic peer set, stays equal across retractions, and the typed object conversions equal the value-tree detour they replaced.
 
 fn label_law_peer(kind: Option<&str>, label: Option<&str>) -> semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dObject {
-    semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dObject { id: "peer".into(), anchor: Default::default(), label: label.map(str::to_string), object_kind: kind.map(str::to_string), origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false }
+    semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dObject { representation_id: None, id: "peer".into(), anchor: Default::default(), label: label.map(str::to_string), object_kind: kind.map(str::to_string), origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false }
 }
 
 fn label_law_next(state: &mut u64, bound: u64) -> u64 {

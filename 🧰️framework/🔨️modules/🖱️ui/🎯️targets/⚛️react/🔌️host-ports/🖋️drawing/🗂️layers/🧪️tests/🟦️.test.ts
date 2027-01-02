@@ -8,6 +8,7 @@ import fixture from "./🔣️.json";
 import { certifiedEdgeBounds } from "../../🔭️view/🎞️fit/🟦️.ts";
 import { Slices } from "../../⏱️slices/🟦️.ts";
 import { anchorLayer } from "../🟦️.ts";
+import { iconRasterPlan } from "../../../🖼️raster/🟦️.ts";
 
 function sceneFor(objects: typeof fixture.objects): Scene {
   const scene = new Scene();
@@ -30,13 +31,13 @@ test("layer exclusion has the same drawing as physical removal, also after a cac
     assetUrl: "models.glb", width: 100, height: 100, format: "svg",
     camera: { projection: "orthographic", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], zoom: 15 }, section,
   };
-  const filtered = { ...request, drawing: { layerMappings: [{ source: fixture.excluded, visible: false }] } };
   const scene = sceneFor(fixture.objects);
   const camera = buildIconCamera(request);
   const options = { stroke: "#000000", cache: { model: scene, pose: "same pose" } };
   const expected = await drawIconSvg(sceneFor(fixture.objects.filter(({ layer }) => layer !== fixture.excluded)), camera, request, { stroke: options.stroke });
   expect(expected).toContain('section-fills');
   const full = await drawIconSvg(scene, camera, request, options);
+  const filtered = { ...request, drawing: { layerMappings: [{ source: fixture.excluded, visible: false }] } };
   expect(await drawIconSvg(scene, camera, filtered, options)).toBe(expected);
   expect(await drawIconSvg(scene, camera, request, options)).toBe(full);
 });
@@ -47,12 +48,12 @@ for (const projection of ["orthographic", "perspective"] as const) {
       assetUrl: "models.glb", width: 100, height: 100, format: "svg",
       camera: { projection, position: [1, 1, 10], target: [0, 0, 0], up: [0, 1, 0], zoom: 1 }, fit: { enabled: true },
     };
-    const filtered = { ...request, drawing: { layerMappings: [{ source: fixture.excluded, visible: false }] } };
     const all = sceneFor(fixture.objects);
     const visible = sceneFor(fixture.objects.filter(({ layer }) => layer !== fixture.excluded));
     const expected = iconRenderCameraPose(request, visible);
     const full = iconRenderCameraPose(request, all);
     expect(full).not.toEqual(expected);
+    const filtered = { ...request, drawing: { layerMappings: [{ source: fixture.excluded, visible: false }] } };
     expect(iconRenderCameraPose(filtered, all)).toEqual(expected);
     expect(iconRenderCameraPose(request, all)).toEqual(full);
 
@@ -232,4 +233,17 @@ test("fit composes instance and parent transforms before bounding", async () => 
     actual.target.forEach((value, i) => expect(value).toBeCloseTo(expected.target[i]!, 5));
     expect(actual.zoom).toBeCloseTo(expected.zoom!, 5);
   }
+});
+
+test("a transparent fill override does not remove linework or disable shaded raster", async () => {
+  const request: IconRenderRequest = {
+    assetUrl: "models.glb", width: 100, height: 100, format: "svg",
+    camera: { projection: "orthographic", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], zoom: 15 },
+    drawing: { layerMappings: [{ source: fixture.objects[0]!.layer, ...fixture.transparentFillMapping }] },
+  };
+  const drawing = await drawIconSvg(sceneFor(fixture.objects.slice(0, 1)), buildIconCamera(request), request, { stroke: "#000000" });
+  expect(drawing).toContain('id="visible-lines"');
+  const plan = iconRasterPlan(request);
+  expect(plan.surfaces).toBe(true);
+  expect(plan.layerOpacity.get(fixture.objects[0]!.layer)).toBe(0);
 });

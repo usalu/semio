@@ -63,6 +63,25 @@ fn dispatch_fault_names_code(error: &str, code: &str) -> bool {
 }
 
 impl PrefsState {
+    /// 🎧️ Resolves a correlated media refusal against its mounted source application's declared notices.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_media_fault_notice(&self, refusal: &semio_renderer_wgpu_program_bridge::ProgramFault, app: &AppDefinition, plugin_id: &str, instance: u32) -> Option<String> {
+        let fault = refusal.fault.as_ref()?;
+        if fault.origin != semio_framework::FaultOrigin::App || !semio_framework::manifest::is_fault_notice_code(&fault.code.0) {
+            return None;
+        }
+        let instance = instance.to_string();
+        if fault.scope.as_ref().is_some_and(|scope| {
+            scope.app_id.as_deref().is_some_and(|id| id != app.id.as_str())
+                || scope.plugin_id.as_deref().is_some_and(|id| id != plugin_id)
+                || scope.instance_id.as_deref().is_some_and(|id| id != instance.as_str())
+        }) {
+            return None;
+        }
+        semio_framework::manifest::fault_notice_text(&app.fault_notices, &fault.code.0, None, self.active_terminology(), self.active_locale())
+            .filter(|text| !text.trim().is_empty() && text.chars().count() <= 512)
+    }
+
     /// 🧯️ The dispatch-fault funnel: one failed `dispatch_action` becomes one banner, classified the
     /// way React's three call sites classify theirs. This replaces parking the string in
     /// `self.error`, which never cleared and sat in the bottom-left corner far from the gesture.

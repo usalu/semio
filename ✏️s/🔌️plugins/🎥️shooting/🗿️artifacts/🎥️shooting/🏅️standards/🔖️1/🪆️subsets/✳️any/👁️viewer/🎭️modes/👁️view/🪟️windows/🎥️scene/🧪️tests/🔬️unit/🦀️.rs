@@ -74,8 +74,9 @@ fn viewer_shows_ordered_shot_sources_and_marks_cutters() {
         shot.sources = case["sources"].as_array().map(|sources| sources.iter().map(|entry| crate::ShootingShotSource {
             asset_id: entry["id"].as_str().unwrap().into(), role: (entry["role"] == "cutter").then(|| "cutter".into()), opacity: entry["opacity"].as_f64(),
         }).collect());
-        let models = super::shown_models(&snapshot, Some(&shot));
-        let instances: serde_json::Value = serde_json::from_str(&super::world_instances_json(&models)).unwrap();
+        let node = render(&snapshot, Some(&shot), semio_plugin::Locale::En).expect("viewer scene");
+        let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
+        let instances: serde_json::Value = serde_json::from_str(&scene.instances_json).unwrap();
         let actual = instances.as_array().unwrap().iter().map(|instance| instance["id"].as_str().unwrap()).collect::<Vec<_>>();
         let expected = case["expected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
         let highlighted = instances.as_array().unwrap().iter().filter(|instance| instance["highlighted"] == true).map(|instance| instance["id"].as_str().unwrap()).collect::<Vec<_>>();
@@ -85,7 +86,8 @@ fn viewer_shows_ordered_shot_sources_and_marks_cutters() {
         let opacity = instances.as_array().unwrap().iter().map(|instance| instance["opacity"].as_f64().unwrap()).collect::<Vec<_>>();
         let expected_opacity = case["opacities"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect::<Vec<_>>();
         assert_eq!(opacity, expected_opacity);
-        let meshes: serde_json::Value = serde_json::from_str(&super::world_meshes_json(&models)).unwrap();
+        let meshes: serde_json::Value = serde_json::from_str(&scene.meshes_json).unwrap();
         assert_eq!(meshes.as_array().unwrap().len(), expected.len() + 1);
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("retire viewer scene");
     }
 }

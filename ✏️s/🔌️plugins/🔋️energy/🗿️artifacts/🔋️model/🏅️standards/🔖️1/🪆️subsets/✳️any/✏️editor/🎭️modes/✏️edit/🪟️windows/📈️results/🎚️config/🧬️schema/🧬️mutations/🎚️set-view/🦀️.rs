@@ -25,6 +25,7 @@ impl protocol::MutationKind<EnergyResultsWindowConfig, EnergyResultsWindowConfig
 
 impl protocol::ColdMutationKind<EnergyResultsWindowConfig, EnergyResultsWindowConfigMutation> for SetView {
     fn diff(&self, base: &EnergyResultsWindowConfig) -> protocol::MutationOutcome<EnergyResultsWindowConfigDiff> {
+        if !self.view.is_valid() { return protocol::MutationOutcome::error("mutation.invalid-view", "The results view contains invalid or oversized values.", ["view"]); }
         if base.view == self.view {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The results window already holds this view.");
         }

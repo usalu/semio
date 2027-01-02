@@ -253,9 +253,8 @@ fn group_drag_rejects_all_rows_when_any_peer_moves() {
     pinned.placements.iter_mut().find(|row| row.key() == grabbed[0].key()).unwrap().pinned = !grabbed[0].pinned;
     let mut rows = grabbed.clone();
     reconcile_drag_rows(&pinned, &grabbed, &mut rows);
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0].pinned, !grabbed[0].pinned);
-    let mut conflict = pinned.clone();
+    assert!(rows.is_empty());
+    let mut conflict = original.clone();
     conflict.placements.iter_mut().find(|row| row.key() == grabbed[1].key()).unwrap().pose.x += fixture["peerShift"].as_f64().unwrap();
     let mut rows = grabbed.clone();
     reconcile_drag_rows(&conflict, &grabbed, &mut rows);

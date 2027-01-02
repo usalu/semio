@@ -375,6 +375,23 @@
             "group": "state",
             "order": 100
           }
+        },
+        "representationId": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Mesh URL",
+              "de": "Mesh-URL"
+            },
+            "description": {
+              "en": "Address of the file, e.g. an https or data URL.",
+              "de": "Adresse der Datei, z. B. eine https- oder data-URL."
+            },
+            "group": "source",
+            "order": 70
+          }
         }
       },
       "x-semio-ui": {

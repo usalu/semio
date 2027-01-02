@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
+import { NATURAL_FILE_PORT_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
+import { encodePackValue } from "@semio-tech/framework/packs";
 import { buildScopeState } from "../📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 import fixture from "./natural-save-task.json";
 
@@ -28,6 +29,14 @@ function harness(app = { id: "example", windowKinds: [] as { id: string; bodyKey
 }
 
 const exportTask = { lane: fixture.lane, owner: fixture.owner };
+const exportedFile = {
+  descriptor: encodePackValue({
+    portId: NATURAL_FILE_PORT_ID,
+    kindId: fixture.format.formatKind,
+    wire: { kind: "binary", format_kind: fixture.format.formatKind },
+  }),
+  data: Uint8Array.of(2),
+};
 
 test("natural save publishes an export task and clears it after refusal", async () => {
   const { core, transfers, tasks, seen, save } = harness();
@@ -71,7 +80,7 @@ for (const interruption of fixture.interruptions) test(`natural save releases de
     expect(core.documentTransferFlightRef.current).toBe(true);
     if (interruption === "cancel") transfers.current.values().next().value!.abort.abort();
     else core.loadedPluginsRef.current = [];
-    exported.resolve({ descriptor: Uint8Array.of(1), data: Uint8Array.of(2) });
+    exported.resolve(exportedFile);
     await saving;
     expect(click).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledOnce();
@@ -79,7 +88,7 @@ for (const interruption of fixture.interruptions) test(`natural save releases de
     expect(tasks.current).toEqual([]);
     expect(core.documentTransferFlightRef.current).toBe(false);
   } finally {
-    exported.resolve({ descriptor: Uint8Array.of(1), data: Uint8Array.of(2) });
+    exported.resolve(exportedFile);
     await saving;
     click.mockRestore();
   }

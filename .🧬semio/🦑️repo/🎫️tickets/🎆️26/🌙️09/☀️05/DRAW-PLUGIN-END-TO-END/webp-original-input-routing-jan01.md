@@ -1,0 +1,18 @@
+# Original input and image route follow-up
+
+Read-only source trace; no runtime or build.
+
+## Guest donor and funded worker
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🛂️guest.rs:192–205`: `current_input` validates the borrowed Original source, latches cancellation when the full live loan no longer matches or the context cancels, errors on cancellation, and returns None on yield. It returns the format input independent of whether `input.bytes` still contains its original owner. After `WebpDecodeJob::admit_paged` successfully takes the ControlledRetirement donor, later `current_input` may return Some but its bytes owner is empty. Track decoder admission as explicit retained state; never try to admit or sniff that donor again. Before success, an insufficient grant/work returns None and must leave the donor untouched.
+
+Use the full operation/generation/instance/document/base-revision loan as reserved-image does. Bind the worker's `OriginalSourceBinding` once, validate on advance and close, call paged admission and each decode through `cx.with_original_source_effect`, debit actual performed work and consume the returned retained progress, honoring yield/cancel and each next depth/work/capacity demand. Transfer output only when funded. Include the WebP worker in `begin_close`, demand, close and terminal checks; input close handles only the donor still in its owner (guest.rs:207–227), so a transferred decoder source must be retired by the worker. Source/format errors after ownership movement need controlled retirement; no replay of accepted transfers.
+
+## Actual routes
+
+- Draw `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs:174–189` issues `RawMediaIntent` and an `originalMedia` file-open effect for **addLayer kind=image**, one file, PNG/JPEG accept. Its reserved worker expects `ArtifactReservedToolInput::OriginalPicker`. This is a concrete picker-origin route, conditional on host dispatch and current operation.
+- Native wgpu `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs:437–460` handles RequestFileOpen. On non-wasm, it tries `queue_original_media` first (which requires `args.originalMedia`, sibling `🎞️original-picker.rs:56–70`), then natural-file. On wasm it tries natural-file first. Thus a generic RequestFileOpen alone does not imply OriginalPicker.
+- React/browser `🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts:360–373,412–440,505–522` recognizes an `originalMedia` effect; signed actor or plugin ingress is selected unless the actor-null, no-hub local picture-port fallback applies. With no originalMedia argument it resolves `naturalFileActionV1` and sends selected/preselected files through `sendNaturalFilesToActionV1`.
+- Browser canvas drops `🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx:156–180` content-route declared media ports, then send a system-media paste; `🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts:233–253` routes grouped files into `pastedMediaImportEffectV1`. That helper (`🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts:123–129`) creates preselected RequestFileOpen with placement args, not an originalMedia token; absent another explicit transition, it follows natural-file routing. The separate dropped-pick guard in document-load-effects:365–366 shows an original-media drop can be recognized when already armed, but this trace does not establish that ordinary canvas drop creates that token.
+
+Test the exact actual host/actor route and drop-to-reserved transition rather than treating a passing direct worker as proof of all journeys.

@@ -43,11 +43,12 @@ test("an encoded result can be delivered again without repeating a guest mutatio
   };
   const dispatcher = new ReservationActionDispatch({
     session: {
-      child, originalMediaTransfer: new SignedOriginalMediaTransfer(media), mutationBarrier: new ActorMutationBarrierV1(8),
+      child, abort: new AbortController(), documentBindingGeneration: 1n,
+      originalMediaTransfer: new SignedOriginalMediaTransfer(media), mutationBarrier: new ActorMutationBarrierV1(8),
       pendingUiPatch: null, viewRefresh: null, lastActionSequence: 0, generation: BigInt(owner.activationGeneration),
       lease: { fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain" } }) },
       renderedSurfaceRevisions: new Map([["terrain", owner.surfaceRevision]]), documentBinding: {}, documentBackboneReady: true,
-      coldApplied: {}, coldTransfer: null, artifact: { artifactBootstrap: null, artifactRebootstrapRequired: false, requiredTailFrontier: null },
+      coldApplied: {}, coldTransfer: null, artifact: { openClientInstanceId: clientInstanceId, artifactBootstrap: null, artifactRebootstrapRequired: false, requiredTailFrontier: null },
     },
     backbone: { assertDocumentOwnerCurrent() {} },
     lanes: {

@@ -1,5 +1,13 @@
 //! 📬️ Kernel replay vocabulary: mounted product replay admission, recovery and refusal registries, typed operation result pages and the exchange and response slots.
-use super::*;
+use semio_framework::kernel::{Effect, JobPlacement, TurnResult};
+use semio_framework_actor::{ActorId, JobOperation, JobReplayRecordHeader, JobReplayRequest, JobReplayRoute, JobTurn, Lane, JOB_PROGRESS_ACTIVE_CAPACITY};
+use semio_renderer_wgpu_contracts::ProgramFault;
+use semio_os_kernel as protocol;
+use std::future::Future;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::task::Waker;
+use ui_contract::{SurfaceId, UiDocumentLease, UiFixedList, UI_DOCUMENT_LEASE_SLOTS};
 
 #[path = "🔁️spawn-recovery/🦀️.rs"]
 mod spawn_and_recovery;

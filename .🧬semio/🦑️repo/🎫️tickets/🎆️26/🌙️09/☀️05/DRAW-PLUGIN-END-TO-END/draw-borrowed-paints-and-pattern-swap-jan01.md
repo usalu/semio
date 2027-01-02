@@ -1,0 +1,9 @@
+# Borrowed Draw paint and image replacement
+
+The original Draw graph now lends pattern asset keys, tile size and transform in both Rust and TypeScript. It also exposes conic gradients with center, angle and indexed stops. These are transient descriptors over the admitted drawing. The SVG media port already writes full pattern tiles and uses a separate path. Layout scene composition still explicitly declines nonsolid embedded paint. STEP now distinguishes an unsupported image pattern from a gradient, and validation occurs before the traversal enters the node so a retry gives the same error. A neutral STEP fixture covers both paint refusals, retry and close.
+
+The inspector keeps existing tile dimensions and transform when switching a fill to a different source image. It labels the active asset and omits the redundant apply action. Initial application still uses the image dimensions. The inspector regression covers the initial and replacement choices and the active row. The edit operation already preserves the existing transform.
+
+Pattern and conic use shared Rust and TypeScript fixture cases. The registered Bun test of the borrowed graph passed with Three.js as its affine oracle in `20270101T053454057Z-40256-wv5p3a`. The two missing Rust provenance inputs were caught by a failing source-policy test in `20270101T053040363Z-70548-aslm0r`; all four policy tests then passed in `20270101T053046289Z-76843-4fg54g`. Only the compiled Rust sources were added to the signed native producer roster.
+
+The native tests and signed candidate are still waiting for managed capacity. The Layout IO limits check also reports that the existing aggregate exceeds its 32-file, 262,144-byte and 4,000-line limits. This patch does not add a Layout Rust source file. The Pages checkout still contains the previous preview. No publishing or git mutation has taken place.

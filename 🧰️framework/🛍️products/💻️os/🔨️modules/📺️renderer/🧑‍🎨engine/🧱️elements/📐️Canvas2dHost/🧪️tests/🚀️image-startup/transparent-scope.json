@@ -1,0 +1,14 @@
+{
+  "hidden": "hidden-tile",
+  "shared": "shared-tile",
+  "mask": "mask-image",
+  "initial": [
+    "mask-image",
+    "shared-tile"
+  ],
+  "afterReveal": [
+    "mask-image",
+    "shared-tile",
+    "hidden-tile"
+  ]
+}

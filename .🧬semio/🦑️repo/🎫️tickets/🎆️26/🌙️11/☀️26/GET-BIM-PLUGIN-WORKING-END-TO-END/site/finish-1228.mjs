@@ -7,13 +7,14 @@ import { homedir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { pageScript } from "./page-start.js";
+import { maximumPagesAssetBytes as hostLimit } from "./range.mjs";
 import { BUNDLES, TREES, kept, normalizeVite, readPinnedReleaseV1, release, startup } from "./release.mjs";
 import patterns from "./startup-1228.json";
 import { assertPackagePaths, packagedPaths, selectedFiles } from "./packaging.mjs";
 import { writeCandidate } from "./compact-candidate.mjs";
 import { oldRootPinsV1 } from "./upgrade-custody.mjs";
 import { deriveHistoricalAliasesV1 } from "./historical-alias.mjs";
-const [root, bundle, out, ...args] = process.argv.slice(2), hostLimit = 100_000_000;
+const [root, bundle, out, ...args] = process.argv.slice(2);
 if (!root || !bundle || !out) throw new Error("Usage: finish-1228.mjs ROOT BUNDLE OUTPUT [--previous RELEASE_JSON SHA256 ... --baseline BASELINE_JSON SHA256 --checkout CHECKOUT]");
 const previous = [], historical = [], options = {};
 for (let index = 0; index < args.length;) {

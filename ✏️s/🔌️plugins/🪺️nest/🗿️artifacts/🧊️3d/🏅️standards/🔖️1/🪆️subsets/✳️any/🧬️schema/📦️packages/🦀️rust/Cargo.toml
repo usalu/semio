@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-nest-3d-snapshot = { path = "../../📸️snapshot/📦️packages/🦀️rust" }
 semio-s-plugin-nest-solid = { path = "../../../../../../../../../⚙️engine/🔷️solid/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-os-store-one-item = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }

@@ -83,59 +83,81 @@ export const zipEnding = (count: number, size: number, offset: number, comment: 
   return end;
 };
 
-/** 🗜️ Packs entries into a ZIP archive with stored (uncompressed) members. */
-export function writeZip(entries: readonly ZipEntry[], comment = ""): Uint8Array {
-  const parts: Uint8Array[] = [];
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  for (const entry of entries) {
-    const { local, directory } = zipRecord(entry, offset);
-    parts.push(local, entry.bytes);
-    central.push(directory);
-    offset += local.length + entry.bytes.length;
+const ZIP_COPY_BYTES = 256 << 10;
+const MAX_ZIP_SIZE = 0xffff_ffff;
+
+function* storedZipSteps(entries: readonly ZipEntry[], comment: string): Generator<void, Uint8Array> {
+  if (entries.length > 0xffff) throw new RangeError("ZIP32 member count exceeded");
+  const members: { bytes: Uint8Array; length: number; local: Uint8Array; directory: Uint8Array }[] = [];
+  let offset = 0, directorySize = 0;
+  for (const { name, bytes } of entries) {
+    const length = bytes.length;
+    const { local, directory } = zipRecordFromMetadata({ name, method: 0, crc: 0, payloadSize: length, originalSize: length }, offset);
+    if (local.length - 30 > 0xffff) throw new RangeError("ZIP32 member name is too long");
+    offset += local.length + length;
+    directorySize += directory.length;
+    if (offset + directorySize > MAX_ZIP_SIZE) throw new RangeError("ZIP32 archive size exceeded");
+    members.push({ bytes, length, local, directory });
+    yield;
   }
-  const size = central.reduce((sum, part) => sum + part.length, 0);
-  const all = [...parts, ...central, zipEnding(entries.length, size, offset, comment)];
-  const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of all) {
-    out.set(part, at);
-    at += part.length;
+  const ending = zipEnding(members.length, directorySize, offset, comment);
+  if (ending.length - 22 > 0xffff) throw new RangeError("ZIP32 comment is too long");
+  const size = offset + directorySize + ending.length;
+  if (size > MAX_ZIP_SIZE) throw new RangeError("ZIP32 archive size exceeded");
+  const output = new Uint8Array(size);
+  const view = new DataView(output.buffer);
+  let at = 0, directoryAt = offset;
+  for (const { bytes, length, local, directory } of members) {
+    const headerAt = at;
+    output.set(local, at);
+    at += local.length;
+    let checksum = 0;
+    for (let from = 0; from < length; from += ZIP_COPY_BYTES) {
+      const count = Math.min(ZIP_COPY_BYTES, length - from);
+      const chunk = bytes.subarray(from, from + count);
+      if (chunk.length !== count) throw new RangeError("ZIP member length changed while writing");
+      output.set(chunk, at);
+      checksum = crc32(output.subarray(at, at + count), checksum);
+      at += count;
+      yield;
+    }
+    view.setUint32(headerAt + 14, checksum, true);
+    output.set(directory, directoryAt);
+    view.setUint32(directoryAt + 16, checksum, true);
+    directoryAt += directory.length;
+    yield;
   }
-  return out;
+  output.set(ending, directoryAt);
+  return output;
 }
 
-/** 🤝️ Packs stored ZIP members in bounded steps, allowing cancellation between steps. */
-export async function writeZipCooperatively(
-  entries: readonly ZipEntry[], control: { signal: AbortSignal; yieldToHost: () => Promise<void> }, comment = "",
-): Promise<Uint8Array> {
-  const pause = async () => { control.signal.throwIfAborted(); await control.yieldToHost(); control.signal.throwIfAborted(); };
-  const parts: Uint8Array[] = [], central: Uint8Array[] = [];
-  let offset = 0;
-  for (const entry of entries) {
-    let crc = 0;
-    for (let at = 0; at < entry.bytes.length; at += 65536) {
-      crc = crc32(entry.bytes.subarray(at, at + 65536), crc);
-      await pause();
-    }
-    const { local, directory } = zipRecordFromMetadata({ name: entry.name, method: 0, crc, payloadSize: entry.bytes.length, originalSize: entry.bytes.length }, offset);
-    parts.push(local, entry.bytes);
-    central.push(directory);
-    offset += local.length + entry.bytes.length;
-    await pause();
-  }
-  const size = central.reduce((sum, part) => sum + part.length, 0);
-  const all = [...parts, ...central, zipEnding(entries.length, size, offset, comment)];
-  const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of all) for (let start = 0; start < part.length; start += 65536) {
-    const chunk = part.subarray(start, start + 65536);
-    out.set(chunk, at);
-    at += chunk.length;
-    await pause();
-  }
+/** 🗜️ Packs entries into a ZIP archive with stored members. */
+export function writeZip(entries: readonly ZipEntry[], comment = ""): Uint8Array {
+  const steps = storedZipSteps(entries, comment);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** ⏳️ Packs stored ZIP members in bounded steps and withholds an aborted archive. */
+export async function writeZipCooperatively(entries: readonly ZipEntry[], control: {
+  readonly signal: AbortSignal;
+  readonly yieldToHost: () => Promise<void>;
+}, comment = ""): Promise<Uint8Array> {
   control.signal.throwIfAborted();
-  return out;
+  await control.yieldToHost();
+  const steps = storedZipSteps(entries, comment);
+  let started = performance.now(), events = 0;
+  for (;;) {
+    control.signal.throwIfAborted();
+    const step = steps.next();
+    if (step.done) return step.value;
+    if (++events === 16 || performance.now() - started >= 4) {
+      await control.yieldToHost();
+      events = 0;
+      started = performance.now();
+    }
+  }
 }
 
 const zipText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

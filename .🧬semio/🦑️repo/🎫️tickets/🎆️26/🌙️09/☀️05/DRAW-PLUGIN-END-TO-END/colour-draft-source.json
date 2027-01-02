@@ -1,0 +1,29 @@
+[
+  {
+    "name": "new colour",
+    "sourceId": "paint-a",
+    "sourceValue": "#ff0000",
+    "nextId": "paint-a",
+    "nextValue": "#0000ff",
+    "draft": "#00ff00",
+    "pick": null
+  },
+  {
+    "name": "new control",
+    "sourceId": "paint-a",
+    "sourceValue": "#ff0000",
+    "nextId": "paint-b",
+    "nextValue": "#ff0000",
+    "draft": "#00ff00",
+    "pick": null
+  },
+  {
+    "name": "same owner",
+    "sourceId": "paint-a",
+    "sourceValue": "#ff0000",
+    "nextId": "paint-a",
+    "nextValue": "#ff0000",
+    "draft": "#00ff00",
+    "pick": "#00ff00"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {"value":{"z":12,"ä":34,"a":56},"members":[["z",12],["ä",34],["a",56]]},
+  {"value":{},"members":[]},
+  {"value":[12],"members":null},
+  {"value":12,"members":null}
+]

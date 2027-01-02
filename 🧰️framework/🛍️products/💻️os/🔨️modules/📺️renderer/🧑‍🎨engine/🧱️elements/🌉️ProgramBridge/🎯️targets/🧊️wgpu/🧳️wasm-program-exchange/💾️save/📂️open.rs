@@ -14,7 +14,10 @@ pub async fn import_media(
     let sequence = next_seq();
     let command = import_command(sequence, declaration, bytes)?;
     let outcome = exchange(client, instance, vec![command]).await.map_err(|error| error.to_string())?;
-    match super::driver::one_save_reply(outcome.frames, sequence, app_frame_error_message)? {
+    match super::driver::one_save_reply(outcome.frames, sequence, |fault, report| natural_import_error(fault, report).into())
+        .map_err(|error| match error {
+            super::driver::NativeMediaRequestFault::Exchange(fault) | super::driver::NativeMediaRequestFault::Answer(fault) => fault.to_string(),
+        })? {
         AppFrame::Done { in_reply_to } if in_reply_to == sequence => Ok(()),
         _ => Err("Open File did not receive the exact import completion".into()),
     }
@@ -46,4 +49,31 @@ fn natural_file_command(sequence: u64, declaration: &NativeMediaDeclaration, byt
     };
     let descriptor = protocol::pack_rt::encode_wire_value(&descriptor.to_value());
     AppCommand::MediaIn { seq: sequence, port: port.into(), descriptor, data: bytes }
+}
+
+fn natural_import_error(fault: &[u8], report: &[u8]) -> String {
+    let decoded = protocol::pack_rt::decode_wire_value(fault).ok()
+        .and_then(|value| <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).ok());
+    if let Some(fault) = decoded {
+        if fault.code.0.starts_with("file-import.") && fault.message == fault.code.0 {
+            return fault.code.0;
+        }
+    }
+    app_frame_error_message(fault, report)
+}
+
+#[cfg(test)]
+mod natural_import_error_tests {
+    use super::*;
+
+    #[test]
+    fn only_matching_structured_file_import_codes_cross_as_tags() {
+        let code = "file-import.ifc4x3.invalid-utf8";
+        let tagged = semio_framework::Fault::new(semio_framework::FaultOrigin::App, code, code);
+        let wire = protocol::pack_rt::encode_wire_value(&tagged.to_value());
+        assert_eq!(natural_import_error(&wire, &[]), code);
+        let ordinary = semio_framework::Fault::new(semio_framework::FaultOrigin::App, "other.fault", "ordinary detail");
+        let wire = protocol::pack_rt::encode_wire_value(&ordinary.to_value());
+        assert_eq!(natural_import_error(&wire, &[]), app_frame_error_message(&wire, &[]));
+    }
 }

@@ -12,5 +12,13 @@
       "kind": "lookalike",
       "accepted": false
     }
+  ],
+  "retryEvents": [
+    "attempt",
+    "retire",
+    "retry",
+    "attempt",
+    "retire",
+    "publish"
   ]
 }

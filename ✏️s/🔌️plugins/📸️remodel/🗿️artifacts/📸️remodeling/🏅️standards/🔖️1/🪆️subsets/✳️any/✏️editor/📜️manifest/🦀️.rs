@@ -12,8 +12,19 @@ fn photo_drop_args() -> Vec<ActionArgDef> {
     let maximum = ((super::artifact_editor::REMODELING_IMPORT_MAXIMUM_BYTES - 128) / 4 * 3) as u32;
     let mut args = ActionArgDef::file_drop(&["image/png", "image/jpeg", ".png", ".jpg", ".jpeg"], maximum);
     args.push(ActionArgDef::with_schema("fileDropSet", LocalizedLabel::native("Dropped photo set byte limit", "Größengrenze abgelegter Fotos"), ArgSchema::number(None, Some(f64::from(512 * 1024 * 1024)), None, true)).hidden());
-    args.push(ActionArgDef::file_drop_payload_action("importFramePayload"));
     args
+}
+
+#[cfg(test)]
+mod photo_drop_tests {
+    #[test]
+    fn port_targets_frame_payload_and_accepts_photos() {
+        let args = super::photo_drop_args();
+        let port = semio_framework::FileDropPort::declared("importFramePayload", &args).expect("photo port");
+        assert_eq!(port.action, "importFramePayload");
+        assert!(port.takes("frame.jpg", "image/jpeg"));
+        assert!(args.iter().any(|arg| arg.id == "fileDropSet"));
+    }
 }
 
 /// 🗂️ The settings group a parameter command changes.
@@ -130,8 +141,8 @@ pub fn create_remodeling_app() -> AppDefinition {
             .command(media_file_export_command_definition(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export Mesh", "Netz exportieren"), "mesh:out", "remodeling-mesh.glb", "model/gltf-binary", "glb"))
             .command(semio_plugin::native_snapshot_export::snapshot_pack_export_command("remodeling-snapshot.pack"))
             .command(semio_plugin::CommandDefinition::new("importFrames", LocalizedLabel::native("Import Frames", "Bilder importieren"), "transfer", "hard-drive", ActionKind::Shell))
-            .command_args("importFrames", photo_drop_args())
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importFramePayload", LocalizedLabel::native("Import Frame Payload", "Bild-Payload importieren"), ActionKind::Mutation) })
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importFramePayload", LocalizedLabel::native("Import Frame Payload", "Bild-Payload importieren"), "transfer", ActionKind::Mutation).with_in_palette(false).with_args(photo_drop_args()))
             .command(semio_plugin::CommandDefinition::new("importVideo", LocalizedLabel::native("Import Video", "Video importieren"), "transfer", "hard-drive", ActionKind::Shell))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importVideoFramePayload", LocalizedLabel::native("Import Video Frame Payload", "Videobild-Daten importieren"), ActionKind::Mutation) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importVideoDone", LocalizedLabel::native("Import Video Done", "Video-Import abgeschlossen"), ActionKind::Mutation) })

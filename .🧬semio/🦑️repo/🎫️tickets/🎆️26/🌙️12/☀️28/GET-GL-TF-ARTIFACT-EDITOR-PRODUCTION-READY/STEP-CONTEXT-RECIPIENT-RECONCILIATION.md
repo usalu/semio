@@ -1,0 +1,7 @@
+# StepContext recipient reconciliation
+
+The frozen 567a emitter reported missing StepContext recipient and imported-scope methods used by the native receiving source. The live decoder now retains the bound recipient across context turns, verifies recipient identity and imported scope serial for the targeted refund, rejects the unqualified refund while reserved, and refuses stock transfer or terminal close while the reservation remains. The native recipient test exercises exclusivity, wrong identities, retry and the guarded transfer paths. Its existing language-neutral close-identity fixture was missing; the new fixture supplies the seven boolean expectations already asserted by that test.
+
+The settled runtime file `🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs` has SHA-256 `510a4fe02e0096243ce30032d2e09c08fcb560865d720bc4b8c5f630ac326481`. Tree-sitter Rust parsed the runtime and recipient test successfully (run `20270101T164927015Z-57530-nm2c96`). Ajv accepted the fixture shape and values (run `20270101T164947514Z-63454-acms58`). These are syntax and fixture checks, not a Rust type check or execution of the recipient test; the active release is the outstanding compiler validation.
+
+The generic native retirement receiving APIs warrant a separate privilege audit: their relationship to a reserved imported scope was not established from the selected close path. No speculative widening was made on that basis. The release compiler and the actual recipient test remain necessary to establish the broader behavior.

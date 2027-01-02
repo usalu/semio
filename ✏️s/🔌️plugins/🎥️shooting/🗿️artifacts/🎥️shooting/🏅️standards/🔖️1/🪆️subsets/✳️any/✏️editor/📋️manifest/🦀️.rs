@@ -276,7 +276,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("height", LocalizedLabel::native("Plan height above the lowest point (m)", "Schnitthöhe über dem tiefsten Punkt (m)")),
             ])
             .command_args("importAsset", ActionArgDef::file_drop(&crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_TYPES, crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_BYTES).into_iter().chain([model_reference_arg(), model_as_glb_arg()]).collect())
-            .command_args("openBrepPicker", ActionArgDef::file_drop_pick(&[SHOOTING_BREP_PICKER_EXTENSION], SHOOTING_BREP_PICKER_FILE_BYTES))
+            .command_args("openBrepPicker", ActionArgDef::file_drop_pick(&[SHOOTING_BREP_PICKER_EXTENSION], SHOOTING_BREP_PICKER_FILE_BYTES)
+                .into_iter().chain([ActionArgDef::text("assetId", LocalizedLabel::native("Asset to replace", "Zu ersetzendes Objekt")).hidden()]).collect())
             .command_args("replaceAsset", vec![model_reference_arg(), model_as_glb_arg()])
             .action_args("setStandardView", vec![standard_view_arg(true)])
             .command_args("setShotView", vec![standard_view_arg(false)])

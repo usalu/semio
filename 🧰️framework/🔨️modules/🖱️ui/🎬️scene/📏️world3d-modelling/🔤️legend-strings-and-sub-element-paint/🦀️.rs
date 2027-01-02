@@ -120,8 +120,10 @@ impl World3dScalarField {
 impl World3dSection {
     /// ✂️ The unit normal of the removed side.
     pub fn unit_normal(&self) -> World3dVec3 {
-        let length = self.normal.iter().map(|component| component * component).sum::<f64>().sqrt();
-        [self.normal[0] / length, self.normal[1] / length, self.normal[2] / length]
+        let scale = self.normal.iter().map(|component| component.abs()).fold(0.0, f64::max);
+        let scaled = self.normal.map(|component| component / scale);
+        let length = scaled.iter().map(|component| component * component).sum::<f64>().sqrt();
+        scaled.map(|component| component / length)
     }
 }
 

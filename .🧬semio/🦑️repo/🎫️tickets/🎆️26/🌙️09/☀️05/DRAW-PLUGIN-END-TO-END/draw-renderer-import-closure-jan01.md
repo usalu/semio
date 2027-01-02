@@ -1,0 +1,7 @@
+# Draw renderer import closure
+
+The release witness listed 94 native and 55 frontend files; all were present. All 51 TypeScript frontend witness files loaded in Bun (20270101T115222243Z-80741-lmn9at), as did the OS dev entry (20270101T115230350Z-81441-0agss0). This does not cover dynamic renderer imports.
+
+Importing the React active renderer revealed two missing Board2dHost modules, then two missing shared descriptor modules. Restored the screen-space annotation consumer from the board engine's bounded annotation JSON contract and the accessible mixed board outline from the already accepted snapshot projection. Restored descriptor liveness with idle, ceiling and owner cancellation, and exact descriptor identity/dependency admission following the existing schema. Restored the neutral liveness cases used by the existing embedded-mount tests. Schema dependency cases were compared with Ajv.
+
+Four small Bun suites passed five tests with 28 assertions (20270101T120110162Z-32228-jm6nhp). The React renderer's static closure imported successfully with only Bun's unsupported Vite worker URL import mocked (20270101T120006359Z-25731-p3tsze). The WGPU renderer entry imported (20270101T115316884Z-85012-31wyf7); dynamic imports and the actual production Vite build remain unverified. A targeted existing Vitest run was cancelled after it remained at startup (20270101T120023197Z-27269-bx1vcu); no results are claimed for it. No build was started.

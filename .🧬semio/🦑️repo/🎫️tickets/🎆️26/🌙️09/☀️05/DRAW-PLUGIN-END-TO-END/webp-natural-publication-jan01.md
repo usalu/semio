@@ -1,0 +1,19 @@
+# WebP natural-file publication and original custody
+
+Read-only source inspection; no builds or product edits.
+
+## Current routes
+
+`✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs:81–202` is a `NaturalFileStream<Vec<DrawingMutation>>`: push copies chunks into a growing Vec; finish opens PNG/JPEG via `picture_pixels::AdmissionJob` or parses UTF-8 SVG with `SvgImportJob`. Picture finish calls `place(...).mutations`; SVG finish emits `ImportImageAsset` for each imported asset followed by `CreateLayer` mutations. No `StepContext`, source-owned paged donor or reserved host-port is exposed by this stream interface, so passing its Vec into `WebpDecodeJob::admit_paged` would not mount the funded reserved worker.
+
+The other path, `✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs`, implements `ArtifactReservedWork`: it receives `OriginalGuestMediaInput<RawMediaTarget, RAW_MEDIA_BYTES>`, binds the original loan, dispatches format workers, drives `DrawBlobFlow` on a decoded paged raster, and hands its asset to `DrawingImagePublicationJob::new_original`. Its publication type is `DrawingImagePublication { mutations: Vec<DrawingMutation>, selection: Vec<InteractionWrite> }`, then paged mutation emission and original completion. That work protocol supplies the context, source guard, grant, cancellation, and close ladder the paged WebP worker needs. Route actual picker/drop/paste upload through this registered reserved operation or introduce an equivalent Original-source natural-file adapter, not an uncharged stream bridge. Once codec output is truly paged, mirror PNG worker's controlled workspace, `admit_paged` donor transfer, paid advance, result, retirement and failed/cancelled return; retain source identity throughout.
+
+SVG `Stage::Markup` uses the ordinary parser; it constructs imported asset mutations from `SvgImportJob` output, and its embedded raster scan currently only selects PNG/JPEG data URLs. Supporting embedded WebP needs a bounded SVG embedded-resource decode/admission path with its own paid source/asset publication; enabling direct-file WebP does not make SVG re-import work.
+
+## Exact original bytes
+
+The Draw reserved path's `DrawBlobFlow` transfers decoded `PagedRaster` pages and publishes a raster reference; its page host port is not a compressed WebP-original receipt. `WebpDecodeJob::admit_paged` consumes the guest page owner on successful admission. The current Draw publication fields traced here do not bind an authenticated compressed-byte address to the asset; no separate host-retained WebP original was established.
+
+There is a real generic contract in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📦️blob-ingest.rs`: `NaturalBlobIngest` retains a source reader, hashes and rewinds it, drives transactional `NaturalBlobSink` begin/append/commit, and verifies a returned `NaturalBlobReceipt { blake3, length }` before success; close returns the source after closing any sink. This is a host-confirmed contract if a real sink implements it and returns the matching receipt, not itself proof that Draw uses one. Source search found only its public re-export and tests, no concrete Draw/OS production sink or call site in the searched trees. Its test sink proves the contract in isolation.
+
+A complete original-preserving architecture must arrange a paid reader or retained source for this ingest before source is transferred to the decoder, integrate a transactional production sink and its verified receipt, then atomically bind the receipt/address and MIME into the asset mutation alongside samples. Define cancellation and stale-operation cleanup for staged blobs, verify no guest/host premature drop, and make save/reopen and downstream SVG/PDF/renderer consume that reference. Current schema/mutation validation and publication types do not do this.

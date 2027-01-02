@@ -5,5 +5,10 @@
   "proofContains": "PNG import",
   "existingContent": "keep",
   "failedProof": "Raster startup smoke failed. Candidate retained for diagnosis.\n",
-  "entryContent": "export const fixture = \"✓\";\n"
+  "entryContent": "export const fixture = \"✓\";\n",
+  "promotion": {
+    "page": "index.html",
+    "contents": "<!doctype html><title>Raster</title>",
+    "changed": "<!doctype html><title>Other</title>"
+  }
 }

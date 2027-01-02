@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "name": "final input after composition end",
+      "interim": "に",
+      "committed": "日本",
+      "boundary": "input",
+      "live": false,
+      "expected": "日本",
+      "intermediate": "にほ",
+      "limit": null
+    },
+    {
+      "name": "final value present before composition end",
+      "interim": "に",
+      "committed": "日本",
+      "boundary": "continue",
+      "live": true,
+      "expected": "Hi日本",
+      "intermediate": null,
+      "limit": null
+    },
+    {
+      "name": "editor withdrawn before final input",
+      "interim": "に",
+      "committed": "日本",
+      "boundary": "withdrawn",
+      "live": false,
+      "expected": null,
+      "intermediate": null,
+      "limit": null
+    },
+    {
+      "name": "editor replaced without inheriting the fragment",
+      "interim": "に",
+      "committed": "日本",
+      "boundary": "replacement",
+      "live": false,
+      "expected": null,
+      "intermediate": null,
+      "limit": null
+    },
+    {
+      "name": "committed fragment over the editor byte limit is kept",
+      "interim": "に",
+      "intermediate": null,
+      "committed": "日本",
+      "boundary": "refused",
+      "live": false,
+      "limit": 3,
+      "expected": null
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import { guestBlobStore } from "../../../../🔌️PluginRuntime/🛰️runtime-
 import { expect, test } from "bun:test";
 import type { BrowserActorMountedDownloadRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { applyDownloadMediaExportEffect, retiredDownloadV1 } from "../🟦️.ts";
+import { RETAINED_ZIP_PLAN_MEDIA_TYPE } from "../🗜️retained-zip/🟦️.ts";
+import retainedFixture from "../🗜️retained-zip/🔣️.json";
 
 type Download = Parameters<typeof applyDownloadMediaExportEffect>[0];
 
@@ -91,11 +93,15 @@ test("the shell reads and acknowledges claimed geometry before closing the origi
   ]);
 });
 
-test("the shell delivers a retained ZIP through the publishing signed actor without a local query fallback", async () => {
+test.each([false, true])("the shell delivers a retained ZIP with segmented plan %s through its publishing actor", async segmented => {
   const blob = Uint8Array.of(103, 108, 84, 70, 2, 0, 0, 0, 24, 0, 0, 0, 4, 0, 0, 0, 74, 83, 79, 78, 123, 125, 32, 32);
   const hash = Buffer.from(blake3(blob)).toString("hex");
   const url = `semio-blob:${hash}:${blob.length}b`;
   const calls: string[] = [];
+  const { operation, pageBytes } = retainedFixture.segmentedPlan;
+  const plan = JSON.stringify({ version: 1, revision: "a".repeat(64), entries: [{ path: "catalog.json", text: "{}" }, { path: "meshes/0.glb", reference: url }] });
+  const planBytes = new TextEncoder().encode(plan);
+  let page = 0;
   let done = 0, finished = 0;
   const progress: [number, number][] = [];
   let delivered: Blob | undefined;
@@ -114,19 +120,28 @@ test("the shell delivers a retained ZIP through the publishing signed actor with
       showTransientNoticeRef: { current: () => undefined },
       isCurrentEffectOwner: () => true,
       effect: { downloadMediaExport: {
-        filename: "signed.zip", mimeType: "application/zip", encoding: "retained-zip-v1",
-        data: JSON.stringify({ version: 1, revision: "a".repeat(64), entries: [{ path: "catalog.json", text: "{}" }, { path: "meshes/0.glb", reference: url }] }),
+        filename: "signed.zip",
+        mimeType: segmented ? RETAINED_ZIP_PLAN_MEDIA_TYPE : "application/zip",
+        encoding: segmented ? "semio-segmented-handle-v1:identity" : "retained-zip-v1",
+        data: segmented ? operation : plan,
       } },
       baseSession: { pluginId: "block", instanceId: 17 },
       effectOwner: {
         plugin: { queryInstance: async () => { throw new Error("signed query fell back to the local actor"); } },
-        browserActor: { queryCurrentByteReference: async (request: string) => {
-          calls.push(request);
-          return JSON.stringify({ version: 1, incarnation: "4", generation: "5", revision: "a".repeat(64), references: request === "identity" ? [] : [request.slice("semio-blob:".length)] });
-        } },
+        browserActor: {
+          takeSegmentedDownloadChunk: async (id: bigint) => {
+            calls.push(`page:${id}`);
+            const at = page++ * pageBytes;
+            return at < planBytes.length ? planBytes.subarray(at, at + pageBytes) : undefined;
+          },
+          queryCurrentByteReference: async (request: string) => {
+            calls.push(request);
+            return JSON.stringify({ version: 1, incarnation: "4", generation: "5", revision: "a".repeat(64), references: request === "identity" ? [] : [request.slice("semio-blob:".length)] });
+          },
+        },
       },
     } as unknown as Download);
-    expect(calls).toEqual(["identity", url, url, "identity"]);
+    expect(calls).toEqual([...(segmented ? [`page:${operation}`, `page:${operation}`] : []), "identity", url, url, "identity"]);
     expect(done).toBe(1);
     expect(finished).toBe(1);
     expect(progress.at(-1)).toEqual([delivered!.size, delivered!.size]);

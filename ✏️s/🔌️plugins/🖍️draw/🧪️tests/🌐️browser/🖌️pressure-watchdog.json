@@ -1,0 +1,25 @@
+{
+  "notice": "shell.documentTransfer.stroke-lost",
+  "silenceMilliseconds": 30000,
+  "cases": [
+    {
+      "id": "saved stroke remains quiet",
+      "at": null,
+      "remove": false,
+      "notices": 0
+    },
+    {
+      "id": "timeout notice remains detectable after removal",
+      "at": 30000,
+      "remove": true,
+      "notices": 1
+    },
+    {
+      "id": "a different status does not indicate stroke loss",
+      "at": 30000,
+      "remove": true,
+      "code": "shell.documentTransfer.saved",
+      "notices": 0
+    }
+  ]
+}

@@ -10,6 +10,8 @@ enum Puzzle3dAddObjectKindStage {
     Catalog,
     Kind,
     Representation,
+    RepresentationIdentity,
+    KindIdentity,
     Vortex,
     Publish,
     Complete,
@@ -38,6 +40,7 @@ pub struct Puzzle3dAddObjectKindWork {
     pub(super) stage: Puzzle3dAddObjectKindStage,
     kind_cursor: usize,
     representation_cursor: usize,
+    representation_index: Option<usize>,
     vortex_cursor: usize,
     kind_index: Option<usize>,
     payload: Option<Puzzle3dAddObjectKindPayload>,
@@ -55,6 +58,7 @@ impl Default for Puzzle3dAddObjectKindWork {
             stage: Puzzle3dAddObjectKindStage::Decode,
             kind_cursor: 0,
             representation_cursor: 0,
+            representation_index: None,
             vortex_cursor: 0,
             kind_index: None,
             payload: None,
@@ -156,7 +160,7 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
     /// cleared the catalogs.
     fn extent(&self, _command: &Puzzle3dCommand, snapshot: &Puzzle3dPlaySnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
         let Some(catalogs) = snapshot.typed().meta.kind_catalogs.as_ref() else { return Some(3) };
-        let items = catalogs.objects.len().checked_add(PUZZLE3D_RELOCATE_VORTICES_PER_OBJECT.checked_mul(2)?)?.checked_add(3)?;
+        let items = catalogs.objects.len().checked_mul(2)?.checked_add(PUZZLE3D_RELOCATE_VORTICES_PER_OBJECT.checked_mul(3)?)?.checked_add(5)?;
         (items <= semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_WORK_ITEMS).then_some(items)
     }
 
@@ -210,14 +214,46 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 let catalogs = catalogs.ok_or_else(|| Fault::from("puzzle3d-add-kind-catalog-owner"))?;
                 let kind = catalogs.objects.get(self.kind_index.ok_or_else(|| Fault::from("puzzle3d-add-kind-owner"))?).ok_or_else(|| Fault::from("puzzle3d-add-kind-cursor"))?;
                 let Some(representation) = kind.representations.get(self.representation_cursor) else {
-                    self.stage = Puzzle3dAddObjectKindStage::Vortex;
+                    self.representation_cursor = 0;
+                    self.stage = if self.representation_index.is_some() { Puzzle3dAddObjectKindStage::RepresentationIdentity } else { Puzzle3dAddObjectKindStage::Vortex };
                     return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-vortex", "Preparing object vortices", "Objekt-Vortices werden vorbereitet"));
                 };
                 self.representation_cursor += 1;
                 if self.mesh_url.is_none() && !representation.url.is_empty() {
                     self.mesh_url = Some(representation.url.clone());
+                    self.representation_index = (!representation.id.is_empty()).then_some(self.representation_cursor - 1);
                 }
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-representation", "Reading object representation", "Objektdarstellung wird gelesen"))
+            }
+            Puzzle3dAddObjectKindStage::RepresentationIdentity => {
+                let catalogs = catalogs.ok_or_else(|| Fault::from("puzzle3d-add-kind-catalog-owner"))?;
+                let kind = catalogs.objects.get(self.kind_index.ok_or_else(|| Fault::from("puzzle3d-add-kind-owner"))?).ok_or_else(|| Fault::from("puzzle3d-add-kind-cursor"))?;
+                let selected = self.representation_index.ok_or_else(|| Fault::from("puzzle3d-add-kind-representation-owner"))?;
+                let Some(row) = kind.representations.get(self.representation_cursor) else {
+                    self.kind_cursor = 0;
+                    self.stage = Puzzle3dAddObjectKindStage::KindIdentity;
+                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-identity", "Checking object kind identity", "Objektart wird geprüft"));
+                };
+                if self.representation_cursor != selected && row.id == kind.representations[selected].id {
+                    self.representation_index = None;
+                    self.stage = Puzzle3dAddObjectKindStage::Vortex;
+                }
+                self.representation_cursor += 1;
+                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-identity", "Checking representation identity", "Darstellungsidentität wird geprüft"))
+            }
+            Puzzle3dAddObjectKindStage::KindIdentity => {
+                let catalogs = catalogs.ok_or_else(|| Fault::from("puzzle3d-add-kind-catalog-owner"))?;
+                let selected = self.kind_index.ok_or_else(|| Fault::from("puzzle3d-add-kind-owner"))?;
+                let Some(row) = catalogs.objects.get(self.kind_cursor) else {
+                    self.stage = Puzzle3dAddObjectKindStage::Vortex;
+                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-vortex", "Preparing object vortices", "Objekt-Vortices werden vorbereitet"));
+                };
+                if self.kind_cursor != selected && row.id == catalogs.objects[selected].id {
+                    self.representation_index = None;
+                    self.stage = Puzzle3dAddObjectKindStage::Vortex;
+                }
+                self.kind_cursor += 1;
+                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-identity", "Checking object kind identity", "Objektart wird geprüft"))
             }
             Puzzle3dAddObjectKindStage::Vortex => {
                 let catalogs = catalogs.ok_or_else(|| Fault::from("puzzle3d-add-kind-catalog-owner"))?;
@@ -244,7 +280,7 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 let payload = self.payload.take().ok_or_else(|| Fault::from("puzzle3d-add-kind-payload-owner"))?;
                 let object_id = self.object_id.take().ok_or_else(|| Fault::from("puzzle3d-add-kind-object-owner"))?;
                 let scene_snapshot = puzzle3d_scene_snapshot_from_document(snapshot.typed());
-                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject {
+                let object = semio_s_artifact_puzzle_3d_model::Puzzle3dObject { representation_id: catalogs.and_then(|catalogs| self.kind_index.and_then(|index| catalogs.objects.get(index))).and_then(|kind| self.representation_index.and_then(|index| kind.representations.get(index))).map(|row| row.id.clone()),
                     id: object_id.clone(),
                     label: Some(puzzle3d_next_object_label(&scene_snapshot.objects, &scene_snapshot, &payload.kind_id)),
                     object_kind: Some(payload.kind_id),

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "mediaType": "image/png",
+      "valid": true
+    },
+    {
+      "mediaType": "image/jpeg",
+      "valid": true
+    },
+    {
+      "mediaType": "image/webp",
+      "valid": true
+    },
+    {
+      "mediaType": "image/gif",
+      "valid": false
+    },
+    {
+      "mediaType": "application/octet-stream",
+      "valid": false
+    }
+  ]
+}

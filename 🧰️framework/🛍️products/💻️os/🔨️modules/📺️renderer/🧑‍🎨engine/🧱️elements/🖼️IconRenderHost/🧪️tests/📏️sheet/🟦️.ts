@@ -61,8 +61,7 @@ describe("📏️ Sheet", () => {
 
     test(`${sheet.name}: PNG density`, async () => {
       const png = await sharp({ create: { width: 2, height: 2, channels: 4, background: "#123456" } }).png().toBuffer();
-      const parts = declareIconPngDensity(Uint8Array.from(png), sheet.resolution ?? 96);
-      const declared = Buffer.from(await new Blob(parts).arrayBuffer());
+      const declared = Buffer.from(await (await declareIconPngDensity(new Blob([png]), sheet.resolution ?? 96)).arrayBuffer());
       const at = declared.indexOf("pHYs");
       expect([declared.readUInt32BE(at + 4), declared.readUInt32BE(at + 8), declared[at + 12]]).toEqual([sheet.pixelsPerMetre, sheet.pixelsPerMetre, 1]);
       expect(declared.indexOf("pHYs", at + 4)).toBe(-1);
@@ -70,6 +69,52 @@ describe("📏️ Sheet", () => {
       expect([...(await sharp(declared).raw().toBuffer()).subarray(0, 4)]).toEqual([0x12, 0x34, 0x56, 255]);
     });
   }
+
+  test("density reads only chunk headers and preserves all other bytes", async () => {
+    const png = await sharp({ create: { width: 128, height: 128, channels: 4, background: "#123456" } }).png().toBuffer();
+    const source = Buffer.from(await (await declareIconPngDensity(new Blob([png]), 72)).arrayBuffer());
+    const reads: number[] = [];
+    class TrackedBlob extends Blob {
+      override slice(start?: number, end?: number, contentType?: string): Blob {
+        const part = super.slice(start, end, contentType);
+        const read = part.arrayBuffer.bind(part);
+        part.arrayBuffer = () => { reads.push(part.size); return read(); };
+        return part;
+      }
+      override arrayBuffer(): Promise<ArrayBuffer> { throw new Error("whole PNG read"); }
+    }
+    const declared = Buffer.from(await (await declareIconPngDensity(new TrackedBlob([source]), 300)).arrayBuffer());
+    const chunks = (bytes: Buffer) => {
+      const result: { type: string; bytes: Buffer }[] = [];
+      for (let at = 8; at < bytes.length;) {
+        const end = at + 12 + bytes.readUInt32BE(at);
+        result.push({ type: bytes.toString("ascii", at + 4, at + 8), bytes: bytes.subarray(at, end) });
+        at = end;
+      }
+      return result;
+    };
+    const before = chunks(source), after = chunks(declared);
+    expect(after.filter((chunk) => chunk.type !== "pHYs")).toEqual(before.filter((chunk) => chunk.type !== "pHYs"));
+    expect(after.map((chunk) => chunk.type).indexOf("pHYs")).toBe(after.map((chunk) => chunk.type).indexOf("IHDR") + 1);
+    expect(after.filter((chunk) => chunk.type === "pHYs")).toHaveLength(1);
+    expect(Math.max(...reads)).toBeLessThanOrEqual(8);
+    expect((await sharp(declared, { failOn: "warning" }).metadata()).density).toBe(300);
+  });
+
+  test("density scanning rejects truncated chunks and cancels pending reads", async () => {
+    await expect(declareIconPngDensity(new Blob([new Uint8Array(12)]), 96)).rejects.toThrow("Truncated PNG chunk");
+    const controller = new AbortController();
+    class SlowBlob extends Blob {
+      override slice(start?: number, end?: number, contentType?: string): Blob {
+        const part = super.slice(start, end, contentType);
+        part.arrayBuffer = () => new Promise(() => {});
+        return part;
+      }
+    }
+    const pending = declareIconPngDensity(new SlowBlob([new Uint8Array(20)]), 96, controller.signal);
+    controller.abort(new Error("cancelled"));
+    await expect(pending).rejects.toThrow("cancelled");
+  });
 
   test("the request schema bounds resolution and scale", () => {
     const valid = request(fixture.cases[1] as Case);

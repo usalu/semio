@@ -30,6 +30,14 @@ pub mod standards {
                 #[path = "."]
                 pub mod mutations {
                 pub use semio_s_artifact_nest_2d_mut_placements::standards::v1::subsets::any::schema::mutations::{move_placements, support};
+                #[path = "../../../📌️set-linear-pins/🦀️.rs"]
+                pub mod set_linear_pins;
+                #[path = "../../../🎯️set-linear-curve/🦀️.rs"]
+                pub mod set_linear_curve;
+                #[path = "../../../🎛️set-linear-settings/🦀️.rs"]
+                pub mod set_linear_settings;
+                #[path = "../../../📐️set-linear-group-geometry/🦀️.rs"]
+                pub mod set_linear_group_geometry;
                 #[path = "../../../🧰️support/kind-restore.rs"]
                 pub(crate) mod kind_restore;
                 #[path = "."]

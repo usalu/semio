@@ -225,3 +225,36 @@ fn unicode_directives_reject_unpaired_surrogates_and_invalid_scalars() {
 fn separately_encoded_header_instances_and_footer_match_canonical_and_independent_step(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../✍️writer/🧪️fixtures/🔣️stream.json")).unwrap();let doc=parse_part21(fixture["input"].as_str().unwrap()).unwrap();let mut text=write_part21_header(&doc.header);for instance in &doc.instances{text.push_str(&write_part21_instance(instance));}text.push_str(write_part21_footer());assert_eq!(text,write_part21(&doc));let reference=semio_s_artifact_stdio_step_test_oracle::standards::v_ap214::subsets::base::oracle_round_trip(text.as_bytes()).unwrap();assert_eq!(semio_s_artifact_stdio_step_test_oracle::standards::v_ap214::subsets::base::project_step_ap214_any(text.as_bytes()).unwrap(),semio_s_artifact_stdio_step_test_oracle::standards::v_ap214::subsets::base::project_step_ap214_any(&reference).unwrap());
 }
+
+#[test]
+fn bounded_header_probe_reads_the_actual_schema_and_original_terminator() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/header-probe.json")).unwrap();
+    assert_eq!(PART21_HEADER_PROBE_BYTES as u64, fixture["headerProbeBytes"].as_u64().unwrap());
+    for row in fixture["cases"].as_array().unwrap() {
+        let prelude = row["prelude"].as_str().unwrap();
+        let padding = "é".repeat(row["pad"].as_u64().unwrap() as usize);
+        let depth = row["depth"].as_u64().unwrap() as usize;
+        let arguments = format!("{}'{}'{}", "(".repeat(depth), row["description"].as_str().unwrap(), ")".repeat(depth));
+        let schema = row["schema"].as_str().unwrap();
+        let header_source = format!("ISO-10303-21;\r\nHEADER;\n{prelude}/*{padding}*/FILE_DESCRIPTION({arguments},'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA{schema};ENDSEC;");
+        let source = format!("{header_source}\nDATA;invalid data");
+        let probe = parse_part21_header_prefix(&source);
+        assert_eq!(probe.is_ok(), row["accept"].as_bool().unwrap(), "{}", row["id"]);
+        if let Ok((header, boundary)) = probe {
+            assert_eq!(header.single_schema_identifier(), row["expected"].as_str(), "{}", row["id"]);
+            assert_eq!(boundary, header_source.len(), "{}", row["id"]);
+            assert_eq!(&source[boundary..], "\nDATA;invalid data");
+            assert!(parse_part21(&source).is_err());
+        }
+    }
+}
+
+#[test]
+fn full_parse_uses_the_same_header_and_refuses_deeply_nested_values() {
+    let (header, end) = parse_part21_header_prefix(FIXTURE).unwrap();
+    assert_eq!(header, parse_part21(FIXTURE).unwrap().header);
+    assert_eq!(&FIXTURE[end..end + 6], "\nDATA;");
+    let nested = format!("#1=T({}$" , "(".repeat(65)) + &")".repeat(66) + ";ENDSEC;END-ISO-10303-21;";
+    let text = format!("{}DATA;{nested}", &FIXTURE[..end]);
+    assert!(parse_part21(&text).is_err());
+}

@@ -8,7 +8,7 @@ import clipboardSource from "./📋️clipboard-source.json" with { type: "json"
 
 export type OpenWithOptionV1 = Readonly<{ id: string; label: string }>;
 export type OpenWithTextV1 = Readonly<Partial<Record<"title" | "body" | "field" | "submit" | "cancel", string>>>;
-export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal; text?: OpenWithTextV1; preview?: Readonly<{ file: Pick<Blob, "slice">; provider: PickedFilePreviewProviderV1; retained?: Readonly<{ bytes: Uint8Array; totalBytes: number }> }> }>;
+export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal; onChoose?: (option: string) => void; text?: OpenWithTextV1; preview?: Readonly<{ file: Pick<Blob, "slice">; provider: PickedFilePreviewProviderV1; retained?: Readonly<{ bytes: Uint8Array; totalBytes: number }> }> }>;
 export type OpenWithViewV1 = Readonly<{ id: number; name: string; options: readonly OpenWithOptionV1[]; text?: OpenWithTextV1; preview?: PickedFilePreviewStateV1 }>;
 
 /** 🧭️ The shell-owned "open with" question of the Open file flow: one open question at a time, settled with the chosen option or `null` (without options and with its own `text` it is a yes-or-no question, settled with `""`); a newer question, the request's own abort or `dispose` settles it with `null`. */
@@ -23,15 +23,20 @@ export class OpenWithPromptHostV1 {
     return () => { this.listeners.delete(listener); };
   };
   readonly snapshot = (): OpenWithViewV1 | null => this.view;
-  readonly request = ({ name, options, signal, text, preview }: OpenWithRequestV1): Promise<string | null> => {
+  readonly request = ({ name, options, signal, onChoose, text, preview }: OpenWithRequestV1): Promise<string | null> => {
     this.finish(null);
     if (signal.aborted) return Promise.resolve(null);
     const id = this.nextId++;
-    return new Promise<string | null>((resolve) => {
+    return new Promise<string | null>((resolve, reject) => {
       const onAbort = (): void => { if (this.view?.id === id) this.finish(null); };
       this.settle = (option) => {
         signal.removeEventListener("abort", onAbort);
-        resolve(option);
+        try {
+          if (option !== null && !signal.aborted) onChoose?.(option);
+          resolve(option);
+        } catch (error) {
+          reject(error);
+        }
       };
       signal.addEventListener("abort", onAbort, { once: true });
       this.view = { id, name, options, ...(text === undefined ? {} : { text }), ...(preview === undefined ? {} : { preview: { kind: "pending" as const } }) };

@@ -1,0 +1,198 @@
+{
+  "numeric": [
+    [
+      "min-int",
+      "int",
+      "-9223372036854775808",
+      true
+    ],
+    [
+      "max-int",
+      "int",
+      "9223372036854775807",
+      true
+    ],
+    [
+      "max-uint",
+      "uint",
+      "18446744073709551615",
+      true
+    ],
+    [
+      "ifc-instance",
+      "uint",
+      "7",
+      true
+    ],
+    [
+      "negative-zero",
+      "float",
+      "8000000000000000",
+      true
+    ],
+    [
+      "integer-float",
+      "float",
+      "3ff0000000000000",
+      true
+    ],
+    [
+      "smallest-subnormal",
+      "float",
+      "0000000000000001",
+      true
+    ],
+    [
+      "int-overflow",
+      "int",
+      "9223372036854775808",
+      false
+    ],
+    [
+      "uint-overflow",
+      "uint",
+      "18446744073709551616",
+      false
+    ],
+    [
+      "negative-uint",
+      "uint",
+      "-1",
+      false
+    ],
+    [
+      "noncanonical-zero",
+      "int",
+      "-0",
+      false
+    ],
+    [
+      "leading-zero",
+      "uint",
+      "07",
+      false
+    ],
+    [
+      "float-infinity",
+      "float",
+      "7ff0000000000000",
+      false
+    ],
+    [
+      "float-nan",
+      "float",
+      "fff8000000000000",
+      false
+    ],
+    [
+      "float-uppercase",
+      "float",
+      "3FF0000000000000",
+      false
+    ],
+    [
+      "float-short",
+      "float",
+      "8000",
+      false
+    ]
+  ],
+  "shape": [
+    {
+      "id": "ifc-name",
+      "wire": {
+        "instanceId": [
+          "uint",
+          "7"
+        ],
+        "entityId": "16",
+        "nameParts": [
+          "list",
+          [
+            "A",
+            "😀"
+          ]
+        ]
+      },
+      "valid": true
+    },
+    {
+      "id": "pairs-are-not-ordinary-arrays",
+      "wire": {
+        "rows": [
+          "list",
+          [
+            "uint",
+            "7"
+          ]
+        ]
+      },
+      "valid": true
+    },
+    {
+      "id": "untyped-binary64",
+      "wire": {
+        "instanceId": 7
+      },
+      "valid": false
+    },
+    {
+      "id": "untyped-list",
+      "wire": {
+        "values": [
+          "A",
+          "B"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "float-infinity",
+      "wire": {
+        "value": [
+          "float",
+          "7ff0000000000000"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "wrong-pair-width",
+      "wire": {
+        "value": [
+          "uint",
+          "7",
+          "8"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "typed-list-with-no-items",
+      "wire": {
+        "value": [
+          "list",
+          "7"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "nested-signed-zero",
+      "wire": {
+        "data": [
+          "list",
+          [
+            {
+              "x": [
+                "float",
+                "8000000000000000"
+              ]
+            }
+          ]
+        ]
+      },
+      "valid": true
+    }
+  ]
+}

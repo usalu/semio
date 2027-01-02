@@ -1,0 +1,26 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🧪️tests/🦀️.rs
+@@ -134,8 +134,22 @@
+     assert_eq!(drive(&mut job, 4096).err(), Some(PictureFault::Unreadable));
+ }
+ 
++#[test]
++fn rejected_admission_returns_the_original_allocation() {
++    let source = vec![0x42; PICTURE_FILE_LIMIT + 1];
++    let pointer = source.as_ptr();
++    let capacity = source.capacity();
++    let (fault, returned) = match AdmissionJob::new(source) {
++        Err(refusal) => refusal,
++        Ok(_) => panic!("oversized image was admitted"),
++    };
++    assert_eq!(fault, PictureFault::FileTooLarge);
++    assert_eq!((returned.as_ptr(), returned.capacity()), (pointer, capacity));
++    assert!(returned.iter().all(|byte| *byte == 0x42));
++}
++
+ fn admit(source: Vec<u8>) -> Result<DrawingImageAsset, PictureFault> {
+-    let mut job = AdmissionJob::new(source)?;
++    let mut job = AdmissionJob::new(source).map_err(|(fault, _)| fault)?;
+     for _ in 0..100_000 {
+         if let Some(asset) = job.advance()? {
+             return Ok(asset);

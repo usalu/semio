@@ -20,5 +20,4 @@ pub mod io {
 #[path = "../../../🧮️problem/🦀️.rs"]
 pub mod problem;
 
-#[path = "../../../🗃️document-store/🦀️.rs"]
-pub mod document_store;
+pub use semio_s_artifact_nest_3d_document_store::document_store;

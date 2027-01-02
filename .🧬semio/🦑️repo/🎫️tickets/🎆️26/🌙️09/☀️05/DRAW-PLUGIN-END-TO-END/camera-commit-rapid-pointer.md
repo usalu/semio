@@ -1,0 +1,7 @@
+# Camera commit across successive pointers
+
+The mounted `Canvas2dHost/🔶️scene/🟦️.tsx` binds the browser camera scheduler `🟢️shared/🟦️.tsx` to the drawing surface. A release schedules a zero-delay publication. If another pointer presses and changes the camera before that callback runs, the old release callback previously flushed the new camera while its pointer was still held. This could create an unnecessary mid-gesture camera publication and interfere with the intended end-of-gesture ordering.
+
+The scheduler now cancels the previous release callback when a new pointer starts, rechecks that no pointer is held before a release callback flushes, and retires the callback on blur and watcher cleanup. The preceding camera is still flushed before a new pointer action. One language-neutral sequence was added to `🧪️tests/🧫️fixtures/🎥️camera-commit.json` for the existing camera-commit suite.
+
+`camera-commit-rapid-pointer-check.mjs` imports the production module and uses jsdom events with real timers: before the change it observed two publications before the second release instead of one; after the change the sequence and watcher cleanup passed. `camera-commit-fixture-check.mjs` imports the same module and exercised all nine existing/new JSON schedules with jsdom and a deterministic timer. Both passed through `repo tools exec --light bun -- <ticket>/<script>`. The normal managed `repo test-file` request waited for host memory without starting and was canceled; no managed suite or full browser acceptance is claimed.

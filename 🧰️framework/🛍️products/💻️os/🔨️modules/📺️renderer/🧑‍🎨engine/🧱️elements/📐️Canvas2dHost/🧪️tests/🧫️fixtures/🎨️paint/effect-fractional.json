@@ -1,0 +1,182 @@
+{
+  "size": [
+    160,
+    100
+  ],
+  "cases": [
+    {
+      "name": "source left shadow right",
+      "rect": [
+        -120,
+        30,
+        20,
+        20
+      ],
+      "effect": {
+        "blur": 0,
+        "shadow": {
+          "dx": 180,
+          "dy": 0,
+          "blur": 0,
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "source right shadow left",
+      "rect": [
+        250,
+        30,
+        20,
+        20
+      ],
+      "effect": {
+        "blur": 0,
+        "shadow": {
+          "dx": -180,
+          "dy": 0,
+          "blur": 0,
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "shadow and blur near edge",
+      "rect": [
+        -30,
+        30,
+        30,
+        30
+      ],
+      "effect": {
+        "blur": 2,
+        "shadow": {
+          "dx": 45,
+          "dy": -5,
+          "blur": 2,
+          "color": [
+            0,
+            0,
+            1,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "normal",
+      "rect": [
+        35,
+        30,
+        20,
+        20
+      ],
+      "effect": {
+        "blur": 2,
+        "shadow": {
+          "dx": 45,
+          "dy": 8,
+          "blur": 2,
+          "color": [
+            0,
+            0,
+            1,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "zoomed shadow",
+      "rect": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "effect": {
+        "blur": 2,
+        "shadow": {
+          "dx": 16,
+          "dy": -7,
+          "blur": 2,
+          "color": [
+            0,
+            0,
+            1,
+            0.8
+          ]
+        }
+      },
+      "camera": [
+        2,
+        0,
+        0,
+        2,
+        10,
+        5
+      ]
+    },
+    {
+      "name": "fractional zoom and offset",
+      "rect": [
+        30,
+        20,
+        30,
+        30
+      ],
+      "effect": {
+        "blur": 2,
+        "shadow": {
+          "dx": 16,
+          "dy": -7,
+          "blur": 2,
+          "color": [
+            0,
+            0,
+            1,
+            0.8
+          ]
+        }
+      },
+      "camera": [
+        0.7,
+        0,
+        0,
+        0.7,
+        12.3,
+        9.7
+      ]
+    },
+    {
+      "name": "fractional zero effect",
+      "rect": [
+        30,
+        20,
+        30,
+        30
+      ],
+      "effect": {
+        "blur": 0
+      },
+      "camera": [
+        0.7,
+        0,
+        0,
+        0.7,
+        12.3,
+        9.7
+      ]
+    }
+  ]
+}

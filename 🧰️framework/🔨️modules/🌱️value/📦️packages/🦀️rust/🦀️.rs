@@ -72,5 +72,6 @@ use semio_framework_value_testing_allocator as _;
 pub mod effect_fixture;
 
 pub use semio_framework_value_persistent::work;
+pub use semio_framework_value_persistent::original_vector_concat;
 pub use semio_framework_value_persistent::list::persistent;
 pub use semio_framework_value_persistent::list::{PagedList,PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome,PagedListReservationSelection};

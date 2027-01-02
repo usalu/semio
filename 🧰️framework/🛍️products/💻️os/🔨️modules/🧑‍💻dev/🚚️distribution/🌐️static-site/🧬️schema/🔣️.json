@@ -13,6 +13,7 @@
         { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "$ref": "#/definitions/BuildInputPath" } }
       ]
     },
+    "CandidateStorage": { "const": { "root": "site/r", "payload": "candidate", "maximumPathUnits": 256 } },
     "LoadClass": { "enum": ["startup", "on-demand"] },
     "SplitFile": {
       "type": "object", "additionalProperties": false, "required": ["path", "type", "bytes", "sha256", "parts", "load"],

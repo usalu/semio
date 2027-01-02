@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, Points, PointsMaterial } from "three";
 import { observeGlbDrawV1 } from "../../🧩️glb-surface/🧾️draw/🟦️.ts";
 import fixture from "./cases.json";
-import { readWorldDrawSourceV1, recordWorldDraw } from "../../🧱️instance-layers/🧾️draw-receipts/🟦️.ts";
+import { watchWorldGlbDrawV1, hasWorldGlbDrawV1, subscribeWorldGlbDrawV1, retireWorldDrawV1, readWorldDrawSourceV1, recordWorldDraw } from "../../🧱️instance-layers/🧾️draw-receipts/🟦️.ts";
 
 const geometryWithPositions = () => new BufferGeometry().setAttribute("position", new Float32BufferAttribute(fixture.position, 3));
 
@@ -166,4 +166,122 @@ test("an oversized replacement mesh identity retires the instance's earlier sour
   recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh.repeat(fixture.maxSourceBytes), 3, current);
   await Promise.resolve();
   expect(readWorldDrawSourceV1(canvas, surface, revision, instance, mesh)).toBeUndefined();
+});
+
+
+test("a draw exposes committed revision only to its matching scoped lookup", async () => {
+  const { canvas, surface } = createDrawSurface("9");
+  const [committed, stale] = fixture.committedRevisions;
+  recordWorldDraw(canvas, surface, "9", true, "i", "i", "m", 3, "mesh.glb");
+  await Promise.resolve();
+  expect(readWorldDrawSourceV1(canvas, surface, "9", "i", "m", committed)).toBeUndefined();
+  recordWorldDraw(canvas, surface, "9", true, "i", "i", "m", 3, "mesh.glb", committed);
+  await Promise.resolve();
+  expect(readWorldDrawSourceV1(canvas, surface, "9", "i", "m", stale)).toBeUndefined();
+  expect(readWorldDrawSourceV1(canvas, surface, "9", "i", "m", committed)?.committedRevision).toBe(committed);
+  recordWorldDraw(canvas, surface, "9", true, "i", "i", "m", 3, "mesh.glb");
+  await Promise.resolve();
+  expect(readWorldDrawSourceV1(canvas, surface, "9", "i", "m", committed)).toBeUndefined();
+  const invalid = "g".repeat(64);
+  recordWorldDraw(canvas, surface, "9", true, "i", "i", "m", 3, "mesh.glb", invalid);
+  await Promise.resolve();
+  expect(readWorldDrawSourceV1(canvas, surface, "9", "i", "m", invalid)).toBeUndefined();
+});
+
+test("opening readiness requires an external draw from the exact live canvas and survives diagnostic eviction", async () => {
+  const { revision, instance, mesh } = fixture.surfaceOwnership;
+  const { canvas, surface } = createDrawSurface(revision);
+  const sameRevisionElsewhere = createDrawSurface(revision);
+  let notifications = 0;
+  let otherNotifications = 0;
+  const stop = subscribeWorldGlbDrawV1(canvas, () => { notifications++; });
+  const stopElsewhere = subscribeWorldGlbDrawV1(sameRevisionElsewhere.canvas, () => { otherNotifications++; });
+  const ready = () => hasWorldGlbDrawV1(canvas, surface, revision);
+  try {
+    recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh, 3);
+    await Promise.resolve();
+    expect(ready()).toBe(false);
+    expect(notifications).toBe(0);
+    recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh, 3, "x".repeat(fixture.maxSourceBytes));
+    expect(ready()).toBe(false);
+    await Promise.resolve();
+    expect(ready()).toBe(true);
+    expect(readWorldDrawSourceV1(canvas, surface, revision, instance, mesh)).toBeUndefined();
+    expect(hasWorldGlbDrawV1(canvas, sameRevisionElsewhere.surface, revision)).toBe(false);
+    expect(hasWorldGlbDrawV1(sameRevisionElsewhere.canvas, sameRevisionElsewhere.surface, revision)).toBe(false);
+    expect([notifications, otherNotifications]).toEqual([1, 0]);
+
+    recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh, 3, "model.glb");
+    await Promise.resolve();
+    expect(notifications).toBe(1);
+    retireWorldDrawV1(canvas);
+    expect(ready()).toBe(false);
+    recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh, 3, "model.glb");
+    retireWorldDrawV1(canvas);
+    await Promise.resolve();
+    expect(ready()).toBe(false);
+    expect(notifications).toBe(1);
+
+    recordWorldDraw(canvas, surface, revision, true, instance, instance, mesh, 3, "model.glb");
+    await Promise.resolve();
+    expect(ready()).toBe(true);
+    expect(notifications).toBe(2);
+
+    surface.dataset.worldGeometryRevision = String(Number(revision) + 1);
+    expect(ready()).toBe(false);
+  } finally { stop(); stopElsewhere(); }
+});
+
+test("an exact GLB draw watch is one-shot and survives oversized source diagnostics", async () => {
+  const { revision, instance, mesh } = fixture.surfaceOwnership;
+  const [committedRevision, staleCommitted] = fixture.committedRevisions;
+  const { canvas, surface } = createDrawSurface(revision);
+  const target = { surface, revision, instance, mesh, source: "x".repeat(fixture.maxSourceBytes), committedRevision };
+  let hits = 0, abandoned = 0;
+  const scan = (source = target.source, committed = target.committedRevision, renderedInstance = target.instance, repeated = false) =>
+    recordWorldDraw(canvas, surface, revision, true, instance, renderedInstance, mesh, 3, source, committed, repeated);
+  scan();
+  await Promise.resolve();
+  const first = watchWorldGlbDrawV1(canvas, target, () => { abandoned++; });
+  scan();
+  const witnessed: unknown[] = [];
+  const stop = watchWorldGlbDrawV1(canvas, target, receipt => { hits++; witnessed.push(receipt); });
+  first();
+  await Promise.resolve();
+  expect([abandoned, hits]).toEqual([0, 0]);
+
+  scan("wrong.glb");
+  scan(target.source, staleCommitted);
+  scan(target.source, committedRevision, "other-instance");
+  scan();
+  scan("superseded-in-frame.glb");
+  await Promise.resolve();
+  expect(hits).toBe(0);
+  scan(target.source, committedRevision, target.instance, true);
+  scan(target.source, committedRevision, target.instance, true);
+  expect(hits).toBe(0);
+  await Promise.resolve();
+  expect(hits).toBe(1);
+  expect(witnessed).toEqual([{ revision, instance, mesh, source: target.source, committedRevision, vertices: 3 }]);
+  expect(readWorldDrawSourceV1(canvas, surface, revision, instance, mesh)?.source).toBe("superseded-in-frame.glb");
+  scan();
+  await Promise.resolve();
+  expect(hits).toBe(1);
+  stop();
+
+  watchWorldGlbDrawV1(canvas, target, () => { abandoned++; });
+  scan();
+  retireWorldDrawV1(canvas);
+  await Promise.resolve();
+  expect(abandoned).toBe(0);
+
+  scan();
+  await Promise.resolve();
+  const next = String(Number(revision) + 1);
+  surface.dataset.worldGeometryRevision = next;
+  watchWorldGlbDrawV1(canvas, { ...target, revision: next }, () => { hits++; });
+  expect(readWorldDrawSourceV1(canvas, surface, revision, instance, mesh)).toBeUndefined();
+  recordWorldDraw(canvas, surface, next, true, instance, instance, mesh, 3, target.source, committedRevision);
+  await Promise.resolve();
+  expect(hits).toBe(2);
 });

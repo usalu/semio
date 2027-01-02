@@ -21,3 +21,8 @@ fn original_media_handle_receiving(){semio_plugin_tests_03::document_media_test_
 
 #[test]
 fn original_media_download_receiving(){semio_plugin_tests_03::document_media_test_hosts::document_media_unit_1::tests::media_original_download_receiving_chunk_and_physical_close()}
+
+#[test]
+fn original_media_export_commit_requires_exact_authority() {
+    semio_plugin_tests_03::document_media_test_hosts::document_media_unit_1::tests::media_export_commit_requires_exact_document_and_window_authority();
+}

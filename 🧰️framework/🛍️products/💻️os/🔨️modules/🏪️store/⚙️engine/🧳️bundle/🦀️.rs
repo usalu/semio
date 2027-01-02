@@ -93,17 +93,18 @@ fn authored<R>(grant:ArtifactStoreOneItemGrant,run:impl FnOnce(&mut semio_framew
     Ok(wallet.run(stock,STEP_WORK,run)?.map(|done|done.output))
 }
 
-/// 🍂️ Retires the intermediate post roots a batch has replaced once no read holds them. None was ever published, so each is
-/// the cold projection its mutation's apply cloned and leaves in one piece like that clone; the stepped snapshot retirement
-/// of every intermediate root would make one gesture cost its mutations times its document.
-fn retire_superseded_roots<P, Mutation>(superseded: &mut Vec<Arc<P>>)
+/// 🍂️ Checks one intermediate root and retires it only after every read has returned.
+fn retire_one_superseded_root<P, Mutation>(superseded: &mut Vec<Arc<P>>, scan: &mut usize)
 where P: semio_os_spr::StoreState, Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    let mut index = 0;
-    while index < superseded.len() {
-        if Arc::strong_count(&superseded[index]) > 1 { index += 1; continue; }
-        if let Some(projection) = Arc::into_inner(superseded.swap_remove(index)) { <Mutation::ReferenceDiff as semio_os_spr::MutationDiff<P>>::retire_projection(projection); }
+    if superseded.is_empty() { *scan = 0; return; }
+    let index = *scan % superseded.len();
+    if Arc::strong_count(&superseded[index]) > 1 {
+        *scan = (index + 1) % superseded.len();
+        return;
     }
+    if let Some(projection) = Arc::into_inner(superseded.swap_remove(index)) { <Mutation::ReferenceDiff as semio_os_spr::MutationDiff<P>>::retire_projection(projection); }
+    *scan = if index < superseded.len() { index } else { 0 };
 }
 
 /// 🔬️ What one batched-publication branch spent: advances taken and the retained copying their receipts paid, per branch label.
@@ -246,14 +247,30 @@ where
                 if publication.registry_retirement.is_some() || store.owners.returned_snapshot_read_count() != 0 {
                     return pump_returned_batch_read(store, publication, item_grant, receiving);
                 }
-                if let Some(stage) = publication.stage.as_mut() { retire_superseded_roots::<P, Mutation>(&mut stage.superseded); }
-                let staged_root = publication.stage.as_ref().and_then(|stage| stage.post.as_ref());
                 let remaining = publication.source.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its admitted item source".into()))?.remaining();
+                if let Some(stage) = publication.stage.as_mut() {
+                    let copy = 2 * size_of::<usize>() + size_of::<Arc<P>>() + size_of::<Option<usize>>() + size_of::<bool>();
+                    if remaining == 0 && stage.superseded_final.is_none() && !stage.superseded.is_empty() {
+                        if item_grant.maximum_copy_bytes < copy { return Ok(blocked_here()); }
+                        stage.superseded_final = Some(stage.superseded.len());
+                        return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(), RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }));
+                    }
+                    if stage.superseded_final.is_some_and(|count| count > 0) || remaining > 0 && stage.superseded_pending {
+                        if item_grant.maximum_copy_bytes < copy { return Ok(blocked_here()); }
+                        retire_one_superseded_root::<P, Mutation>(&mut stage.superseded, &mut stage.superseded_scan);
+                        if let Some(count) = stage.superseded_final.as_mut() { *count -= 1; }
+                        stage.superseded_pending = false;
+                        return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(), RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }));
+                    }
+                }
+                let staged_root = publication.stage.as_ref().and_then(|stage| stage.post.as_ref());
                 if remaining == 0 {
                     if publication.stage.is_none() {
                         return Err(VcsError::ValidationFailed("batched publication staged no edit before its cursor turn".into()));
                     }
-                    let copy=size_of::<ArtifactStoreOneItemPublicationPhase>();if item_grant.maximum_copy_bytes<copy||item_grant.maximum_depth==0{{return Ok(blocked_here())};}
+                    let copy=size_of::<ArtifactStoreOneItemPublicationPhase>()+size_of::<bool>();if item_grant.maximum_copy_bytes<copy||item_grant.maximum_depth==0{{return Ok(blocked_here())};}
+                    let stage=publication.stage.as_mut().expect("validated batched stage");
+                    if !stage.accepted_lineage.finalize(stage.post.as_ref(),publication.admitted_items){publication.fault=Some(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batched final candidate lost its accepted lineage"));publication.begin_close();return Ok(ArtifactStoreOneItemAdvance::PreparationRefused);}
                     publication.phase = ArtifactStoreOneItemPublicationPhase::PreparingCursor;
                     return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}));
                 }
@@ -323,6 +340,20 @@ where
                     ArtifactStoreOneItemPreparationStep::Blocked => Ok(ArtifactStoreOneItemAdvance::Blocked),
                 };
             }
+            let lineage = {
+                let base = match publication.preparation.as_ref().expect("validated batched publication item preparation").original_base() {
+                    Ok(base) => base,
+                    Err(error) => { publication.fault = Some(error); publication.begin_close(); return Ok(ArtifactStoreOneItemAdvance::PreparationRefused); }
+                };
+                let live = store.live.snapshot_owner_ref(&*store.wire).as_ref();
+                let staged = publication.stage.as_ref().and_then(|stage| stage.post.as_deref());
+                batch_base_lineage(base, live, staged)
+            };
+            if !lineage {
+                publication.fault = Some(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batched preparation no longer holds the exact Store base"));
+                publication.begin_close();
+                return Ok(ArtifactStoreOneItemAdvance::PreparationRefused);
+            }
             fold_batch_item(store, publication, item_grant)
         }
         ArtifactStoreOneItemPublicationPhase::PreparingCursor => {
@@ -379,6 +410,7 @@ where
                 || meta.author_id.as_ref().map(|actor| actor.0.as_str()) != Some(authority.actor())
                 || meta.timestamp != authority.next_clock()
                 || stage.post.is_none()
+                || !stage.accepted_lineage.finalized(stage.post.as_ref(), publication.admitted_items)
                 || (store.wire.backbone.is_some() && !publication.outbound)
             {
                 return Err(VcsError::ValidationFailed("batched prepared candidate failed its exact fixed commit contract".into()));
@@ -1083,6 +1115,11 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 { store.live.batch_item_base(&*store.owners, &*store.wire, &*store.cursor, staged_root) }
+
+/// 🧬️ Verifies that an opted-in item still owns the exact Store base it prepared from.
+fn batch_base_lineage<P>(base: Option<&P>, live: &P, staged: Option<&P>) -> bool {
+    base.is_none_or(|base| std::ptr::eq(base, staged.unwrap_or(live)))
+}
 
 #[inline]
 fn bump<P, Mutation>(store: &mut StoreParts<'_, P, Mutation>) -> Result<(), VcsError>

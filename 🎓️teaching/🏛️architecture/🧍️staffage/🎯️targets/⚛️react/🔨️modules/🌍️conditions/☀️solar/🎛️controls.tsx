@@ -1,4 +1,5 @@
 /** 🏡️ Site calendar and weather for a house. */
+import { Disclosure } from "../../🪟️chrome/🟦️.tsx";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactElement } from "react";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
 import { houseWeatherDataset } from "../../../../../🔨️modules/🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
@@ -81,7 +82,7 @@ export function HouseConditions({ site, normals, onLight }: { readonly site: Sit
   const labels = de ? { title: "Ort und Sonnenstand", year: "Jahr", month: "Monat", day: "Tag", hour: "Stunde", cloud: "Bewölkung", invalid: "Diese Ortszeit existiert wegen der Zeitumstellung nicht.", elevation: "Sonnenhöhe", azimuth: "Azimut" } : { title: "Location and sun", year: "Year", month: "Month", day: "Day", hour: "Hour", cloud: "Cloud cover", invalid: "This local time does not exist because of the clock change.", elevation: "Solar elevation", azimuth: "Azimuth" };
   const field = (label: string, value: number, min: number, max: number, change: (value: number) => void): ReactElement => <CalendarField label={label} value={value} min={min} max={max} change={change} />;
   return <fieldset data-house-conditions="" className="p-2"><legend>{labels.title}</legend><p>{site.region[language]} · {latitude.toFixed(2)}°, {longitude.toFixed(2)}° · {site.timeZone}</p>
-    <details><summary>{de ? "Ort und Garten" : "Site and garden"}</summary><p>{site.siting[language]}</p><p>{site.view[language]}</p><p>{site.garden.scheme[language]}</p>{normals && <p><a className="underline" href={houseWeatherDataset.references[0]}>{de ? "Klimareferenz" : "Climate reference"} · NASA POWER</a> · MERRA-2 {houseWeatherDataset.meteorologyPeriod.join("–")} · CERES {houseWeatherDataset.cloudPeriod.join("–")}</p>}<ul>{Object.values(site.garden.plants).map((plant) => <li key={plant.scientificName}>{plant.name[language]} <i>{plant.scientificName}</i></li>)}</ul></details>
+    <Disclosure grouped={false} label={de ? "Ort und Garten" : "Site and garden"}><p>{site.siting[language]}</p><p>{site.view[language]}</p><p>{site.garden.scheme[language]}</p>{normals && <p><a className="underline" href={houseWeatherDataset.references[0]}>{de ? "Klimareferenz" : "Climate reference"} · NASA POWER</a> · MERRA-2 {houseWeatherDataset.meteorologyPeriod.join("–")} · CERES {houseWeatherDataset.cloudPeriod.join("–")}</p>}<ul>{Object.values(site.garden.plants).map((plant) => <li key={plant.scientificName}>{plant.name[language]} <i>{plant.scientificName}</i></li>)}</ul></Disclosure>
     {field(labels.year, year, 1900, 2100, (v) => changeDate(v, month, actualDay))}
     {field(labels.month, month, 1, 12, (v) => changeDate(year, v, actualDay))}
     {field(labels.day, actualDay, 1, days, (v) => changeDate(year, month, v))}

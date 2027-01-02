@@ -6,4 +6,18 @@ export function randomIfcGlobalId():string{const bytes=globalThis.crypto.getRand
 /** 🏷️ Stable IFC mesh and inspector identity without binary64 conversion. */
 export function ifcEntityIdentity(id:bigint):string{if(id<=0n||id>18446744073709551615n)throw new Error("ifc-entity-id-range");return "ifc-"+id.toString();}
 /** 🔎️ Admit only canonical positive-u64 IFC mesh identities. */
-export function parseIfcEntityIdentity(identity:string):bigint|undefined{if(typeof identity!=="string"||!/^ifc-[1-9][0-9]{0,19}$/.test(identity))return undefined;const id=BigInt(identity.slice(4));return id<=18446744073709551615n?id:undefined;}
+export function parseIfcEntityIdentity(identity: string): bigint | undefined {
+  return typeof identity === "string" && identity.startsWith("ifc-") ? parseEntityDigits(identity.slice(4)) : undefined;
+}
+
+/** #️⃣ Parse a positive STEP instance number with its optional display prefix. */
+export function parseStepEntityNumber(value: string): bigint | undefined {
+  if (typeof value !== "string") return undefined;
+  return parseEntityDigits(value.startsWith("#") ? value.slice(1) : value);
+}
+
+function parseEntityDigits(digits: string): bigint | undefined {
+  if (!digits.length || digits.length > 20 || digits[0] === "0" || /[^0-9]/.test(digits)) return undefined;
+  const number = BigInt(digits);
+  return number <= 18446744073709551615n ? number : undefined;
+}

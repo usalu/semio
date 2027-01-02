@@ -7,7 +7,6 @@ import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport
 import type { BrowserRendererWorkerHandle, RendererBindings } from "../🧬️bindings-types/🟦️.ts";
 import { InteractiveWorkerScheduler } from "../../📇️interactive-job-registry/🟦️.ts";
 import { loadPluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
-import { BrowserMediaRegistry } from "@semio-tech/framework-os/modules/renderer/engine/media/browser";
 import { FrameTurnScheduler, WorkerTurnTaskQueue } from "../../🧵️frame-turn-scheduler/🟦️.ts";
 import type { WgpuPluginModule } from "../../🧩️plugin-modules/🟦️.ts";
 import { BrowserAssetCancellationCursor } from "../🧩️asset-cancellation/🟦️.ts";
@@ -140,15 +139,6 @@ export function admittedHubSourceSuppressed(id: string): boolean {
   const admitted = admittedPluginModules.get(id);
   return admitted !== undefined && manualPluginSuppression.suppressedFromHub(admitted.hubAuthority, id);
 }
-
-export const mediaRegistry = new BrowserMediaRegistry(
-  (pluginId) => typedMediaPlugins.get(pluginId),
-  (slot, action, args) => {
-    const dispatch = bindings?.semioWgpuDispatchMediaAction;
-    if (!dispatch) throw new Error("browser-media.apply-unavailable");
-    dispatch(JSON.stringify({ windowId: slot.windowId, controllerId: slot.controllerId, action, args }));
-  },
-);
 
 export let mediaRetirement: Promise<void> | undefined;
 

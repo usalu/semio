@@ -699,17 +699,47 @@ fn paid_session_owns_windows_publishes_and_retires_originals() {
         }
         assert!(stopped);
         if !cancel_during_history {
-            let (handoff, work) = session.handoff_demand().unwrap();
-            assert_eq!(work, 1);
+            session.validate_source(&source).unwrap();
+            let other = Pages { bytes: text.as_bytes(), width: 3, lookup: 5, reads: Cell::new(0), quotes: Cell::new(0) };
+            assert!(session.validate_source(&other).is_err());
+            let (handoff, work) = session.slot_handoff_demand().unwrap().unwrap();
             assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(grant, handoff));
+            let mut target = None; let mut effects = wallet(); let mut denied = None;
+            effects.run(grant, work - 1, |effect| {
+                let turn = session.take_output_into(&mut target, &mut control, effect);
+                let work = turn.work; denied = Some(turn);
+                RetainedWorkPoll::<(), ValueError>::Complete(RetainedWorkOutcome { result: Ok(()), work })
+            });
+            assert!(denied.unwrap().result.unwrap().is_none());
+            assert!(target.is_none()); assert_eq!(session.phase(), "ready");
+            let mut occupied = Some(semio_framework_pack_json::Value::Null);
+            let mut effects = wallet(); let mut rejected = None;
+            effects.run(grant, work, |effect| {
+                let turn = session.take_output_into(&mut occupied, &mut control, effect);
+                let work = turn.work; rejected = Some(turn);
+                RetainedWorkPoll::<(), ValueError>::Complete(RetainedWorkOutcome { result: Ok(()), work })
+            });
+            let rejected = rejected.unwrap();
+            assert!(rejected.result.is_err()); assert_eq!(rejected.work, 0);
+            assert!(matches!(occupied, Some(semio_framework_pack_json::Value::Null))); assert_eq!(session.phase(), "ready");
+            allowed.set(false);
+            let mut effects = wallet(); let mut canceled = None;
+            effects.run(grant, work, |effect| {
+                let turn = session.take_output_into(&mut target, &mut control, effect);
+                let work = turn.work; canceled = Some(turn);
+                RetainedWorkPoll::<(), ValueError>::Complete(RetainedWorkOutcome { result: Ok(()), work })
+            });
+            assert!(canceled.unwrap().result.is_err()); assert!(target.is_none()); assert_eq!(session.phase(), "ready");
+            allowed.set(true);
             let mut effects = wallet(); let mut published = None;
-            effects.run(grant, 4096, |effect| {
-                let turn = session.take_output(&mut control, effect);
+            effects.run(grant, work, |effect| {
+                let turn = session.take_output_into(&mut target, &mut control, effect);
                 let work = turn.work; published = Some(turn);
                 RetainedWorkPoll::<(), ValueError>::Complete(RetainedWorkOutcome { result: Ok(()), work })
             });
-            let (value, progress) = published.unwrap().result.unwrap().unwrap();
-            assert!(progress.fits(grant));
+            let progress = published.unwrap().result.unwrap().unwrap();
+            assert!(progress.fits(grant)); assert_eq!(session.phase(), "published");
+            let value = target.take().unwrap();
             assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_string(&value)).unwrap(), oracle);
         }
         let mut original = Some(session);

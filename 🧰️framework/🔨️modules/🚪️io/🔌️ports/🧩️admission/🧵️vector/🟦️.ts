@@ -9,7 +9,7 @@ export interface VectorPolygonSourceV1{pointCount():number;point(index:number):r
 export type VectorShapeRef={kind:'rect';x:number;y:number;width:number;height:number}|{kind:'ellipse';cx:number;cy:number;rx:number;ry:number}|{kind:'circle';cx:number;cy:number;r:number}|{kind:'line';x1:number;y1:number;x2:number;y2:number}|{kind:'polygon';source:VectorPolygonSourceV1};
 export interface VectorShapeSourceV1{primitive():VectorShapeRef|undefined}
 /** 🖼️ An embedded picture as its imported file: upright authored extent, media type and the shared file; twin of `🦀️.rs`. */
-export interface VectorPictureSourceV1{width():number;height():number;mediaType():"image/png"|"image/jpeg";original():Uint8Array}
+export interface VectorPictureSourceV1{width():number;height():number;mediaType():"image/png"|"image/jpeg"|"application/octet-stream";original():Uint8Array}
 export interface VectorAssetRef{identity:object;key:string;picture:VectorPictureSourceV1}
 export type VectorContentRef={kind:'path';source:VectorPathSourceV1}|{kind:'shape';source:VectorShapeSourceV1}|{kind:'text';content:string;x:number;y:number;size:number;fontFamily:string}|{kind:'image';key:string;width:number;height:number}|{kind:'group';isolation:boolean}|{kind:'boolean';operation:string}|{kind:'trace';key:string;threshold:number;simplifyEpsilon:number};
 export interface VectorNodeRef{identity:object;id:string;name:string;transform:readonly number[];opacity:number;blendMode:string;visible:boolean;locked:boolean;paint:VectorPaintSourceV1;content:VectorContentRef}

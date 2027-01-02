@@ -22,6 +22,7 @@ export type BrowserArchiveLaneV1=Readonly<{
 export function createBrowserArchiveLaneV1(open:()=>Promise<BrowserStoreV1>,channel?:Pick<BrowserStoreChannelV1,"postMessage">,locks:Pick<LockManager,"request">|undefined=typeof navigator==="undefined"?undefined:navigator.locks):BrowserArchiveLaneV1{
  let opened:Promise<BrowserStoreV1>|undefined;
  const revisions=new Map<string,number>();
+ const watchers=new Map<string,Set<object>>();
  const store=():Promise<BrowserStoreV1>=>opened??=open().catch(error=>{opened=undefined;throw error;});
  const refused=(reason:BrowserStoreNoticeV1):ArchiveResponseV1=>respond(STATUS[reason]??500,undefined,{[ARCHIVE_REFUSAL_HEADER_V1]:reason});
  const release=(id:string):void=>{revisions.delete(id);};
@@ -49,7 +50,24 @@ export function createBrowserArchiveLaneV1(open:()=>Promise<BrowserStoreV1>,chan
   async withCustody(id,run){return withActiveBrowserCustodyV1(await store(),locks,id,run);},
   watch(id,changed,signal){
    if(signal.aborted)return;
-   void store().then(records=>{if(signal.aborted)return;const stop=records.subscribe(change=>{if(change.id===id&&change.revision!==null&&change.revision!==revisions.get(id))changed();});signal.addEventListener("abort",()=>{stop();release(id);},{once:true});},()=>undefined);
+   const token={}, owners=watchers.get(id)??new Set<object>();
+   owners.add(token);watchers.set(id,owners);
+   let live=true,stop:(()=>void)|undefined;
+   const detach=()=>{
+    if(!live)return;
+    live=false;
+    try{stop?.()}finally{
+     owners.delete(token);
+     if(owners.size===0&&watchers.get(id)===owners){watchers.delete(id);release(id);}
+    }
+   };
+   signal.addEventListener("abort",detach,{once:true});
+   void store().then(records=>{
+    if(!live||signal.aborted)return;
+    const unsubscribe=records.subscribe(change=>{if(live&&change.id===id&&change.revision!==null&&change.revision!==revisions.get(id))changed();});
+    if(!live||signal.aborted){unsubscribe();return}
+    stop=unsubscribe;
+   },()=>undefined);
   },
   release,
   announce:(id,references)=>channel?.postMessage({document:id,references}),

@@ -17,6 +17,8 @@ impl BoardPointerCommitOperation {
             overlay_points: Vec::with_capacity(BOARD_POINTER_ITEM_CAPACITY),
             brush_candidates: BrushCandidatePage::default(),
             retiring_ids: BTreeSet::new(),
+            retained_selection_anchor: None,
+            restoring_retained_selection: false,
             retiring_points: Vec::new(),
             retiring_screen_points: Vec::new(),
             retiring_overlay_points: Vec::new(),

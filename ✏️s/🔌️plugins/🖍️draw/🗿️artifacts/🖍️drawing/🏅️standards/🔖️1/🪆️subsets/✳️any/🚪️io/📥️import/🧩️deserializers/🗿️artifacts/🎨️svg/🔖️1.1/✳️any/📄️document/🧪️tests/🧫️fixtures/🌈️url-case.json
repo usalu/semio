@@ -1,0 +1,27 @@
+[
+  {
+    "name": "lowercase-fill",
+    "property": "fill",
+    "value": "url(#paint)"
+  },
+  {
+    "name": "uppercase-fill",
+    "property": "fill",
+    "value": "URL(#paint)"
+  },
+  {
+    "name": "mixed-fill",
+    "property": "fill",
+    "value": "Url(#paint)"
+  },
+  {
+    "name": "uppercase-stroke",
+    "property": "stroke",
+    "value": "URL(#paint)"
+  },
+  {
+    "name": "mixed-stroke",
+    "property": "stroke",
+    "value": "uRl(#paint)"
+  }
+]

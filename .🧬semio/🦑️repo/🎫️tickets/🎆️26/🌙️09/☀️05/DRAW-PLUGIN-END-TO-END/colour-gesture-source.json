@@ -1,0 +1,26 @@
+[
+  {
+    "name": "unchanged source",
+    "mode": "source",
+    "source": "#ff0000",
+    "preview": "#112233",
+    "next": "#ff0000",
+    "commit": true
+  },
+  {
+    "name": "own preview echoed",
+    "mode": "echo",
+    "source": "#ff0000",
+    "preview": "#112233",
+    "next": "#112233",
+    "commit": true
+  },
+  {
+    "name": "external colour",
+    "mode": "external",
+    "source": "#ff0000",
+    "preview": "#112233",
+    "next": "#0000ff",
+    "commit": false
+  }
+]

@@ -1,0 +1,7 @@
+# Draw file chooser activation and document ownership
+
+The browser picker could wait indefinitely if called without a live user gesture. Playwright reproduced it against the authored picker in both Chrome and WebKit (`20270101T125713076Z-30955-kl8fhs`). The picker now checks the browser's activation state at the point it would create the input and immediately settles an unavailable chooser. An already offered file still bypasses the native picker. The same browser fixture passed a no-gesture selection, an offered file, and a real button click opening a chooser with the expected file (`20270101T125744300Z-32883-tyw4e6`, bundle `20270101T125737486Z-32288-buxabq`).
+
+A file-open effect for a retired document could also create a blocked-picker notice. Its retry could renew the notice after a document switch. Both regressions failed in `20270101T125835016Z-36551-q0hp0l`. File-open effects now check the captured document owner before offering a chooser or retry. All 64 document-load effect tests passed (`20270101T125852792Z-37427-fh7t0y)), including the existing retry for an active document. Nineteen adjacent picker and natural import tests passed (`20270101T125852776Z-37429-aknoi6)), and the scoped whitespace check passed (`20270101T125852756Z-37428-yjm7w1`).
+
+These are reproduced picker and owner failures. The individual earlier preview timeout during a reset did not capture the chooser's activation state or identify its precise cause. The fresh production candidate and full reset journey still need verification.

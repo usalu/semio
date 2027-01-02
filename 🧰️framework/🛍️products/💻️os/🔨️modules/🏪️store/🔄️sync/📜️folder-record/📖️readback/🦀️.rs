@@ -33,12 +33,23 @@ pub enum DocumentRecord {
 pub struct FolderScan {
     pub valid_end: u64,
     pub latest: Option<DocumentRecord>,
+    pub appends: Vec<(u64, u64)>,
+    pub appends_exceed_limit: bool,
 }
 
 pub fn scan_folder(
     file: &mut (impl Read + Seek), file_len: u64, document_id: &str, schema: Option<&str>, cancelled: &impl Fn() -> bool,
 ) -> io::Result<FolderScan> {
+    scan_folder_with_appends(file, file_len, document_id, schema, None, cancelled)
+}
+
+pub fn scan_folder_with_appends(
+    file: &mut (impl Read + Seek), file_len: u64, document_id: &str, schema: Option<&str>, maximum_append_bytes: Option<usize>, cancelled: &impl Fn() -> bool,
+) -> io::Result<FolderScan> {
     let mut latest = None;
+    let mut appends = Vec::new();
+    let mut append_bytes = 0usize;
+    let mut appends_exceed_limit = false;
     let mut offset = 0;
     let mut page = [0; PAGE];
     while offset < file_len {
@@ -80,17 +91,29 @@ pub fn scan_folder(
         let (secondary_offset, secondary_length) = record.skip_data(end)?;
         if record.remaining != 0 { return Err(invalid("folder event has trailing bytes")); }
         if matches_key && matches!(kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) {
+            appends.clear();
+            append_bytes = 0;
+            appends_exceed_limit = false;
             latest = Some(if kind == DOCUMENT_ARCHIVE_PUT_EVENT {
                 DocumentRecord::Archive { start: primary_offset, length: primary_length, schema_matches }
             } else {
                 DocumentRecord::Pair { pack_start: primary_offset, pack_length: primary_length, spr_start: secondary_offset, spr_length: secondary_length, schema_matches }
             });
         }
-        if matches_key && kind == DOCUMENT_APPEND_EVENT { latest = None; }
+        if matches_key && kind == DOCUMENT_APPEND_EVENT {
+            if let (Some(limit), Some(DocumentRecord::Archive { .. })) = (maximum_append_bytes, latest.as_ref()) {
+                if primary_length != 0 {
+                    match usize::try_from(primary_length).ok().and_then(|length| append_bytes.checked_add(length)).filter(|total| *total <= limit) {
+                        Some(total) if !appends_exceed_limit => { append_bytes = total; appends.push((primary_offset, primary_length)); }
+                        _ => { appends.clear(); appends_exceed_limit = true; }
+                    }
+                }
+            } else { latest = None; }
+        }
         offset = end;
     }
     check_cancelled(cancelled)?;
-    Ok(FolderScan { valid_end: offset, latest })
+    Ok(FolderScan { valid_end: offset, latest, appends, appends_exceed_limit })
 }
 
 struct Record<'a, R> {

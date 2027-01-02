@@ -12,6 +12,7 @@ use semio_renderer_wgpu_contracts::ProgramFault;
 use semio_renderer_wgpu_host_base::{actor_budget_from_turn_budget, log_debug, renderer_worker_pool, run_renderer_io, KernelPoolFuture};
 #[cfg(any(test, feature = "testkit"))]
 use semio_renderer_wgpu_kernel_protocol::CANCELLED_KERNEL_TURNS;
+pub use semio_renderer_wgpu_kernel_protocol::KernelPreparedClose;
 use semio_renderer_wgpu_kernel_protocol::{
     decode_actor_turn_result, extensions_of, find_wasm_artifact, install_job_progress_acknowledge, job_progress_presentation_bridge, kernel_request_interleavable, mounted_product_replay_profile, mounted_product_replay_recovery_registry,
     mounted_product_replay_refusal_registry, mounted_product_replay_worker_slot, native_shard_count, next_seq, open_create_app_source, parallel_runtime, read_native_component, reserve_seq, run_turn_continuation_turns, run_turn_quiescent_continuations,

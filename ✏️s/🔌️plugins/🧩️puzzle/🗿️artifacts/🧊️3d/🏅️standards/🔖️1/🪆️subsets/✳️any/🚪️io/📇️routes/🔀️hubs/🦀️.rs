@@ -51,7 +51,7 @@ fn representation(kind: &str, url: &str) -> Puzzle3dRepresentation {
 /// 🧩️ The smallest puzzle3d holding the assembly: fixed objects, attractions and one catalog row per type that carries a representation or a name.
 pub fn snapshot(assembly: &Assembly) -> Snapshot {
     let mut snapshot = Snapshot::default();
-    snapshot.objects = assembly.pieces.iter().map(|piece| Puzzle3dObject {
+    snapshot.objects = assembly.pieces.iter().map(|piece| Puzzle3dObject { representation_id: None,
         id: piece.id.clone(),
         label: Some(piece.label.clone()).filter(|label| !label.is_empty()),
         object_kind: Some(piece.kind.clone()).filter(|kind| !kind.is_empty()),

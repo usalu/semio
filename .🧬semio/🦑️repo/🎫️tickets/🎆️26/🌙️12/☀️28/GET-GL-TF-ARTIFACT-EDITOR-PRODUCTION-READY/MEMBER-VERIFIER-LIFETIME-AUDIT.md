@@ -1,0 +1,5 @@
+# Member verifier lifetime
+
+The frozen 0808 release log lines 4876–4997 reports E0310 on the `MemberSnapshotOpenOperation` and `ErasedSnapshotRetirement` impls for `OriginalRecordMemberSnapshotOpen<S,V>`. The live `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️record/🦀️.rs:16` already has the peer repair `MemberSnapshotVerifier<S>: Default + Send + 'static`. Both failing impls constrain `V: MemberSnapshotVerifier<S>`, so inherit that bound, matching the retained operation and Any-backed retirement ownership requirements.
+
+Source search across framework store, hub and plugins found the default no-op and test refusing verifiers as unit structs; the only non-test custom implementation found, `DrawingMemberSnapshotVerifier`, stores an index and owned `AssetIntegrityCursor`, which has no lifetime parameters or borrowed fields. Existing generic uses constrain `V` through the trait, and concrete factory aliases use these verifier types. This is a structural audit, not a compilation or proof of the complete dependency graph. No live product source was edited and no Cargo build was started.

@@ -66,7 +66,7 @@ export { UiI18nContext, UiI18nProvider, useUiI18nInstance, type UiI18nInstance, 
 
 export { registerShellActivityRoot, activeShellRoot, shellOwnsInputV1, claimKeyboardEvent, keyboardEventClaimed, useShellKeydown, useIsActiveShellRoot, NULL_SHELL_ROOT_REF };
 
-export type { IconRenderCamera, IconRenderFit, IconRenderFormat, IconRenderShape, IconRenderLights, IconRenderMaterial, IconRenderPort, IconRenderRequest, IconRenderResult, ThemeAppearanceName, ThemePaletteGroup, UiTheme } from "@semio-tech/ui-styling";
+export type { IconRenderCamera, IconRenderExportResult, IconRenderFit, IconRenderFormat, IconRenderShape, IconRenderLights, IconRenderMaterial, IconRenderPort, IconRenderRequest, IconRenderResult, ThemeAppearanceName, ThemePaletteGroup, UiTheme } from "@semio-tech/ui-styling";
 export { patchUiThemeGeometry, activeUiTheme, applyUiThemeToRoot, builtinUiThemes, clearUiThemeFromRoot, parseUiTheme, resolveThemeAppearancePalettes, semioTheme, serializeUiTheme, setActiveUiTheme, subscribeActiveUiTheme } from "@semio-tech/ui-styling";
 export type { ThreeEvent };
 export { cn };

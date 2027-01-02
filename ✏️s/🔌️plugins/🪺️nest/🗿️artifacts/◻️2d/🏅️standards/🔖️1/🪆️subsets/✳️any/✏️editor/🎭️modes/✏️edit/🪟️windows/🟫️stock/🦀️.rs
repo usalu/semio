@@ -42,7 +42,7 @@ pub fn rows(document: &Nest2dSnapshot) -> Vec<(String, Vec<String>)> {
 pub(super) fn live_rows(document: &Nest2dSnapshot, preview: &[Nest2dPlacement]) -> Vec<(String, Vec<String>)> {
     let inventory = inventory::project(document, preview);
     document.stock.iter().map(|stock| {
-        let [x0, y0, x1, y1] = crate::scene::bounds(&crate::scene::stock_ring(stock));
+        let [x0, y0, x1, y1] = crate::scene::stock_display_bounds(stock);
         let used = inventory.used.get(stock.id.as_str()).copied().unwrap_or_default();
         (format!("stock:{}", stock.id), vec![stock.label.clone().filter(|label| !label.is_empty()).unwrap_or_else(|| stock.id.clone()), format!("{:.0} × {:.0}", x1 - x0, y1 - y0), format!("{used}/{}", stock.quantity), stock.cost.to_string(), stock.zones.len().to_string(), stock.material.clone().unwrap_or_default(), stock.thickness.map(|value| value.to_string()).unwrap_or_default()])
     }).collect()

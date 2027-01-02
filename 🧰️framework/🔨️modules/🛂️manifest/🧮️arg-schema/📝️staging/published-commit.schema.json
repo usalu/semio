@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Staged commit arguments in a retained UI publication",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/value"
+  },
+  "$defs": {
+    "value": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "list"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              }
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "int"
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "uint"
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,19})$"
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "float"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$",
+              "not": {
+                "pattern": "^[7f]ff"
+              }
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        }
+      ]
+    }
+  }
+}

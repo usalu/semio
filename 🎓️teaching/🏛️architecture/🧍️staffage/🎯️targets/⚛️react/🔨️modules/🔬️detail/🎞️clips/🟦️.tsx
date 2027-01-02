@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElemen
 import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 import type { Asset, Clip, ClipEvent, Text } from "@teaching/staffage";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
-import { Cell, Column, Note, Section, SectionTitle, SharedBorderRowCell, Tag, cn } from "../../🪟️chrome/🟦️.tsx";
+import { Disclosure, Cell, Column, Note, Section, SectionTitle, SharedBorderRowCell, Tag, cn } from "../../🪟️chrome/🟦️.tsx";
 import type { Selection } from "../../💾️persistence/🟦️.ts";
 import { DataTable, Row, num } from "../🧱️tables/🟦️.tsx";
 
@@ -158,8 +158,7 @@ export function ClipTimeline(props: { readonly asset: Asset; readonly clip: Clip
       </div>
       <Note id="detail-timeline-help">{t("detail.timeline.help")}</Note>
       {clip.tracks.length === 0 ? null : <Cell><ul className="m-0 flex list-none flex-wrap gap-single p-0">{clip.tracks.map((track) => <li key={track.target}><Tag>{trackName(track.target)} · {track.keys.length} {t("detail.timeline.keys")}</Tag></li>)}</ul></Cell>}
-      <details data-shared-border-cell="">
-        <summary data-shared-border-frame="" data-shared-border-edges="" className="min-h-6 cursor-pointer px-double py-single text-xs">{t("detail.timeline.table")}</summary>
+      <Disclosure label={t("detail.timeline.table")} summaryClassName="min-h-6 text-xs">
         <Column>
           <DataTable caption={t("detail.timeline.phases")} head={[t("detail.timeline.name"), t("detail.timeline.from"), t("detail.timeline.to")]}>
             {clip.phases.map((phase) => <Row key={phase.id} head={phase.title[language]} cells={[`${num(phase.fromS, language)} s`, `${num(phase.toS, language)} s`]} />)}
@@ -171,7 +170,7 @@ export function ClipTimeline(props: { readonly asset: Asset; readonly clip: Clip
             {clip.contacts.map((span, at) => <Row key={at} head={asset.anchors.find((candidate) => candidate.id === span.anchor)?.title[language] ?? span.anchor} cells={[`${num(span.fromS, language)} s`, `${num(span.toS, language)} s`]} />)}
           </DataTable>
         </Column>
-      </details>
+      </Disclosure>
     </Section>
   );
 }

@@ -10,27 +10,39 @@ export type ChartStepV1 = { readonly cursor: ChartCursorV1 | null };
 export const CHART_HOVER_TOLERANCE = 12;
 export const CHART_LARGE_STEP = 10;
 
-/** 🔎️ The readout the records declare, `null` when they carry none. */
-export function chartReadoutV1(records: readonly unknown[]): ChartReadoutV1 | null {
-  const metas = records as readonly { readonly role?: string; readonly chartReadout?: Omit<ChartReadoutV1, "series">; readonly chartSeries?: ChartSeriesV1 }[];
-  const header = metas.find((record) => record.role === "meta" && record.chartReadout)?.chartReadout;
-  if (!header) return null;
-  const series: PreparedChartSeriesV1[] = [];
-  for (const record of metas) {
-    const data = record.chartSeries;
-    if (record.role === "meta" && data && data.points.length > 0) series.push({ ...data, ascendingX: isAscendingX(data.points) });
-  }
-  return series.length > 0 ? { ...header, series } : null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function readHeader(value: unknown): Omit<ChartReadoutV1, "series"> | null {
+  if (!isRecord(value) || typeof value.label !== "string" || typeof value.hint !== "string") return null;
+  const {plot, label, hint} = value;
+  if (!Array.isArray(plot) || plot.length !== 4 || !Number.isFinite(plot[0]) || !Number.isFinite(plot[1]) || !Number.isFinite(plot[2]) || !Number.isFinite(plot[3])) return null;
+  return {plot: [plot[0], plot[1], plot[2], plot[3]], label, hint};
 }
 
-function isAscendingX(points: readonly ChartPointV1[]): boolean {
-  let previous = -Infinity;
-  for (const point of points) {
-    const x = point?.[0];
-    if (!Number.isFinite(x) || x < previous) return false;
+function prepareSeries(value: unknown): PreparedChartSeriesV1 | null {
+  if (!isRecord(value) || typeof value.name !== "string" || !Array.isArray(value.points) || value.points.length === 0) return null;
+  let previous = -Infinity, ascendingX = true;
+  for (const point of value.points) {
+    if (!Array.isArray(point) || point.length !== 5) return null;
+    const [x, top, bottom, at, label] = point;
+    if (!Number.isFinite(x) || !Number.isFinite(top) || !Number.isFinite(bottom) || typeof at !== "string" || typeof label !== "string") return null;
+    if (x < previous) ascendingX = false;
     previous = x;
   }
-  return true;
+  return {name: value.name, points: value.points, ascendingX};
+}
+
+/** 🔎️ Reads valid chart metadata while the other canvas layers keep their original records. */
+export function chartReadoutV1(records: readonly unknown[]): ChartReadoutV1 | null {
+  let header: Omit<ChartReadoutV1, "series"> | null = null;
+  const series: PreparedChartSeriesV1[] = [];
+  for (const record of records) {
+    if (!isRecord(record) || record.role !== "meta") continue;
+    header ??= readHeader(record.chartReadout);
+    const prepared = prepareSeries(record.chartSeries);
+    if (prepared) series.push(prepared);
+  }
+  return header && series.length > 0 ? {...header, series} : null;
 }
 
 /** 🔬️ The earliest sample at the minimum distance, including ties that round to the same floating-point distance. */

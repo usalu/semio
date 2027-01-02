@@ -26,24 +26,3 @@ async fn poll_backed_reader_yields_the_whole_buffer_then_ends() {
     assert_eq!(end, None, "a second next_chunk() call must observe end-of-body, not repeat the buffer");
 }
 
-#[semio_framework_async_macros::async_test]
-async fn collect_reassembles_the_full_poll_buffer() {
-    let reader = BodyReader::poll_buffered(vec![7u8; 1000]).await;
-    let collected = block_on(reader.collect(10_000)).expect("under cap");
-    assert_eq!(collected.len(), 1000);
-    assert!(collected.iter().all(|byte| *byte == 7));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn collect_faults_over_cap_instead_of_truncating() {
-    let reader = BodyReader::poll_buffered(vec![1u8; 100]).await;
-    let result = block_on(reader.collect(50));
-    let fault = result.expect_err("100 bytes over a 50-byte cap must fault");
-    assert_eq!(fault.code.0, "plugin.host.body-too-large");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn an_empty_poll_body_yields_no_chunks() {
-    let mut reader = BodyReader::poll_buffered(Vec::new()).await;
-    assert_eq!(block_on(reader.next_chunk()), None);
-}

@@ -85,6 +85,14 @@ test("a captured selection owner delegates omitted Vitest patterns to its tool c
  expect(empty.includeSource).toEqual([]);
 }));
 
+test("a config lifecycle notice cannot replace the selection result",()=>scratch(async(base,put)=>{
+ const {loadTestFileVitestSelectionV1}=await import("../../🟦️.ts");
+ put("noisy.ts",'process.once("beforeExit",()=>console.info("ℹ trailing config status")); export default {test:{include:["exact.test.ts"],exclude:[]}};');
+ const selection=await loadTestFileVitestSelectionV1(process.cwd(),".",join(base,"noisy.ts"));
+ expect(selection.include).toEqual(["exact.test.ts"]);
+ expect(selection.exclude).toEqual([]);
+}));
+
 test("a fresh Vite selection evaluates an imported config helper against the current environment",()=>scratch(async(base,put)=>{
  const {loadTestFileVitestSelectionV1}=await import("../../🟦️.ts");
  const variable="SEMIO_CONFIG_PROBE_CASE",previous=process.env[variable];

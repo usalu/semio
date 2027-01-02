@@ -1,0 +1,33 @@
+{
+  "schema": "drawing.graph-continuation-close/v1",
+  "deniedWork": 2,
+  "closeWork": 3,
+  "expected": {
+    "releaseCount": 1,
+    "recoverReleaseCount": 0,
+    "terminalBeforeReply": false,
+    "terminalAfterReply": true,
+    "birthCount": 1,
+    "recoverBirthCount": 0,
+    "residentBeforeReply": true,
+    "residentAfterReply": true,
+    "claimedAfterDeniedConstruction": false,
+    "claimedAfterConstruction": true,
+    "claimCount": 1,
+    "recoverClaimCount": 0,
+    "closeBeforeClaimReply": false,
+    "finishCount": 1,
+    "terminalBeforeFinishReply": false,
+    "terminalAfterFinishReply": true
+  },
+  "deniedBirthWork": 2,
+  "birthWork": 3,
+  "deniedConstructionWork": 6,
+  "constructionWork": 7,
+  "deniedConstructionItems": 1,
+  "constructionItems": 2,
+  "deniedClaimWork": 7,
+  "claimWork": 8,
+  "deniedFinishWork": 2,
+  "finishWork": 3
+}

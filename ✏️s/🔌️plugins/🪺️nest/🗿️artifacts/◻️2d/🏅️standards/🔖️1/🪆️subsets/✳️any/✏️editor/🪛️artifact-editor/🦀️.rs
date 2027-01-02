@@ -25,9 +25,11 @@ fn arg_f64(args: Option<&DslValue>, key: &str, fallback: f64) -> f64 {
     }
 }
 
-fn arg_u64(args: Option<&DslValue>, key: &str, fallback: u64) -> u64 {
-    let value = arg_f64(args, key, fallback as f64);
-    if value.is_finite() && value >= 0.0 { value as u64 } else { fallback }
+fn arg_u64(args: Option<&DslValue>, key: &str, fallback: u64) -> Result<u64, Fault> {
+    let Some(value) = arg(args, key) else { return Ok(fallback) };
+    value.as_u64().or_else(|| value.as_f64().and_then(|value| DslValue::json_number(value).as_u64()))
+        .or_else(|| value.as_str().and_then(|value| operations::fields::number(value).ok()))
+        .ok_or_else(|| refusal("nest2d.value.invalid", "Enter a nonnegative whole number. / Geben Sie eine nichtnegative ganze Zahl ein."))
 }
 
 fn arg_bool(args: Option<&DslValue>, key: &str, fallback: bool) -> bool {
@@ -83,10 +85,11 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
         }
     }
     let document = stock_preview.as_ref().unwrap_or(document);
-    let linear_frame = || dispatch_commands::linear_frame(document, run.as_ref().and_then(|run| run.linear.as_ref()));
+    let linear_frame = || dispatch_commands::linear_frame(document, run.as_ref().and_then(tools::nest::Nest2dRunView::linear_for_display));
     let locale = view.locale;
     let config = &armed(config, view.active_tool_id.as_deref());
     let preview_rows = run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows);
+    let held_reservations = base_revision.and_then(|_| run.as_ref()).map_or_else(BTreeSet::new, |run| run.held_reservations_in_targets.iter().cloned().collect());
     let built = match body_key {
         windows::layout::BODY => {
             let linear_plan = match (document.rules.linear.as_ref(), transient.drag_from.as_slice(), transient.drag_to.as_slice()) {
@@ -96,7 +99,11 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
             };
             let staged = dispatch_commands::staged_tolerance(&transient.drag_linear_distances).is_some();
             let linear = linear_frame();
-            let hover_geometry = base_revision.map(|base| hover_geometry::revision(base, config, selection, preview_rows, linear.as_deref()));
+            let hover_geometry = base_revision.map(|base| {
+                if held_reservations.is_empty() { return hover_geometry::revision(base, config, selection, preview_rows, linear.as_deref()); }
+                let displayed = scene::preview_placements(document, preview_rows, &BTreeSet::new(), &held_reservations);
+                hover_geometry::revision(base, config, selection, &displayed, linear.as_deref())
+            });
             let marks = Marks {
                 hover_geometry,
                 linear_staged: staged.then(|| transient.drag_keys.first().cloned()).flatten(),
@@ -113,7 +120,7 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
                 peer_held: keys(peer_held),
                 drag: if gesture_overlay && !staged { None } else { transient.drag_delta() },
                 preview: run.as_ref().map_or_else(Vec::new, |run| run.displayed_rows().to_vec()),
-                held_reservations: run.as_ref().map_or_else(BTreeSet::new, |run| run.held_reservations_in_targets.iter().cloned().collect()),
+                held_reservations: held_reservations.clone(),
                 linear,
                 linear_plan: linear_plan.as_ref(),
                 preview_faulty: run.as_ref().filter(|run| !run.live.is_empty()).map(|run| run.overlapping.iter().chain(run.conflicts.iter().flat_map(|conflict| conflict.instances.iter())).cloned().collect()).unwrap_or_default(),
@@ -136,7 +143,9 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
         windows::parts::BODY => windows::parts::render_live(document, preview_rows, selection, locale),
         windows::stock::BODY => windows::stock::render_live(document, preview_rows, locale),
         windows::report::BODY => windows::report::render_live(document, run.as_ref(), locale),
-        panels::artifact::BODY => panels::artifact::render_live(&dispatch_commands::displayed_document(document, run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows)), view, linear_frame().as_deref()),
+        panels::artifact::BODY => {
+            panels::artifact::render_live(&scene::with_preview_reserved(document, preview_rows, &BTreeSet::new(), &held_reservations), view, linear_frame().as_deref())
+        },
         panels::inspection::BODY => panels::inspection::render_live(&dispatch_commands::displayed_document(document, run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows)), selection, view, linear_frame().as_deref()),
         _ => return semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_plugin::surface_name(locale, "Unknown view", "Unbekannte Ansicht"))),
     };
@@ -150,6 +159,11 @@ fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest2dSnapshot>, cfg: &Config
 }
 
 impl ArtifactEditor for Nest2dEditor {
+    fn command_live_parent_requirement(verb: &str) -> semio_plugin::app::LiveParentRequirement {
+        use semio_plugin::app::LiveParentRequirement;
+        if verb == "fill-remaining" { LiveParentRequirement::WhenActive(tools::nest::TOOL_ID) } else { LiveParentRequirement::None }
+    }
+
     type Snapshot = Nest2dSnapshot;
     type Mutation = Nest2dMutation;
     type Config = Nest2dConfig;
@@ -287,7 +301,8 @@ impl ArtifactEditor for Nest2dEditor {
         let run = tools::nest::run_view_for_revision(doc.original_tool_run(), revision);
         let preview = run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows);
         let empty = BTreeSet::new();
-        let displayed = scene::preview_placements(doc.snapshot, preview, &empty, &empty);
+        let held = revision.and_then(|_| run.as_ref()).map_or_else(BTreeSet::new, |run| run.held_reservations_in_targets.iter().cloned().collect());
+        let displayed = scene::preview_placements(doc.snapshot, preview, &empty, &held);
         Ok(panels::artifact::interaction_topology_with_placements(doc.snapshot, &displayed))
     }
 
@@ -312,14 +327,14 @@ impl ArtifactEditor for Nest2dEditor {
             Ok(id)
         };
         Ok(match action {
-            "add-part" => C::AddPart { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 100.0), height: arg_f64(args, "height", 100.0), quantity: arg_u64(args, "quantity", 1) },
+            "add-part" => C::AddPart { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 100.0), height: arg_f64(args, "height", 100.0), quantity: arg_u64(args, "quantity", 1)? },
             "delete-part" => C::DeletePart { id: arg_string(args, "id") },
             "change-part" => {
                 let field = arg_string(args, "field");
                 let expected_value = expected(field == "quantity")?;
                 C::ChangePart { id: edit_target(expected_value.is_some())?, field, value: arg_string(args, "value"), expected_value }
             }
-            "add-stock" => C::AddStock { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 1000.0), height: arg_f64(args, "height", 500.0), quantity: arg_u64(args, "quantity", 1), cost: arg_f64(args, "cost", 0.0) },
+            "add-stock" => C::AddStock { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 1000.0), height: arg_f64(args, "height", 500.0), quantity: arg_u64(args, "quantity", 1)?, cost: arg_f64(args, "cost", 0.0) },
             "delete-stock" => C::DeleteStock { id: arg_string(args, "id") },
             "change-stock" => {
                 let field = arg_string(args, "field");
@@ -438,7 +453,11 @@ impl ArtifactEditor for Nest2dEditor {
         let revision = doc.operation_optional().map(|operation| operation.canonical_base_revision);
         let original_run = doc.original_tool_run();
         let nest_run = tools::nest::active_kind(original_run.as_ref());
-        let run = tools::nest::run_view_for_revision(original_run, revision);
+        let run = if super::command_enum::reads_solver_preview(command, doc.snapshot.rules.linear.is_some(), nest_run) {
+            tools::nest::run_view_for_revision(original_run, revision)
+        } else {
+            None
+        };
         let preview = run.as_ref().map_or(&[][..], |run| {
             if matches!(command, Nest2dEditorCommand::FillRemaining) {
                 revision.map_or(&[][..], |_| run.best.as_slice())
@@ -446,7 +465,7 @@ impl ArtifactEditor for Nest2dEditor {
                 run.displayed_rows()
             }
         });
-        let session = Session { document: doc.snapshot, config: &config, transient: &transient, selection: &selection, preview, linear: run.as_ref().and_then(|run| run.linear.as_ref()), linear_provisional: run.as_ref().is_some_and(|run| run.linear_provisional), nest_run, window_id: view_state.and_then(|view| view.window_id.as_deref()), locale: view_state.map(|view| view.locale) };
+        let session = Session { document: doc.snapshot, config: &config, transient: &transient, selection: &selection, preview, held_reservations: revision.and_then(|_| run.as_ref()).map_or(&[][..], |run| run.held_reservations_in_targets.as_slice()), linear: run.as_ref().and_then(|run| dispatch_commands::linear_command_preview(run, command)), linear_provisional: run.as_ref().is_some_and(|run| run.linear_provisional), nest_run, window_id: view_state.and_then(|view| view.window_id.as_deref()), locale: view_state.map(|view| view.locale) };
         dispatch(command, &session).map(|outcome| outcome.emit)
     }
 

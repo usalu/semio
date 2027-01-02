@@ -20,6 +20,10 @@ pub use orthogonal_boundary::{OrthogonalBoundary, OrthogonalCells, OrthogonalFac
 mod bore_boundary;
 pub use bore_boundary::BoreBoundary;
 
+#[path = "🕳️multi-bore-boundary/🦀️.rs"]
+mod multi_bore_boundary;
+pub use multi_bore_boundary::{MultiBoreBoundary, MAX_THROUGH_BORES};
+
 #[path = "🥫️coaxial-cylinders/🦀️.rs"]
 mod coaxial_cylinders;
 pub use coaxial_cylinders::{coaxial_cylinder_bore,coaxial_cylinder_step,coaxial_cylinders};

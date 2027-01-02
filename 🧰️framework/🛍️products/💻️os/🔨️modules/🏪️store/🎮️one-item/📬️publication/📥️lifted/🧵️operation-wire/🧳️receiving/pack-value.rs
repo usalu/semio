@@ -1,7 +1,7 @@
 //! 🎒️ Pack Value bodies and documents borrow the mutation's ordered intrinsic fields.
-use semio_framework_dsl_record::native_encoding::{FieldProjectionSource,FieldProjectionView as View,projection_path_error};
+use semio_framework_dsl_record::native_encoding::{FieldProjectionSource,FieldProjectionView as View,projection_path_error, intrinsic_pack_view as intrinsic_view, intrinsic_pack_key as intrinsic_key};
 use semio_framework_pack_json::{ArtifactCanonicalJsonNode as Node,ArtifactCanonicalJsonText as Text,ArtifactCanonicalJsonTree};
-use semio_framework_value::{Number,ValueError,ValueRefusalKind};
+use semio_framework_value::ValueError;
 
 #[repr(transparent)]
 struct PackValue<M,const RECORD:bool,const TAGGED_KEY:bool=false>(M);
@@ -27,29 +27,6 @@ impl<M:ArtifactCanonicalJsonTree,const RECORD:bool,const TAGGED_KEY:bool> PackVa
         let mut value:&dyn ArtifactCanonicalJsonTree=if TAGGED_KEY{self.0.canonical_tree_child(0)?}else{&self.0};
         for ordinal in ordinals{value=value.canonical_tree_child(*ordinal)?;}
         Ok(value)
-    }
-}
-
-fn intrinsic_view(value:&dyn ArtifactCanonicalJsonTree)->Result<View<'_>,ValueError>{
-    if let Some(bytes)=value.canonical_tree_octets(){return Ok(View::IntrinsicBytes(bytes))}
-    Ok(match value.canonical_tree_node()?{
-        Node::Null=>View::IntrinsicNull,
-        Node::Bool(value)=>View::IntrinsicBool(value),
-        Node::I64(value)=>View::IntrinsicNumber(Number::Int(value)),
-        Node::U64(value)=>View::IntrinsicNumber(Number::UInt(value)),
-        Node::F32(value)=>View::IntrinsicNumber(Number::Float(f64::from(value))),
-        Node::F64(value)=>View::IntrinsicNumber(Number::Float(value)),
-        Node::String(text)|Node::Text(Text::Contiguous(text))=>View::IntrinsicText(text),
-        Node::Array(length)=>View::IntrinsicArray(length),
-        Node::Object(length)=>View::IntrinsicObject(length),
-        _=>return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a native intrinsic field projection")),
-    })
-}
-
-fn intrinsic_key(value:&dyn ArtifactCanonicalJsonTree,ordinal:usize)->Result<&str,ValueError>{
-    match value.canonical_tree_key(ordinal)?{
-        Text::Contiguous(key)=>Ok(key),
-        Text::Native(_)|Text::Octets(_)|Text::PrefixedOctets { .. }=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a contiguous intrinsic key projection")),
     }
 }
 

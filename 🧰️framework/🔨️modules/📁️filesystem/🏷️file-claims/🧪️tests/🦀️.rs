@@ -78,3 +78,49 @@ fn warm_reads_fetch_only_new_events_and_replay_the_model_offline() {
     assert!(!status.fresh() && cancelled.len() <= 3);
     for directory in [first, second, model_file.parent().unwrap().to_owned()] { fs::remove_dir_all(directory).unwrap(); }
 }
+
+#[test]
+fn full_snapshot_observes_newer_release_and_leaves_old_files_unread_on_next_turn() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/capped-refresh.json")).unwrap();
+    let directory = scratch("capped-refresh");
+    let model_file = directory.join("index.json");
+    let journals = || vec![directory.join("a"), directory.join("z")];
+    let write = |row: &Value| {
+        let path = directory.join(row["directory"].as_str().unwrap());
+        fs::create_dir_all(&path).unwrap();
+        let event = &row["event"];
+        let file = format!("{:013}-{}-{}.json", event["atMs"].as_u64().unwrap(), event["agent"].as_str().unwrap(), event["id"].as_str().unwrap());
+        fs::write(path.join(file), event.to_string()).unwrap();
+    };
+    for row in fixture["initial"].as_array().unwrap() { write(row); }
+    let maximum = fixture["maximum"].as_u64().unwrap() as usize;
+    let now = fixture["nowMs"].as_u64().unwrap();
+    let (_, cold) = model::observe_window(Some(&model_file), journals(), false, false, &query(now), maximum).unwrap();
+    assert_eq!((cold.fetched, cold.fresh()), (maximum, true));
+    write(&fixture["arrival"]);
+    let (events, warm) = model::observe_window(Some(&model_file), journals(), false, false, &query(now), maximum).unwrap();
+    let ids: Vec<_> = events.iter().map(|event| event.id.as_str()).collect();
+    assert_eq!(json!(ids), fixture["latest"]);
+    assert_eq!((warm.fetched, warm.pending, warm.fresh()), (1, 1, false));
+    assert!(fold(&events, now).claims.iter().all(|claim| claim.path != fixture["target"].as_str().unwrap()));
+    let (events, repeated) = model::observe_window(Some(&model_file), journals(), false, false, &query(now), maximum).unwrap();
+    assert_eq!(json!(events.iter().map(|event| event.id.as_str()).collect::<Vec<_>>()), fixture["latest"]);
+    assert_eq!((repeated.fetched, repeated.pending), (0, 1));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn an_entry_error_refuses_the_whole_listing_instead_of_its_prefix() {
+    use super::read_model::collect_names;
+    use std::{ffi::OsString, io};
+
+    let visible = "0000000000012-local-00000001.json";
+    let stale = "0000000000009-local-00000002.json";
+    let hidden = "._0000000000012-local-00000001.json";
+    assert_eq!(
+        collect_names([Ok(OsString::from(visible)), Ok(OsString::from(stale)), Ok(OsString::from(hidden))], 10).unwrap(),
+        vec![visible.to_string()],
+    );
+    let listing = [Ok(OsString::from(visible)), Err(io::Error::from(io::ErrorKind::Interrupted))];
+    assert_eq!(collect_names(listing, 10).unwrap_err().kind(), io::ErrorKind::Interrupted);
+}

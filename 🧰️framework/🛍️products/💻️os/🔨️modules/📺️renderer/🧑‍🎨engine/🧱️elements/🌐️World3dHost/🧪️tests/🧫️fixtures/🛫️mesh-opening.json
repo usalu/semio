@@ -1,7 +1,152 @@
 {
   "cases": [
-    { "name": "placed sources are wanted once", "meshes": [{ "id": "a", "url": "/a.glb" }, { "id": "b", "url": "/a.glb" }, { "id": "c" }, { "id": "d", "url": "/d.glb" }], "instances": [{ "meshId": "a" }, { "meshId": "b" }, { "meshId": "a" }, { "meshId": "c" }], "urls": ["/a.glb"] },
-    { "name": "an empty scene wants nothing", "meshes": [{ "id": "a", "url": "/a.glb" }], "instances": [], "urls": [] },
-    { "name": "several sources keep mesh order", "meshes": [{ "id": "a", "url": "/a.glb" }, { "id": "d", "url": "/d.glb" }], "instances": [{ "meshId": "d" }, { "meshId": "a" }, {}], "urls": ["/a.glb", "/d.glb"] }
-  ]
+    {
+      "name": "placed sources are wanted once",
+      "meshes": [
+        {
+          "id": "a",
+          "url": "/a.glb"
+        },
+        {
+          "id": "b",
+          "url": "/a.glb"
+        },
+        {
+          "id": "c"
+        },
+        {
+          "id": "d",
+          "url": "/d.glb"
+        }
+      ],
+      "instances": [
+        {
+          "meshId": "a"
+        },
+        {
+          "meshId": "b"
+        },
+        {
+          "meshId": "a"
+        },
+        {
+          "meshId": "c"
+        }
+      ],
+      "urls": [
+        "/a.glb"
+      ]
+    },
+    {
+      "name": "an empty scene wants nothing",
+      "meshes": [
+        {
+          "id": "a",
+          "url": "/a.glb"
+        }
+      ],
+      "instances": [],
+      "urls": []
+    },
+    {
+      "name": "several sources keep mesh order",
+      "meshes": [
+        {
+          "id": "a",
+          "url": "/a.glb"
+        },
+        {
+          "id": "d",
+          "url": "/d.glb"
+        }
+      ],
+      "instances": [
+        {
+          "meshId": "d"
+        },
+        {
+          "meshId": "a"
+        },
+        {}
+      ],
+      "urls": [
+        "/a.glb",
+        "/d.glb"
+      ]
+    }
+  ],
+  "reconciliation": {
+    "old": [
+      "/keep.glb",
+      "/remove.glb"
+    ],
+    "next": [
+      "/keep.glb",
+      "/add.glb",
+      "/add.glb"
+    ],
+    "opened": [
+      "/keep.glb",
+      "/remove.glb",
+      "/add.glb"
+    ],
+    "released": [
+      "/remove.glb"
+    ]
+  },
+  "pause": {
+    "source": "/retained.glb",
+    "readyBeforeCancel": {
+      "pending": 1,
+      "failed": 0,
+      "cancelled": 0,
+      "canCancel": true
+    },
+    "cancelledBeforeCanvas": {
+      "pending": 0,
+      "failed": 0,
+      "cancelled": 1,
+      "canCancel": false
+    },
+    "handover": {
+      "pending": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "canCancel": false
+    },
+    "transfers": 2
+  },
+  "handover": [
+    {
+      "locale": "en",
+      "cancel": "Cancel mesh loading",
+      "resume": "Resume mesh loading",
+      "pending": "Loading meshes"
+    },
+    {
+      "locale": "de",
+      "cancel": "Laden der Netze abbrechen",
+      "resume": "Laden der Netze fortsetzen",
+      "pending": "Netze werden geladen"
+    }
+  ],
+  "recovery": {
+    "source": "/retry.glb",
+    "transfers": 2,
+    "failedBeforeCanvas": { "pending": 0, "failed": 1, "cancelled": 0, "canCancel": false },
+    "pendingAfterRetry": { "pending": 1, "failed": 0, "cancelled": 0, "canCancel": true }
+  },
+  "failureLabels": [
+    {
+      "locale": "en",
+      "failed": "Mesh loading failed",
+      "retry": "Retry mesh loading"
+    },
+    {
+      "locale": "de",
+      "failed": "Netze konnten nicht geladen werden",
+      "retry": "Netze erneut laden"
+    }
+  ],
+  "detachment": { "before": "/before-detach.glb", "next": "/detached.glb", "noOwnerPending": 0, "openingPending": 1 }
 }

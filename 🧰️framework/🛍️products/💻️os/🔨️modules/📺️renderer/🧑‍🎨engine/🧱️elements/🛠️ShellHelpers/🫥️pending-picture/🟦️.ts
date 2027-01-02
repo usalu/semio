@@ -157,7 +157,7 @@ export async function decodePendingPictureV1(file: Blob, current: () => boolean)
     const webpDecode = webp ? await prepareWebpDecodeV1(file, { prefix: bytes, current, maximumReads: maximumWebpOrientationReads }) : undefined;
     if (!current() || (webp && !webpDecode)) return undefined;
     const orientation = webpDecode?.orientation
-      ?? (jpeg || longest > PENDING_PICTURE_SIDE_V1 ? await readPendingStillOrientationV1(file, bytes, current) : undefined);
+      ?? (jpeg || media === "image/png" || longest > PENDING_PICTURE_SIDE_V1 ? await readPendingStillOrientationV1(file, bytes, current) : undefined);
     if (!current()) return undefined;
     const source = webpDecode?.source ?? (media === file.type ? file : new Blob([file], { type: media }));
     const fittedSide = (side: number) => Math.min(side, Math.floor(PENDING_PICTURE_SIDE_V1 * side / longest));
@@ -169,7 +169,7 @@ export async function decodePendingPictureV1(file: Blob, current: () => boolean)
         ? longest > PENDING_PICTURE_SIDE_V1
           ? { resizeWidth: fittedSide(displayedWidth), resizeHeight: fittedSide(displayedHeight), resizeQuality: "medium", imageOrientation: "from-image" }
           : { imageOrientation: "from-image" }
-        : longest > PENDING_PICTURE_SIDE_V1 ? { resizeWidth: fittedSide(shortest), resizeQuality: "medium" } : undefined);
+        : longest > PENDING_PICTURE_SIDE_V1 ? { resizeWidth: fittedSide(stated.width), resizeQuality: "medium" } : undefined);
     if (!current() || image.width < 1 || image.height < 1 || image.width > PENDING_PICTURE_SIDE_V1 || image.height > PENDING_PICTURE_SIDE_V1) { image.close(); return undefined; }
     if (orientation === undefined) {
       const turned = image.width !== image.height && (image.width > image.height) !== (stated.width > stated.height);

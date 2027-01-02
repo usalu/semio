@@ -72,9 +72,9 @@ export function registryCatalogPathMayAffect(path: string, taxonomy: Taxonomy = 
 }
 
 /** 📦️ Catalog discovery deliberately omits source-role, cache-tag and package-purity diagnostics. */
-export function discoverCatalogPackages(repoRoot: string, taxonomy: Taxonomy = loadTaxonomy(), view?: RegistryCatalogInputView): DiscoveredPackage[] {
-  const ownerIndex = view === undefined ? registryCatalogOwnerIndex(repoRoot, taxonomy.packagesDirName) : undefined;
-  return [...scanRepo(repoRoot, taxonomy, { view: view ?? registryCatalogInputView(repoRoot, taxonomy), inputs: new Set<string>(), ...(ownerIndex ? { ownerIndex } : {}) }).packages];
+export function discoverCatalogPackages(repoRoot: string, taxonomy: Taxonomy = loadTaxonomy(), view?: RegistryCatalogInputView, roots?: readonly string[]): DiscoveredPackage[] {
+  const ownerIndex = view === undefined && roots === undefined ? registryCatalogOwnerIndex(repoRoot, taxonomy.packagesDirName) : undefined;
+  return [...scanRepo(repoRoot, taxonomy, { view: view ?? registryCatalogInputView(repoRoot, taxonomy), inputs: new Set<string>(), ...(ownerIndex ? { ownerIndex } : {}), ...(roots ? { roots } : {}) }).packages].filter(pkg => roots === undefined || roots.some(root => pkg.manifestPath.startsWith(root + "/")));
 }
 
 /** 🛂️ Admits explicit physical source directories within the workspace without following any symlink. */

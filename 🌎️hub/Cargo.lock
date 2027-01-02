@@ -5353,6 +5353,20 @@ name = "semio-framework-3d-brep-polynomial"
 version = "0.1.0"
 
 [[package]]
+name = "semio-framework-3d-brep-planar-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-axial-face-preview",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-queries"
 version = "0.1.0"
 dependencies = [
@@ -5524,6 +5538,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-axial-face-preview",
  "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-planar-preview",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-spline-trim",
  "semio-framework-3d-brep-surface",
@@ -23432,9 +23447,27 @@ dependencies = [
  "semio-plugin-guest-contract",
  "semio-plugin-host-guest-runtime",
  "semio-plugin-host-process-transport",
+ "semio-plugin-host-shard-custody",
  "semio-plugin-job-ledger",
  "semio-ui-runtime",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-plugin-host-shard-custody"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-actor",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-services",
+ "semio-os-vcs",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host-guest-runtime",
+ "semio-ui-runtime",
  "serde_json",
 ]
 
@@ -51596,6 +51629,7 @@ name = "semio-s-artifact-nest-2d-editor-model"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json",
+ "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-nest-2d-config",
@@ -51635,6 +51669,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-nest-2d-linear-publication"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-nest-2d-schema",
+]
+
+[[package]]
 name = "semio-s-artifact-nest-2d-mut-any"
 version = "0.1.0"
 dependencies = [
@@ -51654,6 +51701,7 @@ dependencies = [
  "semio-os-store-mutation-report",
  "semio-os-store-one-item",
  "semio-s-artifact-nest-2d-diff",
+ "semio-s-artifact-nest-2d-linear-publication",
  "semio-s-artifact-nest-2d-mut-inventory",
  "semio-s-artifact-nest-2d-mut-placements",
  "semio-s-artifact-nest-2d-schema",
@@ -51910,8 +51958,76 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-nest-3d-document-store",
  "semio-s-artifact-nest-3d-mut-any",
  "semio-s-plugin-nest-spatial",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-store"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-document-demand",
+ "semio-s-artifact-nest-3d-document-initialization",
+ "semio-s-artifact-nest-3d-document-disposal",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-demand"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-cold-replay"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-initialization"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-document-receiving",
+ "semio-s-artifact-nest-3d-document-message",
+ "semio-s-artifact-nest-3d-document-cold-replay",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-message"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-disposal"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-nest-3d-mut-any",
 ]
 
 [[package]]
@@ -52088,9 +52204,45 @@ dependencies = [
  "semio-os-command",
  "semio-os-kernel",
  "semio-os-store-one-item",
+ "semio-s-artifact-nest-3d-snapshot",
  "semio-s-artifact-stdio-semio-mesh",
  "semio-s-plugin-nest-solid",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-snapshot"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-hash",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-command",
+ "semio-os-kernel",
+ "semio-os-store-one-item",
+ "semio-s-artifact-nest-3d-values",
+ "semio-s-artifact-stdio-semio-mesh",
+ "semio-s-plugin-nest-solid",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-values"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
 ]
 
 [[package]]
@@ -79948,6 +80100,7 @@ dependencies = [
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-tiff",
  "semio-s-artifact-stdio-txt",
+ "semio-s-stdio-brep-preview",
  "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
@@ -102863,27 +103016,15 @@ name = "semio-s-plugin-block-hubs"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-tessellation",
  "semio-framework-artifact-reference",
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-mesh-engine",
  "semio-framework-pack",
  "semio-framework-value",
- "semio-os-channel",
- "semio-os-spr",
- "semio-os-store-envelope",
- "semio-os-store-space",
- "semio-os-store-text-io",
  "semio-plugin",
- "semio-s-artifact-stdio-binary-snapshot",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-semio-base",
- "semio-s-artifact-stdio-semio-brep-schema",
- "semio-s-artifact-stdio-semio-brep-snapshot",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-graph",
  "semio-s-artifact-stdio-semio-kit",
@@ -102893,6 +103034,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
  "semio-s-plugin-block",
+ "semio-s-stdio-brep-preview",
 ]
 
 [[package]]
@@ -103525,6 +103667,7 @@ version = "0.1.0"
 dependencies = [
  "semio-s-plugin-nest-foundation",
  "semio-s-plugin-nest-solid",
+ "semio-s-plugin-nest-subset-priority",
 ]
 
 [[package]]
@@ -104457,6 +104600,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-stdio-brep-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-mesh-engine",
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-os-channel",
+ "semio-os-spr",
+ "semio-os-store-envelope",
+ "semio-os-store-space",
+ "semio-os-store-text-io",
+ "semio-plugin",
+ "semio-s-artifact-stdio-binary-snapshot",
+ "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-brep-schema",
+ "semio-s-artifact-stdio-semio-mesh",
+ "semio-s-artifact-stdio-semio-mesh-export",
+]
+
+[[package]]
 name = "semio-s-trinity-port-graph-rewriting"
 version = "0.1.0"
 dependencies = [
@@ -105361,6 +105530,10 @@ dependencies = [
  "serde",
  "serde_core",
 ]
+
+[[package]]
+name = "semio-s-plugin-nest-subset-priority"
+version = "0.1.0"
 
 [[package]]
 name = "serde"

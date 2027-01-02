@@ -6,6 +6,7 @@ export const BROWSER_ACTOR_NATURAL_SOURCE_PAGES = 16;
 const EXTENT_MAXIMUM = 512 * 1024 * 1024;
 const ARGUMENT_MAXIMUM_BYTES = 64 * 1024;
 const KIND = 241;
+const MAXIMUM_U64 = (1n << 64n) - 1n;
 
 export type BrowserActorNaturalSourcePageV1 = Readonly<{ cursor: ShardCommandPageCursor; bytes: Uint8Array }>;
 export type BrowserActorNaturalSourceStepV1 = Readonly<{ kind: "natural-source"; seq: string; events: readonly ShardEventEnvelope[]; pages: readonly BrowserActorNaturalSourcePageV1[] }>;
@@ -42,10 +43,11 @@ export function parseBrowserActorNaturalSourceStepV1(value: unknown): BrowserAct
   const step = record(value);
   require(step.kind === "natural-source" && typeof step.seq === "string" && /^[1-9][0-9]{0,19}$/u.test(step.seq) && Array.isArray(step.events) && Array.isArray(step.pages));
   const seq = BigInt(step.seq as string);
+  require(seq <= MAXIMUM_U64);
   const events = step.events as readonly unknown[];
   const pages = step.pages as readonly unknown[];
   require(events.length + pages.length > 0 && (events.length === 0 || pages.length === 0) && events.length <= 1 && pages.length <= BROWSER_ACTOR_NATURAL_SOURCE_PAGES);
-  let first: number | undefined;
+  let first: ShardCommandPageCursor | undefined;
   return {
     kind: "natural-source",
     seq: step.seq as string,
@@ -53,9 +55,17 @@ export function parseBrowserActorNaturalSourceStepV1(value: unknown): BrowserAct
     pages: pages.map((entry, at) => {
       const { cursor, bytes } = record(entry);
       const address = record(cursor) as unknown as ShardCommandPageCursor;
-      first ??= address.pageIndex;
-      require(address.kind === KIND && address.instance === 0 && address.owner === 0n && address.seq === seq && address.pageIndex === first + at && extent(address.metadata));
-      require(bytes instanceof Uint8Array && bytes.byteLength > 0 && bytes.byteLength <= BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES);
+      first ??= address;
+      require(address.kind === KIND && address.instance === 0 && address.owner === 0n && address.seq === seq &&
+        address.commandIndex === 0 && address.commandCount === 1 && address.itemCount === 1);
+      require(typeof address.generation === "bigint" && address.generation >= 0n && address.generation <= MAXIMUM_U64 &&
+        address.generation === first.generation && extent(address.metadata) && address.metadata === first.metadata);
+      const pageCount = Math.ceil(address.metadata / BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES);
+      const index = address.pageIndex;
+      require(Number.isInteger(index) && index >= 0 && index < pageCount && index === first.pageIndex + at &&
+        address.pageCount === pageCount);
+      const length = Math.min(BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES, address.metadata - index * BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES);
+      require(bytes instanceof Uint8Array && bytes.byteLength === length);
       return { cursor: address, bytes: bytes as Uint8Array };
     }),
   };

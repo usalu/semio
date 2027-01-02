@@ -1,0 +1,35 @@
+[
+  {
+    "name": "own-em",
+    "rootSize": 10,
+    "span": "font-size=\"20\" x=\"1em\" y=\"2em\" dx=\"0.5em\" dy=\"0.25em\"",
+    "x": 30,
+    "baseline": 45,
+    "size": 20
+  },
+  {
+    "name": "percent-em",
+    "rootSize": 20,
+    "span": "font-size=\"50%\" x=\"1em\" y=\"3em\"",
+    "x": 10,
+    "baseline": 30,
+    "size": 10
+  },
+  {
+    "name": "own-ex",
+    "rootSize": 8,
+    "span": "font-size=\"20\" x=\"2ex\" y=\"4ex\"",
+    "x": 20,
+    "baseline": 40,
+    "size": 20
+  },
+  {
+    "name": "nested-inherited-em",
+    "rootSize": 10,
+    "outer": "font-size=\"20\"",
+    "span": "x=\"1em\" y=\"2em\"",
+    "x": 20,
+    "baseline": 40,
+    "size": 20
+  }
+]

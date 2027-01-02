@@ -43,7 +43,7 @@ fn integral_text(value: &str) -> Option<String> {
 
 /// 📝️ Rule inputs that carry their edit-start value when committed.
 pub fn retains_rule_draft(field: &str) -> bool {
-    matches!(field, "seed" | "workLimit" | "searchLanes" | "curveTolerance" | "linearCurve")
+    matches!(field, "seed" | "workLimit" | "searchLanes" | "curveTolerance" | "linearCurve" | "linearGap")
         || field.starts_with("linearGroupQuantity:") || field.starts_with("linearDistance:")
 }
 

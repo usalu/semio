@@ -22,7 +22,7 @@ impl PicturePixels{
  /// 📐️ A screen tier at least as large as the upright original uses the natural-size cache key.
  pub fn side_for(self,picture:&ScenePicture)->Option<u32>{self.side().filter(|side|*side<picture.width.max(picture.height))}
  /// 📨️ Whether a writer takes this picture's file as it is, so that nothing has to be decoded.
- pub fn passes(self,picture:&ScenePicture)->bool{match self{Self::SvgFiles=>picture.file.is_some(),Self::PageFiles=>picture.file.as_ref().is_some_and(|file|file.page.is_some()),Self::Screen|Self::ScreenSide(_)|Self::Whole=>false}}
+ pub fn passes(self,picture:&ScenePicture)->bool{match self{Self::SvgFiles=>picture.file.is_some()&&picture.media_type!="image/webp"&&picture.orientation==Orientation::NoTransforms,Self::PageFiles=>picture.file.as_ref().is_some_and(|file|file.page.is_some()),Self::Screen|Self::ScreenSide(_)|Self::Whole=>false}}
 }
 /// 🗜️ The page filter that reads a passed-on stream.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]

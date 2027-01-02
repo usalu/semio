@@ -125,6 +125,34 @@ fn hex(value:&Value)->Vec<u8>{let text=value.as_str().unwrap();(0..text.len()).s
 fn identity(value:&Value)->ToolRunIdentity{ToolRunIdentity{id:ToolRunId{app_instance_id:value["id"]["appInstanceId"].as_u64().unwrap()as u32,run:value["id"]["run"].as_u64().unwrap()},generation:value["generation"].as_u64().unwrap()as u32,base_revision:hex(&value["baseRevision"]).try_into().unwrap()}}
 fn step(value:&Value)->ToolRunStep{ToolRunStep{sequence:value["sequence"].as_u64().unwrap(),kind:ToolRunStepKind::parse(value["kind"].as_str().unwrap()).unwrap(),stage:value["stage"].as_u64().unwrap()as u16,reason:value["reason"].as_u64().unwrap()as u16,subject:value.get("subject").and_then(Value::as_u64),repeat:value["repeat"].as_u64().unwrap()as u32,args:value["args"].as_array().unwrap().iter().map(|arg|arg.get("unsigned").map_or_else(||ToolRunStepArg::Float(arg["float"].as_f64().unwrap()),|v|ToolRunStepArg::Unsigned(v.as_u64().unwrap()))).collect()}}
 fn progress(value:&Value)->ToolRunProgress{ToolRunProgress{identity:identity(&value["identity"]),sequence:value["sequence"].as_u64().unwrap(),state:ToolRunState::parse(value["state"].as_str().unwrap()).unwrap(),stage:value["stage"].as_u64().unwrap()as u16,completed:value["completed"].as_u64().unwrap(),total:value.get("total").and_then(Value::as_u64),counters:value["counters"].as_array().unwrap().iter().map(|counter|ToolRunCounter{counter:counter["counter"].as_u64().unwrap()as u16,value:counter["value"].as_u64().unwrap()}).collect(),units_per_second:value["unitsPerSecond"].as_f64().unwrap()as f32,conflicts:value["conflicts"].as_u64().unwrap()as u32,steps:ToolRunStepRing::from_steps(value["steps"].as_array().unwrap().iter().map(step).collect()).unwrap()}}
+#[test]
+fn captured_replace_payloads_retain_distinct_original_backings() {
+ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
+ use semio_framework_tool_run_entities::provenance::ToolRunEntityProvenance;
+ let corpus=fixture(TICKS);
+ let identity=identity(&corpus["ticks"][0]["tick"]["identity"]);
+ let make=|| {
+  let (provenance,_)=run(setup(),|effect|ToolRunEntityProvenance::admit(RetainedOrderedMap::default(),Default::default(),0,effect)).unwrap_or_else(|_|panic!("fixture provenance"));
+  let tool_id=run(setup(),|effect|semio_framework_tool_run_entities::admit_sealed(String::from("draw.command"),effect)).map_err(|(error,_)|error).unwrap().0;
+  let body=ToolRunPresentationBody{tool_id,progress:progress(&corpus["ticks"][0]["tick"]["progress"]),provenance,payload:Some(fixture_payload(b"{\"linear\":null}".to_vec(),identity)),assembling:None};
+  run(setup(),|effect|ToolRunPresentation::admit(body,effect)).unwrap_or_else(|_|panic!("fixture presentation")).0
+ };
+ let first=make(); let replacement=make();
+ let capture_grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:ToolRunCapturedView::capture_copy_bytes(),maximum_depth:1,..Default::default()};
+ let capture=run(capture_grant,|effect|first.capture_view(identity,ToolRunState::Running,effect)).unwrap().0;
+ let duplicate=run(capture_grant,|effect|capture.duplicate(effect)).unwrap().0;
+ let other=run(capture_grant,|effect|replacement.capture_view(identity,ToolRunState::Running,effect)).unwrap().0;
+ let backing=|view:&ToolRunCapturedView|view.body().payload.as_ref().unwrap().get() as *const _ as usize;
+ assert_eq!(capture.source_identity(),duplicate.source_identity());
+ assert_eq!(backing(&capture),backing(&duplicate));
+ assert_ne!(backing(&capture),backing(&other));
+ for view in [&capture,&duplicate,&other] {
+  let payload=view.borrowed_view().payload.unwrap();
+  assert_eq!(payload.source_identity(),identity); assert_eq!(payload.publication(),0); assert_eq!(payload.total_bytes(),15);
+ }
+ drain(first); drain(replacement); drain(capture); drain(duplicate); drain(other);
+}
+
 fn fixture_payload(bytes:Vec<u8>,identity:ToolRunIdentity)->semio_framework_value_shared_issuance::SealedShared<payload_stream::ToolRunPayloadStream>{
  use payload_stream::update::ToolRunPayloadStreamUpdate;
  let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};

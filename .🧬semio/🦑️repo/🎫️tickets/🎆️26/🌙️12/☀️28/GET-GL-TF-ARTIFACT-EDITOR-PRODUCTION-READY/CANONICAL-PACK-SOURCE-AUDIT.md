@@ -1,0 +1,9 @@
+# Canonical Pack source closure
+
+The live `🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛫️encode/🦀️.rs` mounts `🌿️canonical-pack.rs` and re-exports `intrinsic_pack_view` and `intrinsic_pack_key`; that exact file is absent in both the live directory and HEAD. The model crate mounts the encode module and already depends on `semio-framework-pack-json`.
+
+The real consumer `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/🧵️operation-wire/🧳️receiving/pack-value.rs` projects `ArtifactCanonicalJsonTree` to the borrowed `FieldProjectionView` and includes tests for original text custody, projected owned Pack bytes and refusal of octet-backed object keys.
+
+The JSON node contract includes 128-bit values, numeric-as-text, hexadecimal float text, native text and prefixed octets; the intrinsic Pack view has a different representational domain. No authoritative conversion implementation was found in the searched source or HEAD. In particular, picking numeric or binary representations and refusing unsupported roles without a contract could change authored output. No product file was created. Recover the authored conversion or establish exact schema laws and differential tests for all roles before restoring this module.
+
+A concurrent worker subsequently supplied the missing module. It maps borrowed scalar, text, container and explicitly authored octet roles, rejecting unsupported text and wide overflow. A neutral mapping fixture and Rust test were added under the encode tests and mounted by the existing test module. Tree-sitter parsed both files (run `20270101T175516803Z-57734-7pxmm7`); Rust compilation and test execution remain outstanding. The existing Store test supplies an independent owned Pack comparison. The key accessor was corrected to return `UnsupportedOwner` for noncontiguous keys, as required by the focused test. The final source and test passed syntax parsing (run `20270101T175558344Z-59584-1rp9e4`).

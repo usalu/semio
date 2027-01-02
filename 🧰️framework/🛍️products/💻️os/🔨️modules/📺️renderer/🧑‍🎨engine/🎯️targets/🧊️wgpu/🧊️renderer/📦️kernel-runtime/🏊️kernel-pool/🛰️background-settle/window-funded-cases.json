@@ -1,0 +1,50 @@
+{
+  "scope": {
+    "plugin": "ifc",
+    "instance": 7,
+    "app": "editor",
+    "window": "inspector"
+  },
+  "cases": [
+    [
+      "ready-registration",
+      false,
+      false,
+      false,
+      0,
+      true
+    ],
+    [
+      "registration-after-revoke",
+      false,
+      true,
+      false,
+      0,
+      false
+    ],
+    [
+      "revoke-before-last-alias",
+      true,
+      true,
+      false,
+      1,
+      false
+    ],
+    [
+      "foreign-source",
+      true,
+      false,
+      true,
+      0,
+      false
+    ],
+    [
+      "same-source-after-alias-return",
+      true,
+      false,
+      false,
+      0,
+      true
+    ]
+  ]
+}

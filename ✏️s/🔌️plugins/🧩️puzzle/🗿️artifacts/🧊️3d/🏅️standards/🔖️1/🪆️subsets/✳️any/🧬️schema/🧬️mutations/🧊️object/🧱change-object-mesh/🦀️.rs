@@ -14,6 +14,9 @@ use semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot;
 pub struct ChangeObjectMesh {
     pub id: String,
     pub new_mesh_url: Option<String>,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub new_representation_id: Option<String>,
 }
 
 impl<Op> protocol::MutationKind<Puzzle3dSnapshot, Op> for ChangeObjectMesh
@@ -50,6 +53,6 @@ fn inverse(&self, base: &Puzzle3dSnapshot) -> Result<Vec<Op>, semio_framework_va
 //#endregion 🔖️Mutation
 
 /// 🏗️ Builder — wraps the payload in its dispatch variant.
-pub fn change_object_mesh<Op: From<ChangeObjectMesh>>(id: String, new_mesh_url: Option<String>) -> Op {
-    Op::from(ChangeObjectMesh { id, new_mesh_url })
+pub fn change_object_mesh<Op: From<ChangeObjectMesh>>(id: String, new_mesh_url: Option<String>, new_representation_id: Option<String>) -> Op {
+    Op::from(ChangeObjectMesh { id, new_mesh_url, new_representation_id })
 }

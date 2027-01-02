@@ -2,7 +2,7 @@
 import { Line3, Vector3, type Matrix4 } from "three";
 import { triangulateSectionLoops, type SectionBody, type SectionPoint, type SectionSegment } from "../../../✂️section-cut/🟦️.ts";
 import type { SphereCutSphere } from "../../../🔪️solid-cut/🌐️sphere-cut/🟦️.ts";
-import { planeMissesSphereInterior } from "../../../🔪️solid-cut/🌐️sphere-source/contact.ts";
+import { exactSpherePlaneDisk, planeMissesSphereInterior } from "../../../🔪️solid-cut/🌐️sphere-source/contact.ts";
 import { matchingLoop, sampleDiskCap, type CutModelBody, type SectionView } from "../📐️conic/🟦️.ts";
 import { diskDifference, diskDifferenceMultiple, diskDifferenceEnclosedUnion, diskDifferencePairUnion, type SectionDisk } from "./disk-difference.ts";
 
@@ -57,7 +57,24 @@ export async function generatedSphereCap(view: SectionView, projection: Matrix4,
     const center = new Vector3(...sphere.center), height = origin.clone().sub(center).dot(normal);
     const absolute = Math.abs(height), margin = Math.max(tolerance, 64 * Number.EPSILON * Math.max(sphere.radius, absolute));
     if (absolute > sphere.radius + margin) return null;
-    if (!(absolute < sphere.radius - margin)) return planeMissesSphereInterior(sphere, plane.origin, plane.normal) ? null : undefined;
+    if (!(absolute < sphere.radius - margin)) {
+      if (planeMissesSphereInterior(sphere, plane.origin, plane.normal)) return null;
+      const axis = plane.normal.findIndex(value => value !== 0);
+      const exactAxis = [...sphere.center, sphere.radius, ...plane.origin, ...plane.normal].every(Number.isFinite)
+        && axis >= 0 && plane.normal.every((value, index) => index === axis || value === 0)
+        && sphere.center[axis] === 0 && Math.abs(frame.normal[axis]!) === 1
+        && frame.normal.every((value, index) => index === axis || value === 0) && absolute < sphere.radius;
+      if (exactAxis) {
+        const radius = Math.sqrt(sphere.radius - absolute) * Math.sqrt(sphere.radius + absolute);
+        if (!(radius > 0) || !Number.isFinite(radius)) return;
+        return { center: center.addScaledVector(normal, height), radius };
+      }
+      const exact = exactSpherePlaneDisk(sphere, plane.origin, plane.normal);
+      if (!exact) return;
+      const scale = Math.max(...exact.center.map(Math.abs), exact.radius);
+      if (tolerance < 16 * Number.EPSILON * scale || exact.radius <= 64 * Number.EPSILON * scale) return;
+      return { center: new Vector3(...exact.center), radius: exact.radius };
+    }
     return { center: center.addScaledVector(normal, height), radius: Math.sqrt((sphere.radius - absolute) * (sphere.radius + absolute)) };
   };
   const stock = slice(cavity.shells[0]!);
@@ -97,19 +114,22 @@ export async function generatedSphereCap(view: SectionView, projection: Matrix4,
     loops.push([...cap.loops[0]].reverse());
   }
   if (seed.loops.length) {
-    if (seed.loops.length !== loops.length || !section.bodies.some(body => body === seed)) return;
+    if (!section.bodies.some(body => body === seed)) return;
     const threshold = Math.max(4 * tolerance, stock.radius * (1 - Math.cos(2 * cavity.maxAngle)));
-    const unmatched = new Set(seed.loops);
-    for (const loop of loops) {
+    const partial = seed.loops.length !== loops.length;
+    if (partial && (seed.loops.length > loops.length || cavity.crossings?.length || cavity.union || cavity.crossingUnion
+      || !tools.every(tool => tool.center.distanceTo(stock.center) + tool.radius < stock.radius - tolerance))) return;
+    const unmatched = new Set(partial ? loops : seed.loops);
+    for (const loop of partial ? seed.loops : loops) {
       let match: SectionPoint[] | undefined;
-      for (const sampled of unmatched) {
-        if (!await loopsAgree(sampled, loop, threshold, view.slices) || !await loopsAgree(loop, sampled, threshold, view.slices)) continue;
+      for (const candidate of partial ? loops : unmatched) {
+        if (!await loopsAgree(candidate, loop, threshold, view.slices) || !await loopsAgree(loop, candidate, threshold, view.slices)) continue;
         if (match) return;
-        match = sampled;
+        match = candidate;
       }
-      if (!match) return;
-      unmatched.delete(match);
+      if (!match || !unmatched.delete(match)) return;
     }
+    if (partial && unmatched.has(loops[0]!)) return;
   }
   const lines = loops.flatMap(loop => loop.map((point, index): SectionSegment => [point, loop[(index + 1) % loop.length]!]));
   const triangles = await view.slices.drain(triangulateSectionLoops(frame, tolerance, lines));

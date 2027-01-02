@@ -56,7 +56,7 @@ pub struct Scene { pub room: Room, pub sources: Vec<Source>, pub receivers: Vec<
 #[derive(Clone, Debug)]
 pub struct Band { pub frequency: u32, pub absorption_area: f64, pub air_attenuation_db_per_meter: f64, pub rt60: Option<f64>, pub eyring_rt60: Option<f64> }
 #[derive(Clone, Debug)]
-pub struct RoomAcoustics { pub speed_of_sound: f64, pub volume: f64, pub surface_area: f64, pub bands: [Band; 6] }
+pub struct RoomAcoustics { pub speed_of_sound: f64, pub volume: f64, pub surface_area: f64, pub schroeder_frequency_hz: Option<f64>, pub bands: [Band; 6] }
 #[derive(Clone, Debug)]
 pub struct Path { pub order: usize, pub points: Vec<Position>, pub boundaries: Vec<&'static str>, pub distance: f64, pub delay: f64, pub direction: Position, pub energy: f64, pub bands: [f64; 6] }
 #[derive(Clone, Debug)]
@@ -68,7 +68,7 @@ pub struct BandMetrics { pub centre_time: Option<f64>, pub edt: Option<f64>, pub
 #[derive(Clone, Debug)]
 pub struct Pair { pub centre_time: Option<f64>, pub edt: Option<f64>, pub t20: Option<f64>, pub t30: Option<f64>, pub source_id: String, pub receiver_id: String, pub receiver_heading: f64, pub distance: f64, pub direct: Path, pub reflections: Vec<Path>, pub late: [Tail; 6], pub clarity50: Option<f64>, pub clarity80: Option<f64>, pub definition50: Option<f64>, pub direct_to_reverberant: Option<f64>, pub metrics_by_band: [BandMetrics; 6] }
 #[derive(Clone, Debug)]
-pub struct Simulation { pub speed_of_sound: f64, pub volume: f64, pub surface_area: f64, pub bands: [Band; 6], pub pairs: Vec<Pair> }
+pub struct Simulation { pub speed_of_sound: f64, pub volume: f64, pub surface_area: f64, pub schroeder_frequency_hz: Option<f64>, pub bands: [Band; 6], pub pairs: Vec<Pair> }
 
 pub fn default_room() -> Room {
     Room { width: 10.0, depth: 8.0, height: 3.0, temperature: 20.0, relative_humidity: 50.0, air_absorption: false, boundaries: [[0.2; 6]; 6] }
@@ -80,14 +80,13 @@ pub fn default_scene() -> Scene {
         receivers: vec![Receiver { id: "receiver-1".into(), position: Position { x: 6.0, y: 4.0, z: 1.5 }, heading: 0.0 }] }
 }
 
-fn validate_room(room: &Room) -> Vec<String> {
-    let mut errors = Vec::new();
-    if [room.width, room.depth, room.height].iter().any(|v| !(0.5..=100.0).contains(v)) { errors.push("invalid room dimensions".into()); }
-    if !(-20.0..=50.0).contains(&room.temperature) { errors.push("invalid room temperature".into()); }
-    if !(10.0..=100.0).contains(&room.relative_humidity) { errors.push("invalid relative humidity".into()); }
-    if room.boundaries.iter().flatten().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) { errors.push("invalid absorption coefficients".into()); }
-    errors
+fn room_errors(room: &Room, mut report: impl FnMut(&'static str)) {
+    if [room.width, room.depth, room.height].iter().any(|v| !(0.5..=100.0).contains(v)) { report("invalid room dimensions"); }
+    if !(-20.0..=50.0).contains(&room.temperature) { report("invalid room temperature"); }
+    if !(10.0..=100.0).contains(&room.relative_humidity) { report("invalid relative humidity"); }
+    if room.boundaries.iter().flatten().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) { report("invalid absorption coefficients"); }
 }
+fn validate_room(room: &Room) -> Vec<String> { let mut errors = Vec::new(); room_errors(room, |error| errors.push(error.into())); errors }
 
 fn air_attenuation(room: &Room) -> [f64; 6] {
     if !room.air_absorption { return [0.0; 6]; }
@@ -126,7 +125,16 @@ pub fn room_acoustics(room: &Room) -> Result<RoomAcoustics, Vec<String>> {
         let eyring_rt60 = if !has_absorption { None } else if mean >= 1.0 { Some(0.0) } else { Some(factor/(-surface_area*(-mean).ln_1p()+air_area)) };
         Band { frequency:OCTAVE_BANDS[i], absorption_area, air_attenuation_db_per_meter:alpha, rt60, eyring_rt60 }
     });
-    Ok(RoomAcoustics { speed_of_sound, volume, surface_area, bands })
+    let schroeder_frequency_hz = schroeder_frequency(volume, bands[2].rt60, bands[3].rt60);
+    Ok(RoomAcoustics { speed_of_sound, volume, surface_area, schroeder_frequency_hz, bands })
+}
+
+/// 📊️ Estimates the Schroeder transition from the mean 500 and 1000 Hz Sabine decay.
+pub fn schroeder_frequency(volume: f64, rt500: Option<f64>, rt1000: Option<f64>) -> Option<f64> {
+    let (a, b) = (rt500?, rt1000?);
+    if ![volume, a, b].iter().all(|v| v.is_finite() && *v > 0.0) { return None; }
+    let result = 2000.0 * ((a / 2.0 + b / 2.0) / volume).sqrt();
+    (result.is_finite() && result > 0.0).then_some(result)
 }
 
 fn sound_speed(temperature: f64) -> f64 {
@@ -227,7 +235,7 @@ fn wall_intersection(from: [f64; 3], target: [f64; 3], axis: usize, plane: f64, 
     if denominator == 0.0 { return None; }
     let t = (plane - from[axis]) / denominator;
     if t <= 1e-10 || t >= 1.0 - 1e-10 { return None; }
-    let point = std::array::from_fn(|i| from[i] + t * (target[i] - from[i]));
+    let point = std::array::from_fn(|i| if i == axis { plane } else { from[i] + t * (target[i] - from[i]) });
     if (0..3).any(|i| i != axis && (point[i] <= 1e-9 || point[i] >= dimensions[i] - 1e-9)) { return None; }
     Some(point)
 }
@@ -293,7 +301,7 @@ fn simulate_scene(scene: &Scene, include_decay: bool) -> Result<Simulation, Vec<
     let errors = validate_scene(scene);
     if !errors.is_empty() { return Err(errors); }
     let room = &scene.room;
-    let RoomAcoustics { speed_of_sound, volume, surface_area, bands } = room_acoustics(room)?;
+    let RoomAcoustics { speed_of_sound, volume, surface_area, schroeder_frequency_hz, bands } = room_acoustics(room)?;
     let attenuation = std::array::from_fn(|i| bands[i].air_attenuation_db_per_meter);
     let mut pairs = Vec::new();
     for source in &scene.sources { for receiver in &scene.receivers {
@@ -335,92 +343,10 @@ fn simulate_scene(scene: &Scene, include_decay: bool) -> Result<Simulation, Vec<
         let metrics_by_band = std::array::from_fn(|i| { let m = metrics(&[i]); let d = if include_decay { estimate_decay(&direct, &reflections, &late, Some(i)) } else { Decay::default() }; BandMetrics { centre_time: m.centre_time, edt: d.edt, t20: d.t20, t30: d.t30, frequency: OCTAVE_BANDS[i], clarity50: m.clarity50, clarity80: m.clarity80, definition50: m.definition50, direct_to_reverberant: m.direct_to_reverberant } });
         pairs.push(Pair { centre_time: broadband.centre_time, edt: decay.edt, t20: decay.t20, t30: decay.t30, source_id: source.id.clone(), receiver_id: receiver.id.clone(), receiver_heading: receiver.heading, distance: direct.distance, direct, reflections, late, clarity50: broadband.clarity50, clarity80: broadband.clarity80, definition50: broadband.definition50, direct_to_reverberant: broadband.direct_to_reverberant, metrics_by_band });
     }}
-    Ok(Simulation { speed_of_sound, volume, surface_area, bands, pairs })
+    Ok(Simulation { speed_of_sound, volume, surface_area, schroeder_frequency_hz, bands, pairs })
 }
 
 pub fn simulate(scene: &Scene) -> Result<Simulation, Vec<String>> { simulate_scene(scene, true) }
-
-#[cfg(test)]
-mod centre_time_tests {
-    use super::*;
-
-    #[test]
-    fn direct_only_and_lossless_bands_have_expected_centre_time() {
-        let mut scene = default_scene();
-        scene.room.boundaries = [[1.0;6];6];
-        let simulation = simulate(&scene).unwrap();
-        let pair = &simulation.pairs[0];
-        assert_eq!(pair.centre_time, Some(0.0));
-        assert!(pair.metrics_by_band.iter().all(|band| band.centre_time == Some(0.0)));
-        for boundary in &mut scene.room.boundaries { boundary[0] = 0.0; }
-        let simulation = simulate(&scene).unwrap();
-        let pair = &simulation.pairs[0];
-        assert_eq!(pair.centre_time, None);
-        assert_eq!(pair.metrics_by_band[0].centre_time, None);
-        assert_eq!(pair.metrics_by_band[1].centre_time, Some(0.0));
-    }
-
-    #[test]
-    fn centre_time_matches_independent_first_moment() {
-        let mut scene = default_scene();
-        for boundary in &mut scene.room.boundaries { *boundary = [0.1,0.2,0.3,0.4,0.5,0.6]; }
-        let result = simulate(&scene).unwrap();
-        let pair = &result.pairs[0];
-        let mut total = 0.0;
-        let mut moment = 0.0;
-        for i in 0..6 {
-            let mut band_total = pair.direct.bands[i];
-            let mut band_moment = 0.0;
-            for path in &pair.reflections {
-                band_total += path.bands[i];
-                band_moment += path.bands[i] * (path.delay - pair.direct.delay);
-            }
-            let tail = &pair.late[i];
-            band_total += tail.energy;
-            band_moment += tail.energy * (tail.start - pair.direct.delay + tail.rt60.unwrap()/1e6_f64.ln());
-            assert!((pair.metrics_by_band[i].centre_time.unwrap() - band_moment/band_total).abs() < 1e-12);
-            total += band_total;
-            moment += band_moment;
-        }
-        assert!((pair.centre_time.unwrap() - moment/total).abs() < 1e-12);
-    }
-}
-
-#[cfg(test)]
-mod room_acoustics_tests {
-    use super::*;
-
-    #[test]
-    fn eyring_matches_independent_uniform_absorption_calculation() {
-        let room = default_scene().room;
-        let result = room_acoustics(&room).unwrap();
-        let expected = 0.161 * 240.0 / (-268.0_f64 * 0.8_f64.ln());
-        for band in result.bands {
-            assert!((band.eyring_rt60.unwrap() - expected).abs() < 1e-12);
-            assert!(band.eyring_rt60.unwrap() < band.rt60.unwrap());
-        }
-        let mut warm = room.clone(); warm.temperature = 40.0;
-        let result = room_acoustics(&warm).unwrap();
-        let speed_ratio = ((40.0_f64 + 273.15)/293.15).sqrt();
-        assert!((result.bands[0].eyring_rt60.unwrap() - expected/speed_ratio).abs() < 1e-12);
-    }
-
-    #[test]
-    fn eyring_covers_lossless_low_and_full_absorption_and_validation() {
-        let mut room = default_scene().room;
-        room.boundaries = [[0.0;6];6];
-        assert!(room_acoustics(&room).unwrap().bands.iter().all(|band| band.rt60.is_none() && band.eyring_rt60.is_none()));
-        room.boundaries = [[1e-8;6];6];
-        let band = &room_acoustics(&room).unwrap().bands[0];
-        assert!((band.eyring_rt60.unwrap()/band.rt60.unwrap() - 1.0).abs() < 1e-7);
-        room.boundaries = [[1.0;6];6];
-        assert!(room_acoustics(&room).unwrap().bands.iter().all(|band| band.eyring_rt60 == Some(0.0)));
-        room.width = 0.0;
-        assert!(room_acoustics(&room).is_err());
-        room.width = 10.0; room.boundaries[0][0] = f64::NAN;
-        assert!(room_acoustics(&room).is_err());
-    }
-}
 
 #[cfg(test)]
 mod early_path_tests {

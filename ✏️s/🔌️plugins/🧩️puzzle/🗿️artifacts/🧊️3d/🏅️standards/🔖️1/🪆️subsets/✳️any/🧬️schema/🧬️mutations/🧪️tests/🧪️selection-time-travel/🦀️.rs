@@ -180,7 +180,7 @@ fn empty() -> Puzzle3dSnapshot {
 fn selection_scene(origin: [f64; 3]) -> Puzzle3dSnapshot {
     use {semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dTargetVolume};
     let mut scene = empty();
-    scene.objects.push(Puzzle3dObject { id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin, orientation: None, scale: Some(semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Uniform(2.0)), mesh_url: None, vortices: Vec::new(), hidden: false, locked: false });
+    scene.objects.push(Puzzle3dObject { representation_id: None, id: "o1".into(), label: None, object_kind: None, anchor: Default::default(), origin, orientation: None, scale: Some(semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Uniform(2.0)), mesh_url: None, vortices: Vec::new(), hidden: false, locked: false });
     scene.target_volumes.push(Puzzle3dTargetVolume { id: "v1".into(), origin, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, hidden: false, locked: false });
     scene
 }

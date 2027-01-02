@@ -4,7 +4,7 @@ use super::*;
 
 //#region RetainedEngineCutover
 pub fn dispatch_accessibility_event(window_id: &str, window_generation: u64, node_id: u64, node_key: &str, event: semio_ui_wgpu_events::AccessibilityUiEvent, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Option<Vec<semio_ui_wgpu_events::UiCommand>> {
-    if !accessibility_window_is_visible(window_id) {
+    if accessibility_surface_access(window_id) != Some(AccessibilitySurfaceAccess::Interactive) {
         return None;
     }
     let text_editor = UI_ENGINE.with(|cell| {
@@ -324,11 +324,12 @@ pub fn dispatch_accessibility_event(window_id: &str, window_generation: u64, nod
 
 /// ⌨️ Whether the visible surface `window_id` holds a Tab stop, which makes it a keyboard area of the shell.
 pub fn retained_surface_has_tab_stop(window_id: &str) -> bool {
-    accessibility_window_is_visible(window_id) && UI_ENGINE.with(|cell| cell.borrow().has_tab_stop(window_id))
+    (accessibility_surface_access(window_id) == Some(AccessibilitySurfaceAccess::Interactive)) && UI_ENGINE.with(|cell| cell.borrow().has_tab_stop(window_id))
 }
 
 /// ⌨️ One [`semio_ui_wgpu_events::FocusMotion`] inside `window_id`; the flag says whether it reached a target there.
 pub fn retained_focus_step(window_id: &str, motion: semio_ui_wgpu_events::FocusMotion, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> (bool, Vec<semio_ui_wgpu_events::UiCommand>) {
+    if accessibility_surface_access(window_id) == Some(AccessibilitySurfaceAccess::ReadOnly) { return (false, Vec::new()); }
     let (inside, mut commands, clock) = UI_ENGINE.with(|cell| {
         let mut engine = cell.borrow_mut();
         let clock = stamp_window_clock(&mut engine, window_id);
@@ -489,7 +490,7 @@ pub fn retained_node_focus_identity(window_id: &str, node_id: NodeId) -> Option<
 
 /// 🎯️ Rejects stale node generations, replacement component kinds, and hidden surfaces before retained keyboard dispatch.
 pub fn retained_node_has_visible_focus(window_id: &str, node_id: NodeId, expected_key: &semio_ui_retained_tree::tree::NodeKey, expected_kind: RetainedNodeFocusKind) -> bool {
-    accessibility_window_is_visible(window_id)
+    (accessibility_surface_access(window_id) == Some(AccessibilitySurfaceAccess::Interactive))
         && UI_ENGINE.with(|cell| {
             let engine = cell.borrow();
             engine.window_has_focus(window_id) && engine.tree(window_id).and_then(|tree| tree.node(node_id)).is_some_and(|node| &node.key == expected_key && RetainedNodeFocusKind::from_node(&node.spec.0) == expected_kind)
@@ -596,3 +597,31 @@ pub fn retained_focused_row_key(window_id: &str, node_id: NodeId) -> Option<Stri
 }
 
 //#endregion RetainedEngineCutover
+
+#[cfg(test)]
+mod read_only_access_tests {
+    use super::*;
+    use semio_renderer_wgpu_ui_engine_dump::chrome_ledger::{begin_accessibility_visible_documents, note_accessibility_document, publish_accessibility_visible_documents, AccessibilitySurfaceAccess};
+
+    #[test]
+    fn read_only_surface_refuses_every_accessibility_and_keyboard_entry() {
+        let surface = "read-only-staged-pane";
+        begin_accessibility_visible_documents();
+        note_accessibility_document(surface, AccessibilitySurfaceAccess::ReadOnly);
+        publish_accessibility_visible_documents();
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        for event in [
+            semio_ui_wgpu_events::AccessibilityUiEvent::Focus,
+            semio_ui_wgpu_events::AccessibilityUiEvent::Blur,
+            semio_ui_wgpu_events::AccessibilityUiEvent::Activate,
+            semio_ui_wgpu_events::AccessibilityUiEvent::Value("draft".into()),
+        ] {
+            assert!(dispatch_accessibility_event(surface, 1, 1, "control", event, &mut input).is_none());
+        }
+        assert!(!retained_surface_has_tab_stop(surface));
+        let (focused, commands) = retained_focus_step(surface, semio_ui_wgpu_events::FocusMotion::Next, &mut input);
+        assert!(!focused && commands.is_empty());
+        begin_accessibility_visible_documents();
+        publish_accessibility_visible_documents();
+    }
+}

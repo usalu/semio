@@ -47,7 +47,7 @@ pub fn export_snapshot_assembly(snapshot: &Puzzle3dSnapshot, format: AssemblyFor
 pub fn part_object(name: &str, bytes: &[u8], existing: &[&str]) -> Result<Puzzle3dObject, String> {
     let mesh_url = import_part(bytes)?;
     let id = std::iter::once(name.to_string()).chain((2..).map(|number| format!("{name}-{number}"))).find(|id| !existing.contains(&id.as_str())).unwrap_or_default();
-    Ok(Puzzle3dObject { id, label: Some(name.to_string()), object_kind: None, anchor: Default::default(), origin: [0.0; 3], orientation: None, scale: None, mesh_url: Some(mesh_url), vortices: Vec::new(), hidden: false, locked: false })
+    Ok(Puzzle3dObject { representation_id: None, id, label: Some(name.to_string()), object_kind: None, anchor: Default::default(), origin: [0.0; 3], orientation: None, scale: None, mesh_url: Some(mesh_url), vortices: Vec::new(), hidden: false, locked: false })
 }
 
 #[cfg(test)]

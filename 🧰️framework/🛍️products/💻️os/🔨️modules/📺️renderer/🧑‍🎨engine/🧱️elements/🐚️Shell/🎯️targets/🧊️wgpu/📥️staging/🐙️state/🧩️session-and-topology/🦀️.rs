@@ -299,6 +299,8 @@ impl ShellState {
                 app_document_identities: semio_renderer_wgpu_media_slots::DocumentIdentityRegistry::default(),
                 closing_documents: ShellDocumentRetirementRegistry::default(),
                 window_actions_documents: HashMap::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                native_staged_panes: HashMap::new(),
                 window_search_documents: HashMap::new(),
                 window_projection_documents: HashMap::new(),
                 window_measures_documents: HashMap::new(),

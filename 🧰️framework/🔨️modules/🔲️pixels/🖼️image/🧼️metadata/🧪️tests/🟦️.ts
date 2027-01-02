@@ -6,6 +6,8 @@ import { MetadataRemovalJob, removeImageMetadata } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import law from "./🧫️fixtures/🔣️.json";
 
+const { animatedChunks } = law;
+
 const bytesOf = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 const hexOf = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 const traced = (bytes: Uint8Array) => law.traces.filter((trace) => Buffer.from(bytes).includes(Buffer.from(trace, "hex")));
@@ -68,4 +70,86 @@ test("a file sharp wrote with position, owner, profile and XMP loses all but the
     if (after.format !== "webp") expect(after.density).toBe(before.density);
     expect(await pixels(cleaned)).toEqual(await pixels(source));
   }
+});
+
+test("cleaned byte windows can seek backward across kept and rewritten runs", () => {
+  for (const row of law.cases) {
+    const source = bytesOf(row.source);
+    const expected = Buffer.from(row.cleaned, "hex");
+    const job = new MetadataRemovalJob(source);
+    while (!job.advance(7)) {}
+    const image = job.result();
+    for (let at = expected.length + 1; at >= 0; at--) {
+      for (const size of [0, 1, 7, 31]) {
+        const actual = new Uint8Array(size).fill(0xa5);
+        const window = expected.subarray(at, at + size);
+        expect(image.read(at, actual)).toBe(window.length);
+        expect(Buffer.from(actual.subarray(0, window.length))).toEqual(window);
+        expect(actual.subarray(window.length).every(byte => byte === 0xa5)).toBe(true);
+      }
+    }
+  }
+});
+
+function insertPrivateFrameChunks(original: Buffer, repetitions: number): Buffer {
+  const frame = original.indexOf("ANMF");
+  const children = frame + 24;
+  const privateChunks = Buffer.alloc(repetitions * 8);
+  for (let at = 0; at < privateChunks.length; at += 8) privateChunks.write("JUNK", at);
+  const expanded = Buffer.concat([original.subarray(0, children), privateChunks, original.subarray(children)]);
+  expanded.writeUInt32LE(expanded.length - 8, 4);
+  expanded.writeUInt32LE(original.readUInt32LE(frame + 4) + privateChunks.length, frame + 4);
+  return expanded;
+}
+
+test("an animated WebP frame with many private subchunks yields between turns", () => {
+  const row = law.cases.find(entry => entry.name === animatedChunks.base)!;
+  const original = Buffer.from(row.source, "hex");
+  const expanded = insertPrivateFrameChunks(original, animatedChunks.repetitions);
+  const job = new MetadataRemovalJob(expanded);
+  let turns = 0;
+  let previous = 0;
+  while (!job.advance(animatedChunks.stepBytes)) {
+    expect(job.consumed).toBeGreaterThan(previous);
+    previous = job.consumed;
+    turns++;
+  }
+  expect(turns).toBeGreaterThanOrEqual(animatedChunks.minimumTurns);
+  expect(hexOf(job.result().bytes())).toBe(row.cleaned);
+});
+
+test("libvips decodes both frames identically after cleaning private animation chunks", async () => {
+  const width = 3, height = 2;
+  const colors = ["#173692", "#81b318"];
+  const frames = await Promise.all(colors.map(background =>
+    sharp({ create: { width, height, channels: 3, background } }).webp({ lossless: true }).toBuffer()
+  ));
+  const chunk = (id: string, data: Buffer) => {
+    const header = Buffer.alloc(8);
+    header.write(id);
+    header.writeUInt32LE(data.length, 4);
+    return Buffer.concat([header, data, Buffer.alloc(data.length & 1)]);
+  };
+  const features = Buffer.alloc(10);
+  features[0] = 2;
+  features.writeUIntLE(width - 1, 4, 3);
+  features.writeUIntLE(height - 1, 7, 3);
+  const animation = Buffer.concat([
+    Buffer.from("RIFF\0\0\0\0WEBP"), chunk("VP8X", features), chunk("ANIM", Buffer.alloc(6)),
+    ...frames.map((file, index) => {
+      expect(file.toString("ascii", 12, 16)).toBe("VP8L");
+      const header = Buffer.alloc(16);
+      header.writeUIntLE(width - 1, 6, 3);
+      header.writeUIntLE(height - 1, 9, 3);
+      header.writeUIntLE(40 + index * 10, 12, 3);
+      return chunk("ANMF", Buffer.concat([header, file.subarray(12)]));
+    }),
+  ]);
+  animation.writeUInt32LE(animation.length - 8, 4);
+  const cleaned = removeImageMetadata(insertPrivateFrameChunks(animation, animatedChunks.repetitions));
+  expect(Buffer.from(cleaned)).toEqual(animation);
+  const original = sharp(animation, { animated: true });
+  const result = sharp(cleaned, { animated: true });
+  expect((await result.metadata()).pages).toBe(frames.length);
+  expect(await result.ensureAlpha().raw().toBuffer()).toEqual(await original.ensureAlpha().raw().toBuffer());
 });

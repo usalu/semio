@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn plan_selection_pending_pointer(scene: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState, intent: BoardPointerIntent, initial_ids: &BTreeSet<String>, start: Point, start_screen: Point, screen: Point, world: Point) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
+pub(super) fn plan_selection_pending_pointer(scene: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState, intent: BoardPointerIntent, initial_ids: &BTreeSet<String>, start: Point, start_screen: Point, screen: Point, world: Point, retained_selection: bool) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
     match intent.phase {
         BoardPointerPhase::Move if distance_between(start_screen, screen) < SELECTION_CLICK_MAX_DISTANCE_PX => Ok(BoardPointerPlan::empty(scene.interaction_revision, BoardPointerPlanKind::Idle)),
         BoardPointerPhase::Move => {
@@ -11,13 +11,13 @@ pub(super) fn plan_selection_pending_pointer(scene: &BoardSceneState, focus: &Bo
             let merge_mode = pick_merge_mode_for_modifiers(intent.ctrl_or_meta, intent.shift, focus.selection_options.mode.as_str());
             let next = resolve_area_selection_with_initial(scene, focus, style, initial_ids, start, &points, merge_mode.as_str());
             let gesture = (intent.ctrl_or_meta || intent.shift).then_some(merge_mode.as_str());
-            scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionPreview { start, start_screen }, &next, initial_ids, gesture, &points, &screen_points)
+            scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionPreview { start, start_screen }, next, initial_ids, gesture, &points, &screen_points, retained_selection)
         }
         BoardPointerPhase::Up => {
             let merge_mode = pick_merge_mode_for_modifiers(intent.ctrl_or_meta, intent.shift, focus.selection_options.mode.as_str());
             let next = if intent.ctrl_or_meta || intent.shift { resolve_area_selection_with_initial(scene, focus, style, initial_ids, start, &[start], merge_mode.as_str()) } else { BTreeSet::new() };
             let gesture = (intent.ctrl_or_meta || intent.shift).then_some(merge_mode.as_str());
-            scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, &next, initial_ids, gesture, &[], &[])
+            scene.build_selection_pointer_plan(BoardPointerPlanKind::SelectionCommit, next, initial_ids, gesture, &[], &[], retained_selection)
         }
         BoardPointerPhase::Leave => Ok(BoardPointerPlan::empty(scene.interaction_revision, BoardPointerPlanKind::Idle)),
     }
@@ -33,6 +33,7 @@ pub(super) fn plan_selection_pointer(
     start_screen: Point,
     screen: Point,
     world: Point,
+    retained_selection: bool,
 ) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
     if intent.phase == BoardPointerPhase::Leave {
         return Ok(BoardPointerPlan::empty(scene.interaction_revision, BoardPointerPlanKind::Idle));
@@ -60,7 +61,7 @@ pub(super) fn plan_selection_pointer(
     let next = if click_only { BTreeSet::new() } else { resolve_area_selection_with_initial(scene, focus, style, initial_ids, start, &next_points[..len], merge_mode.as_str()) };
     let gesture = (intent.ctrl_or_meta || intent.shift).then_some(merge_mode.as_str());
     let kind = if intent.phase == BoardPointerPhase::Up { BoardPointerPlanKind::SelectionCommit } else { BoardPointerPlanKind::SelectionPreview { start, start_screen } };
-    scene.build_selection_pointer_plan(kind, &next, initial_ids, gesture, &next_points[..len], &next_screen_points[..len])
+    scene.build_selection_pointer_plan(kind, next, initial_ids, gesture, &next_points[..len], &next_screen_points[..len], retained_selection)
 }
 
 pub(super) fn plan_link_move_pointer(scene: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState, outbox: &BoardOutboxState, source_id: &str, start_screen: Option<Point>, screen: Point, world: Point) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
@@ -267,7 +268,7 @@ pub(super) fn plan_drag_pointer(scene: &BoardSceneState, style: &BoardStyleState
 }
 
 pub fn begin_pointer_commit(scene: &mut BoardSceneState, commit: &mut BoardCommitState, plan: BoardPointerPlan) -> Result<(), BoardPointerPlan> {
-    if commit.pointer_publication.is_some() || scene.interaction_revision != plan.revision || !plan.requires_retained_commit() {
+    if plan.selection_json().is_some() || commit.pointer_publication.is_some() || scene.interaction_revision != plan.revision || !plan.requires_retained_commit() {
         return Err(plan);
     }
     if let Some(active) = commit.pending_pointer_commit.as_ref() {

@@ -442,6 +442,9 @@ pub struct ArtifactStoreOneItemPreparationRequest<P, Input, Mutation> {
 
 /// 🧩 The domain owns resumable mutation turns. Admission requires this protocol.
 pub trait ArtifactStoreOneItemPreparation<P, Mutation>: Send {
+    /// 🪞️ Borrows the exact still-held input root when this preparation supports Store lineage checks.
+    fn original_base(&self) -> Result<Option<&P>, ValueError> { Ok(None) }
+
     /// 📨️ Borrows the semantic diagnostics owned by this exact structural preparation.
     fn outcome_messages(&self) -> &[MutationMessage] { &[] }
 

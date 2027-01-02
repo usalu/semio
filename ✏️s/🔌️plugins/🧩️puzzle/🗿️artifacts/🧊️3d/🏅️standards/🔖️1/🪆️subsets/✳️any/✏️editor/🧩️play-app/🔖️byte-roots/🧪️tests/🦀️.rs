@@ -10,7 +10,7 @@ fn typed_snapshot_roots_match_the_shared_fixture() {
     let object = fixture["snapshot"]["objects"][0].as_str().unwrap();
     let mut snapshot = semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot::default();
     snapshot.meta.kind_catalogs = Some(Puzzle3dKindCatalogs { objects: vec![Puzzle3dCatalogObjectKind { id: "kind".into(), name: String::new(), label: String::new(), description: String::new(), icon: String::new(), image: String::new(), unit: String::new(), is_abstract: false, base_kinds: vec![], vortices: vec![], attributes: vec![], authors: vec![], variant: None, representations: vec![Puzzle3dRepresentation { id: "mesh".into(), name: "mesh".into(), url: catalog.into(), mime: "model/gltf-binary".into(), tags: vec![], lod: None, description: String::new(), attributes: vec![] }] }], ..Default::default() });
-    snapshot.objects.push(Puzzle3dObject { id: "object".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0; 3], orientation: None, scale: None, mesh_url: Some(object.into()), vortices: vec![], hidden: false, locked: false });
+    snapshot.objects.push(Puzzle3dObject { representation_id: None, id: "object".into(), label: None, object_kind: None, anchor: Default::default(), origin: [0.0; 3], orientation: None, scale: None, mesh_url: Some(object.into()), vortices: vec![], hidden: false, locked: false });
     let snapshot = Puzzle3dPlaySnapshot::from_typed(snapshot);
     let empty = semio_os_kernel::ByteReference { root: [0; 32], byte_size: 0 };
     let mut output = [empty; 4];

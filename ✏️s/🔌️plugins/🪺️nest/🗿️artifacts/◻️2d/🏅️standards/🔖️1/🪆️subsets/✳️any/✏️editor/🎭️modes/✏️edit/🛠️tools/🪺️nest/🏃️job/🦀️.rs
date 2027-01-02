@@ -13,7 +13,7 @@ use crate::inferences::linear::{LinearSolve, LinearSolvePreparation, LinearSolve
 use semio_s_artifact_nest_2d_editor_model::operations::{PlanarFillPreparation, PlanarFillWork, FILL_QUANTA, copy_state_batch};
 use crate::mutations::change_copy_states::CopyState2d;
 use semio_s_plugin_nest_engine::linear::Refusal;
-use crate::schema::mutations::linear_result::{AppendLinearResult, BeginLinearResult, SealLinearResult};
+use crate::schema::mutations::linear_result::{AppendLinearResult, BeginLinearResult, LinearResultBatch, SealLinearResult};
 use outbox::Outbox;
 use semio_os_kernel::OpBinary;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalTurnFailure, RetainedCloneProgress, StepContext};
@@ -92,8 +92,6 @@ pub struct LinearEmission {
     sealed: bool,
 }
 
-enum LinearRow<'a> { Placement(&'a Nest2dLinearPlacement), Unplaced(&'a Nest2dInstanceKey) }
-
 fn prepare_linear_source(plan: &Nest2dLinearSnapshot, preparation: &mut LinearSourcePreparation, budget: u32, should_yield: &mut dyn FnMut() -> bool) -> Option<String> {
     for _ in 0..budget {
         if should_yield() { break; }
@@ -130,26 +128,23 @@ impl LinearEmission {
         let unplaced_offset = u32::try_from(self.unplaced).map_err(|_| ())?;
         let current = self.placement.checked_add(self.unplaced).ok_or(())?;
         if current < plan.elements.len() {
-            let mut rows = Vec::with_capacity(32);
-            let (mut placed, mut unplaced) = (self.placement, self.unplaced);
-            for element in plan.elements[current..].iter().take(32) {
-                let placement = result.placements.get(placed).filter(|row| row.instance.part_id == element.part_id && row.instance.copy == element.copy);
-                let missing = result.unplaced.get(unplaced).filter(|row| row.part_id == element.part_id && row.copy == element.copy);
-                match (placement, missing) {
-                    (Some(row), None) => { rows.push(LinearRow::Placement(row)); placed += 1; }
-                    (None, Some(row)) => { rows.push(LinearRow::Unplaced(row)); unplaced += 1; }
-                    _ => return Err(()),
+            let batch = LinearResultBatch::select(plan, result, (self.placement, self.unplaced)).ok_or(())?;
+            let mut count = batch.len();
+            while count > 0 {
+                let (placements, unplaced) = batch.prefix(count).ok_or(())?;
+                let operation = Nest2dMutation::AppendLinearResult(AppendLinearResult {
+                    run_id: self.run_id.clone(), source: self.source.clone(), placement_offset, unplaced_offset,
+                    placements: placements.to_vec(), unplaced: unplaced.to_vec(),
+                });
+                let bytes = operation.encode_op().map_err(|_| ())?;
+                if bytes.len() <= OPERATION_BYTES_MAX {
+                    self.placement += placements.len();
+                    self.unplaced += unplaced.len();
+                    return Ok(Some((operation, bytes)));
                 }
+                count /= 2;
             }
-            let (count, operation, bytes) = bounded_operation_chunk(&rows, |batch| {
-                let mut placements = Vec::new();
-                let mut unplaced = Vec::new();
-                for row in batch { match row { LinearRow::Placement(row) => placements.push((*row).clone()), LinearRow::Unplaced(row) => unplaced.push((*row).clone()) } }
-                let operation = Nest2dMutation::AppendLinearResult(AppendLinearResult { run_id: self.run_id.clone(), source: self.source.clone(), placement_offset, unplaced_offset, placements, unplaced });
-                operation.encode_op().map(|bytes| (operation, bytes))
-            }).ok_or(())?;
-            for row in &rows[..count] { match row { LinearRow::Placement(_) => self.placement += 1, LinearRow::Unplaced(_) => self.unplaced += 1 } }
-            return Ok(Some((operation, bytes)));
+            return Err(());
         }
         let operation = Nest2dMutation::SealLinearResult(SealLinearResult { run_id: self.run_id.clone(), source: self.source.clone() });
         let bytes = operation.encode_op().map_err(|_| ())?;
@@ -736,10 +731,18 @@ impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest2dSnapshot, Nest2dM
 
     fn hold(&mut self, held: &[&Nest2dMutation]) {
         if let Some(base) = &self.head.rules.linear {
-            let next = held.iter().rev().find_map(|mutation| match mutation {
-                Nest2dMutation::ChangeLinear(change) => change.plan_after(base),
-                _ => None,
-            }).filter(|plan| plan.as_ref() != base);
+            let mut next = None;
+            for mutation in held {
+                match mutation {
+                    Nest2dMutation::ChangeLinear(change) => if let Some(plan) = change.plan_after(base) { next = Some(plan); },
+                    Nest2dMutation::SetLinearPins(change) => if let Some(plan) = change.plan_after(next.as_deref().unwrap_or(base)) { next = Some(std::borrow::Cow::Owned(plan)); },
+                    Nest2dMutation::SetLinearCurve(change) => if let Some(plan) = change.plan_after(next.as_deref().unwrap_or(base)) { next = Some(std::borrow::Cow::Owned(plan)); },
+                    Nest2dMutation::SetLinearSettings(change) => if let Some(plan) = change.plan_after(next.as_deref().unwrap_or(base)) { next = Some(std::borrow::Cow::Owned(plan)); },
+                    Nest2dMutation::SetLinearGroupGeometry(change) => if let Some(plan) = change.plan_after(next.as_deref().unwrap_or(base)) { next = Some(std::borrow::Cow::Owned(plan)); },
+                    _ => {}
+                }
+            }
+            let next = next.filter(|plan| plan.as_ref() != base);
             if self.held_linear.as_deref() != next.as_deref() {
                 let held = next.map(|plan| Arc::new(plan.into_owned()));
                 (self.linear, self.linear_preparation) = linear_preparation(self.head.clone(), held.clone(), self.fill_curve, self.linear_uses_accepted);

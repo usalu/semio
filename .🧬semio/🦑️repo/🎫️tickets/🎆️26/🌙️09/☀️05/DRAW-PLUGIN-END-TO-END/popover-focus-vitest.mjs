@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/popover-focus-handoff.test.tsx", "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🧪️tests/🟦️.tsx", "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🧪️tests/🧩️component/🟦️.tsx"] } };

@@ -2,9 +2,9 @@ import { auditLocalOutputV1, localOutputVerdictTextV1, refuseForeignLocalOutputR
 import { generatedOutputHasLiveLease } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { existsSync, rmSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
-import { runProbe } from "../../🏃️process/🔍️probe/🟦️.ts";
 import {
   cleanBuildArtifactRemovals,
+  cleanGitTrackedFiles,
   cleanCollectMisplaced,
   cleanCollectRootTransient,
   cleanCollectWindowsIllegal,
@@ -54,12 +54,11 @@ export function cleanRemovePath(root: string, abs: string, dry: boolean, protect
     if (cleanIntersectsProtected(abs, protectedPrefixes) || cleanRemovalProtection(root, abs, CLEAN_PROTECTION_VIEW, cleanIsInsideTicketGeneratedOutput(root, abs) ? "unlink" : "protect").length !== 0) return refuse("protected");
     if (cleanTicketFolderForPath(root, abs) !== undefined && generatedOutputHasLiveLease(abs)) return refuse("protected");
   }
-  if (dry) { cleanAuditRemoval(root, abs, "would-remove", "cleaned", true); return true; }
   if (allowWindowsIllegal && !allowCargoIncremental) {
-    try {
-      runProbe("git", ["rm", "-f", "--", relative(root, abs)], { cwd: root });
-    } catch {}
+    const indexed = cleanGitTrackedFiles(root, relative(root, abs));
+    if (indexed === undefined || indexed.size) return refuse("protected");
   }
+  if (dry) { cleanAuditRemoval(root, abs, "would-remove", "cleaned", true); return true; }
   try {
     if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
   } catch (error) {

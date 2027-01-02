@@ -97,15 +97,32 @@ function blendModeToComposite(mode: string | undefined): GlobalCompositeOperatio
 }
 
 /** 🪣️ Resolves a fill record into a canvas paint — solid color or gradient (linear/radial/conic, in local layer coordinates). */
-function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined, tile: (asset: string) => HTMLImageElement | undefined): string | CanvasGradient | CanvasPattern | null {
+type PatternReuse = { image?: HTMLImageElement; values?: readonly number[]; pattern?: CanvasPattern };
+
+function sameLinearGradient(a: CanvasSceneNode["fill"], b: CanvasSceneNode["fill"]): boolean {
+  if (!a || !b || a.ink || b.ink || a.kind !== "linearGradient" || b.kind !== "linearGradient") return false;
+  if (!Object.is(a.x1, b.x1) || !Object.is(a.y1, b.y1) || !Object.is(a.x2, b.x2) || !Object.is(a.y2, b.y2)) return false;
+  const left = a.stops, right = b.stops;
+  return !!left && !!right && left.length === right.length && left.every((stop, index) => {
+    const other = right[index]!;
+    return Object.is(stop.offset, other.offset) && (stop.color === other.color || !!stop.color && !!other.color && stop.color.length === other.color.length && stop.color.every((value, i) => Object.is(value, other.color![i])));
+  });
+}
+
+function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined, tile: (asset: string) => HTMLImageElement | undefined, reuse?: PatternReuse): string | CanvasGradient | CanvasPattern | null {
   if (!fill) return null;
   if (fill.ink) return inkToCss(inks, fill.ink, opacity);
   if (fill.kind === "pattern") {
     const image = fill.asset === undefined ? undefined : tile(fill.asset);
-    const pattern = image && ctx.createPattern(image, "repeat");
-    if (!image || !pattern) return null;
+    if (!image) return null;
     const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = fill.transform ?? [];
-    pattern.setTransform(new DOMMatrix([a, b, c, d, e, f]).scaleSelf((fill.width ?? image.naturalWidth) / image.naturalWidth, (fill.height ?? image.naturalHeight) / image.naturalHeight));
+    const sx = (fill.width ?? image.naturalWidth) / image.naturalWidth, sy = (fill.height ?? image.naturalHeight) / image.naturalHeight;
+    const values = reuse ? [a, b, c, d, e, f, sx, sy] : undefined;
+    if (reuse?.image === image && reuse.values?.every((value, index) => Object.is(value, values![index]))) return reuse.pattern ?? null;
+    const pattern = ctx.createPattern(image, "repeat");
+    if (!pattern) return null;
+    pattern.setTransform(new DOMMatrix([a, b, c, d, e, f]).scaleSelf(sx, sy));
+    if (reuse) { reuse.image = image; reuse.values = values; reuse.pattern = pattern; }
     return pattern;
   }
   if (fill.kind === "linearGradient" || fill.kind === "radialGradient") {
@@ -172,6 +189,16 @@ function screenSpaceStrokeScale(ctx: CanvasRenderingContext2D, pixelRatio: numbe
   return scale > 0 && Number.isFinite(scale) ? scale : 1;
 }
 
+/** 📏️ Conservative local extent of the stroke used to frame painted text. */
+export function canvasStrokeExtentV1(stroke: CanvasSceneNode["stroke"]): number {
+  if (!stroke) return 0;
+  const width = stroke.width ?? 1;
+  if (!Number.isFinite(width) || width <= 0) return 0;
+  if (stroke.join !== undefined && stroke.join !== "miter") return width / 2;
+  const limit = stroke.miterLimit;
+  return width * Math.max(1, Number.isFinite(limit) && limit! > 0 ? limit! : 10) / 2;
+}
+
 /** 📏️ Resolves the two local dimensions painted by the image node. */
 export function canvasImageSizeV1(layer: CanvasSceneNode): readonly [number, number] {
   return [layer.image?.width ?? layer.width ?? 64, layer.image?.height ?? layer.height ?? 64];
@@ -234,7 +261,6 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     ctx.clip(clip, shape.fillRule === "evenodd" ? "evenodd" : "nonzero");
   }
   applySceneTransform(ctx, layer.transform);
-  const path = scenePath(layer.segments);
   const tile = (asset: string): HTMLImageElement | undefined => {
     const source = rasterSources?.get(asset);
     const image = source === undefined ? undefined : imageCache.get(source);
@@ -250,12 +276,17 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = smoothing;
   };
-  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity, inks, tile);
+  const normal = layer.blendMode === undefined || layer.blendMode === "normal";
+  const zeroColor = (color: readonly number[] | undefined) => !!color && color.length >= 3 && color[3] === 0;
+  const transparent = (paint: CanvasSceneNode["fill"]) => normal && !paint?.ink && (paint?.kind === "pattern" && paint.opacity === 0 || (paint?.kind === undefined || paint.kind === "solid") && zeroColor(paint?.color) || (paint?.kind === "linearGradient" || paint?.kind === "radialGradient" || paint?.kind === "conicGradient") && !!paint.stops?.length && paint.stops.every(stop => zeroColor(stop.color)));
+  const fill = transparent(layer.fill) ? undefined : layer.fill;
+  const patternReuse: PatternReuse | undefined = fill?.kind === "pattern" && layer.stroke?.paint?.kind === "pattern" ? {} : undefined;
+  const fillPaint = fillStyleToPaint(ctx, fill, opacity, inks, tile, patternReuse);
   const strokeWidth = layer.stroke?.width ?? 1;
-  const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0);
+  const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0 && (layer.stroke.ink || !transparent(layer.stroke.paint) && !(normal && !layer.stroke.paint && zeroColor(layer.stroke.color))));
   if (fillPaint) ctx.fillStyle = fillPaint;
   if (hasStroke) {
-    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : fillStyleToPaint(ctx, layer.stroke!.paint, opacity, inks, tile) ?? rgbaToCss(layer.stroke!.color, opacity * (layer.stroke!.paint?.kind === "pattern" ? layer.stroke!.paint.opacity ?? 1 : 1));
+    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : (fillPaint && sameLinearGradient(fill, layer.stroke!.paint) ? fillPaint : fillStyleToPaint(ctx, layer.stroke!.paint, opacity, inks, tile, patternReuse)) ?? rgbaToCss(layer.stroke!.color, opacity * (layer.stroke!.paint?.kind === "pattern" ? layer.stroke!.paint.opacity ?? 1 : 1));
     const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
     ctx.lineWidth = strokeWidth * unit;
     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";
@@ -264,6 +295,7 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     ctx.lineDashOffset = (layer.stroke!.dashOffset ?? 0) * unit;
     ctx.miterLimit = layer.stroke!.miterLimit ?? 10;
   }
+  const path = fillPaint || hasStroke ? scenePath(layer.segments) : null;
   if (path) {
     if (fillPaint) painted(layer.fill, () => ctx.fill(path, layer.fillRule === "nonzero" ? "nonzero" : "evenodd"));
     if (hasStroke) painted(layer.stroke!.paint, () => ctx.stroke(path));
@@ -306,13 +338,13 @@ function luminanceToAlpha(ctx: CanvasRenderingContext2D): void {
 }
 
 type ContentAffine = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
-type ContentGeometry = readonly [...ContentAffine, stroke: number, width: number, height: number];
+type ContentGeometry = readonly [...ContentAffine, stroke: number, width: number, height: number, miter: number];
 type MeasureContent = (segments: readonly PathSegment[] | undefined, geometry: ContentGeometry) => EffectBox;
 
 const measureContent: MeasureContent = (segments, geometry) => {
-  const [a, b, c, d, e, f, stroke, width, height] = geometry;
+  const [a, b, c, d, e, f, stroke, width, height, miter] = geometry;
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  const pad = stroke * 4 * Math.sqrt(a * a + b * b + c * c + d * d);
+  const pad = stroke * Math.max(4, miter / 2) * Math.sqrt(a * a + b * b + c * c + d * d);
   const include = (x: number, y: number) => {
     left = Math.min(left, x - pad);
     top = Math.min(top, y - pad);
@@ -337,7 +369,9 @@ function contentBox(layers: readonly CanvasSceneNode[], measure: MeasureContent,
     const width = size?.[0] ?? 0, height = size?.[1] ?? 0, segments = layer.segments;
     if (layer.text || (!segments?.length && !(width && height))) return null;
     const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
-    const box = measure(segments, [a, b, c, d, e, f, layer.stroke?.width ?? 0, width, height]);
+    const limit = layer.stroke?.miterLimit;
+    const miter = layer.stroke?.join === undefined || layer.stroke.join === "miter" ? (Number.isFinite(limit) && limit! > 0 ? limit! : 10) : 1;
+    const box = measure(segments, [a, b, c, d, e, f, layer.stroke?.width ?? 0, width, height, miter]);
     let padLeft = 0, padTop = 0, padRight = 0, padBottom = 0;
     if (firstNestedGroup !== undefined && layer.groups) {
       for (let depth = firstNestedGroup; depth < layer.groups.length; depth++) {
@@ -396,7 +430,7 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
       if(typeof group.id!=="string" || !group.id || opened.has(group.id) || !Number.isFinite(group.opacity) || group.opacity<0 || group.opacity>1 || !Object.hasOwn(BLEND_MODE_TO_COMPOSITE,group.blendMode)) throw new Error("Invalid canvas compositing hierarchy");
       opened.add(group.id);
     }
-    if(layer.visible!==false) for(const group of groups) if(group.effect) activeEffects?.add(group.id);
+    if(layer.visible!==false) for(const group of groups) { if(group.opacity===0&&group.blendMode==="normal") break; if(group.effect) activeEffects?.add(group.id); }
     if(!Number.isFinite(layer.opacity??1)) throw new Error("Canvas opacity must be finite");
     previous=groups;
   }
@@ -433,6 +467,11 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
     while(scopes.length>common) close();
     for(let depth=common;depth<groups.length;depth++) {
       const group=groups[depth]!;
+      if(group.opacity===0&&group.blendMode==="normal") {
+        let end=index;
+        while(end<layers.length&&layers[end]!.groups?.[depth]?.id===group.id) end++;
+        skipped=end;previous=groups.slice(0,depth);break;
+      }
       if(group.effect&&cached&&group.blendMode!=="maskAlpha"&&group.blendMode!=="maskLuminance") {
         let end=index;
         while(end<layers.length&&layers[end]!.groups?.[depth]?.id===group.id) end++;
@@ -444,7 +483,7 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
           if(shown) {
             const target=scopes.at(-1)?.ctx??root,[left,top,right,bottom]=shown.region;
             target.save();target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,group.opacity));target.globalCompositeOperation=blendModeToComposite(group.blendMode);
-            target.drawImage(shown.bitmap,Math.round(left*camera.a+camera.e),Math.round(top*camera.d+camera.f),Math.round((right-left)*camera.a),Math.round((bottom-top)*camera.d));target.restore();
+            target.drawImage(shown.bitmap,left*camera.a+camera.e,top*camera.d+camera.f,Math.round((right-left)*camera.a),Math.round((bottom-top)*camera.d));target.restore();
           }
           skipped=end;previous=groups.slice(0,depth);break;
         }

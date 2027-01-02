@@ -98,6 +98,18 @@ Feature: Rewriting static release
     And the authored edge label remains visible on the board after reload and is included in the exported graph
     And the unlabelled edge is drawn without an identifier caption
 
+  Scenario: Keep same-kind rule window selections independent
+    Given the example rule has at least two nodes
+    When I open another find window with the window shortcut
+    And I select a different node in each window
+    Then each board retains its own selection when focus changes
+    When I press Delete in the duplicate window
+    Then the shared rule loses only that window's selected node
+    And one Undo restores the original nodes in both views
+    When I select distinct nodes again, ending in the duplicate, and use the original window's Delete button
+    Then the shared rule loses only the node selected in the original window
+    And one Undo restores the original nodes in both views
+
   Scenario: Load a graph that requires scene resource pages
     When I import three nodes and 451 directed connections with enough authored annotation text to require scene resource pages
     Then the working Puzzle board displays all three nodes and all 451 connections
@@ -118,6 +130,9 @@ Feature: Rewriting static release
     Given a directed triangle is imported from GraphML
     When I create a rule from all three selected nodes and mark the closing edge for deletion
     Then the match requires the three edges of the original cycle
+    And both rule panes show the original authored layout relative to its top-left position
+    And the result preview shows the same authored positions with only the closing edge removed
+    And the working graph still contains all three edges until I apply the rule
     When I apply the rule and export the complete graph
     Then the original three nodes and the two surviving directed edges keep their IDs and ports
     And the authored Feed line label remains

@@ -49,6 +49,8 @@ pub mod change_object_locked {
 }
 #[path = "."]
 pub mod change_object_mesh {
+    #[path = "🧱change-object-mesh/🎟️validation/🦀️.rs"]
+    pub mod validation;
     #[path = "🧱change-object-mesh/🔺️diff/🦀️.rs"]
     pub mod diff;
     #[path = "🧱change-object-mesh/↩️inverse/🦀️.rs"]

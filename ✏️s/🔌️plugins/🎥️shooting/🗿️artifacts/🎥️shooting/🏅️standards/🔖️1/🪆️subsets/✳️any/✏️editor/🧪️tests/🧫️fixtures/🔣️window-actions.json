@@ -8,6 +8,8 @@
     "setSunIntensity",
     "setAmbientIntensity",
     "setShadowEnabled",
+    "setShadowSoftness",
+    "setShadowOpacity",
     "setMaterialRoughness",
     "setStandardView",
     "setShotView",

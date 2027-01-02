@@ -2,7 +2,7 @@ use super::*;
 use crate::byte_reference::{parse_address_text, ByteReference};
 use crate::image_reference::ImageReference;
 
-const FIXTURE: &str = include_str!("../../🧫️fixtures/🔣️.json");
+const FIXTURE: &str = include_str!("../🧫️fixtures/🔣️.json");
 
 fn charges(value: &serde_json::Value) -> Vec<(StoredReference, u64)> {
     value

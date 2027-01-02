@@ -38,6 +38,7 @@ export interface RemoveOutputVariable {
   readonly mutation: "removeOutputVariable";
   readonly name: string;
   readonly key: string;
+  readonly reportingFrequency: "Timestep" | "Hourly" | "Daily" | "Monthly" | "RunPeriod";
 }
 
 /** 🌦️ `bind-weather-file` payload. */

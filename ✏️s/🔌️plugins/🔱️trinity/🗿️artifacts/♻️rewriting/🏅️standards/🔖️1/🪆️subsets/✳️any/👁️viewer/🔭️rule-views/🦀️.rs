@@ -1,6 +1,10 @@
 //! 🔭️ The two views of one rule graph: what each canvas draws, where, and how every role is marked.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+#[path = "directed-edges.rs"]
+mod directed_edges;
+pub use directed_edges::DirectedEdges;
 
 use crate::viewer::rewriting::messages::Message;
 use crate::standards::v1::subsets::any::schema::layout::RuleLayout;
@@ -38,7 +42,7 @@ pub struct RuleView {
     pub nodes: Vec<NodeGraphNodeRecord>,
     pub edges: Vec<NodeGraphEdgeRecord>,
     pub marks: Vec<NodeGraphMark>,
-    pub directed_edges: BTreeSet<String>,
+    pub directed_edges: DirectedEdges,
 }
 
 /// 🎨️ The mark tone and the words of a role.

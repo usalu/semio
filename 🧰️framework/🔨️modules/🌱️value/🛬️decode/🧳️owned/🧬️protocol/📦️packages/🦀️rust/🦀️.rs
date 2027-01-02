@@ -1,9 +1,6 @@
 //! 🛬️ Canonical retained native receiving and original-close protocol.
 #[cfg(test)]
 extern crate self as semio_framework_value_native_receiver_protocol;
-#[cfg(test)]
-#[path="../../../../🏭️construction/📦️effect/🧪️tests/retained-outcome.rs"]
-mod retained_outcome_tests;
 pub use semio_framework_value_control_contract::*;
 pub use semio_framework_value_native_decoding::native_decoding::{NativeDecodeControl,OriginalReceivingPrimary,NativeReceivingFailure,OriginalEffectReply,OriginalEffectReplyComplete};
 pub use semio_framework_value_retained_clone::retained_clone;

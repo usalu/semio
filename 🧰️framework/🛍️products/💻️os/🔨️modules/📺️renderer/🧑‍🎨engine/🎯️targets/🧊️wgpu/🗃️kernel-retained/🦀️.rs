@@ -1,4 +1,4 @@
-//! 🗃️ Kernel retained state: retained document exchange and surfaces, pending rejections, mounted replay routes and command document retirement.
+//! 🗃️ Kernel retained state: retained document exchange and surfaces, pending rejections, mounted replay routes and command document retirement, publication ordering and mounted operation custody.
 //!
 //! 🧭️ Native only. The module file stays in the renderer tree; this crate root mounts it and re-exports its surface.
 
@@ -16,3 +16,27 @@ pub use kernel_retained_state::*;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/🔒️publication-barrier.rs"]
+mod publication_barrier;
+pub use publication_barrier::{PublicationLease, PublicationStore};
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/window-custody.rs"]
+mod window_custody;
+pub use window_custody::{WindowRegistry, WindowWitness};
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/custody.rs"]
+#[doc(hidden)]
+pub mod operation_custody;
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/range-escrow.rs"]
+#[allow(dead_code)]
+mod range_escrow;
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/range-turn-resident.rs"]
+#[allow(dead_code)]
+mod range_turn_resident;
+
+#[path = "../🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/range-slots.rs"]
+#[doc(hidden)]
+pub mod range_slots;

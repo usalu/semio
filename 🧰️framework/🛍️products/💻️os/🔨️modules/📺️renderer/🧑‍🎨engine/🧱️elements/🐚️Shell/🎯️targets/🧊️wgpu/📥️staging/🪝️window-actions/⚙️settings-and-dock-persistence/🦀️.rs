@@ -12,6 +12,11 @@ mod natural_picker;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🔗️linked-artifact.rs"]
 mod linked_artifact;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔐️linked-catalog.rs"]
+mod linked_catalog;
+#[path = "🗂️artifact-dialog.rs"]
+mod artifact_dialog;
 
 //#region ShellLifecycle
 impl<'ctx> WindowActionsCtx<'ctx> {
@@ -274,6 +279,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     let Some(origin) = origin else { continue };
                     if origin.window.as_ref().is_some_and(|window| !self.windows.window_control_mounts.accepts(&window.id, window.mount.as_deref())) { continue; }
                     if let Some(request) = self.docs.chrome_dialog_request(&dialog_id, args, &self.prefs, origin) {
+                        let request = self.present_kept_artifact_dialog(request, "", 0);
                         self.chrome.chrome_build.open_dialog(request);
                     } else {
                         debug_log(&format!("[TRACE] wgpu shell ignored unknown dialog {dialog_id}"));
@@ -411,7 +417,22 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.plugins.pending_extension_invocations.push(PendingExtensionInvocation { req: req.0, extension_id, capability, request_json });
                 }
                 semio_framework::kernel::Effect::DownloadMediaExport { filename, mime_type, data, encoding } => {
+                    #[cfg(target_arch = "wasm32")]
                     download_media_export(&filename, &mime_type, &data, encoding.as_deref());
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let _ = mime_type;
+                        let authority = action_owner.as_ref().or(session.as_ref());
+                        let owner = self.docs.activation_owner(|source| source.app.controller_id == controller_id && authority.is_some_and(|(plugin, instance)| source.plugin_id == *plugin && source.instance_id == *instance));
+                        let target = owner.and_then(|source| self.plugins.plugins.iter().find(|program| program.plugin_id == source.plugin_id && !self.plugins.suppressed_native_plugins.contains(&program.plugin_id))
+                            .map(|program| (program.clone(), source.app.id.clone(), source.instance_id)));
+                        let started = target.is_some_and(|(program, app, instance)| self.opening.start_effect_media_save(program, app, instance, filename, data, encoding));
+                        if started { self.settle.owe_settle(); }
+                        else {
+                            let message = if self.prefs.locale_id == "de" { "Die Datei konnte nicht gespeichert werden." } else { "The file could not be saved." };
+                            self.chrome.show_transient_notice(message.to_owned(), semio_framework::Severity::Warning, Some("shell.media.export-refused"));
+                        }
+                    }
                 }
                 semio_framework::kernel::Effect::IconRenderExport { items } => {
                     self.opening.enqueue_icon_export(items);

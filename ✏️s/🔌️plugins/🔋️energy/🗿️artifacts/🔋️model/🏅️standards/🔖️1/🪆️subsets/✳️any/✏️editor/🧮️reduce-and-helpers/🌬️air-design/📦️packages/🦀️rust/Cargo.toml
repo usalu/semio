@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-energy-model-editor-air-design"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy editor air system design command owner"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-artifact-energy-model-mutations = { workspace = true }
+semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-artifact-energy-model-editor-interaction = { workspace = true }
+semio-s-artifact-energy-model-editor-commands = { workspace = true }
+
+[dev-dependencies]
+semio-framework-pack-json = { workspace = true }
+serde_json = { workspace = true }

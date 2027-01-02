@@ -185,3 +185,18 @@ async fn a_large_block_builds_its_geometry_once_per_revision_and_visibility() {
     cache.geometry(None, &document, &view);
     assert_eq!(cache.builds, 5, "a render without a committed revision is never held");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn committed_revision_projects_with_world_surface() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️revision.json")).unwrap();
+    let definition = semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let labels = semio_s_artifact_block_3d_editor_terminology::block3d_labels(&view);
+    for row in fixture["cases"].as_array().unwrap() {
+        let revision = row["committed"].as_bool().unwrap().then(|| [row["byte"].as_u64().unwrap() as u8; 32]);
+        let node = render_revision(&definition, &Block3dConfig::default(), "block3d-window-1", "select", None, &Default::default(), labels, None, revision).unwrap();
+        let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
+        assert_eq!(scene.committed_revision_text(), row["expected"].as_str());
+    }
+}

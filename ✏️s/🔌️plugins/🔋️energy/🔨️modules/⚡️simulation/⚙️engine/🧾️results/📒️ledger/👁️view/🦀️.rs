@@ -326,21 +326,44 @@ impl LedgerFigures {
     }
 
     pub fn flow_hours<S: LedgerSource>(&self, source: &S, flow: Flow) -> Vec<f64> {
-        self.hours_of(source, flow.column())
+        self.flow_hours_in(source, flow, 0..self.hours_filled)
+    }
+
+    /// 🚰️ The selected range of hourly mean flow power in W.
+    pub fn flow_hours_in<S: LedgerSource>(&self, source: &S, flow: Flow, hours: std::ops::Range<u32>) -> Vec<f64> {
+        self.hours_of(source, flow.column(), hours)
     }
 
     /// ⚡️ Hourly mean power in W booked under one carrier.
     pub fn carrier_hours<S: LedgerSource>(&self, source: &S, carrier: Carrier) -> Vec<f64> {
-        self.hours_of(source, carrier as usize)
+        self.carrier_hours_in(source, carrier, 0..self.hours_filled)
+    }
+
+    /// 🛢️ The selected range of hourly mean power in W for one carrier.
+    pub fn carrier_hours_in<S: LedgerSource>(&self, source: &S, carrier: Carrier, hours: std::ops::Range<u32>) -> Vec<f64> {
+        self.hours_of(source, carrier as usize, hours)
     }
 
     /// 🌡️ Hourly mean thermal load in W delivered to all zones.
     pub fn load_hours<S: LedgerSource>(&self, source: &S, load: Load) -> Vec<f64> {
-        self.hours_of(source, Carrier::ALL.len() + load as usize)
+        self.load_hours_in(source, load, 0..self.hours_filled)
     }
 
-    fn hours_of<S: LedgerSource>(&self, source: &S, column: usize) -> Vec<f64> {
-        Self::column(source, self.column_data + column * self.hours as usize * 4, self.hours_filled as usize)
+    /// ♨️ The selected range of hourly mean thermal load in W.
+    pub fn load_hours_in<S: LedgerSource>(&self, source: &S, load: Load, hours: std::ops::Range<u32>) -> Vec<f64> {
+        self.hours_of(source, Carrier::ALL.len() + load as usize, hours)
+    }
+
+    fn hours_of<S: LedgerSource>(&self, source: &S, column: usize, hours: std::ops::Range<u32>) -> Vec<f64> {
+        let offset = self.column_data + column * self.hours as usize * 4;
+        Self::column_range(source, offset, self.hours_filled as usize, hours.start as usize..hours.end as usize)
+    }
+
+    fn column_range<S: LedgerSource>(source: &S, offset: usize, available: usize, range: std::ops::Range<usize>) -> Vec<f64> {
+        let start = range.start;
+        let end = range.end.min(available);
+        if start >= end { return Vec::new(); }
+        Self::column(source, offset + start * 4, end - start)
     }
 
     /// 📅️ How many samples of a series carry data.
@@ -357,8 +380,13 @@ impl LedgerFigures {
     }
 
     pub fn series_values<S: LedgerSource>(&self, source: &S, series: usize) -> Vec<f64> {
+        self.series_values_in(source, series, 0..usize::MAX)
+    }
+
+    /// 🔢️ The original values in the requested sample-index range at this series' cadence.
+    pub fn series_values_in<S: LedgerSource>(&self, source: &S, series: usize, range: std::ops::Range<usize>) -> Vec<f64> {
         let Some(figures) = self.series.get(series) else { return Vec::new() };
-        Self::column(source, figures.offset, self.series_len(series))
+        Self::column_range(source, figures.offset, self.series_len(series), range)
     }
 
     /// 🗓️ `(calendar month, first run hour, hour count)` of every month the filled hours touch.

@@ -11,7 +11,7 @@ impl<E:ArtifactEditor> Default for EditorApp<E>{
 }
 
 impl<E:ArtifactEditor> EditorApp<E>{
-    /// 🌱️ Moves the already admitted original surface identity into this concrete controller.
+    /// 🌱️ Moves the admitted surface identity into this controller.
     pub(super) fn from_admitted_identity(id:String)->Self{Self{id,_editor:std::marker::PhantomData}}
     /// 🪪️ Borrows the actual derived surface identity used by the owning stores.
     pub async fn surface_id(&self)->&str{&self.id}
@@ -20,8 +20,6 @@ impl<E:ArtifactEditor> EditorApp<E>{
 impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn snapshot_byte_references(snapshot: &Self::Snapshot, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::snapshot_byte_references(snapshot, output, admit) }
     fn mutation_byte_references(mutation: &Self::Mutation, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::mutation_byte_references(mutation, output, admit) }
-    fn original_picker_replacement_id<'a>(tool: &str, mutation: &'a Self::Mutation) -> Option<&'a str> { E::original_picker_replacement_id(tool, mutation) }
-    fn original_picker_replacement_row(snapshot: &Self::Snapshot, row: usize, id: &str) -> Option<Option<bool>> { E::original_picker_replacement_row(snapshot, row, id) }
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::document_query(snapshot, revision, capability, payload, output, admit) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
 
@@ -192,6 +190,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         E::build_original_picker_job(request, body, construction, cx)
     }
+    fn media_export_link<'a>(port: &str, variant: u32, window: &'a semio_plugin_decl_app::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, semio_framework_value::ValueError> { E::media_export_link(port, variant, window) }
     fn build_media_export_job(request:&mut Option<ArtifactMediaExportJobRequest<Self>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut semio_plugin_decl_app::media_contract::MediaConstruction,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         E::build_media_export_job(request,body,construction,cx)
     }

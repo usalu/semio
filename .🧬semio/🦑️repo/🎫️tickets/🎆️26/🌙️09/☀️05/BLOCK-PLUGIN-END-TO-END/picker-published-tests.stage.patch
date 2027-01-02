@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/🚶️steps.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/🚶️steps.test.ts
+@@ -39,7 +39,7 @@
+   expect((await transfer.advance(input(page1),step)).receipt).toMatchObject({phase:"page",pageIndex:1,result:"accepted"});
+   expect((await transfer.advance(input(complete),step)).commit).toBeNull();
+   expect(crossings.map(crossing=>identity(crossing).phase)).toEqual(["begin","page","page","complete"]);
+-  expect((crossings.at(-1)?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:false}});
++  expect((crossings.at(-1)?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:false,published:false}});
+   expect(crossings.every(crossing=>identity(crossing).extent===4097)).toBe(true);
+   await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
+ });
+@@ -78,7 +78,7 @@
+  const transfer=make(),base=guest([]);await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+  let calls=0;const pages=[{extent:4097,offset:0,bytes:new Uint8Array(4096)},{extent:4097,offset:4096,bytes:new Uint8Array([9])}];
+  const opted={phase:"complete" as const,preview:true as const};
+- const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{calls++;expect((crossing?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:true}});observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:pages.shift()}})};
++ const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{calls++;expect((crossing?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:true,published:false}});observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:pages.shift()}})};
+  const first=await transfer.advance(input(opted),step);expect(calls).toBe(1);expect(first.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:0}});expect(first.commit).toBeNull();
+  const second=await transfer.advance(input(opted),step);expect(calls).toBe(2);expect(second.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:4096,bytes:[9]}});
+  expect((await transfer.advance(input(opted),guest([],{operation:8n,revision:9n}).step)).commit).toEqual({operation:"8",revision:"9"});
+@@ -137,3 +137,24 @@
+   expect((await transfer.advance(input(complete), completed.step)).commit).toEqual({ operation: "8", revision: "9" });
+ });
+ 
++
++
++test("published capability is exact, negotiated and retained on retries",async()=>{
++ const child={},owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));
++ owner.register(loan,4,true);const transfer=new SignedOriginalMediaTransfer(owner),base=guest([]);
++ await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
++ const seen:Crossing[]=[];let calls=0;
++ const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{seen.push(crossing);calls++;const result=calls===1?"retry":"accepted";observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result,...(result==="accepted"?{published:{operation:8n,generation:9n,revision:new Uint8Array(32).fill(10),replacement:{incarnation:11n,id:"mesh"}}}:{})}})};
++ const value=await transfer.advance(input({phase:"complete",published:true}),step);
++ expect(seen).toHaveLength(2);for(const cross of seen)expect((cross?.events[0] as any).val.control.val).toEqual({preview:false,published:true});
++ expect(value.receipt.published).toEqual({operation:"8",generation:"9",revision:"0a".repeat(32),replacement:{incarnation:"11",id:"mesh"}});
++});
++test("published refuses missing capability and changed pending opt-in",async()=>{
++ const unavailable=make(),base=guest([]);await unavailable.advance(input(begin),base.step);await unavailable.advance(input(page0),base.step);await unavailable.advance(input(page1),base.step);
++ await expect(unavailable.advance(input({phase:"complete",published:true}),base.step)).rejects.toThrow("signed-original-media.published-not-negotiated");
++ const child={},owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));owner.register(loan,4,true);const transfer=new SignedOriginalMediaTransfer(owner);
++ await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
++ const page=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:{extent:1,offset:0,bytes:new Uint8Array([9])}}});
++ await transfer.advance(input({phase:"complete",preview:true,published:true}),page);
++ await expect(transfer.advance(input({phase:"complete"}),base.step)).rejects.toThrow();
++});

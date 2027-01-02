@@ -51,7 +51,7 @@ impl StagedScalarCursor {
             StagedScalarKind::Choice{value,choices}=>{if choices.len()>32{return Err(resource());}Component::Select(SelectProps{value:text(value)?,items:Default::default(),placeholder:Some(label.clone()),appearance:SelectAppearance::Menu})},
             StagedScalarKind::Button{..}=>Component::Button(ButtonProps{icon:UiText::default(),label:label.clone()}),
             StagedScalarKind::ReadOnly{value}=>Component::Text(TextProps{value:Label(text(value)?),emphasize:None,data_attributes:None, heading_level: None}),
-            StagedScalarKind::Status=>Component::Extension(ExtensionProps{extension:text(semio_framework::action_staging::STAGED_FORM_STATUS_EXTENSION)?,props:UiValue::Null}),
+            StagedScalarKind::Status=>Component::Extension(ExtensionProps{extension:text(STAGED_FORM_STATUS_EXTENSION)?,props:UiValue::Null}),
         };
         let key=UiText::try_format(format_args!("stage.control.{}",spec.address)).ok_or_else(resource)?;
         let mut node=BuiltNode::try_new(key,component).map_err(|_|resource())?;node.disabled=spec.disabled;node.accessibility.label=Some(label);node.accessibility.description=spec.description.map(|value|text(value).map(Label)).transpose()?;

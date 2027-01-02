@@ -1,0 +1,434 @@
+[
+  {
+    "name": "exact 3D and 5D owner addresses",
+    "valid": true,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "missing exact 5D Board custody",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "old descriptor without capabilities",
+    "valid": false,
+    "descriptor": {}
+  },
+  {
+    "name": "published without custody",
+    "valid": false,
+    "descriptor": {
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "one optional compatible extra address",
+    "valid": true,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "anotherAction"
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate 3D signed row",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "different world window kind",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "different picker command",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportMesh"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "future signed capability version",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 2,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "boolean is not a version",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": true,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "other application claims address",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "different-editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown field in capability",
+    "valid": false,
+    "descriptor": {
+      "pickerCustodyReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-board",
+          "actionId": "openImportBrep"
+        }
+      ],
+      "pickerPublishedReceipts": [
+        {
+          "version": 1,
+          "appId": "s.block.block3d@1/*#editor",
+          "windowKindId": "block3d-world",
+          "actionId": "openImportBrep"
+        },
+        {
+          "version": 1,
+          "appId": "s.block.block5d@1/*#editor",
+          "windowKindId": "block5d-world",
+          "actionId": "openImportBrep",
+          "future": 1
+        }
+      ]
+    }
+  }
+]

@@ -286,6 +286,34 @@ fn ifc_entity_from_instance(inst: &Part21Instance) -> IfcEntity {
     IfcEntity { id: inst.id, name, args, complex }
 }
 
+fn take_part21_values(values: Vec<Part21Value>) -> Vec<IfcValue> {
+    values.into_iter().map(|value| match value {
+        Part21Value::Str(value) => IfcValue::String(value),
+        Part21Value::Binary(value) => IfcValue::Binary(value),
+        Part21Value::Enum(value) => IfcValue::Enum(value),
+        Part21Value::List(items) => IfcValue::Aggregate(take_part21_values(items)),
+        Part21Value::Typed { name, items } => IfcValue::TypedValue(IfcTypedValue { name, items: take_part21_values(items) }),
+        scalar => ifc_value_from_part21(&scalar),
+    }).collect()
+}
+
+/// 🗂️ Moves the original Part 21 header strings into the IFC model.
+pub fn into_ifc_header(header: Part21Header) -> IfcHeader {
+    IfcHeader {
+        file_description: take_part21_values(header.file_description),
+        file_name: take_part21_values(header.file_name),
+        file_schema: take_part21_values(header.file_schema),
+    }
+}
+
+/// 📦️ Moves a fully parsed original Part 21 instance into the IFC model.
+pub fn into_ifc_entity(instance: Part21Instance) -> IfcEntity {
+    let mut components = instance.entities.into_iter();
+    let (name, args) = components.next().unwrap_or_default();
+    let complex = components.map(|(name, args)| IfcComplexType { name, args: take_part21_values(args) }).collect();
+    IfcEntity { id: instance.id, name, args: take_part21_values(args), complex }
+}
+
 /// 🔁️ Exact inverse of [`ifc_entity_from_instance`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn instance_from_ifc_entity(e: &IfcEntity) -> Part21Instance {
@@ -310,6 +338,11 @@ pub fn from_part21_document(schema: impl Into<String>, doc: &Part21Document) -> 
     IfcSnapshot { schema: schema.into(), header: ifc_header_from_part21(&doc.header), entities: doc.instances.iter().map(ifc_entity_from_instance).collect() }
 }
 //#endregion 🔖️Part21Conversion
+
+#[path = "step-emitter.rs"]
+mod step_emitter;
+pub use step_emitter::{Fragment as IfcStepFragment, IfcStepEmitCursor};
+pub use semio_s_artifact_stdio_contract::part21::{IdentityFrontier as IfcStepIdentityFrontier, IdentityRow as IfcStepIdentityRow, PagedIdentityRows as IfcStepPagedIdentityRows};
 
 //#region 🔖️NativeCodec
 

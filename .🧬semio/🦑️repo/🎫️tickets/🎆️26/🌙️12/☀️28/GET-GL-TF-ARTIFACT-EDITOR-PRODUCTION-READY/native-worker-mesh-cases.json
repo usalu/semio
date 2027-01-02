@@ -1,0 +1,166 @@
+[
+  {
+    "name": "match",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "different": []
+  },
+  {
+    "name": "missing",
+    "rows": [
+      {
+        "path": "sample",
+        "error": "missing"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "non-file",
+    "rows": [
+      {
+        "path": "sample",
+        "error": "not-file"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "omitted",
+    "rows": [],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "remaining",
+    "rows": [],
+    "rest": [
+      "sample"
+    ],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "wrong bytes",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "ZGVm",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "bad digest",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "bad size",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 4,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "bad base64",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "***",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "different": [
+      "sample"
+    ]
+  },
+  {
+    "name": "unexpected path",
+    "rows": [
+      {
+        "path": "other",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "error": true
+  },
+  {
+    "name": "duplicate path",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [],
+    "error": true
+  },
+  {
+    "name": "conflicting remainder",
+    "rows": [
+      {
+        "path": "sample",
+        "bytes": 3,
+        "base64": "YWJj",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "rest": [
+      "sample"
+    ],
+    "error": true
+  }
+]

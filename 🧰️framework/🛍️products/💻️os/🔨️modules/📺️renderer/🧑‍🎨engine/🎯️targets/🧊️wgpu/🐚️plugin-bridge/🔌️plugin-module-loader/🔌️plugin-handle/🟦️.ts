@@ -3,7 +3,8 @@ import { collectWgpuOpeningTurns, createWgpuActorTimers, registerWgpuActorTimers
 /** 🔌️ The plugin handle: app creation and destruction, actions, rendering, codec access and disposal.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
-import { activationReasonForAppId } from "@semio-tech/framework";
+import { inspectWgpuPortableArchiveV1 } from "./portable-archive.ts";
+import { activationReasonForAppId, type AppDefinition } from "@semio-tech/framework";
 import { AppChannelClient, faultDisplayMessage } from "@semio-tech/framework/app-channel";
 import { type AppFrameValue, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
@@ -147,6 +148,16 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     render: (instanceId, surfaceId, bodyKey, viewState) => renderSurface(instanceId, surfaceId, bodyKey, viewState).then((result) => result.node),
     renderDocument: (instanceId, surfaceId, bodyKey, viewState) => renderSurface(instanceId, surfaceId, bodyKey, viewState).then((result) => JSON.stringify({ document: result.document, effects: jsonEffects(result.effects) })),
     ...mediaTransportPort((instanceId) => { requireActorId(instanceId); return requireChannel(instanceId); }),
+    readDecodedState: (instanceId, query) => requireChannel(instanceId).readDecodedState(query),
+    inspectPortableArchive: async (appId, archive, signal, progress) => {
+      const app = manifest.apps.find(candidate => candidate.id === appId);
+      if (!app) throw new Error("wgpu-archive.app-unavailable");
+      const adapter = {
+        createApp: handle.createApp, destroyApp: handle.destroyApp, readDecodedState: handle.readDecodedState,
+        loadAppDocumentArchive: (instance: number, value: ReturnType<typeof decodeDocumentArchiveBytes>, abort?: AbortSignal, report?: (status: { completed: number; total: number }) => void) => requireChannel(instance).loadDocumentArchive(value, abort, report),
+      };
+      return inspectWgpuPortableArchiveV1(adapter, app as unknown as AppDefinition, archive, signal, progress);
+    },
     readAppDocumentIdentity: async (instanceId) => {
       requireActorId(instanceId);
       const identity = await requireChannel(instanceId).readDocumentIdentity();

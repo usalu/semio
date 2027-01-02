@@ -1,0 +1,125 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-poll-hold.rs
+@@ -0,0 +1,90 @@
++//! 🧾️ Source-bound storage for one paid picker poll receipt.
++use super::{Ack, DecodedLoan, OriginalMediaLoan, Phase, PickerPublishedCommit, ResultCode, Transport};
++use semio_framework::kernel::OriginalMediaWireLoan;
++use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
++use std::mem::ManuallyDrop;
++
++/// 🧾️ The fixed portion of a polled receipt, paid before the transition.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct PickerPollReceipt { pub transport: Transport, pub phase: Phase, pub result: ResultCode, pub commit: Option<PickerPublishedCommit> }
++
++/// 🧰️ Holds the exact paid wire loan and one fixed receipt until delivery or paid retirement.
++pub struct PickerPollHold { binding: OriginalSourceBinding, loan: ManuallyDrop<Option<OriginalMediaWireLoan>>, receipt: Option<PickerPollReceipt>, retirement: RetainedCloneClose, closing: bool }
++impl PickerPollHold {
++    /// 🎟️ Moves the already funded loan into an empty paid slot before polling.
++    pub fn admit(loan: &mut Option<OriginalMediaWireLoan>, output: &mut Option<Self>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if output.is_some() || loan.is_none() { return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Self>() + size_of::<Option<OriginalMediaWireLoan>>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        *output = Some(Self { binding: OriginalSourceBinding::borrow(cx), loan: ManuallyDrop::new(loan.take()), receipt: None, retirement: RetainedCloneClose::default(), closing: false });
++        Ok(true)
++    }
++    fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        if !self.binding.matches(cx) { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "picker poll changed its original Source").into()); } Ok(())
++    }
++    /// 🔒️ Checks the paid slot before the picker can consume a transition.
++    pub fn validate_for(&self, loan: OriginalMediaLoan<'_>, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate(cx)?;
++        let saved = self.loan.as_ref().and_then(|value| DecodedLoan::read(&value.operation_id, &value.generation, value.instance_id, &value.document_id, &value.base_revision));
++        if self.closing || saved.as_ref().map(DecodedLoan::as_loan) != Some(loan) {
++            return Err(ValueError::literal(ValueRefusalKind::Canceled, "picker poll changed its exact loan").into());
++        }
++        Ok(())
++    }
++    /// 👁️ Borrows the fixed stored result; this is not authority outside this owner.
++    pub fn receipt(&self) -> Option<&PickerPollReceipt> { self.receipt.as_ref() }
++    /// 📌️ Captures once in the slot prepaid at admission.
++    pub fn capture(&mut self, ack: Ack<'_>, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate_for(ack.loan, cx)?;
++        if self.receipt.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "picker poll receipt already occupied").into()); }
++        if ack.commit.is_some() && (ack.phase != Phase::Complete || ack.result != ResultCode::Accepted) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picker commit requires accepted completion").into());
++        }
++        self.receipt = Some(PickerPollReceipt { transport: ack.transport, phase: ack.phase, result: ack.result, commit: ack.commit.copied() });
++        Ok(())
++    }
++    /// ♻️ Requests paid closure without dropping the owned loan.
++    pub fn begin_close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if self.closing { return Ok(true); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.closing = true; Ok(true)
++    }
++    /// 📏️ Quotes the next controlled loan retirement.
++    pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        self.retirement.next_owner_demands::<OriginalMediaWireLoan>(self.loan.is_some(), &None, body)
++    }
++    /// 🧹️ Retires the exact loan and fixed receipt in bounded turns.
++    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.validate(cx)?;
++        if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
++        if self.loan.is_some() || !self.retirement.is_empty() {
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let demand = self.close_demand(body)?;
++            let step = close_original_effect_step(cx, demand, |effect| {
++                if self.retirement.is_empty() {
++                    let turn = self.retirement.begin_granted(&mut self.loan, effect);
++                    RetainedWorkPoll::Complete(RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into) })
++                } else { self.retirement.step_granted(body, effect) }
++            })?;
++            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
++        }
++        if self.receipt.is_some() {
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerPollReceipt>>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(InteractiveJobCloseStep::Blocked); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1); self.receipt = None;
++            return Ok(InteractiveJobCloseStep::Pending { progress });
++        }
++        Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
++    }
++    /// ✅️ The held receipt and all loan allocations have retired.
++    pub fn terminal_is_empty(&self) -> bool { self.closing && self.loan.is_none() && self.receipt.is_none() && self.retirement.is_empty() }
++}
++impl Drop for PickerPollHold {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.loan.is_none() && self.receipt.is_none() && self.retirement.is_empty(), "picker poll hold requires paid closure"); }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+@@ -30,6 +30,8 @@
+ pub type RawMediaPicker = RawPicker<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaInput = OriginalGuestMediaInput<RawMediaTarget, RAW_MEDIA_BYTES>;
+ pub type RawMediaIntent = OriginalMediaPickerIntent<RawMediaTarget>;
++#[path = "picker-poll-hold.rs"]
++pub(crate) mod picker_poll_hold;
+ #[path = "🧭️runtime.rs"]
+ pub mod runtime;
+ #[path = "📨️issue.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -388,6 +388,18 @@
+         Ok(Some(self.record(transport, phase, result)))
+     }
+ 
++    /// 📮️ Polls only after the exact paid hold exists; no output owner is allocated after the transition.
++    pub(crate) fn poll_held(&mut self, current: OriginalMediaLoan<'_>, format_closed: bool, hold: &mut super::picker_poll_hold::PickerPollHold, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let issued = self.issued_loan().ok_or_else(|| ValueError::literal(ValueRefusalKind::Canceled, "picker poll has no issued loan"))?;
++        hold.validate_for(issued, cx)?;
++        if hold.receipt().is_some() { return Ok(true); }
++        if let Some(ack) = self.poll(current, format_closed, cx)? {
++            hold.capture(ack, cx)?;
++            return Ok(true);
++        }
++        Ok(false)
++    }
++
+     /// 🪪️ Matches the exact control crossing before a preview page can leave.
+     pub fn preview_matches(&self, offered: OriginalMediaLoan<'_>, transport: Transport) -> bool {
+         self.issued_loan() == Some(offered) && self.active == Some(transport) && self.preview_ready()

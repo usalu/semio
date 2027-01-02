@@ -93,7 +93,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         self.plugins.host_config().is_some() && !self.history.local_files.is_empty()
     }
 
-    /// 🗂️ Paints React's "Files on this device" listing, one scalar, glyph run or hit per opportunity like the reconnect band: fill, edges, the title, then per document button its fill, name and hit. A button dispatches `openKeptFile` on the shell's sync controller, so a click, the keyboard ring and an assistive technology reopen the same document; none registers under a modal dialog.
+    /// 🗂️ Paints the kept-file listing and registers its open and copy address controls for pointer, keyboard, and assistive technology.
     pub fn render_local_files_band_step(&mut self, cursor: &mut ShellChromeChildCursor, overlay: &mut DrawList, atlas: &mut FontAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme) -> bool {
         if !self.local_files_listed() {
             return true;
@@ -149,8 +149,16 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                     },
                     _ => {
                         if !opening && !self.chrome.chrome_build.dialog_open() {
-                            note_chrome_control_name(control_id.as_str(), Some(label.as_str()));
-                            let event = ActionDescriptor { controller_id: "framework.sync".into(), action: LOCAL_FILE_OPEN_ACTION.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "documentId": document_id }) };
+                            use semio_renderer_wgpu_shell_prefs::{LOCAL_FILE_ADDRESS_ACTION, LOCAL_FILE_ADDRESS_CONTROL_PREFIX};
+                            let copy = control_id.starts_with(LOCAL_FILE_ADDRESS_CONTROL_PREFIX);
+                            let name = if copy {
+                                self.history.local_files.iter().find(|row| row.document_id == document_id).map_or(label.clone(), |row| format!("{label} · {}", row.name))
+                            } else {
+                                label
+                            };
+                            note_chrome_control_name(control_id.as_str(), Some(name.as_str()));
+                            let action = if copy { LOCAL_FILE_ADDRESS_ACTION } else { LOCAL_FILE_OPEN_ACTION };
+                            let event = ActionDescriptor { controller_id: "framework.sync".into(), action: action.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "documentId": document_id }) };
                             input.register_hit(HitTarget { rect, event: Some(event), control_id: Some(control_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
                         }
                     }

@@ -1,0 +1,25 @@
+# Native staged commit intake
+
+The WGPU bridge now has a paid, two-pass borrowed cursor over an owner-issued retained staged publication. It rechecks the publication receipt, live sampled frontier, exact lease header, rooted unique status, issued token, ready state and diagnostic window before accepting or emitting a page. It validates the whole argument tree before exposing fragments, bounds staged JSON bytes, nodes and depth, and refuses ambiguous integral numbers. Fragments are borrowed under document and value-arena guards; callbacks must not re-enter either arena. The existing status inspector validates the full diagnostics when issuing the opaque receipt.
+
+The retained UI representation converts every DSL number to f64. Therefore an integral value cannot distinguish a DSL integer from an integral float. The generic intake refuses those values; IFC Name instance IDs consequently require an authenticated typed lane before this cursor can serve that command. This work does not dispatch actions or provide that typed lane. A fresh authenticated frontier remains necessary for every work turn and final invocation.
+
+The language-neutral IEEE-754 fixture has five cases. Independent JavaScript evaluation passed in repo run 20270101T180019554Z-99882-ydus9m. The Rust syntax parser passed for the intake and document guard accessor in run 20270101T180241891Z-31156-4hcwg9. The Rust fixture and full native typecheck have not been run, and the fixture does not test actor-issued receipt custody.
+
+
+## Typed retained commit decoding and source binding
+
+The native staged commit cursor reads typed values directly from the authenticated retained `commitArgs` map. Maps, nulls, booleans and text retain their original semantics. Each semantic list must be an exact two-item `list` wrapper with a list payload; each numeric cell must be an exact two-item `int`, `uint` or `float` wrapper with text payload parsed by the shared canonical staging contract. It emits distinct signed and unsigned 64-bit fragments and preserves finite Float64 bits, including negative zero and integral floats. Raw UI numbers, unknown tags, malformed wrappers, invalid widths and nonfinite values are refused. Wrapper and semantic-container cycles are checked, and the cursor's fixed work quote covers both wrapper cells. The existing publication, lease, token and frontier checks continue on every bounded traversal step.
+
+The native frame's `OriginalActorContext` retains one `OriginalSourceTurn` through physical continuations (`retained_dispatch` and `borrow_context_for_turn`) until its original Source closes. The cursor now captures the full Source dispatch identity, not merely its issuer, and checks it on advance and close. A later dispatch from the same issuer is refused. The eventual caller must use `with_original_source_effect` to lend that same retained Source token; ordinary `with_original_effect` carries no Source turn.
+
+The language-neutral fixture covers 27 typed-tree cases and three source-dispatch cases. An independent JavaScript decoder using BigInt, DataView and Ajv passed 32 assertions (run 20270101T190722348Z-53703-o0btmc). Arena-backed Rust recursive decode and actual Work-recipient source-binding tests are authored but have not been compiled or run. Tree-sitter parsed the changed native file (run 20270101T190722345Z-53702-qm8hy0). This does not claim a mounted native commit, patch acknowledgement, or successful native build.
+
+
+## Funded fragment handoff
+
+The authenticated cursor now has a Source-bound, one-fragment inline handoff. Its caller reserves space and work before advancing the cursor, preserves an outstanding fragment under receiver backpressure, and moves it to an empty output only after a funded transfer. Refused admission or transfer leaves the respective owner unchanged. Text and keys use the bounded UI text storage and numbers retain their typed representation and Float64 bits. The handoff captures the full original Source dispatch, rejecting successor dispatches even from the same issuer. A native original-Work recipient regression covers refused admission, denied transfer, successor rejection and negative-zero preservation. Tree-sitter parsed the changed native files in repo run 20270101T191505866Z-4012-r5jxw4; the Rust test and compiler have not run.
+
+This handoff is an intermediate owner, not yet a constructed ActionInvocation or Pack wire. Existing NativeValueSource builders require stable random-access children and cannot directly consume the cursor's guarded streaming callback. A paid resumable sink must still consume these fragments, retain and retire partial trees, and produce the typed invocation under the same Source dispatch; mounted commit and authenticated native acceptance remain unproven.
+
+The schema-backed neutral handoff cases and independent Ajv/state-model checks passed with the existing typed-tree vectors (37 assertions, repo run 20270101T191643125Z-35767-tz0p63). The final source parsed in run 20270101T191705368Z-42772-9lu44e. These checks do not substitute for the unrun Rust test.

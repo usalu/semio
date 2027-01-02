@@ -61,7 +61,7 @@ impl World3dGlobals {
             view_proj: pass.view_proj,
             shadow_view_proj: pass.shadow.view_proj,
             camera_position: [pass.camera_position[0], pass.camera_position[1], pass.camera_position[2], 0.0],
-            light_dir: [pass.light_dir[0], pass.light_dir[1], pass.light_dir[2], 0.0],
+            light_dir: [pass.light_dir[0], pass.light_dir[1], pass.light_dir[2], pass.shadow.radius],
             ambient: [pass.lighting.ambient_color[0], pass.lighting.ambient_color[1], pass.lighting.ambient_color[2], pass.lighting.ambient_intensity],
             sun: [pass.lighting.sun_color[0], pass.lighting.sun_color[1], pass.lighting.sun_color[2], pass.lighting.sun_intensity],
             material: [pass.neutral_material.metalness, pass.neutral_material.roughness, pass.neutral_material.emissive_intensity, if pass.lighting.sun_enabled { 1.0 } else { 0.0 }],
@@ -69,7 +69,7 @@ impl World3dGlobals {
             shadow: [
                 if pass.shadow.enabled { 1.0 } else { 0.0 },
                 if pass.render_profile == SceneRenderProfile3d::NeutralFlatLit { 1.0 } else { 0.0 },
-                0.0,
+                pass.shadow.opacity,
                 1.0,
             ],
             clip_plane: pass.section_clip.unwrap_or([0.0; 4]),

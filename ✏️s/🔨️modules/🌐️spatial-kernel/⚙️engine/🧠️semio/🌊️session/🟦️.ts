@@ -253,9 +253,9 @@ export class SemioGeometrySession {
       if (positions.length !== normals.length || positions.length !== vertexIds.length * 3 || indices.length !== faceIds.length * 3
         || edgePositions.length !== edgeIds.length * 6 || indices.some(point => point >= vertexIds.length)) throw new Error("geometry.exact-preview-layout");
       const family = previewFamily(), solidLabel = previewSourceLabel(), cutterCount = previewCutterCount();
-      if ((family !== "bore" && family !== "orthogonal" && family !== "sphere") || !isExactPreviewLabel(solidLabel)
+      if ((family !== "bore" && family !== "orthogonal" && family !== "sphere" && family !== "multi-bore") || !isExactPreviewLabel(solidLabel)
         || typeof cutterCount !== "number" || !Number.isInteger(cutterCount) || cutterCount < 1 || cutterCount > MAX_EXACT_CUTTERS
-        || (family !== "orthogonal" && cutterCount !== 1)) {
+        || ((family === "bore" || family === "sphere") && cutterCount !== 1) || (family === "multi-bore" && cutterCount < 2)) {
         throw new Error("geometry.exact-preview-certificate");
       }
       const readLabel = (domain: "face" | "edge", id: number): ExactPreviewLabel => {
@@ -281,8 +281,9 @@ export class SemioGeometrySession {
         }
         triangleSources[at] = value;
       }
-      const readEdgeSource = family === "orthogonal" ? binding("exact_preview_edge_source") : undefined;
-      const readEdgeFeature = family === "orthogonal" ? binding("exact_preview_edge_feature") : undefined;
+      const hasEdgeProof = family === "orthogonal" || family === "multi-bore";
+      const readEdgeSource = hasEdgeProof ? binding("exact_preview_edge_source") : undefined;
+      const readEdgeFeature = hasEdgeProof ? binding("exact_preview_edge_feature") : undefined;
       const edgeSources = readEdgeSource ? new Uint8Array(edgeIds.length) : undefined;
       const edgeFeatures = readEdgeFeature ? new Uint8Array(edgeIds.length) : undefined;
       const edgeSeams = new Uint8Array(edgeIds.length);
@@ -321,7 +322,7 @@ export class SemioGeometrySession {
         ...(edgeSources && edgeFeatures ? { edgeSources, edgeFeatures } : {}),
         ...(sphereRim ? { sphereRim } : {}),
       };
-      if (sphereRim) validateExactPreviewIdentity(result);
+      if (family === "multi-bore" || sphereRim) validateExactPreviewIdentity(result);
       return result;
     } catch (error) {
       throw error instanceof Error ? error : new Error(String(error));

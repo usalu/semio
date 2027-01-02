@@ -50,7 +50,7 @@ export function utf8ByteLength(value: string): number {
     const code = value.charCodeAt(index);
     if (code < 0x80) bytes += 1;
     else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff) {
+    else if (code >= 0xd800 && code <= 0xdbff && value.charCodeAt(index + 1) >= 0xdc00 && value.charCodeAt(index + 1) <= 0xdfff) {
       bytes += 4;
       index += 1;
     } else bytes += 3;

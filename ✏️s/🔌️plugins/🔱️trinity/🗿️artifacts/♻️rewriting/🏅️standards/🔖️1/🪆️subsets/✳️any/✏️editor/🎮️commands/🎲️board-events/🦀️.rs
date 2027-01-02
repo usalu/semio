@@ -6,6 +6,7 @@ use crate::editor::rewriting::rule_views::RuleSide;
 use crate::standards::v1::subsets::any::content::{admit, read, working_child_emit};
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::standards::v1::subsets::any::schema::operations::apply_rewrite_rule_mutation;
+use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleEdge, RuleNode, RulePortDirection};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use crate::viewer::rewriting::rule_canvas::board_handle_parts;
 use semio_framework_pack_json::{JsonMemberPolicy, Value};
@@ -13,7 +14,7 @@ use semio_framework_tool_machine::{node_drag_emit, NodeDragEmit, NodeDragRecord}
 use semio_plugin::app::ChildContentView;
 use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin, InteractionWrite, NoConfigMutation};
 use semio_s_artifact_stdio_semio_graph::schema::mutations::{create_edge::CreateEdge, delete_edge::DeleteEdge, delete_node::DeleteNode, drag_nodes::DragNodes, SemioGraphMutation};
-use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphSnapshot};
+use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphNode, SemioGraphPortKind, SemioGraphSnapshot};
 
 #[path = "physical_identity.rs"]
 mod physical_identity;
@@ -21,7 +22,13 @@ mod physical_identity;
 #[path = "delete-selection-ordinals.rs"]
 mod delete_selection_ordinals;
 
-const WORKING_DELETE_MAX_TARGETS: usize = 8_192;
+#[path = "rule-selection-index.rs"]
+mod rule_selection_index;
+
+#[path = "structured-selection.rs"]
+mod structured_selection;
+
+pub(crate) use structured_selection::BOARD_SELECTION_MAX_ITEMS;
 
 const EDITOR_APP: &str = "s.trinity.rewriting@1/*#editor";
 const BOARD_ACTION: &str = "applyBoardEvents";
@@ -163,20 +170,107 @@ pub fn working_selection_delete_command(
     let graph = read(state, children)?;
     let wanted_nodes: std::collections::HashSet<&str> = nodes.iter().map(String::as_str).collect();
     let wanted_edges: std::collections::HashSet<&str> = edges.iter().map(String::as_str).collect();
-    if wanted_nodes.len() + wanted_edges.len() > WORKING_DELETE_MAX_TARGETS {
+    if wanted_nodes.len() + wanted_edges.len() > BOARD_SELECTION_MAX_ITEMS {
         return Err(refuse("invalid working selection"));
     }
-    let nodes = working_selection_ordinals(&wanted_nodes, graph.nodes.iter().map(|node| node.id.value.as_str()))?;
-    let edges = working_selection_ordinals(&wanted_edges, graph.edges.iter().map(|edge| edge.id.value.as_str()))?;
+    let nodes = selection_ordinals(&wanted_nodes, graph.nodes.iter().map(|node| node.id.value.as_str()))?;
+    let edges = selection_ordinals(&wanted_edges, graph.edges.iter().map(|edge| edge.id.value.as_str()))?;
     let revision = working_child_revision(state, children)?;
     Ok(Some(TrinityRewritingCommand::DeleteWorkingSelection { revision, nodes, edges }))
 }
 
-fn working_selection_ordinals<'a>(ids: &std::collections::HashSet<&str>, values: impl Iterator<Item = &'a str>) -> Result<Vec<String>, Fault> {
+pub(crate) fn selection_ordinals<'a>(ids: &std::collections::HashSet<&str>, values: impl Iterator<Item = &'a str>) -> Result<Vec<String>, Fault> {
     if ids.is_empty() { return Ok(Vec::new()); }
-    let found = values.enumerate().filter(|(_, id)| ids.contains(id)).map(|(index, _)| u32::try_from(index).map_err(refuse)).collect::<Result<Vec<_>, _>>()?;
-    if found.len() != ids.len() { return Err(refuse("working selection no longer exists")); }
+    let mut remaining = ids.clone();
+    let mut found = Vec::with_capacity(ids.len());
+    for (index, id) in values.enumerate().filter(|(_, id)| ids.contains(id)) {
+        if !remaining.remove(id) { return Err(refuse("Board selection has an ambiguous identity")); }
+        found.push(u32::try_from(index).map_err(refuse)?);
+    }
+    if !remaining.is_empty() { return Err(refuse("Board selection no longer exists")); }
     delete_selection_ordinals::encode_selection_ordinals(&found).map_err(|error| refuse(format!("{error:?}")))
+}
+
+/// 🗺️ Maps the requested node and edge identities to exact ordinals on one rule side.
+pub(crate) fn rule_delete_ordinals(
+    rule: &Rule, surface_id: &str, nodes: &[String], edges: &[String],
+) -> Result<(Vec<String>, Vec<String>), Fault> {
+    let Canvas::Rule(side) = Canvas::of(surface_id)? else { return Err(refuse("rule Delete requires a rule Board")); };
+    let index = rule_selection_index::RuleSelectionIndex::new(rule, nodes.iter().chain(edges).map(String::as_str));
+    let encode = |ids: &[String], edge| {
+        let mut ordinals = ids.iter().map(|id| index.ordinal(side, id, edge).ok_or_else(|| refuse("rule Delete requires an exact visible identity")))
+            .collect::<Result<Vec<_>, _>>()?;
+        ordinals.sort_unstable();
+        delete_selection_ordinals::encode_selection_ordinals(&ordinals).map_err(|error| refuse(format!("{error:?}")))
+    };
+    Ok((encode(nodes, false)?, encode(edges, true)?))
+}
+
+fn decode_board_selection_ordinals(nodes: &[String], edges: &[String]) -> Result<(Vec<u32>, Vec<u32>), Fault> {
+    let ordinals = |chunks| delete_selection_ordinals::decode_selection_ordinals(chunks).map_err(|error| refuse(format!("{error:?}")));
+    let nodes = ordinals(nodes)?;
+    let edges = ordinals(edges)?;
+    if nodes.len() + edges.len() > BOARD_SELECTION_MAX_ITEMS { return Err(refuse("selection exceeds one Board page")); }
+    Ok((nodes, edges))
+}
+
+/// ⚖️ Bounds the source and retained identities inspected for a compact rule selection.
+pub(crate) fn admit_rule_selection_source(rule: &Rule, retained: &[String]) -> Result<(), Fault> {
+    const MAX_BYTES: usize = 384 * 1024;
+    if rule.nodes.len().saturating_add(rule.edges.len()) > BOARD_SELECTION_MAX_ITEMS || retained.len() > BOARD_SELECTION_MAX_ITEMS {
+        return Err(refuse("rule selection source exceeds its record budget"));
+    }
+    let mut bytes = 0usize;
+    for id in rule.nodes.iter().map(|node| node.var.as_str()).chain(rule.edges.iter().flat_map(|edge| [edge.var.as_str(), edge.source.node.as_str(), edge.target.node.as_str()])).chain(retained.iter().map(String::as_str)) {
+        bytes = bytes.checked_add(id.len()).ok_or_else(|| refuse("rule selection source exceeds its byte budget"))?;
+        if bytes > MAX_BYTES { return Err(refuse("rule selection source exceeds its byte budget")); }
+    }
+    Ok(())
+}
+
+/// 🧷️ Resolves canonical rule ordinals against the exact captured Board selection.
+pub(crate) fn rule_selection_from_ordinals<'a>(
+    rule: &'a Rule, surface_id: &str, nodes: &[String], edges: &[String], retained: &[String],
+) -> Result<(RuleSide, Vec<&'a RuleNode>, Vec<&'a RuleEdge>), Fault> {
+    let Canvas::Rule(side) = Canvas::of(surface_id)? else { return Err(refuse("rule Delete requires a rule Board")); };
+    let (nodes, edges) = decode_board_selection_ordinals(nodes, edges)?;
+    if nodes.is_empty() && edges.is_empty() { return Err(refuse("rule Delete requires a selection")); }
+    let nodes = nodes.into_iter().map(|index| {
+        rule.nodes.get(index as usize).filter(|node| side.draws(node.role)).ok_or_else(|| refuse("node ordinal does not identify a visible rule node"))
+    }).collect::<Result<Vec<_>, _>>()?;
+    let edges = edges.into_iter().map(|index| {
+        rule.edges.get(index as usize).filter(|edge| side.draws(edge.role)).ok_or_else(|| refuse("edge ordinal does not identify a visible rule edge"))
+    }).collect::<Result<Vec<_>, _>>()?;
+    validate_rule_delete_selection(rule, side, &nodes, &edges, retained)?;
+    Ok((side, nodes, edges))
+}
+
+pub(crate) fn require_retained_rule_targets<'a>(ids: impl Iterator<Item = &'a str>, retained: &[String]) -> Result<(), Fault> {
+    let mut unmatched = std::collections::HashSet::new();
+    for id in ids {
+        if board_handle_parts(id).is_some() || !unmatched.insert(id) {
+            return Err(refuse("rule Delete has an ambiguous physical identity"));
+        }
+    }
+    for id in retained {
+        unmatched.remove(id.as_str());
+        if unmatched.is_empty() { return Ok(()); }
+    }
+    if !unmatched.is_empty() { return Err(refuse("rule Delete targets left the captured selection")); }
+    Ok(())
+}
+
+fn validate_rule_delete_selection(
+    rule: &Rule, side: RuleSide, nodes: &[&RuleNode], edges: &[&RuleEdge], retained: &[String],
+) -> Result<(), Fault> {
+    require_retained_rule_targets(nodes.iter().map(|node| node.var.as_str()).chain(edges.iter().map(|edge| edge.var.as_str())), retained)?;
+    let mut endpoints: std::collections::HashSet<_> = edges.iter().flat_map(|edge| [edge.source.node.as_str(), edge.target.node.as_str()]).collect();
+    for node in &rule.nodes {
+        if endpoints.is_empty() { break; }
+        if side.draws(node.role) { endpoints.remove(node.var.as_str()); }
+    }
+    if !endpoints.is_empty() { return Err(refuse("edge ordinal has an endpoint outside this rule side")); }
+    Ok(())
 }
 
 /// 🗃️ Applies a single revision-bound working selection edit, including incident edges, on the child lane.
@@ -186,10 +280,7 @@ pub fn delete_working_selection(
     if working_child_revision(state, children)? != revision {
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("trinity.rewriting.child-changed"), "the graph changed before selection deletion"));
     }
-    let ordinals = |chunks| delete_selection_ordinals::decode_selection_ordinals(chunks).map_err(|error| refuse(format!("{error:?}")));
-    let nodes = ordinals(nodes)?;
-    let edges = ordinals(edges)?;
-    if nodes.len() + edges.len() > WORKING_DELETE_MAX_TARGETS { return Err(refuse("working selection exceeds one Board page")); }
+    let (nodes, edges) = decode_board_selection_ordinals(nodes, edges)?;
     let graph = read(state, children)?;
     let node_ids = nodes.iter().map(|&index| graph.nodes.get(index as usize).map(|node| &node.id).ok_or_else(|| refuse("invalid node ordinal"))).collect::<Result<Vec<_>, _>>()?;
     if edges.last().is_some_and(|&index| index as usize >= graph.edges.len()) { return Err(refuse("invalid edge ordinal")); }
@@ -287,44 +378,93 @@ fn rule_edit(state: &mut RewritingSnapshot, side: RuleSide, rows: Vec<Edit<'_>>,
     })
 }
 
+fn rule_handle(item: &RuleNode, side: RuleSide, port: &str, incoming: bool) -> bool {
+    port.is_empty() || item.ports.iter().any(|entry| entry.id == port && crate::viewer::rewriting::rule_views::draws_port(item, entry, side) && (!incoming || matches!(entry.direction, None | Some(RulePortDirection::Undirected))))
+}
+
+fn working_handle(item: &SemioGraphNode, port: &str, incoming: bool) -> bool {
+    port.is_empty() || item.ports.iter().any(|entry| entry.name == port && (!incoming || matches!(entry.kind, SemioGraphPortKind::InOut)))
+}
+
 fn physical_handle(canvas: &Canvas, id: &str, rule: &RewritingSnapshot, graph: Option<&SemioGraphSnapshot>) -> bool {
     let Some((node, port)) = board_handle_parts(id) else { return false };
+    let incoming = id.starts_with('s');
     match canvas {
-        Canvas::Rule(side) => rule.rule.node(node).is_some_and(|item| side.draws(item.role) && (port.is_empty() || item.ports.iter().any(|entry| entry.id == port && crate::viewer::rewriting::rule_views::draws_port(item, entry, *side) && (!id.starts_with("s") || matches!(entry.direction, None | Some(crate::standards::v1::subsets::any::schema::rule::RulePortDirection::Undirected)))))),
-        _ => graph.is_some_and(|graph| graph.nodes.iter().any(|item| item.id.value == node && (port.is_empty() || item.ports.iter().any(|entry| entry.name == port && (!id.starts_with("s") || matches!(entry.kind, semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphPortKind::InOut)))))),
+        Canvas::Rule(side) => rule.rule.node(node).is_some_and(|item| side.draws(item.role) && rule_handle(item, *side, port, incoming)),
+        _ => graph.is_some_and(|graph| graph.nodes.iter().any(|item| item.id.value == node && working_handle(item, port, incoming))),
     }
 }
 
 fn selection_write(canvas: &Canvas, selection: Vec<String>, rule: &RewritingSnapshot, graph: Option<&SemioGraphSnapshot>) -> InteractionWrite {
-    let mut seen = std::collections::BTreeSet::new();
-    let targets = selection.into_iter().filter_map(|id| {
-        if !seen.insert(id.clone()) { return None; }
+    write_classified_selection(canvas, selection, |id| {
         let (is_node, is_edge) = match canvas {
-            Canvas::Rule(side) => (rule.rule.node(&id).is_some_and(|node| side.draws(node.role)), rule.rule.edge(&id).is_some_and(|edge| side.draws(edge.role) && [&edge.source.node, &edge.target.node].into_iter().all(|node| rule.rule.node(node).is_some_and(|item| side.draws(item.role))))),
+            Canvas::Rule(side) => (rule.rule.node(id).is_some_and(|node| side.draws(node.role)), rule.rule.edge(id).is_some_and(|edge| side.draws(edge.role) && [&edge.source.node, &edge.target.node].into_iter().all(|node| rule.rule.node(node).is_some_and(|item| side.draws(item.role))))),
             _ => (
                 graph.is_some_and(|graph| graph.nodes.iter().any(|node| node.id.value == id)),
                 graph.is_some_and(|graph| graph.edges.iter().any(|edge| edge.id.value == id)),
             ),
         };
-        let is_handle = physical_handle(canvas, &id, rule, graph);
+        (is_node, is_edge, physical_handle(canvas, id, rule, graph))
+    })
+}
+
+fn write_classified_selection(canvas: &Canvas, selection: Vec<String>, mut kinds: impl FnMut(&str) -> (bool, bool, bool)) -> InteractionWrite {
+    let mut seen = std::collections::HashSet::with_capacity(selection.len());
+    let targets = selection.iter().filter_map(|id| {
+        if !seen.insert(id.as_str()) { return None; }
+        let (is_node, is_edge, is_handle) = kinds(id);
         let granularity = match physical_identity::classify(is_node, is_edge, is_handle)? {
             physical_identity::PhysicalIdentity::Node => "node",
             physical_identity::PhysicalIdentity::Edge => "edge",
             physical_identity::PhysicalIdentity::Handle => "handle",
         };
-        Some(protocol::InteractionTarget { granularity: granularity.into(), id })
+        Some(protocol::InteractionTarget { granularity: granularity.into(), id: id.clone() })
     }).collect();
     InteractionWrite { domain: canvas.domain().into(), targets, merge: protocol::MergeMode::Replace }
 }
 
+fn indexed_rule_selection(rule: &Rule, side: RuleSide, selection: Vec<String>) -> InteractionWrite {
+    let index = rule_selection_index::RuleSelectionIndex::new(rule, selection.iter().map(String::as_str));
+    write_classified_selection(&Canvas::Rule(side), selection, |id| index.kinds(side, id))
+}
+
+fn indexed_working_selection(graph: &SemioGraphSnapshot, selection: Vec<String>) -> InteractionWrite {
+    let nodes = physical_identity::first_by_id(&graph.nodes, |node| node.id.value.as_str());
+    let edges: std::collections::HashSet<_> = graph.edges.iter().map(|edge| edge.id.value.as_str()).collect();
+    write_classified_selection(&Canvas::Working, selection, |id| {
+        let handle = board_handle_parts(id).is_some_and(|(node, port)| nodes.get(node).is_some_and(|node| working_handle(node, port, id.starts_with('s'))));
+        (nodes.contains_key(id), edges.contains(id), handle)
+    })
+}
+
 /// 🪟️ Filters a retained window selection to physical identities visible on this rule side.
 pub fn visible_rule_selection(state: &RewritingSnapshot, side: RuleSide, ids: &[String]) -> Vec<String> {
-    selection_write(&Canvas::Rule(side), ids.to_vec(), state, None).targets.into_iter().map(|target| target.id).collect()
+    if ids.is_empty() { return Vec::new(); }
+    indexed_rule_selection(&state.rule, side, ids.to_vec()).targets.into_iter().map(|target| target.id).collect()
 }
 
 /// 🎰️ Applies one terminal board flush, retaining the final selection and one history row per drag.
 pub fn apply_board_events(state: &RewritingSnapshot, children: &ChildContentView, surface_id: &str, events_json: &str, authoring_seed: &str) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
     apply_board_events_with_selection(state, children, surface_id, events_json, authoring_seed, &[])
+}
+
+/// 📬️ Publishes one complete structured selection at the canvas's existing interaction authority.
+pub fn apply_ordered_board_selection(state: &RewritingSnapshot, children: &ChildContentView, surface_id: &str, ids: &[String], removed: &[String], anchors: &[u32], merge: bool, retained: &[String]) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
+    let canvas = Canvas::of(surface_id)?;
+    let ordered = structured_selection::ordered_board_selection(ids, removed, anchors, merge, retained).map_err(refuse)?;
+    let ordered_count = ordered.len();
+    let write = match &canvas {
+        Canvas::Rule(side) => indexed_rule_selection(&state.rule, *side, ordered),
+        Canvas::Working => indexed_working_selection(&*read(state, children)?, ordered),
+        Canvas::Preview => return Err(refuse("the preview selection is not editable")),
+    };
+    if write.targets.len() != ordered_count && !ids.is_empty() {
+        let admitted: std::collections::HashSet<&str> = write.targets.iter().map(|target| target.id.as_str()).collect();
+        if ids.iter().any(|id| !admitted.contains(id.as_str())) {
+            return Err(refuse("Board selection contains an unavailable identity"));
+        }
+    }
+    Ok(Emit { interaction_writes: vec![write], ..Default::default() })
 }
 
 /// 🧮️ Applies a Board flush against the selection captured for its owning window.
@@ -435,13 +575,92 @@ mod catalogue_tests {
         });
         let fixture = semio_framework_pack_json::parse(include_str!("../../🧪️tests/🧫️fixtures/physical-selection.json"), JsonMemberPolicy::Reject).unwrap();
         for case in fixture.get("cases").unwrap().as_array().unwrap() {
-            let ids = case.get("selected").unwrap().as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
-            let actual = selection_write(&Canvas::Rule(RuleSide::Left), ids, &state, None);
+            let ids: Vec<_> = case.get("selected").unwrap().as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
+            let actual = selection_write(&Canvas::Rule(RuleSide::Left), ids.clone(), &state, None);
+            let indexed = indexed_rule_selection(&state.rule, RuleSide::Left, ids);
+            assert_eq!(indexed.targets.iter().map(|target| (&target.id, &target.granularity)).collect::<Vec<_>>(), actual.targets.iter().map(|target| (&target.id, &target.granularity)).collect::<Vec<_>>());
             let expected = case.get("targets").unwrap().as_array().unwrap();
             assert_eq!(actual.targets.len(), expected.len(), "{}", case.get("id").unwrap().as_str().unwrap());
             for (target, wanted) in actual.targets.iter().zip(expected) {
                 assert_eq!(target.granularity, wanted.get("granularity").unwrap().as_str().unwrap());
                 assert_eq!(target.id, wanted.get("id").unwrap().as_str().unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn indexed_selection_keeps_visible_cycles_parallel_edges_and_loops() {
+        use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint, RuleRole};
+        let mut state = RewritingSnapshot::default();
+        state.rule.nodes = [("a", RuleRole::Preserve), ("b", RuleRole::Preserve), ("left", RuleRole::Delete), ("right", RuleRole::Create)]
+            .into_iter().map(|(var, role)| RuleNode { var: var.into(), role, ..Default::default() }).collect();
+        state.rule.edges = [("parallel-a", "a", "b"), ("parallel-b", "a", "b"), ("return", "b", "a"), ("loop", "b", "b"), ("left-edge", "a", "left"), ("right-edge", "a", "right")]
+            .into_iter().map(|(var, source, target)| RuleEdge {
+                var: var.into(),
+                directed: true,
+                source: RuleEndpoint { node: source.into(), ..Default::default() },
+                target: RuleEndpoint { node: target.into(), ..Default::default() },
+                ..Default::default()
+            }).collect();
+        for (side, visible) in [(RuleSide::Left, "left-edge"), (RuleSide::Right, "right-edge")] {
+            let ids = ["parallel-b", "left-edge", "right-edge", "return", "loop", "parallel-a", "parallel-b", "missing"].map(str::to_owned);
+            let indexed = indexed_rule_selection(&state.rule, side, ids.to_vec());
+            let actual = indexed.targets.iter().map(|target| target.id.as_str()).collect::<Vec<_>>();
+            assert_eq!(actual, ["parallel-b", visible, "return", "loop", "parallel-a"]);
+            assert!(indexed.targets.iter().all(|target| target.granularity == "edge"));
+        }
+    }
+
+
+    #[test]
+    fn visible_rule_selection_matches_the_neutral_indexed_projection() {
+        use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint, RulePort, RulePortDirection, RuleRole};
+        let mut state = RewritingSnapshot::default();
+        state.rule.nodes = [("a", RuleRole::Preserve), ("b", RuleRole::Preserve), ("left", RuleRole::Delete), ("right", RuleRole::Create), ("r1:asocket", RuleRole::Preserve)]
+            .into_iter().map(|(var, role)| RuleNode { var: var.into(), role, ..Default::default() }).collect();
+        state.rule.nodes[0].ports = ["socket", "other"].into_iter().map(|id| RulePort { id: id.into(), direction: Some(RulePortDirection::Out), ..Default::default() }).collect();
+        state.rule.edges = [("parallel-b", "a", "b"), ("left-edge", "a", "left"), ("right-edge", "a", "right"), ("loop", "b", "b")]
+            .into_iter().map(|(var, source, target)| RuleEdge { var: var.into(), source: RuleEndpoint { node: source.into(), ..Default::default() }, target: RuleEndpoint { node: target.into(), ..Default::default() }, ..Default::default() }).collect();
+        let fixture = semio_framework_pack_json::parse(include_str!("rule-visible-selection.json"), JsonMemberPolicy::Reject).unwrap();
+        let strings = |v: &Value| v.as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let selected = strings(fixture.get("selected").unwrap());
+        for case in fixture.get("cases").unwrap().as_array().unwrap() {
+            let side = match case.get("side").unwrap().as_str().unwrap() { "left" => RuleSide::Left, "right" => RuleSide::Right, _ => panic!("unknown side") };
+            let expected = strings(case.get("expected").unwrap());
+            let prior = selection_write(&Canvas::Rule(side), selected.clone(), &state, None).targets.into_iter().map(|target| target.id).collect::<Vec<_>>();
+            assert_eq!(prior, expected);
+            assert_eq!(visible_rule_selection(&state, side, &selected), expected);
+        }
+    }
+
+    #[test]
+    fn structured_selection_refuses_unavailable_requested_identities_atomically() {
+        use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint, RuleRole};
+        let mut state = RewritingSnapshot::default();
+        state.rule.nodes = [("a", RuleRole::Preserve), ("b", RuleRole::Preserve), ("right", RuleRole::Create)]
+            .into_iter().map(|(var, role)| RuleNode { var: var.into(), role, ..Default::default() }).collect();
+        state.rule.edges = [("parallel-a", "a", "b"), ("parallel-b", "a", "b"), ("return", "b", "a"), ("loop", "b", "b"), ("right-edge", "a", "right")]
+            .into_iter().map(|(var, source, target)| RuleEdge {
+                var: var.into(), directed: true,
+                source: RuleEndpoint { node: source.into(), ..Default::default() },
+                target: RuleEndpoint { node: target.into(), ..Default::default() },
+                ..Default::default()
+            }).collect();
+        let fixture = semio_framework_pack_json::parse(include_str!("structured-selection-admission.json"), JsonMemberPolicy::Reject).unwrap();
+        let strings = |value: &semio_framework_value::DslValue| value.as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        for row in fixture.as_array().unwrap() {
+            let ids = strings(row.get("ids").unwrap());
+            let retained = strings(row.get("retained").unwrap());
+            let removed = strings(row.get("removed").unwrap());
+            let merge = row.get("merge").unwrap().as_bool().unwrap();
+            let result = apply_ordered_board_selection(&state, &ChildContentView::EMPTY, TRINITY_REWRITING_PLAY_SURFACE_LHS, &ids, &removed, &[], merge, &retained);
+            let expected = row.get("expected").unwrap();
+            if expected.as_array().is_none() {
+                assert!(result.is_err());
+            } else {
+                let emit = result.unwrap();
+                assert_eq!(emit.interaction_writes.len(), 1);
+                assert_eq!(emit.interaction_writes[0].targets.iter().map(|target| target.id.clone()).collect::<Vec<_>>(), strings(expected));
             }
         }
     }
@@ -458,6 +677,7 @@ mod catalogue_tests {
         state.rule.nodes.push(RuleNode { var: "r1:asocket".into(), ..RuleNode::default() });
         let selection = selection_write(&Canvas::Rule(RuleSide::Left), vec!["r1:asocket".into()], &state, None);
         assert!(selection.targets.is_empty());
+        assert!(indexed_rule_selection(&state.rule, RuleSide::Left, vec!["r1:asocket".into()]).targets.is_empty());
         assert!(rule_row(&state, RuleSide::Left, Edit::Delete("r1:asocket")).unwrap().is_empty());
     }
 
@@ -470,8 +690,21 @@ mod catalogue_tests {
         graph.nodes.push(SemioGraphNode { id: GraphNodeId::new("r1:asocket"), ..Default::default() });
         graph.edges.push(SemioGraphEdge { id: GraphEdgeId::new("r1:asocket"), ..Default::default() });
         assert!(selection_write(&Canvas::Working, vec!["r1:asocket".into()], &state, Some(&graph)).targets.is_empty());
+        assert!(indexed_working_selection(&graph, vec!["r1:asocket".into()]).targets.is_empty());
         assert!(working_row(&state, &graph, Edit::Delete("r1:asocket")).unwrap().is_empty());
         assert!(working_row(&state, &graph, Edit::Disconnect("r1:asocket")).unwrap().is_empty());
+    }
+
+    #[test]
+    fn rule_delete_receipt_uses_canonical_source_ordinals() {
+        let fixture = semio_framework_pack_json::parse(include_str!("../../🕹️play-app/rule-delete-receipt.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for (domain, expected) in [("nodes", "expectedNodeChunks"), ("edges", "expectedEdgeChunks")] {
+            let selected: std::collections::HashSet<&str> = fixture.get(domain).unwrap().as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+            let source = fixture.get("rule").unwrap().get(domain).unwrap().as_array().unwrap();
+            let chunks = selection_ordinals(&selected, source.iter().map(|value| value.as_str().unwrap())).unwrap();
+            let expected: Vec<&str> = fixture.get(expected).unwrap().as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+            assert_eq!(chunks.iter().map(String::as_str).collect::<Vec<_>>(), expected);
+        }
     }
 
     #[test]
@@ -484,5 +717,78 @@ mod catalogue_tests {
         assert_eq!((point.x, point.y), (17.0, -23.0));
         assert!(add_board_node(&state, &ChildContentView::EMPTY, TRINITY_REWRITING_PLAY_SURFACE_AFTER, "junction", 1.0, 2.0).is_err());
         assert!(add_board_node(&state, &ChildContentView::EMPTY, "unknown", "junction", 1.0, 2.0).is_err());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn structured_board_selection_matches_exact_merge_fixture() {
+    let checked = semio_framework_pack_json::parse(include_str!("structured-selection.json"), JsonMemberPolicy::Reject).unwrap();
+    for row in checked.as_array().unwrap() {
+        let field = |key| row.get(key).unwrap();
+        let strings = |value: &Value| value.as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let anchors: Vec<_> = field("anchors").as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect();
+        let result = structured_selection::ordered_board_selection(&strings(field("ids")), &strings(field("removed")), &anchors, field("merge").as_bool().unwrap(), &strings(field("retained")));
+        assert_eq!(result.ok(), field("expected").as_array().map(|_| strings(field("expected"))), "{}", field("case").as_str().unwrap());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn compact_rule_delete_matches_exact_ordinal_fixture() {
+    use crate::standards::v1::subsets::any::schema::rule::{RuleEndpoint, RuleRole};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("ordinal-delete.json")).unwrap();
+    let strings = |value: &serde_json::Value| serde_json::from_value::<Vec<String>>(value.clone()).unwrap();
+    let mut rule = Rule::default();
+    for row in fixture["nodes"].as_array().unwrap() {
+        let row = strings(row);
+        let role = if row[1] == "create" { RuleRole::Create } else { RuleRole::Preserve };
+        rule.nodes.push(RuleNode { var: row[0].clone(), role, ..Default::default() });
+    }
+    for row in fixture["edges"].as_array().unwrap() {
+        let row = strings(row);
+        rule.edges.push(RuleEdge {
+            var: row[0].clone(),
+            source: RuleEndpoint { node: row[1].clone(), ..Default::default() },
+            target: RuleEndpoint { node: row[2].clone(), ..Default::default() },
+            ..Default::default()
+        });
+    }
+    let encode = |value: &serde_json::Value| delete_selection_ordinals::encode_selection_ordinals(
+        &serde_json::from_value::<Vec<u32>>(value.clone()).unwrap(),
+    ).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let surface = format!("trinity.rewriting.{}", row["side"].as_str().unwrap());
+        let resolved = rule_selection_from_ordinals(&rule, &surface, &encode(&row["nodes"]), &encode(&row["edges"]), &strings(&row["retained"]));
+        if let Ok((side, nodes, edges)) = &resolved {
+            use protocol::OpText;
+            let ids = |records: &[&RuleNode]| records.iter().map(|node| node.var.clone()).collect::<Vec<_>>();
+            let edge_ids = edges.iter().map(|edge| edge.var.clone()).collect::<Vec<_>>();
+            let compact = rule_gestures::delete_resolved(&rule, *side, nodes, edges).unwrap();
+            let ordinary = rule_gestures::delete(&rule, *side, &ids(nodes), &edge_ids).unwrap();
+            assert_eq!(compact.iter().map(OpText::print_op).collect::<Vec<_>>(), ordinary.iter().map(OpText::print_op).collect::<Vec<_>>());
+        }
+        let actual = resolved.map(|(_, nodes, edges)| [
+                nodes.into_iter().map(|node| node.var.as_str()).collect::<Vec<_>>(),
+                edges.into_iter().map(|edge| edge.var.as_str()).collect::<Vec<_>>(),
+            ]).ok();
+        assert_eq!(serde_json::to_value(actual).unwrap(), row["expected"]);
+    }
+}
+
+#[test]
+fn working_selection_ordinals_require_every_selected_identity_once() {
+    fn ids(value: &Value) -> impl Iterator<Item = &str> {
+        value.as_array().unwrap().iter().map(|value| value.as_str().unwrap())
+    }
+    let rows = semio_framework_pack_json::parse(include_str!("delete-selection-identity.json"), JsonMemberPolicy::Reject).unwrap();
+    for row in rows.as_array().unwrap() {
+        let field = |key| row.get(key).unwrap();
+        let source = ids(field("source")).collect::<Vec<_>>();
+        let selected = ids(field("selected")).collect();
+        let expected = field("ordinals").as_array().map(|values| values.iter().map(|value| value.as_u64().unwrap() as u32).collect::<Vec<_>>());
+        let result = selection_ordinals(&selected, source.iter().copied())
+            .ok().map(|chunks| delete_selection_ordinals::decode_selection_ordinals(&chunks).unwrap());
+        assert_eq!(result, expected, "{source:?} {selected:?}");
     }
 }

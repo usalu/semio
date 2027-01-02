@@ -89,7 +89,12 @@ pub struct MediaWindowKit;
 impl MediaWindowKit {
     /// 🎧️ Renders a save control for the same resource as the mounted transport.
     pub fn render_exportable(view: &MediaView, window: Option<&str>, label: &str) -> UiAssemblyResult<BuiltNode> {
-        let media = Self::render(view)?;
+        Self::render_exportable_with_keep(view, window, label, None)
+    }
+
+    /// 📦️ Adds an optional host-owned artifact control to the exported playback surface.
+    pub fn render_exportable_with_keep(view: &MediaView, window: Option<&str>, label: &str, keep: Option<&str>) -> UiAssemblyResult<BuiltNode> {
+        let media = Self::render_with_keep(view, if window.is_some() && view.resource.is_some() { keep } else { None })?;
         let (Some(window), Some(resource)) = (window, &view.resource) else { return Ok(media); };
         let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_assembly_error("media-window.export"))?;
         for (key, value) in [("windowId", window), ("parentDocumentId", &resource.parent_document_id),
@@ -99,9 +104,10 @@ impl MediaWindowKit {
         Self::put(&mut args, "variant", UiValue::Number(f64::from(resource.variant)))?;
         let action = ActionId::try_v1(&resource.controller_id, semio_framework::EXPORT_PLAYBACK_FILE_ACTION_ID)
             .ok_or_else(|| ui_assembly_error("media-window.export"))?;
+        let args = UiValue::Map(args.finish());
         let export = button(Label(UiText::clipped(label))).try_id("media.playback.export")
             .map_err(|_| ui_assembly_error("media-window.export"))?
-            .try_on_with(Trigger::Activate, action, UiValue::Map(args.finish()))
+            .try_on_with(Trigger::Activate, action, args)
             .map_err(|_| ui_assembly_error("media-window.export"))?.try_build()
             .map_err(|_| ui_assembly_error("media-window.export"))?;
         column().try_id("media.playback.exportable").map_err(|_| ui_assembly_error("media-window.export"))?
@@ -110,7 +116,9 @@ impl MediaWindowKit {
             .try_build().map_err(|_| ui_assembly_error("media-window.export"))
     }
 
-    pub fn render(view: &MediaView) -> UiAssemblyResult<BuiltNode> {
+    pub fn render(view: &MediaView) -> UiAssemblyResult<BuiltNode> { Self::render_with_keep(view, None) }
+
+    fn render_with_keep(view: &MediaView, keep: Option<&str>) -> UiAssemblyResult<BuiltNode> {
         const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
         let parsed_revision = view.revision.parse::<u64>().ok().filter(|revision| revision.to_string() == view.revision).ok_or_else(|| ui_assembly_error("media-window.revision"))?;
         let _ = parsed_revision;
@@ -201,6 +209,10 @@ impl MediaWindowKit {
             }),
         ] {
             Self::put(&mut props, key, value)?;
+        }
+        if let Some(label) = keep {
+            if label.is_empty() || label.chars().count() > 128 { return Err(ui_assembly_error("media-window.keep")); }
+            Self::put(&mut props, "keepArtifact", Self::value_text(label, "media-window.keep")?)?;
         }
         BuiltNode::try_new(
             Self::KIND_ID,

@@ -203,7 +203,7 @@ pub enum EnergySimulationRunReason {
 }
 
 impl EnergySimulationRunReason {
-    pub const ALL: [Self; 59] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid, Self::ModelRefused(ModelRule::FenestrationAreaExceedsHost), Self::ModelRefused(ModelRule::UnsupportedFenestrationProjection), Self::ModelRefused(ModelRule::SolarGeometry), Self::ModelRefused(ModelRule::FenestrationOutsideHost), Self::ModelRefused(ModelRule::DuplicateDoor), Self::ModelRefused(ModelRule::DoorHost), Self::ModelRefused(ModelRule::DoorProperties), Self::ModelRefused(ModelRule::DoorConstruction), Self::ModelRefused(ModelRule::DoorPolygon), Self::ModelRefused(ModelRule::OpeningArea), Self::ModelRefused(ModelRule::OpeningPair), Self::ModelRefused(ModelRule::DoorThermalUnsupported), Self::ModelRefused(ModelRule::OpeningOverlap)]; 
+    pub const ALL: [Self; 60] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid, Self::ModelRefused(ModelRule::FenestrationAreaExceedsHost), Self::ModelRefused(ModelRule::UnsupportedFenestrationProjection), Self::ModelRefused(ModelRule::SolarGeometry), Self::ModelRefused(ModelRule::FenestrationOutsideHost), Self::ModelRefused(ModelRule::DuplicateDoor), Self::ModelRefused(ModelRule::DoorHost), Self::ModelRefused(ModelRule::DoorProperties), Self::ModelRefused(ModelRule::DoorConstruction), Self::ModelRefused(ModelRule::DoorPolygon), Self::ModelRefused(ModelRule::OpeningArea), Self::ModelRefused(ModelRule::OpeningPair), Self::ModelRefused(ModelRule::DoorThermalUnsupported), Self::ModelRefused(ModelRule::OpeningOverlap), Self::ModelRefused(ModelRule::PlantFluid)]; 
 
     pub fn code(self) -> u16 {
         Self::ALL.iter().position(|reason| *reason == self).unwrap_or_default() as u16
@@ -275,6 +275,7 @@ impl EnergySimulationRunReason {
                 ModelRule::OpeningPair => "modelOpeningPair",
                 ModelRule::DoorThermalUnsupported => "modelDoorThermalUnsupported",
                 ModelRule::OpeningOverlap => "modelOpeningOverlap",
+                ModelRule::PlantFluid => "modelPlantFluid",
             },
         }
     }
@@ -348,6 +349,7 @@ impl EnergySimulationRunReason {
                 ModelRule::OpeningPair => LocalizedLabel::native("Paired surface {0} can carry openings on one side only", "Flächenpaar {0} darf nur auf einer Seite Öffnungen tragen"),
                 ModelRule::DoorThermalUnsupported => LocalizedLabel::native("Door {0} cannot yet be simulated thermally", "Tür {0} kann thermisch noch nicht simuliert werden"),
                 ModelRule::OpeningOverlap => LocalizedLabel::native("Openings overlap on surface {0}", "Öffnungen auf Fläche {0} überschneiden sich"),
+                ModelRule::PlantFluid => LocalizedLabel::native("Plant loop {0} has a pump fluid temperature outside the supported range", "Im Anlagenkreis {0} liegt die Pumpenfluidtemperatur außerhalb des unterstützten Bereichs"),
             },
         }
     }
@@ -431,7 +433,7 @@ use publication::{EnergyTickPublication, ResultSources};
 
 #[path = "🌦️weather/🦀️.rs"]
 mod weather;
-pub use weather::portable::{PortableEpwAdmission, portable_station_name};
+pub use weather::portable::{PortableEpwAdmission, StationScan, portable_station_name};
 
 #[path = "🌦️weather/📚️sources/🦀️.rs"]
 pub mod weather_sources;
@@ -450,6 +452,7 @@ pub use record::{results_staleness, run_record, EnergyResultsStaleness, EnergyRu
 mod run_job;
 use run_job::EnergyRunCursor;
 pub use run_job::EnergySimulationRunJob;
+pub use run_job::variant::{VariantTicket, VariantTicketRefusal};
 
 pub use semio_s_artifact_energy_model_simulation_plan::{run_queue, variation};
 

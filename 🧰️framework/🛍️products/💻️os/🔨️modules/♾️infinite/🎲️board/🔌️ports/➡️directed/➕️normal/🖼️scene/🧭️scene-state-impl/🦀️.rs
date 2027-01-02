@@ -218,26 +218,49 @@ impl BoardSceneState {
         self.handle_selectable(handle_id) && self.link_handle_available(handle_id)
     }
 
-    pub fn build_selection_pointer_plan(&self, kind: BoardPointerPlanKind, next: &BTreeSet<String>, anchor: &BTreeSet<String>, gesture: Option<&str>, points: &[Point], screen_points: &[Point]) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
-        if next.len() > BOARD_POINTER_ITEM_CAPACITY || anchor.len() > BOARD_POINTER_ITEM_CAPACITY || points.len() != screen_points.len() || points.len() > BOARD_POINTER_ITEM_CAPACITY {
+    pub fn build_selection_pointer_plan(&self, kind: BoardPointerPlanKind, next: BTreeSet<String>, anchor: &BTreeSet<String>, gesture: Option<&str>, points: &[Point], screen_points: &[Point], retained_selection: bool) -> Result<BoardPointerPlan, BoardPointerPlanFault> {
+        let (item_capacity, byte_capacity) = if retained_selection {
+            (semio_os_infinite_board_normal_model::BOARD_DESCRIPTOR_ITEM_CAPACITY, semio_os_infinite_board_normal_model::BOARD_DESCRIPTOR_BYTE_CAPACITY)
+        } else {
+            (BOARD_POINTER_ITEM_CAPACITY, BOARD_POINTER_BYTE_CAPACITY)
+        };
+        if next.len() > item_capacity || anchor.len() > item_capacity || points.len() != screen_points.len() || points.len() > BOARD_POINTER_ITEM_CAPACITY {
             return Err(BoardPointerPlanFault::ItemCredits);
         }
-        if anchor.iter().map(String::len).try_fold(0usize, usize::checked_add).is_none_or(|bytes| bytes > BOARD_POINTER_BYTE_CAPACITY) {
+        if anchor.iter().map(String::len).try_fold(0usize, usize::checked_add).is_none_or(|bytes| bytes > byte_capacity)
+            || (retained_selection && next.iter().map(String::len).try_fold(0usize, usize::checked_add).is_none_or(|bytes| bytes > byte_capacity))
+        {
             return Err(BoardPointerPlanFault::ByteCredits);
         }
         let mut plan = BoardPointerPlan::empty(self.interaction_revision, kind);
-        for id in next {
-            plan.push_delta(id, 0.0, 0.0)?;
-        }
         for (world, screen) in points.iter().copied().zip(screen_points.iter().copied()) {
             plan.push_point(world, screen)?;
         }
+        if retained_selection {
+            match kind {
+                BoardPointerPlanKind::SelectionPreview { .. } => {}
+                BoardPointerPlanKind::SelectionCommit => {
+                    plan.retained_selection_commit = true;
+                    let merge = matches!(gesture, Some("additive" | "subtractive" | "invertive"));
+                    plan.retained_selection = Some(BoardPayloadBuilder::retained_selection(&next, anchor, merge).map_err(|fault| match fault {
+                        BoardEventFault::ItemCredits => BoardPointerPlanFault::ItemCredits,
+                        BoardEventFault::ByteCredits | BoardEventFault::KeyCredits | BoardEventFault::Schema => BoardPointerPlanFault::ByteCredits,
+                    })?);
+                }
+                _ => return Err(BoardPointerPlanFault::Unsupported),
+            }
+            plan.retained_selection_ids = next.into_iter().collect();
+            return Ok(plan);
+        }
+        for id in &next {
+            plan.push_delta(id, 0.0, 0.0)?;
+        }
         let event = match kind {
             BoardPointerPlanKind::SelectionPreview { .. } => {
-                let removed: BTreeSet<String> = anchor.difference(next).cloned().collect();
-                BoardOwnedEvent::preselect_sets(next, &removed, gesture)
+                let removed: BTreeSet<String> = anchor.difference(&next).cloned().collect();
+                BoardOwnedEvent::preselect_sets(&next, &removed, gesture)
             }
-            BoardPointerPlanKind::SelectionCommit => BoardOwnedEvent::select_set(next, Some(anchor), gesture),
+            BoardPointerPlanKind::SelectionCommit => BoardOwnedEvent::select_set(&next, Some(anchor), gesture),
             _ => return Err(BoardPointerPlanFault::Unsupported),
         }
         .map_err(|fault| match fault {

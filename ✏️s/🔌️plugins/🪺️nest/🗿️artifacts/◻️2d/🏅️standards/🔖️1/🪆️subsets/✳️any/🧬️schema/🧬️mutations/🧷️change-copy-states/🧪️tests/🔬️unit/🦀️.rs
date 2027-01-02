@@ -80,7 +80,7 @@ fn stale_direct_diffs_refuse_conflicts_before_any_assignment() {
     let mut place_diff = Nest2dDiff::copy_states_between(&base, &placements, &base.waiting_reservations);
     let mut changed_rules = base.rules.clone();
     changed_rules.spacing += 1.0;
-    place_diff.rules = Some(changed_rules);
+    place_diff.rules = Some(crate::diff::Nest2dRulesPatch::between(&base.rules, &changed_rules));
     let mut reserved = base.clone();
     reserved.waiting_reservations.push(key.clone());
     let before = reserved.clone();

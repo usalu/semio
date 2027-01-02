@@ -22,7 +22,7 @@ fn puzzle3d_projection_dsl_round_trips() {
     semio_os_store_test_support::assert_dsl_round_trip(&empty);
     semio_os_store_test_support::assert_dsl_pack_equivalence(&empty);
     let mut projection = Puzzle3dSnapshot::default();
-    projection.objects.push(Puzzle3dObject {
+    projection.objects.push(Puzzle3dObject { representation_id: None,
         id: "seed-left-001".into(),
         label: Some("Seed Left".into()),
         object_kind: Some("Hexagonal Cut Concrete Forest Left".into()),

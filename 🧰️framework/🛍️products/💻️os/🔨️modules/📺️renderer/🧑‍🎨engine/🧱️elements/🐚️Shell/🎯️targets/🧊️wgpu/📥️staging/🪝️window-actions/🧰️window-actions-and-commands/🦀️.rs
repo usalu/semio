@@ -578,6 +578,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// pays nothing. A window whose body fails to project keeps no document and reports a surface
     /// fault rather than blanking the refresh.
     pub fn refresh_window_action_panes(&mut self, windows: &[String], faults: &mut Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)>) -> Result<(), String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let stale: Vec<String> = self.docs.native_staged_panes.iter().filter(|(window_id, pane)| !windows.contains(window_id) || !pane.scope_live() || !self.windows.window_control_mounts.accepts(window_id, Some(pane.mount()))).map(|(window_id, _)| window_id.clone()).collect();
+            for window_id in stale { self.docs.retire_native_staged_pane(&window_id)?; }
+        }
         let stale: Vec<String> = self.docs.window_actions_documents.keys().chain(self.docs.window_search_documents.keys()).filter(|window_id| !windows.contains(window_id)).cloned().collect();
         for window_id in stale.into_iter().chain(windows.iter().cloned()) {
             let previous = self.docs.window_actions_documents.remove(&window_id);

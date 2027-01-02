@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "name": "successful publication",
+      "steps": [
+        [
+          "/browser/draw",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "/browser/draw",
+          "a"
+        ]
+      ]
+    },
+    {
+      "name": "retry supersedes prior directory bytes",
+      "steps": [
+        [
+          "/browser/draw",
+          "a"
+        ],
+        [
+          "/browser/draw",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "/browser/draw",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "two modules in sorted order",
+      "steps": [
+        [
+          "/browser/notes",
+          "b"
+        ],
+        [
+          "/browser/draw",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "/browser/draw",
+          "a"
+        ],
+        [
+          "/browser/notes",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "failed build writes no evidence",
+      "steps": [
+        [
+          "/browser/draw",
+          "a"
+        ]
+      ],
+      "failure": "Build failed",
+      "expected": []
+    },
+    {
+      "name": "transport refusal writes no partial report",
+      "steps": [
+        [
+          "/browser/draw",
+          "a"
+        ]
+      ],
+      "maximum": 10,
+      "failure": "Browser module publication receipt transport exceeded",
+      "expected": []
+    },
+    {
+      "name": "model-only plan writes no browser evidence",
+      "steps": [],
+      "expected": []
+    },
+    {
+      "name": "aggregate transport refuses two individually fitting records",
+      "steps": [
+        [
+          "/browser/draw",
+          "a"
+        ],
+        [
+          "/browser/notes",
+          "b"
+        ]
+      ],
+      "maximum": 250,
+      "failure": "Browser module publication receipt transport exceeded",
+      "expected": []
+    }
+  ]
+}

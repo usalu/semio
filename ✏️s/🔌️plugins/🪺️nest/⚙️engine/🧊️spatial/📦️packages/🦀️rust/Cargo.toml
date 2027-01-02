@@ -24,6 +24,7 @@ name = "spatial-bench"
 path = "../../🧪️tests/🏁️bench/🦀️.rs"
 
 [dependencies]
+semio-s-plugin-nest-subset-priority = { path = "../../🔢️subset-sum/📦️packages/🦀️rust" }
 semio-s-plugin-nest-foundation = { path = "../../../🏛️foundation/📦️packages/🦀️rust" }
 semio-s-plugin-nest-solid = { path = "../../../🔷️solid/📦️packages/🦀️rust" }
 

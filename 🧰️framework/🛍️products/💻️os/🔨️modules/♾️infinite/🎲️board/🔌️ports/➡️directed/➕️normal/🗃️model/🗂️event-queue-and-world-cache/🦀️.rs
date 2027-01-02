@@ -9,12 +9,13 @@ pub struct BoardEventQueue {
     pub bytes: usize,
     pub claimed_items: u16,
     pub claimed_bytes: usize,
+    extended_bytes: usize,
     pub closing: bool,
 }
 
 impl Default for BoardEventQueue {
     fn default() -> Self {
-        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| None), head: 0, len: 0, bytes: 0, claimed_items: 0, claimed_bytes: 0, closing: false }
+        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| None), head: 0, len: 0, bytes: 0, claimed_items: 0, claimed_bytes: 0, extended_bytes: 0, closing: false }
     }
 }
 
@@ -40,7 +41,7 @@ impl BoardEventQueue {
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn push_claimed(&mut self, event: BoardOwnedEvent) -> Result<(), BoardOwnedEvent> {
         let bytes = event.owned_bytes();
-        if self.closing || self.claimed_items == 0 || self.claimed_bytes < bytes || usize::from(self.len) == BOARD_EVENT_ITEM_CAPACITY {
+        if event.extended_payload.is_some() || self.closing || self.claimed_items == 0 || self.claimed_bytes < bytes || usize::from(self.len) == BOARD_EVENT_ITEM_CAPACITY {
             return Err(event);
         }
         self.claimed_items -= 1;
@@ -66,7 +67,7 @@ impl BoardEventQueue {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn push(&mut self, event: BoardOwnedEvent) -> Result<(), BoardOwnedEvent> {
-        if self.reserve(1, event.owned_bytes()).is_err() {
+        if event.extended_payload.is_some() || self.reserve(1, event.owned_bytes()).is_err() {
             return Err(event);
         }
         let index = (usize::from(self.head) + usize::from(self.len)) % BOARD_EVENT_ITEM_CAPACITY;
@@ -78,7 +79,7 @@ impl BoardEventQueue {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn reserve_event(&self, event: BoardOwnedEvent) -> Result<BoardEventReservation, BoardOwnedEvent> {
-        if self.reserve(1, event.owned_bytes()).is_err() {
+        if (event.extended_payload.is_some() && (event.kind != BoardEventKind::Select || self.extended_bytes != 0)) || self.reserve(1, event.queue_inline_bytes()).is_err() {
             return Err(event);
         }
         Ok(BoardEventReservation { expected_len: self.len, expected_bytes: self.bytes, event: Some(event) })
@@ -86,12 +87,16 @@ impl BoardEventQueue {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn publish_reserved(&mut self, mut reservation: BoardEventReservation) -> Result<(), BoardEventReservation> {
-        if self.closing || self.len != reservation.expected_len || self.bytes != reservation.expected_bytes {
+        let Some(event) = reservation.event.as_ref() else { return Err(reservation) };
+        if self.closing || self.len != reservation.expected_len || self.bytes != reservation.expected_bytes
+            || (event.extended_payload.is_some() && (event.kind != BoardEventKind::Select || self.extended_bytes != 0))
+            || self.reserve(1, event.queue_inline_bytes()).is_err() {
             return Err(reservation);
         }
         let event = reservation.event.take().expect("board reservation owns one event");
         let index = (usize::from(self.head) + usize::from(self.len)) % BOARD_EVENT_ITEM_CAPACITY;
-        self.bytes += event.owned_bytes();
+        self.bytes += event.queue_inline_bytes();
+        self.extended_bytes += event.queue_extended_bytes();
         self.slots[index] = Some(event);
         self.len += 1;
         Ok(())
@@ -99,6 +104,7 @@ impl BoardEventQueue {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn reserve_batch(&self, mut reservation: BoardEventBatchReservation) -> Result<BoardEventBatchReservation, BoardEventBatchReservation> {
+        if reservation.events.iter().flatten().any(|event| event.extended_payload.is_some()) { return Err(reservation); }
         let Some(bytes) = reservation.owned_bytes() else {
             return Err(reservation);
         };
@@ -112,7 +118,10 @@ impl BoardEventQueue {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact event, reservation, placement or checkpoint without allocating outside the bounded operation.")]
     pub fn publish_batch(&mut self, mut reservation: BoardEventBatchReservation) -> Result<(), BoardEventBatchReservation> {
-        if self.closing || self.len != reservation.expected_len || self.bytes != reservation.expected_bytes {
+        let Some(bytes) = reservation.owned_bytes() else { return Err(reservation) };
+        if self.closing || self.len != reservation.expected_len || self.bytes != reservation.expected_bytes
+            || reservation.events.iter().flatten().any(|event| event.extended_payload.is_some())
+            || self.reserve(usize::from(reservation.len), bytes).is_err() {
             return Err(reservation);
         }
         for index in 0..usize::from(reservation.len) {
@@ -131,7 +140,8 @@ impl BoardEventQueue {
         }
         let index = usize::from(self.head);
         let event = self.slots[index].take()?;
-        self.bytes -= event.owned_bytes();
+        self.bytes -= event.queue_inline_bytes();
+        self.extended_bytes -= event.queue_extended_bytes();
         self.head = ((index + 1) % BOARD_EVENT_ITEM_CAPACITY) as u16;
         self.len -= 1;
         Some(event)
@@ -150,7 +160,7 @@ impl BoardEventQueue {
     }
 
     pub fn owned_bytes(&self) -> usize {
-        self.bytes
+        self.bytes + self.extended_bytes
     }
 
     pub fn close_step(&mut self) -> bool {
@@ -162,7 +172,7 @@ impl BoardEventQueue {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.len == 0 && self.bytes == 0 && self.claimed_items == 0 && self.claimed_bytes == 0
+        self.len == 0 && self.bytes == 0 && self.extended_bytes == 0 && self.claimed_items == 0 && self.claimed_bytes == 0
     }
 }
 

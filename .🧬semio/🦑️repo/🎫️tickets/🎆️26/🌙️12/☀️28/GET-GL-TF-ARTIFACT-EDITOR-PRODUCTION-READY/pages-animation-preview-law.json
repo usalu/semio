@@ -1,0 +1,16 @@
+{
+  "extent": 64,
+  "channelDelta": 48,
+  "minimumMovedSamples": 24,
+  "maximumRestoreDrift": 3,
+  "start": 0,
+  "end": 1,
+  "fixture": {
+    "width": 8,
+    "height": 8,
+    "firstX": 12,
+    "lastX": 18,
+    "y": 20,
+    "changedSamples": 96
+  }
+}

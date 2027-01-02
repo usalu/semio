@@ -1,0 +1,20 @@
+[
+  {
+    "version": 1,
+    "appId": "s.block.block3d@1/*#editor",
+    "windowKindId": "block3d-world",
+    "actionId": "openImportBrep"
+  },
+  {
+    "version": 1,
+    "appId": "s.block.block5d@1/*#editor",
+    "windowKindId": "block5d-board",
+    "actionId": "openImportBrep"
+  },
+  {
+    "version": 1,
+    "appId": "s.block.block5d@1/*#editor",
+    "windowKindId": "block5d-world",
+    "actionId": "openImportBrep"
+  }
+]

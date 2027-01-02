@@ -416,9 +416,24 @@ fn align(table: &Table, losses: &mut Losses) -> Table {
     aligned
 }
 
+fn borrow_single_rectangular(tables: &[Table]) -> Option<&Table> {
+    let [table] = tables else { return None };
+    table.rows.iter().all(|row| row.len() == table.columns.len()).then_some(table)
+}
+
 /// 📤️ Writes tables in one format; formats holding one table write the first.
 pub fn export_tables(tables: &[Table], format: TableFormat) -> Result<Exported, ExchangeError> {
     let mut losses = Losses::default();
+    if matches!(format, TableFormat::Csv | TableFormat::Html) {
+        if let Some(table) = borrow_single_rectangular(tables) {
+            let bytes = match format {
+                TableFormat::Csv => delimited::write_csv(Some(table), &mut losses),
+                TableFormat::Html => html::write(std::slice::from_ref(table), &mut losses),
+                _ => unreachable!(),
+            };
+            return Ok(Exported { bytes, losses: losses.into_vec() });
+        }
+    }
     let aligned: Vec<Table> = tables.iter().map(|table| align(table, &mut losses)).collect();
     if !format.holds_many_tables() {
         for table in aligned.iter().skip(1) {

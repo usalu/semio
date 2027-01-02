@@ -544,6 +544,13 @@ impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
         use semio_ui_wgpu_hosting::scene_slots::{ScenePaintStep, SlotContent};
         use semio_ui_declaration::ui::SurfaceKind;
         let host_id = match &slot.content {
+            SlotContent::Scene(scene) if scene.component_kind == SurfaceKind::Board2d => {
+                return if semio_renderer_wgpu_engine_board::board2d::prepare_board_selection_sync_step(scene, turn) {
+                    None
+                } else {
+                    Some(ScenePaintStep::Pending)
+                };
+            }
             SlotContent::Scene(scene) if matches!(scene.component_kind, SurfaceKind::Canvas2d | SurfaceKind::InkCanvas | SurfaceKind::IconRender) => scene.host_id.as_str(),
             SlotContent::Image(image) if ui_contract::window_resource::WindowResourcePage::parse(&image.src).is_some() => self.window_id,
             _ => return None,

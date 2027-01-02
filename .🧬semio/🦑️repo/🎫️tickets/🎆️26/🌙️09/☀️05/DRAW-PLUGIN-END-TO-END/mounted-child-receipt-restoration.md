@@ -1,0 +1,5 @@
+# Mounted child receipt module restoration
+
+The managed native release `20270101T103925219Z-15475-hldray` reported the missing declaration module `📜️declaration/🧩️app/🧾️child-receipt/🦀️.rs`. The file appeared again concurrently before a write was attempted. Its 421 bytes and SHA-256 `8f7ba78b0186aef5f31cb6c3dadbdaba7a1dc5c5fd803138097f02c24163091b` match both authorized replicas g1-m07 (`20270101T154012399Z-77616-sf79uv`) and g1-m21 (`20270101T154012393Z-77617-z46nuv`). Local exclusive-create check `20270101T154026683Z-78375-wqwsnn` verified the existing bytes and did not overwrite the file.
+
+The declaration holds the same six scalar identity fields constructed by `🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs:61`, and its Copy/Eq derives satisfy the existing receipt acceptance/retry consumer `🧪️tests/🔬️tool-run/🦀️.rs:536–545`. These are source-level checks, not a successful build. A small isolated contract source was prepared, but managed rustup unexpectedly requested a 3.5 GB admission; request `20270101T154114038Z-80639-hunmem` was cancelled while waiting, before compilation. The production chain was not restarted.

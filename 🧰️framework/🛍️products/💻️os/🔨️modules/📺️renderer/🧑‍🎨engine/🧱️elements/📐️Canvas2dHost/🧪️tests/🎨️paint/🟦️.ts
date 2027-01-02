@@ -9,6 +9,11 @@ import { wgpuTextCatalogFixture as catalogFixture, wgpuTextCatalogSchema as cata
 import patternOpacity from "../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json";
 import fixture from "../🧫️fixtures/🎨️paint/🔣️.json";
 import pendingOpacity from "../🧫️fixtures/🎨️paint/🧱️pending-opacity.json";
+import patternReuse from "../🧫️fixtures/🎨️paint/pattern-reuse.json";
+import gradientReuse from "../🧫️fixtures/🎨️paint/gradient-reuse.json";
+import solidZero from "../🧫️fixtures/🎨️paint/solid-zero.json";
+import gradientZero from "../🧫️fixtures/🎨️paint/gradient-zero.json";
+import constantGradient from "../🧫️fixtures/🎨️paint/gradient-constant.json";
 import pdfOrientedFormFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️oriented-form-clip.json";
 import pdfPathClipFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️path-clips.json";
 import pdfTextFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️text-paint.json";
@@ -219,7 +224,7 @@ it("applies each pattern opacity independently to fill and stroke", () => {
     const ctx = { ...context(), globalAlpha: 1, imageSmoothingEnabled: true, createPattern: () => ({ setTransform() {} }), fill: () => seen.push(ctx.globalAlpha), stroke: () => seen.push(ctx.globalAlpha) };
     const pattern = { kind: "pattern", asset: "tile", width: 2, height: 2, ...row.pattern };
     drawSceneNode(ctx as unknown as CanvasRenderingContext2D, { segments: fixture.segments as Parameters<typeof drawSceneNode>[1]["segments"], opacity: 0.5, fill: pattern, stroke: { width: 1, paint: { ...pattern, opacity: 0.75 } } }, new Map([["tile-src", image]]), 1, new Map([["tile", "tile-src"]]));
-    expect(seen).toEqual([row.expected, 0.375]);
+    expect(seen).toEqual(row.expected === 0 ? [0.375] : [row.expected, 0.375]);
     expect(ctx.globalAlpha).toBe(1);
   }
 });
@@ -229,7 +234,70 @@ it("applies patterned stroke opacity to its loading fallback",()=>{
   const ctx={...context(),strokeStyle:"" as unknown};
   const layer={segments:fixture.segments,opacity:pendingOpacity.layerOpacity,stroke:{width:1,color:pendingOpacity.strokeColor,paint:{kind:"pattern",asset:"tile",width:2,height:2,opacity:row.opacity}}} as Parameters<typeof drawSceneNode>[1];
   drawSceneNode(ctx as unknown as CanvasRenderingContext2D,layer,new Map(),1,new Map([["tile","pending"]]));
-  expect(ctx.stroke).toHaveBeenCalledTimes(1);
-  expect(ctx.strokeStyle, row.name).toBe(`rgba(255, 0, 0, ${row.alpha})`);
+  expect(ctx.stroke).toHaveBeenCalledTimes(row.opacity === 0 ? 0 : 1);
+  if (row.opacity !== 0) expect(ctx.strokeStyle, row.name).toBe(`rgba(255, 0, 0, ${row.alpha})`);
  }
+});
+
+for (const row of patternReuse.cases) it(`shares matching pattern paints only within one ${row.name} repaint`,()=>{
+  const image={complete:true,naturalWidth:2,naturalHeight:1} as HTMLImageElement;
+  vi.stubGlobal("DOMMatrix",class {scaleSelf(){return this;}});
+  const ctx={...context(),globalAlpha:1,imageSmoothingEnabled:true,createPattern:vi.fn(()=>({setTransform:vi.fn()}))};
+  const fill=(transform:number[])=>({kind:"pattern",asset:"tile",width:2,height:1,transform});
+  const layer={segments:patternReuse.segments,fill:fill(row.fill),stroke:{width:2,paint:{...fill(row.stroke),asset:row.strokeAsset ?? "tile"}}} as Parameters<typeof drawSceneNode>[1];
+  const images=new Map([["source",image],["second",{...image} as HTMLImageElement]]),sources=new Map([["tile","source"],["other","second"]]);
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D,layer,images,1,sources);
+  expect(ctx.createPattern).toHaveBeenCalledTimes(row.patterns);
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D,layer,images,1,sources);
+  expect(ctx.createPattern).toHaveBeenCalledTimes(2*row.patterns);
+});
+
+for (const row of gradientReuse.cases) it(`reuses equivalent gradient paint only within one layer: ${row.name}`, () => {
+  const ctx = {...context(), createLinearGradient: vi.fn(() => ({addColorStop: vi.fn()}))};
+  const gradient = (x2: number, blue: number) => ({kind: "linearGradient", x1: 0, y1: 0, x2, y2: 0, stops: [{offset: 0, color: [1, 0, 0, 1]}, {offset: 1, color: [0, 0, blue, 1]}]});
+  const layer = {segments: gradientReuse.segments, fill: gradient(12, 1), stroke: {width: 2, paint: gradient(row.strokeX2, row.strokeBlue)}} as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map());
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map());
+  expect(ctx.createLinearGradient).toHaveBeenCalledTimes(row.expected * 2);
+  expect(ctx.fill).toHaveBeenCalledTimes(2);
+  expect(ctx.stroke).toHaveBeenCalledTimes(2);
+});
+
+for (const row of solidZero.cases) it(`avoids invisible solid work while preserving compositing: ${row.name}`, () => {
+  const paths = vi.fn(), ctx = context();
+  vi.stubGlobal("Path2D", class { constructor() { paths(); } });
+  const color = [1, 0, 0, row.alpha], paint = {kind: "solid", color};
+  const segments = [{kind: "move", to: [0, 0]}, {kind: "line", to: [10, 0]}, {kind: "line", to: [10, 10]}, {kind: "close"}];
+  const layer = {segments, blendMode: row.blend, ...(row.slot === "fill" ? {fill: paint} : {stroke: row.slot === "direct" ? {width: 4, color} : {width: 4, paint}})} as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map());
+  expect(paths).toHaveBeenCalledTimes(row.paths);
+  expect(ctx.fill.mock.calls.length + ctx.stroke.mock.calls.length).toBe(row.draws);
+});
+
+for (const row of gradientZero.cases) it(`avoids fully transparent gradient work while preserving compositing: ${row.name}`, () => {
+  const paths = vi.fn(), gradient = vi.fn(() => ({addColorStop: vi.fn()}));
+  const ctx = {...context(), createLinearGradient: gradient, createRadialGradient: gradient, createConicGradient: gradient};
+  vi.stubGlobal("Path2D", class { constructor() { paths(); } });
+  const paint = {kind: row.kind, x1: 4, y1: 4, x2: 28, y2: 28, cx: 16, cy: 16, r: 14, angle: .2, stops: [{offset: 0, color: [1, 0, 0, row.alpha]}, {offset: 1, color: [0, 0, 1, row.alpha2 ?? row.alpha]}]};
+  const segments = [{kind: "move", to: [0, 0]}, {kind: "line", to: [10, 0]}, {kind: "line", to: [10, 10]}, {kind: "close"}];
+  const layer = {segments, blendMode: row.blend, ...(row.slot === "fill" ? {fill: paint} : {stroke: {width: 4, paint}})} as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map());
+  expect(paths).toHaveBeenCalledTimes(row.construct);
+  expect(gradient).toHaveBeenCalledTimes(row.construct);
+  expect(ctx.fill.mock.calls.length + ctx.stroke.mock.calls.length).toBe(row.construct);
+});
+
+
+for (const row of constantGradient) it(`resolves the shared gradient constant ${row.id}`, () => {
+  const gradient = vi.fn(() => ({ addColorStop: vi.fn() }));
+  const ctx = { ...context(), createLinearGradient: gradient, createRadialGradient: gradient, fillStyle: "" };
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D,
+    { segments: gradientReuse.segments, fill: row.fill } as Parameters<typeof drawSceneNode>[1], new Map());
+  if (row.expected === null) {
+    expect(gradient).toHaveBeenCalledOnce();
+  } else {
+    const [red, green, blue, alpha] = row.expected;
+    expect(gradient).not.toHaveBeenCalled();
+    expect(ctx.fillStyle).toBe(`rgba(${red! * 255}, ${green! * 255}, ${blue! * 255}, ${alpha})`);
+  }
 });

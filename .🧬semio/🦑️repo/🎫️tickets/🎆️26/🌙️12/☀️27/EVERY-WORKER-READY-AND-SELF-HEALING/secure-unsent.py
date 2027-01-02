@@ -2,12 +2,12 @@
 """🧷️ Keeps a copy on the hub of every text of a Mac that no journal carries: new files, and changed files whose text no journal has. Reads over the mesh only (`listing`, `read`); nothing is written on a Mac and nothing is laid on live. A text goes to `~/.local/share/semio/own-texts-secured/<mac>/<sum>` with its path and time beside it, below 1 MiB. Only listed, never copied: larger files, names that look like a key, texts that hold one. Left out and counted: what live's rules ignore, `.cache`. Same questions as own-texts.py (fast-landings) and every-new-file.py (live-is-whole).
 A file counts as perhaps changed when its size is none a journal or live knows for that path, or when it was written more than ten minutes after the last put of that path and since <SINCE>, or since the last whole look. So an edit that keeps the size, made within ten minutes of an arrival, is not seen.
 Writes `own-texts-record/<mac>.tsv` (path, sum, time, bytes, state) and `own-texts-record/last.json`: for every Mac of the store when it was last looked at whole, how many files, and what is not secured and why.
-Usage: secure-unsent.py list <m01> <list.json> | look [<m01>…] (whole) | round [<m01>…] (only the folders with something written in the last two days, as the last look found them, and what is young below them) | every <hours> (a round at all Macs of the store each hour, between 1 and 6 at night the whole look once; a Mac that is not asked is said by name) | conflicts (only the lists the Macs publish; also part of every round) | compare <files before> <files after> [lines] (what vanished or changed on a Mac between two whole looks, what of it the journals brought, what went back to an earlier text, and what nothing explains) | test. A whole look pauses while the small Macs wait longer than 250 ms for the store (200 ms when it looks at m10, m15 or m21, whose sync opens every journal in every pass), asks again every forty seconds, and ends after half an hour of that, saying how far it came. One Mac at a time."""
+Usage: secure-unsent.py list <m01> <list.json> | look [<m01>…] (whole) | round [<m01>…] (only the folders with something written in the last two days, as the last look found them, and what is young below them) | every <hours> (a round at all Macs of the store each hour, between 1 and 6 at night the whole look once; a Mac that is not asked is said by name) | settle [<m01>…] (mark what was sent since) | conflicts (only the lists the Macs publish; also part of every round) | compare <files before> <files after> [lines] (what vanished or changed on a Mac between two whole looks, what of it the journals brought, what went back to an earlier text, and what nothing explains) | test. A whole look pauses while the small Macs wait longer than 250 ms for the store (200 ms when it looks at m10, m15 or m21, whose sync opens every journal in every pass), asks again every forty seconds, and ends after half an hour of that, saying how far it came. One Mac at a time."""
 import base64,collections,glob,gzip,hashlib,importlib.util,json,os,re,subprocess,sys,time
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/";LIVE="/Users/ueli/Documents/semio/";HOME=os.path.expanduser("~/.local/share/semio/own-texts-secured/");RECORD=os.path.expanduser("~/.local/share/semio/own-texts-record/")
 STORE="/Users/Shared/semio-store/v1/";MOST=1<<20;SLOW={"m10":.2,"m15":.2,"m21":.2};PATIENCE=45;SINCE=time.mktime((2026,12,29,0,0,0,0,0,-1));SLACK=600
 KEY=re.compile(r"(^|/)(\.env[^/]*|\.npmrc|\.netrc|id_rsa|id_ed25519|known_hosts)$|\.(pem|key|p12|pfx|kdbx)$|(credential|password|passwort|secret|token)s?[^/]*\.(json|txt|ya?ml|toml|ini)$",re.I);HELD=re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY|\bghp_[A-Za-z0-9]{30,}|\bgithub_pat_\w{30,}|\bsk-[A-Za-z0-9_-]{30,}|\bAKIA[0-9A-Z]{16}\b|\bxox[bp]-[\w-]{20,}")
-ANSWER=[0,0];LOOKED=[0];INDEX={};RAW={};EVERY={};CLOSED={};YOUNG=2*86400
+ANSWER=[0,0];LOOKED=[0];INDEX={};RAW={};EVERY={};CLOSED={};MUTE={};YOUNG=2*86400
 def helper(name):
     sys.dont_write_bytecode=True;s=importlib.util.spec_from_file_location(name[:-3].replace("-","_"),T+name);o=importlib.util.module_from_spec(s);s.loader.exec_module(o);return o
 def own():return helper("own-texts.py")
@@ -63,17 +63,25 @@ def walk(m,put,o,before,ask=listing,slow=answers,skip=ignored,only=None,seenfile
         d=os.path.dirname(p)
         while d not in dirs:dirs.add(d);d=os.path.dirname(d)
     cut=lambda d:d.startswith((".git/",".cache/")) or d in(".git",".cache") or "/.cache/" in d+"/" or "/node_modules/" in "/"+d+"/"
-    young=(now or time.time())-YOUNG;hot=set();todo=sorted(d for d in (dirs if only is None else only) if not cut(d));seen=set(todo);deeper=set();found=[];raw={};every={};closed=set();files=folders=silent=late=0
+    young=(now or time.time())-YOUNG;hot=set();todo=sorted(d for d in (dirs if only is None else only) if not cut(d));seen=set(todo);deeper=set();found=[];raw={};every={};closed=set();mute=MUTE[m]=[];step=1000;files=folders=silent=late=0
     while todo or deeper:
         late=late+1 if slow()>SLOW.get(m,.25) else 0
         if late>=PATIENCE:return found,files,folders,silent,False,hot
         if late:time.sleep(40 if ask is listing else 0);continue
         if not todo:
             x=sorted(d for d in deeper if not cut(d));deeper=set();i=skip(x);closed|=i;todo=[d for d in x if d not in i];continue
-        part,todo=todo[:1000],todo[1000:];r=ask(o,m,part)
-        if r is None:silent+=len(part);continue
-        rest=r.get("rest") or [];folders+=len(part)-len(rest);todo=(rest if len(rest)<len(part) else [])+todo
+        part,todo=todo[:step],todo[step:];r=ask(o,m,part)
+        if r is None:silent+=len(part);mute+=[(d,"no answer") for d in part];continue
+        rest=r.get("rest") or []
+        if len(rest)>=len(part):
+            if len(part)==1:silent+=1;mute.append((part[0],"left over by the Mac each time"));continue
+            todo=part[:len(part)//2]+part[len(part)//2:]+todo;step=max(1,step//2);continue
+        folders+=len(part)-len(rest);todo=rest+todo;step=min(1000,step*2);had={w["dir"] for w in r["rows"]}
+        for d in part:
+            if d not in had and d not in rest:silent+=1;mute.append((d,"no row in the answer"))
+        for d in r.get("truncated") or []:silent+=1;mute.append((str(d),"cut off by the Mac"))
         for w in r["rows"]:
+            if w.get("error") not in(None,"missing"):silent+=1;mute.append((w["dir"],str(w["error"])))
             for e in w.get("entries",[]):
                 p=(w["dir"]+"/" if w["dir"] else "")+e[0]
                 fresh=e[3]/1000>=young
@@ -109,10 +117,12 @@ def keep(m,found,o,home=HOME,skip=ignored):
         if s is None:rows.append((p,"",at,n,"gone meanwhile" if got is not None and p in got and got[p] is None else "NOT SECURED: "+str((got or {}).get(p,"no answer"))));continue
         if s in sent:rows.append((p,s,at,n,"in a journal"));continue
         if o.sha(LIVE+p)==s:rows.append((p,s,at,n,"same as live"));continue
-        if os.path.isfile(f"{home}{m if m.startswith('g1-') else 'g1-'+m}/{s}"):rows.append((p,s,at,n,"secured before"));continue
+        if o.sha(f"{home}g1-{m}/{s}")==s:rows.append((p,s,at,n,"secured before"));continue
         b=base64.b64decode(o.TEXTS[s]) if s in o.TEXTS else None
         if b is None or hashlib.sha256(b).hexdigest()!=s:rows.append((p,s,at,n,"NOT SECURED: text not whole"));continue
         if HELD.search(b):rows.append((p,s,at,n,"NOT SECURED: holds something like a key"));continue
+        c=f"{home}g1-{m}/{s}"
+        if os.path.isfile(c):os.replace(c,c+".broken")
         ok=o.secure("g1-"+m,p,s,home)
         if ok:open(f"{home}g1-{m}/{s}.path","w",encoding="utf8").write(p+"\n"+time.strftime("%d.%m.%Y %T",time.localtime(at))+"\n")
         rows.append((p,s,at,n,"secured now, "+k if ok else "NOT SECURED: could not be written"))
@@ -147,14 +157,15 @@ def lists(m,t,rows,record=RECORD,most=6):
     with open(g+".new","w",encoding="utf8") as h:
         for p,_,at,n,st in rows:
             if st.startswith(("NOT","ignored")):h.write(f"{p}\t{n}\t{time.strftime('%d.%m.%Y %T',time.localtime(at))}\t{st}\n")
+        for d,w in MUTE.get(m,[]):h.write(f"{d}/\t\t\tFOLDER NOT SEEN: {w}\n")
         for d in sorted(CLOSED[m]):h.write(f"{d}/\t\t\tfolder ignored by live's rules, not looked into\n")
     os.replace(g+".new",g);return f
 def compare(a,b,root=STORE+"origins"):
-    """⚖️ Two such lists of one Mac side by side: what vanished, what has another size, what only another time, what is new. What the journals brought is set aside: a file that now has the size of the LAST text of its path, or is gone and the last word on it is a delete. Apart stands a file that went back to the size of an EARLIER text, and last what no journal explains. By sizes only: a changed text of the same size shows as "only another time"."""
+    """⚖️ Two such lists of one Mac side by side: what vanished, what has another size, what only another time, what is new. What the journals brought is set aside: a file that now has the size of the LAST text of its path, or is gone and the last word on it is a delete. A text sent within the hour before the second look counts as brought too, even if a newer one is under way already, and so does an earlier text that the hub has as well. Apart stands a file that went back to the size of an EARLIER text, and last what no journal explains. By sizes only: a changed text of the same size shows as "only another time"."""
     R=[]
     for f in(a,b):
         with gzip.open(f,"rt",encoding="utf8") as h:R.append({c[0]:(int(c[1]),c[2]) for c in(l.rstrip("\n").split("\t") for l in h)})
-    A,B=R;K={"vanished":[p for p in A if p not in B],"other size":[p for p in A if p in B and A[p][0]!=B[p][0]],"only another time":[p for p in A if p in B and A[p][0]==B[p][0] and A[p][1]!=B[p][1]],"new":[p for p in B if p not in A]};want={p for v in K.values() for p in v};last={};sizes=collections.defaultdict(set)
+    A,B=R;K={"vanished":[p for p in A if p not in B],"other size":[p for p in A if p in B and A[p][0]!=B[p][0]],"only another time":[p for p in A if p in B and A[p][0]==B[p][0] and A[p][1]!=B[p][1]],"new":[p for p in B if p not in A]};want={p for v in K.values() for p in v};last={};sizes=collections.defaultdict(dict);begun=time.mktime(time.strptime(re.search(r"files-([\d-]+)\.tsv",b).group(1),"%Y-%m-%d-%H%M%S"))
     for f in glob.glob(root+"/*/segments/*.jsonl"):
         if "/._" in f:continue
         with open(f,encoding="utf8",errors="replace") as h:
@@ -163,12 +174,14 @@ def compare(a,b,root=STORE+"origins"):
                 except ValueError:continue
                 p=d.get("path")
                 if p not in want:continue
-                if d.get("operation")=="put":sizes[p].add(d.get("bytes"))
+                if d.get("operation")=="put":sizes[p][d.get("bytes")]=max(sizes[p].get(d.get("bytes"),0),int(d["hlc"][:13])/1000)
                 if d.get("hlc","")>last.get(p,("",))[0]:last[p]=(d["hlc"],d.get("operation"),d.get("bytes"))
     def why(k,p):
         o=last.get(p)
         if k=="vanished":return "brought by a journal" if o and o[1]!="put" else "NOT explained"
         if o and o[1]=="put" and o[2]==B[p][0]:return "brought by a journal"
+        if sizes[p].get(B[p][0],0)>=begun-3600:return "brought by a journal"
+        if B[p][0] in sizes[p] and os.path.isfile(LIVE+p) and os.path.getsize(LIVE+p)==B[p][0]:return "brought by a journal"
         return "back to an EARLIER text" if B[p][0] in sizes[p] else "NOT explained"
     W=("brought by a journal","back to an EARLIER text","NOT explained");out={k:{w:[] for w in W} for k in K}
     for k,v in K.items():
@@ -190,6 +203,19 @@ def conflicts(file=RECORD+"conflicts-published.jsonl",root=STORE,since=(2026,12,
             had.add(key(c));new.append({**c,"loserInStore":os.path.isfile(f"{root}blobs/{x[:2]}/{x}"),"seenAtMs":round(time.time()*1000)})
     with open(file,"a",encoding="utf8") as h:h.write("".join(json.dumps(c,ensure_ascii=False)+"\n" for c in new))
     return len(new),[c for c in new if not c["loserInStore"]],age
+def settle(o,names,record=RECORD):
+    """📮️ Marks in the records what a journal has carried since it was secured ("sent since, …"), so that the lists name only what is still unsent. The copies stay. Gives the number for each Mac."""
+    rows={}
+    for m in names:
+        f=record+"g1-"+m+".tsv"
+        if os.path.isfile(f):rows[m]=[l.rstrip("\n").split("\t") for l in open(f,encoding="utf8")]
+    sent=o.carried({c[1] for R in rows.values() for c in R if c[4].startswith("secured")});n={}
+    for m,R in rows.items():
+        n[m]=0
+        for c in R:
+            if c[4].startswith("secured") and c[1] in sent:c[4]="sent since, "+c[4];n[m]+=1
+        if n[m]:f=record+"g1-"+m+".tsv";open(f+".new","w",encoding="utf8").write("".join("\t".join(c)+"\n" for c in R));os.replace(f+".new",f)
+    return n
 def state(m,value=None,record=RECORD):
     """🧠️ What is kept between two looks at one Mac: the folders with young work, and size and time of every file judged."""
     f=record+"g1-"+m+".state.json"
@@ -203,7 +229,7 @@ def look(m,put,o,whole):
     if whole:f.update(whole=good,files=files,folders=folders,silent=silent,startedMs=round(t*1000))
     if whole and end:print(time.strftime("%T"),m,"all files listed in",lists(m,t,rows),flush=True)
     c=note(m,rows,f,macs=o.macs.left_out());seen=old["seen"];seen.update({r[0]:RAW[m][r[0]] for r in rows if r[0] in RAW.get(m,{}) and not r[4].startswith(("NOT SECURED: no answer","NOT SECURED: error","NOT SECURED: text","NOT SECURED: could"))})
-    state(m,{"hot":sorted(hot if whole and good else set(old["hot"])|hot),"seen":seen});print(time.strftime("%T"),m,dict(c),round(time.time()-t),"s",flush=True);return end
+    state(m,{"hot":sorted(hot if whole and good else set(old["hot"])|hot),"seen":seen});n=settle(o,[m]).get(m,0);print(time.strftime("%T"),m,dict(c),"| sent since",n,"|",round(time.time()-t),"s",flush=True);return end
 def main(a):
     if a[0]=="compare":
         n,d=compare(a[1],a[2]);print(n,{k:{x:len(y) for x,y in v.items()} for k,v in d.items()})
@@ -213,6 +239,7 @@ def main(a):
     if a[0]=="conflicts":
         n,lost,age=conflicts();print(time.strftime("%T"),"new conflict rows",n,"| text not in the store",len(lost),"| lists older than a day:",{m:h for m,h in age.items() if h is None or h>24},flush=True);return 0
     o=own()
+    if a[0]=="settle":print(time.strftime("%T"),"sent since they were secured:",settle(o,a[1:] or sorted(os.path.basename(f)[3:6] for f in glob.glob(RECORD+"g1-m??.tsv"))),flush=True);return 0
     if a[0]=="list":
         m,found=a[1],[(p,n,t,"new") for t,n,p in json.load(open(a[2],encoding="utf8"))];print(time.strftime("%T"),m,dict(note(m,keep(m,found,o),{"look":"from a list: "+os.path.basename(a[2])},macs=o.macs.left_out())),flush=True);return 0
     if a[0] in("look","round"):
@@ -245,13 +272,22 @@ def test():
         assert walk("m99",{"old.rs":[{5},0]},o,None,ask,lambda:1,skip)[4] is False;w=iter([1]*20+[.22]*9);assert walk("m99",{"old.rs":[{5},0]},o,None,ask,lambda:next(w,0),skip)[4] and walk("m10",{"old.rs":[{5},0]},o,None,ask,lambda:.22,skip)[4] is False and walk("m99",{"old.rs":[{5},0]},o,None,ask,lambda:.22,skip)[4]
         E["n"]+=[["old","d",0,0],["young","d",0,9e12]];E["n/old"]=[["q.md","f",4,9e12]];E["n/young"]=[["w.md","f",4,9e12]];j=lambda s:{x[0] for x in walk("m99",{"old.rs":[{5},0]},o,None,ask,lambda:0,skip,only=["n"],seenfiles=s)[0]};assert "n/young/w.md" in j({}) and "n/old/q.md" not in j({}) and "n/new.md" in j({"n/new.md":[4,8e12]}) and "n/new.md" not in j({"n/new.md":[4,9e12]});E["n"]=E["n"][:-2]
         os.makedirs(d+"/rec");EVERY["m99"]={"a":(1,5),"b":(2,5),"c":(3,5),"gone.md":(4,5),"gone2.md":(4,5)};CLOSED["m99"]={"n/gen"};A=lists("m99",1e9,[("n/big.bin","",5,9,"NOT SECURED: larger than 1 MiB"),("n/x.o","",5,1,"ignored by live's rules"),("a","h",5,1,"in a journal")],d+"/rec/");t=open(d+"/rec/g1-m99.not-secured.tsv").read();assert "big.bin" in t and "x.o" in t and "n/gen/" in t and "a\th" not in t and t.count("\n")==3
-        EVERY["m99"]={"a":(1,5),"b":(9,6),"c":(3,7),"d":(1,1),"e":(7,7)};B=lists("m99",1e9+720,[],d+"/rec/");os.makedirs(d+"/o/g1-m98/segments");open(d+"/o/g1-m98/segments/1.jsonl","w").write("".join(json.dumps({"hlc":f"{t}-0-x","operation":q,"path":p,"bytes":n})+"\n" for t,p,q,n in((1000000000001,"gone.md","put",4),(1000000000002,"gone.md","delete",None),(1000000000001,"gone2.md","put",4),(1000000000001,"b","put",2),(1000000000003,"b","put",9),(1000000000001,"c","put",3),(1000000000001,"e","put",7),(1000000000002,"e","put",8))));n,c=compare(A,B,d+"/o")
-        assert n=={"files before":5,"files after":5} and c["vanished"]=={"brought by a journal":["gone.md"],"back to an EARLIER text":[],"NOT explained":["gone2.md"]} and c["other size"]["brought by a journal"]==["b"] and c["only another time"]["brought by a journal"]==["c"] and c["new"]["NOT explained"]==["d"] and c["new"]["back to an EARLIER text"]==["e"],c
+        EVERY["m99"]={"a":(1,5),"b":(9,6),"c":(3,7),"d":(1,1),"e":(7,7),"f":(5,5)};B=lists("m99",1e9+9000,[],d+"/rec/");os.makedirs(d+"/o/g1-m98/segments");open(d+"/o/g1-m98/segments/1.jsonl","w").write("".join(json.dumps({"hlc":f"{t}-0-x","operation":q,"path":p,"bytes":n})+"\n" for t,p,q,n in((1000000000001,"gone.md","put",4),(1000000000002,"gone.md","delete",None),(1000000000001,"gone2.md","put",4),(1000000000001,"b","put",2),(1000000000003,"b","put",9),(1000000000001,"c","put",3),(1000000000001,"e","put",7),(1000000000002,"e","put",8),(1000008000000,"f","put",5),(1000009100000,"f","put",6))));n,c=compare(A,B,d+"/o")
+        assert n=={"files before":5,"files after":6} and c["new"]["brought by a journal"]==["f"] and c["vanished"]=={"brought by a journal":["gone.md"],"back to an EARLIER text":[],"NOT explained":["gone2.md"]} and c["other size"]["brought by a journal"]==["b"] and c["only another time"]["brought by a journal"]==["c"] and c["new"]["NOT explained"]==["d"] and c["new"]["back to an EARLIER text"]==["e"],c
         state("m99",{"hot":["n"],"seen":{"a":[1,2]}},d+"/rec/");assert state("m99",record=d+"/rec/")["hot"]==["n"] and state("m98",record=d+"/rec/")=={"hot":[],"seen":{}}
         r=keep("m99",f[0],o,d+"/",skip);s={x[0]:x[4] for x in r};assert s=={"n/new.md":"secured now, new","n/sent.md":"in a journal","n/.env":"NOT SECURED: name like a key","n/k.txt":"NOT SECURED: holds something like a key","n/big.bin":"NOT SECURED: larger than 1 MiB"},s
         assert "n/.env" not in o.asked and "n/big.bin" not in o.asked and open(d+"/g1-m99/"+h(b"mine"),"rb").read()==b"mine" and len(os.listdir(d+"/g1-m99"))==2
         note("m99",r,{"look":"whole","whole":True,"files":6,"folders":2,"silent":0,"startedMs":1},d+"/rec/",{"m05":"silent for 9 h"});j=json.load(open(d+"/rec/last.json"));x=j["macs"]["g1-m99"];assert x["kept"]==1 and sum(x["notSecured"].values())==3 and x["wholeAt"] and j["notAsked"]["m05"]
         r=keep("m99",f[0],o,d+"/",skip);assert {x[0]:x[4] for x in r}["n/new.md"]=="secured before";note("m99",r,{"look":"not whole","whole":False,"files":1,"folders":1,"silent":1,"startedMs":2},d+"/rec/");y=json.load(open(d+"/rec/last.json"))["macs"]["g1-m99"];assert y["kept"]==1 and y["wholeAt"]==x["wholeAt"] and y["lastBroken"] and "secured now" in open(d+"/rec/g1-m99.tsv").read()
+        open(d+"/rec/g1-m96.tsv","w").write("a\t"+h(b"sent")+"\t01.01.2027 10:00:00\t4\tsecured now, new\nb\t"+h(b"mine")+"\t01.01.2027 10:00:00\t4\tsecured before\n");assert settle(o,["m96"],d+"/rec/")=={"m96":1} and [l.split("\t")[4] for l in open(d+"/rec/g1-m96.tsv").read().split("\n")[:2]]==["sent since, secured now, new","secured before"] and settle(o,["m96"],d+"/rec/")=={"m96":0}
         os.makedirs(d+"/v1/origins/g1-m97");os.makedirs(d+"/v1/blobs/ab");open(d+"/v1/blobs/ab/ab1","w").close();W=lambda C:json.dump({"conflicts":C},open(d+"/v1/origins/g1-m97/conflicts.json","w"));A={"path":"a","loserSha256":"ab1","winnerHlc":"1","atMs":9e12};W([A,{**A,"atMs":1}]);f=d+"/c/list.jsonl";assert conflicts(f,d+"/v1/")[:2]==(1,[]);W([A,{**A,"path":"b","loserSha256":"cd2"}]);n,lost,_=conflicts(f,d+"/v1/");assert n==1 and lost[0]["path"]=="b" and conflicts(f,d+"/v1/")[0]==0 and sum(1 for _ in open(f))==2
+        n=[0]
+        def part(o,m,D):n[0]+=1;k=max(1,len(D)//3);return {"rows":[{"dir":x,"entries":E.get(x,[])} for x in D[:k]],"rest":D[k:]}
+        f=walk("m99",{"old.rs":[{5},0],"n/q":[{1},0]},o,None,part,lambda:0,skip);assert f[3]==0 and {x[0] for x in f[0]}>={"n/new.md","n/big.bin"} and n[0]>1,f
+        f=walk("m99",{"n/q":[{1},0]},o,None,lambda o,m,D:{"rows":[],"rest":list(D)},lambda:0,skip);assert f[3]==2 and {w for _,w in MUTE["m99"]}=={"left over by the Mac each time"},(f,MUTE)
+        for a,w in(({"rows":[{"dir":"","entries":[]},{"dir":"n","error":"unreadable"}]},"unreadable"),({"rows":[{"dir":"","entries":[]}]},"no row in the answer"),({"rows":[{"dir":"","entries":[]},{"dir":"n","entries":[]}],"truncated":["n"]},"cut off by the Mac")):
+            f=walk("m99",{"n/q":[{1},0]},o,None,lambda o,m,D,a=a:a,lambda:0,skip);assert f[3]==1 and MUTE["m99"]==[("n",w)],(w,f,MUTE)
+        f=walk("m99",{"n/q":[{1},0]},o,None,lambda o,m,D:{"rows":[{"dir":"","entries":[]},{"dir":"n","error":"missing"}]},lambda:0,skip);assert f[3]==0
+        open(d+"/g1-m99/"+h(b"mine"),"wb").write(b"broken");assert {x[0]:x[4] for x in keep("m99",[("n/new.md",4,9e9,"new")],o,d+"/",skip)}["n/new.md"].startswith("secured now") and open(d+"/g1-m99/"+h(b"mine"),"rb").read()==b"mine"
     print("all good")
 if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["test"] else main(sys.argv[1:]))

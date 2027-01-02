@@ -1,8 +1,8 @@
 //! 🧮️ Prepares one sheet's geometry in contour, sample and polygon steps.
 
-use super::{finite_edge, finite_point, Obstacle, Stock, CONTACT};
+use super::{compiled_ring::CompiledRing, Obstacle, Stock, CONTACT};
 use crate::problem::{Contour, Edge, PlanarProblem, PlanarStock, Point};
-use crate::shape::{Aabb, ContourSource, FlattenCursor, FlattenStatus, RingPolygonPreparation};
+use crate::shape::{Aabb, ContourSource, RingPolygonPreparation};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -30,71 +30,7 @@ impl ContourSource for StockRegion {
     fn edge(&self, index: usize) -> Option<Edge> { self.contour().edges.get(index).copied() }
 }
 
-struct StockRing {
-    source: StockRegion,
-    flatten: FlattenCursor<StockRegion>,
-    validation: Option<usize>,
-    measure: usize,
-    bounds: Aabb,
-    twice_area: f64,
-    reversed: bool,
-}
-
-impl StockRing {
-    fn new(source: StockRegion, tolerance: f64) -> Result<Self, &'static str> {
-        if !finite_point(source.start()) { return Err("coordinates"); }
-        let flatten = FlattenCursor::checked(source.clone(), tolerance);
-        Ok(Self { source, flatten, validation: Some(0), measure: 0, bounds: Aabb::EMPTY, twice_area: 0.0, reversed: false })
-    }
-
-    fn count(&self) -> usize { self.flatten.point_count() }
-
-    fn point(&self, index: usize) -> Point {
-        self.flatten.point(if self.reversed { self.count() - 1 - index } else { index })
-    }
-
-    fn area(&self) -> f64 { self.twice_area * 0.5 }
-
-    fn advance(&mut self) -> Result<bool, &'static str> {
-        if let Some(index) = self.validation {
-            self.validation = match self.source.edge(index) {
-                Some(edge) if !finite_edge(edge) => return Err("coordinates"),
-                Some(_) => Some(index + 1),
-                None => None,
-            };
-            return Ok(false);
-        }
-        if self.flatten.status() == FlattenStatus::Pending {
-            if self.flatten.advance(1) == FlattenStatus::Refused { return Err("curve-tolerance-budget"); }
-            return Ok(false);
-        }
-        let count = self.count();
-        if self.measure < count {
-            let from = self.point(self.measure);
-            let to = self.point((self.measure + 1) % count);
-            self.bounds.add(from);
-            self.twice_area += from[0] * to[1] - to[0] * from[1];
-            self.measure += 1;
-            return Ok(false);
-        }
-        if count < 3 || (!self.reversed && self.area().abs() < 1e-6) { return Err("degenerate-contour"); }
-        if !self.reversed && self.area() <= 0.0 {
-            self.reversed = true;
-            self.measure = 0;
-            self.twice_area = 0.0;
-            return Ok(false);
-        }
-        Ok(true)
-    }
-
-    fn rectangle(&self) -> bool {
-        !self.flatten.curved() && self.count() == 4 && (0..4).all(|i| {
-            let p = self.point(i);
-            (p[0] == self.bounds.min[0] || p[0] == self.bounds.max[0])
-                && (p[1] == self.bounds.min[1] || p[1] == self.bounds.max[1])
-        })
-    }
-}
+type StockRing = CompiledRing<StockRegion>;
 
 enum RegionPhase {
     Measure,
@@ -146,12 +82,12 @@ impl StockPreparation {
         match (&mut self.phase, &mut self.ring) {
             (RegionPhase::Measure, slot @ None) => {
                 let source = StockRegion { problem: self.problem.clone(), sheet: self.sheet, region: self.region };
-                *slot = Some(StockRing::new(source, rules.tolerance)?);
+                *slot = Some(StockRing::new(source, rules.tolerance, true)?);
             }
             (RegionPhase::Measure, Some(ring)) => {
                 if !ring.advance()? { return Ok(None); }
                 if self.region == 0 {
-                    let clearance = (widest + if ring.flatten.curved() { rules.tolerance } else { 0.0 }).max(CONTACT);
+                    let clearance = (widest + if ring.curved() { rules.tolerance } else { 0.0 }).max(CONTACT);
                     self.stock = Some(Self::outline(sheet, ring, rules.guillotine, clearance)?);
                     if ring.rectangle() {
                         self.phase = RegionPhase::Retire;
@@ -170,12 +106,12 @@ impl StockPreparation {
                     let grade = self.region.checked_sub(zone_start).map(|zone| sheet.zones[zone].grade);
                     if grade.is_none() { stock.area -= ring.area(); }
                     let border = if self.region <= sheet.holes.len() { widest } else { 0.0 };
-                    let slack = if ring.flatten.curved() { rules.tolerance } else { 0.0 };
+                    let slack = if ring.curved() { rules.tolerance } else { 0.0 };
                     stock.obstacles.push(Obstacle { polygon, clearance: (border + slack).max(CONTACT), grade });
                 }
             }
             (RegionPhase::Retire, Some(ring)) => {
-                if !ring.flatten.retire_page() {
+                if !ring.retire_page() {
                     self.ring = None;
                     self.region += 1;
                     self.phase = RegionPhase::Measure;
@@ -188,7 +124,7 @@ impl StockPreparation {
 
     pub(super) fn retire_one(&mut self) -> bool {
         if let Some(ring) = &mut self.ring {
-            if ring.flatten.retire_page() { return true; }
+            if ring.retire_page() { return true; }
             self.ring = None;
             self.phase = RegionPhase::Measure;
             return true;

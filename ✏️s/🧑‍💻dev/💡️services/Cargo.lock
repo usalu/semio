@@ -16085,6 +16085,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-dsl-record",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",

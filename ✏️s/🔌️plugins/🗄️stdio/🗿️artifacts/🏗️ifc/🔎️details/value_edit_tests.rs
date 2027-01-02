@@ -73,7 +73,12 @@ fn neutral_native_edits_keep_original_custody_at_every_cancellation_prefix() {
     for case in fixture["cases"].as_array().unwrap() {
         let before = || IfcValue::from_value(dsl(&case["before"])).unwrap();
         let (result, stages) = edit(before(), event(&case["event"]), None);
-        assert_eq!(result.unwrap(), IfcValue::from_value(dsl(&case["after"])).unwrap());
+        let result = result.unwrap();
+        assert_eq!(result, IfcValue::from_value(dsl(&case["after"])).unwrap());
+        if let Some(inverse) = case.get("inverse") {
+            let (restored, _) = edit(result, event(inverse), None);
+            assert_eq!(restored.unwrap(), before());
+        }
         for prefix in 1..=stages {
             assert!(edit(before(), event(&case["event"]), Some(prefix)).0.is_none());
         }

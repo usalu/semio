@@ -1,0 +1,12 @@
+{
+  "type": "object", "additionalProperties": false, "required": ["cases"],
+  "properties": { "cases": { "type": "array", "minItems": 2, "items": {
+    "type": "object", "additionalProperties": false, "required": ["id", "input", "value", "output", "en", "de"],
+    "properties": {
+      "id": { "type": "string" },
+      "input": { "$ref": "#/$defs/draft" }, "output": { "$ref": "#/$defs/draft" },
+      "value": { "type": ["string", "null"] }, "en": { "type": "string" }, "de": { "type": "string" }
+    }
+  } } },
+  "$defs": { "draft": { "type": "object", "additionalProperties": false, "required": ["entityId", "name"], "properties": { "entityId": { "type": "string" }, "name": { "type": ["string", "null"] } } } }
+}

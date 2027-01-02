@@ -68,7 +68,14 @@ pub fn media_original_publication_parts_complete_physical_close(){
  let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let row=&corpus["closing"];
  for copy in row["copyWidths"].as_array().unwrap(){let copy=copy.as_u64().unwrap()as usize;let stock=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:134217728,maximum_capacity_bytes:268435456,maximum_release_bytes:536870912,maximum_depth:4096};
   let(mut caller,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),stock,media_snapshot_now_us,1500,32768));let(mut born,mut released)=(heap.requested_bytes,heap.released_bytes);let identity=caller.turn(stock,|cx|Ok(cx.original_recipient_identity())).unwrap();
-  let(parts,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(stock,|cx|{let(mut chunks,mut completion,mut credit)=(None,None,None);ArtifactOutputChunks::original_birth_admit(4096,&mut chunks,cx)?;ArtifactMediaExportCompletion::original_birth_admit(&mut completion,cx)?;ArtifactMediaExportCredit::original_birth_admit(4096,&mut credit,cx)?;let chunks=chunks.unwrap();let completion=completion.unwrap();let credit=credit.unwrap();chunks.push(row["payload"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect()).unwrap();chunks.seal().unwrap();let media_type=semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value};let mut result=Some(Ok(ArtifactMediaExportResult{media_type,schema:row["schema"].as_str().unwrap().into(),mime_type:row["mimeType"].as_str().unwrap().into(),chunks:chunks.clone()}));let mut published=false;assert!(completion.complete_original(&mut result,&mut published,cx).unwrap());assert!(result.is_none()&&published);credit.credit(5).unwrap();Ok(MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id:71,parent_document_id:"Original document 源".into(),operation_id:OperationId(31),base_revision:semio_framework_job::RevisionId(1),generation:Generation(9)},port:"港🌊".into(),retained_result:None,output_credit:credit,output_chunks:chunks,completion})}).unwrap());born+=heap.requested_bytes;released+=heap.released_bytes;
+  let(parts,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(stock,|cx|{let(mut chunks,mut completion,mut credit)=(None,None,None);ArtifactOutputChunks::original_birth_admit(4096,&mut chunks,cx)?;ArtifactMediaExportCompletion::original_birth_admit(&mut completion,cx)?;ArtifactMediaExportCredit::original_birth_admit(4096,&mut credit,cx)?;let chunks=chunks.unwrap();let completion=completion.unwrap();let credit=credit.unwrap();
+  let payload=row["payload"].as_array().unwrap();
+  assert_eq!(chunks.physical_progress(), (0,0));
+  chunks.declare_total(payload.len());
+  assert_eq!(chunks.physical_progress(), (0,payload.len() as u64));
+  chunks.push(payload.iter().map(|byte|byte.as_u64().unwrap()as u8).collect()).unwrap();
+  assert_eq!(chunks.physical_progress(), (payload.len() as u64,payload.len() as u64));
+  chunks.seal().unwrap();let media_type=semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value};let mut result=Some(Ok(ArtifactMediaExportResult{media_type,schema:row["schema"].as_str().unwrap().into(),mime_type:row["mimeType"].as_str().unwrap().into(),chunks:chunks.clone()}));let mut published=false;assert!(completion.complete_original(&mut result,&mut published,cx).unwrap());assert!(result.is_none()&&published);credit.credit(5).unwrap();Ok(MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id:71,parent_document_id:"Original document 源".into(),operation_id:OperationId(31),base_revision:semio_framework_job::RevisionId(1),generation:Generation(9)},port:"港🌊".into(),commit_window_id:Some("native-export-pane".into()),retained_result:None,output_credit:credit,output_chunks:chunks,completion})}).unwrap());born+=heap.requested_bytes;released+=heap.released_bytes;
   let(mut owner,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ControlledRetirement::new(parts).unwrap_or_else(|_|panic!("complete media parts support original controlled retirement")));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));caller.cancel().cancel_now();
   for turn in 0..32768{if owner.terminal_is_empty(){break}caller.turn(stock,|cx|{let before=cx.retained_progress();let narrow=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,..stock};let demand=owner.selected_demand(copy).unwrap();let loan=if demand.copy_bytes>copy{let fuel=cx.fuel_remaining();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(narrow,|same|close_original_effect_step(same,demand,|effect|owner.step(copy,effect)).map(|step|step.progress())));assert_eq!(result?,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(cx.retained_progress(),before);assert_eq!(cx.fuel_remaining(),fuel);RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes,..narrow}}else{narrow};let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(loan,|same|close_original_effect_step(same,demand,|effect|owner.step(copy,effect)).map(|step|step.progress())));let effects=result?;assert_eq!((heap.requested_bytes,heap.released_bytes),(effects.retained_capacity_bytes,effects.released_bytes));assert_eq!(cx.retained_progress(),before.checked_add(effects)?);born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<32767,"original queued media close stalled copy={copy} progress={:?} fuel={} demand={demand:?} loan={loan:?}",effects,cx.fuel_remaining());assert_eq!(cx.original_recipient_identity(),identity);Ok(())}).unwrap();}assert!(owner.terminal_is_empty());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
   for turn in 0..128{if caller.terminal_is_empty(){break}let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.retire_step(stock));let effects=result.unwrap().progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(effects.retained_capacity_bytes,effects.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<127)}assert!(caller.terminal_is_empty());assert_eq!(born,released);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(caller));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
@@ -86,7 +93,7 @@ pub fn media_original_output_cold_birth_and_close(){
   for denied in row["cases"].as_array().unwrap().iter().filter(|case|case["expected"]==false){let loan=RetainedCloneGrant{maximum_items:denied["items"].as_u64().unwrap()as usize,maximum_capacity_bytes:denied["capacityBytes"].as_u64().unwrap()as usize,maximum_copy_bytes:denied["copyBytes"].as_u64().unwrap()as usize,maximum_depth:denied["depth"].as_u64().unwrap()as usize,..phase};caller.turn(stock,|cx|{let before=cx.retained_progress();let fuel=cx.fuel_remaining();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(loan,|same|{match lane{0=>{let _=ArtifactOutputChunks::original_birth_admit(maximum,&mut chunks,same)?;Ok(chunks.is_none())},1=>{let _=ArtifactMediaExportCompletion::original_birth_admit(&mut completion,same)?;Ok(completion.is_none())},_=>{let _=ArtifactMediaExportCredit::original_birth_admit(maximum,&mut credit,same)?;Ok(credit.is_none())}}}));assert!(result?);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(cx.retained_progress(),before);assert_eq!(cx.fuel_remaining(),fuel);Ok(())}).unwrap();}
   caller.turn(stock,|cx|{let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|->Result<(),semio_framework_job::OriginalTurnFailure>{match lane{0=>{ArtifactOutputChunks::original_birth_admit(maximum,&mut chunks,same)?;},1=>{ArtifactMediaExportCompletion::original_birth_admit(&mut completion,same)?;},_=>{ArtifactMediaExportCredit::original_birth_admit(maximum,&mut credit,same)?;}}Ok(())}));result?;let after=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert_eq!(cx.original_recipient_identity(),identity);Ok(())}).unwrap();
  }
- let parts=semio_plugin_document_media::media_export::MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id:71,parent_document_id:String::new(),operation_id:OperationId(7146),base_revision:semio_framework_job::RevisionId(1),generation:Generation(17)},port:String::new(),retained_result:None,output_credit:credit.unwrap(),output_chunks:chunks.unwrap(),completion:completion.unwrap()};let(mut close,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ControlledRetirement::new(parts).unwrap_or_else(|_|panic!("original admitted output owners have exact terminal retirement")));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+ let parts=semio_plugin_document_media::media_export::MediaExportOwnedParts{handle:ArtifactMediaExportHandle{app_instance_id:71,parent_document_id:String::new(),operation_id:OperationId(7146),base_revision:semio_framework_job::RevisionId(1),generation:Generation(17)},port:String::new(),commit_window_id:None,retained_result:None,output_credit:credit.unwrap(),output_chunks:chunks.unwrap(),completion:completion.unwrap()};let(mut close,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ControlledRetirement::new(parts).unwrap_or_else(|_|panic!("original admitted output owners have exact terminal retirement")));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
  for turn in 0..256{if close.terminal_is_empty(){break}caller.turn(stock,|cx|{let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|close_original_effect_step(same,close.selected_demand(phase.maximum_copy_bytes)?,|effect|close.step(phase.maximum_copy_bytes,effect)).map(|step|step.progress())));let progress=result?;assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));assert_eq!(cx.retained_progress(),before.checked_add(progress)?);born+=heap.requested_bytes;released+=heap.released_bytes;assert_eq!(cx.original_recipient_identity(),identity);assert!(turn<255);Ok(())}).unwrap();}assert!(close.terminal_is_empty());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(close));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
  for turn in 0..128{if caller.terminal_is_empty(){break}let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.retire_step(phase));let progress=result.unwrap().progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<127)}assert!(caller.terminal_is_empty());assert_eq!(born,released);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(caller));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 }
@@ -155,3 +162,61 @@ pub fn media_original_completion_result_receiving_and_physical_close(){crate::me
 pub fn media_original_handle_receiving_and_physical_close(){crate::media_publication_tests_host::original_tests::original_handle_receiving_and_physical_close()}
 
 pub fn media_original_download_receiving_chunk_and_physical_close(){crate::media_publication_tests_host::original_tests::original_download_receiving_chunk_and_physical_close()}
+
+/// 🧪️ Distinguishes equal wire revision prefixes from exact document and window authority.
+#[cfg_attr(test, test)]
+pub fn media_export_commit_requires_exact_document_and_window_authority() {
+    use semio_plugin_decl_app::media_contract::WindowConfigAuthorityIdentity;
+    use semio_plugin_document_media::media_export::{MediaExportCommitWitness, MediaExportWindowStamp};
+
+    fn revision(value: &serde_json::Value) -> [u8; 32] {
+        let hex = value.as_str().unwrap();
+        assert_eq!(hex.len(), 64);
+        std::array::from_fn(|index| u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).unwrap())
+    }
+
+    let authorities = [WindowConfigAuthorityIdentity::issue().unwrap(), WindowConfigAuthorityIdentity::issue().unwrap()];
+    let stamp = |value: &serde_json::Value| {
+        if value.is_null() { return None; }
+        let kind = match value["kind"].as_str().unwrap() { "ifc" => "ifc", "other" => "other", _ => unreachable!() };
+        let authority = match value["authority"].as_str().unwrap() {
+            "authority-a" => authorities[0], "authority-b" => authorities[1], _ => unreachable!(),
+        };
+        Some(MediaExportWindowStamp { kind, generation: value["generation"].as_u64().unwrap(), revision: revision(&value["revision"]), authority })
+    };
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/export-fence-cases.json")).unwrap();
+    for row in corpus.as_array().unwrap() {
+        let captured = &row["captured"];
+        let current = &row["current"];
+        let witness = MediaExportCommitWitness {
+            revision: revision(&captured["revision"]), generation: captured["generation"].as_u64().unwrap(), window: stamp(&captured["window"]),
+        };
+        let current_window = current["window"]["id"].as_str().zip(stamp(&current["window"]));
+        assert_eq!(
+            witness.matches(revision(&current["revision"]), current["generation"].as_u64().unwrap(), captured["window"]["id"].as_str(), current_window),
+            row["expected"].as_bool().unwrap(), "{}", row["id"],
+        );
+    }
+}
+
+/** 🚦️ Holds a cancelled download until its original poll can close or acknowledge it. */
+#[cfg_attr(test,test)]
+pub fn media_download_completion_retains_original_poll_after_cancellation() {
+    use semio_plugin_document_media::media_export::MediaDownloadCompletion as Phase;
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/download-cancellation.json")).unwrap();
+    let phase = |value: &serde_json::Value| match value.as_str().unwrap() {
+        "idle" => Phase::Idle,
+        "pending" => Phase::Pending,
+        "cancelled" => Phase::Cancelled,
+        _ => panic!("unknown download phase"),
+    };
+    for row in corpus["cases"].as_array().unwrap() {
+        let mut current = phase(&row["before"]);
+        let exact = row["exact"].as_bool().unwrap();
+        let was_waiting = current.awaits_original_poll();
+        assert_eq!(current.cancel_pending(exact), was_waiting && exact, "{}", row["id"]);
+        assert!(current == phase(&row["after"]), "{}", row["id"]);
+        assert_eq!(current.awaits_original_poll(), was_waiting, "{}", row["id"]);
+        assert_eq!(current.refuses_publication(row["posted"].as_bool().unwrap(), row["recipient"].as_bool().unwrap()), row["refuses"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}

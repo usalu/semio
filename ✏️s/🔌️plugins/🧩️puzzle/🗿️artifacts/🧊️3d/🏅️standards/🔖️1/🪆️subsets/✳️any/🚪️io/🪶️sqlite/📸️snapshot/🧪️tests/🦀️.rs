@@ -14,7 +14,7 @@ fn specimen(word: u64) -> Puzzle3dSnapshot {
     let mut s = Puzzle3dSnapshot::default();
     s.schema = String::new();
     s.domain = "literal\0😀".into();
-    s.objects.push(Puzzle3dObject {
+    s.objects.push(Puzzle3dObject { representation_id: Some("representation-😀".into()),
         id: String::new(),
         label: Some(String::new()),
         object_kind: Some("unresolved".into()),

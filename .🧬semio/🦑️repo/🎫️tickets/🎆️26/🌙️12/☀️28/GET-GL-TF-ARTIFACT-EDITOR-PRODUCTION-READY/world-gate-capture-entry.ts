@@ -1,0 +1,20 @@
+import type { events } from "@react-three/fiber";
+import { Box3, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three";
+import { createWorldPickGateV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.ts";
+import { worldCanvasActorEventsV1 } from "../../../../../../../🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🛑️events/🟦️.ts";
+
+const source=document.querySelector<HTMLElement>("#source")!, calls:string[]=[];
+const camera=new PerspectiveCamera(60,1,.1,100); camera.updateProjectionMatrix();camera.updateMatrixWorld();
+const gate=createWorldPickGateV1();gate.bindView(camera,()=>source.getBoundingClientRect());
+let phase:"pending"|"ready"="ready", releases=0;
+gate.register({snapshot:()=>({state:phase,generation:1,current:true,bounds:new Box3(new Vector3(-1,-1,-3),new Vector3(1,1,-2)),matrixWorld:new Matrix4(),fallback:false}),start(){}});
+gate.setCancelCapture(id=>{if(!source.hasPointerCapture(id))return false;calls.push("cancel");source.releasePointerCapture(id);releases++;return true;});
+const state:any={camera,raycaster:new Raycaster(),pointer:new Vector2(),size:{width:300,height:200},internal:{interaction:[],hovered:new Map(),capturedMap:new Map(),initialClick:[0,0],initialHits:[],lastEvent:{current:null}},onPointerMissed:()=>calls.push("miss")};
+state.set=(f:any)=>Object.assign(state,typeof f==="function"?f(state):f);
+const store:any={getState:()=>state,setState:state.set};
+const manager=worldCanvasActorEventsV1(gate)(store) as ReturnType<typeof events>;state.events=manager;
+const object=new Mesh();object.raycast=(r,h)=>h.push({distance:5,point:r.ray.at(5,new Vector3()),object});
+(object as any).__r3f={root:store,eventCount:4,handlers:{onPointerDown:(e:any)=>{calls.push("down");e.target.setPointerCapture(e.pointerId);},onPointerUp:()=>calls.push("up"),onPointerMove:()=>calls.push("move"),onClick:()=>calls.push("click")}};
+state.internal.interaction=[object];manager.connect!(source);
+source.addEventListener("lostpointercapture",(event:PointerEvent)=>{calls.push("lost");requestAnimationFrame(()=>requestAnimationFrame(()=>gate.retireCapture(event.pointerId)));});
+(window as any).captureHarness={calls,setPhase:(value:"pending"|"ready")=>phase=value, captured:()=>state.internal.capturedMap.size,releases:()=>releases,has:(id:number)=>source.hasPointerCapture(id)};

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "authored",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": true
+  },
+  {
+    "id": "ordinary-extension",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "example.widget",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "wrong-root",
+    "rootRole": "group",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "wrong-form-key",
+    "rootRole": "form",
+    "rootKey": "other",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "nested",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": false,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "non-leaf",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 1,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "bound",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 1,
+    "hidden": false
+  },
+  {
+    "id": "other-key",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "control",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  }
+]

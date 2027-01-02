@@ -1,0 +1,9 @@
+# Native clipboard outcome parity
+
+Native WGPU clipboard publication currently acknowledges submission rather than completion. `NativeWorkspaceClipboard::advance` transitions `Submitted` to `Idle` on the next step, while the `Write` recipient in `scene-intents-and-clipboard/🦀️.rs` discards successful completion and only records a fault on failure. Consequently neither outcome can be truthfully shown for a specific export today.
+
+The existing `WorkspaceClipboardToken` mailbox in `ui/🎯️targets/🧊️wgpu/📥️input/📋️workspace-read/🦀️.rs` already correlates an asynchronous worker result with the original operation, generation and source epoch. It currently only admits reads and shares one fixed slot. A complete write implementation must retain the write payload until admission, extend this mailbox to writes, wait for the worker result, and retire the slot after completion or cancellation. The current close order in `runtime-apply/🦀️.rs` closes the native publication before draining clipboard I/O; cancellation must therefore be redesigned along with that extension.
+
+The shell does have an existing notice surface: `chrome.show_transient_notice` in the `Effect::Notify` branch of `window-actions/⚙️settings-and-dock-persistence/🦀️.rs`. A truthful notice additionally needs the initiating session/window guard and owned format and locale snapshot, since `workspace_clipboard` and active preferences can change while the worker runs. Existing held continuations carry a session guard only when later effects exist; a final clipboard effect does not guarantee such a continuation.
+
+No native change was made: a partial mailbox extension would not preserve cancellation, source ownership, or a truthful notice. Native outcome parity remains open; browser outcome handling has separate coverage in `svg-clipboard-failure-audit.md`.

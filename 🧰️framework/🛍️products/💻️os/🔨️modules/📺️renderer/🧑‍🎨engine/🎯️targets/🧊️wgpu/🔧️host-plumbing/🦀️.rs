@@ -27,3 +27,7 @@ pub mod native_launch;
 pub mod native_io;
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_renderer_wgpu_host_base::{renderer_worker_pool, RENDERER_IO_WAKE};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/🦀️.rs"]
+pub mod replay_vocabulary;

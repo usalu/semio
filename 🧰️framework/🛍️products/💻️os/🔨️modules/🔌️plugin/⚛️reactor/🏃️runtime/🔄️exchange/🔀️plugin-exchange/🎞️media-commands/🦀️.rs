@@ -85,6 +85,7 @@ pub(super) async fn arm_poll_media_export(
             detail: String::new(),
             descriptor: Vec::new(),
         }),
+        ArtifactMediaExportPoll::AppRefused(refusal) => push_app_fault(frames, Some(seq), refusal.into_fault()).await,
         ArtifactMediaExportPoll::Failed(detail) => frames.push(protocol::AppFrame::MediaExportStatus {
             in_reply_to: seq,
             handle: media_export_handle_into_wire(handle),

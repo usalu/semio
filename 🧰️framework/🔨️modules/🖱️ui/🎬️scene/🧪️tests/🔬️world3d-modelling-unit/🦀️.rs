@@ -339,6 +339,30 @@ fn sub_element_paint_lets_a_token_override_exactly_its_granularity() {
 }
 
 #[test]
+fn section_normals_are_scale_invariant_and_degenerate_normals_are_refused() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.json")).unwrap();
+    let origin: World3dVec3 = serde_json::from_value(fixture["origin"].clone()).unwrap();
+    let direction: World3dVec3 = serde_json::from_value(fixture["direction"].clone()).unwrap();
+    let length = direction.iter().map(|component| component * component).sum::<f64>().sqrt();
+    for normal in fixture["normals"].as_array().unwrap() {
+        let section = World3dSection::new(origin, serde_json::from_value(normal.clone()).unwrap());
+        assert!(section.validate().is_ok());
+        let unit = section.unit_normal();
+        let plane = section.clip_plane();
+        for axis in 0..3 {
+            near(unit[axis], direction[axis] / length, 1e-12, "section normal");
+            near(plane[axis], -unit[axis], 1e-12, "section plane");
+        }
+        near(plane[3], 0.0, 1e-12, "section plane constant");
+        let offset = World3dSection::new([1.0, 2.0, 3.0], section.normal).clip_plane();
+        near(offset[3], unit[0] + 2.0 * unit[1] + 3.0 * unit[2], 1e-12, "offset plane constant");
+    }
+    for normal in [[0.0; 3], [f64::NAN, 1.0, 0.0], [f64::INFINITY, 0.0, 0.0]] {
+        assert!(World3dSection::new(origin, normal).validate().is_err());
+    }
+}
+
+#[test]
 fn a_section_unit_normal_points_to_the_removed_side() {
     let section = World3dSection::new([1.0, 2.0, 3.0], [0.0, 0.0, 2.0]);
     assert_eq!(section.unit_normal(), [0.0, 0.0, 1.0]);

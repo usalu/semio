@@ -4,8 +4,7 @@ import { useCallback, useEffect, type KeyboardEvent, type MouseEvent } from "../
 import { useTranslation, useUiKeybindingsByControlId } from "@semio-tech/ui-react";
 import { contextPickV1, useAppKeybindingsByActionId, useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import type { useSceneState } from "../🔶️scene/🟦️.tsx";
-import { attachTouchContextMenuV1 } from "../../👆️long-press/🟦️.ts";
-import { WORLD3D_SUGGESTIONS_LONG_PRESS_V1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
+import { attachTouchContextMenuV1, EDITOR_TOUCH_MENU_PRESS_V1 } from "../../👆️long-press/🟦️.ts";
 import { canvasFitShortcutPolicyV1, canvasViewMenuRowsV1 } from "../🧭️navigation/🟦️.ts";
 import type { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
 import { canvasContextClearV1 } from "../🎯️local-select/🟦️.ts";
@@ -88,7 +87,7 @@ export function useContextMenu({ sessionRef, requestContextMenu, node, mapContex
   const mounted = node.canvas2d != null;
   useEffect(() => {
     if (!mounted || !containerRef.current) return;
-    return attachTouchContextMenuV1(containerRef.current, WORLD3D_SUGGESTIONS_LONG_PRESS_V1);
+    return attachTouchContextMenuV1(containerRef.current, EDITOR_TOUCH_MENU_PRESS_V1);
   }, [containerRef, mounted]);
 
   return { onContextMenu, onContextMenuKey };

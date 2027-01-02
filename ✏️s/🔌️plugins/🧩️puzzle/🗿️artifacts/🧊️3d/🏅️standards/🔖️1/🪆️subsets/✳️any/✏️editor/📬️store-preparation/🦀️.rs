@@ -2,6 +2,8 @@
 
 use super::*;
 
+use semio_s_artifact_puzzle_3d_mutations_object::change_object_mesh::validation::RepresentationValidation;
+
 //#region 📬️StorePreparation
 const PUZZLE3D_CONFIG_STORE_MAXIMUM_BYTES: usize = 32_768;
 
@@ -222,6 +224,7 @@ pub(super) struct Puzzle3dArtifactStorePreparation {
     pub(super) phase: u8,
     cancelled: bool,
     last_work: u64,
+    validation: Option<RepresentationValidation>,
 }
 
 impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Puzzle3dPlaySnapshot, Puzzle3dMutation> for Puzzle3dArtifactStorePreparationFactory {
@@ -269,7 +272,8 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFacto
             Ok(progress) => progress,
             Err(error) => return Err((error, request)),
         };
-        Ok((Box::new(Puzzle3dArtifactStorePreparation { owners: store::OneItemOwners::from_request(request), checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(), completed_bytes: 0, phase: 0, cancelled: false, last_work: 0 }), progress))
+        let validation = matches!(&request.mutation, Puzzle3dMutation::ChangeObjectMesh(value) if value.new_representation_id.is_some()).then(RepresentationValidation::default);
+        Ok((Box::new(Puzzle3dArtifactStorePreparation { owners: store::OneItemOwners::from_request(request), checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(), completed_bytes: 0, phase: 0, cancelled: false, last_work: 0, validation }), progress))
     }
 }
 
@@ -302,7 +306,7 @@ impl Puzzle3dArtifactStorePreparation {
                 *self.owners.candidate = Some((post, inverse, mutation));
                 self.completed_bytes = 1;
                 self.phase = 1;
-                self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor: 1, completed_items: 1, completed_bytes: self.completed_bytes as u64, digest: [0; 32] };
+                self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor: self.checkpoint.cursor.saturating_add(1), completed_items: self.checkpoint.completed_items.saturating_add(1), completed_bytes: self.completed_bytes as u64, digest: [0; 32] };
                 Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Progress(self.checkpoint, RetainedCloneProgress::default()))
             }
             1 => {
@@ -319,7 +323,7 @@ impl Puzzle3dArtifactStorePreparation {
                     }
                 };
                 self.phase = 2;
-                self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor: 2, completed_items: 2, completed_bytes: self.completed_bytes as u64, digest: prepared.edit_digest() };
+                self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor: self.checkpoint.cursor.saturating_add(1), completed_items: self.checkpoint.completed_items.saturating_add(1), completed_bytes: self.completed_bytes as u64, digest: prepared.edit_digest() };
                 *self.owners.prepared = Some(prepared);
                 Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, RetainedCloneProgress::default()))
             }
@@ -329,7 +333,36 @@ impl Puzzle3dArtifactStorePreparation {
 }
 
 impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Puzzle3dPlaySnapshot, Puzzle3dMutation> for Puzzle3dArtifactStorePreparation {
-    fn advance(&mut self, _body: usize, grant: store::os_store::one_item::ArtifactStoreOneItemGrant, _receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> { Ok(self.advance_prepared(grant)?) }
+    fn advance(&mut self, _body: usize, grant: store::os_store::one_item::ArtifactStoreOneItemGrant, receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+        use store::os_store::one_item::ArtifactStoreOneItemPreparationStep as Step;
+        self.last_work = 0;
+        if self.validation.is_some() {
+            if !grant.permits_one() || self.cancelled || self.owners.is_closing() { return Ok(Step::Blocked); }
+            let base = self.owners.base.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("Puzzle3D representation validation lost its base"))?;
+            let mutation = match self.owners.mutation.as_ref() { Some(Puzzle3dMutation::ChangeObjectMesh(value)) => value, _ => return Err(semio_framework_value::ValueError::invariant("Puzzle3D representation validation lost its mutation").into()) };
+            let mut budget = receiving.available_work_hint().map(|available| available.min(64)).unwrap_or(1);
+            if budget == 0 { return Ok(Step::Blocked); }
+            if !receiving.prepare_work(budget)? {
+                if budget == 1 || !receiving.prepare_work(1)? { return Ok(Step::Blocked); }
+                budget = 1;
+            }
+            let mut work = 0_u64;
+            let result = loop {
+                work += 1;
+                match self.validation.as_mut().expect("validated owner").step(base.get().typed(), mutation) {
+                    Ok(false) if work < budget => {},
+                    other => break other,
+                }
+            };
+            self.last_work = work;
+            receiving.commit_work(u128::from(work))?;
+            if result? { self.validation = None; }
+            self.checkpoint.cursor = self.checkpoint.cursor.saturating_add(1);
+            self.checkpoint.completed_items = self.checkpoint.completed_items.saturating_add(1);
+            return Ok(Step::Progress(self.checkpoint, Default::default()));
+        }
+        Ok(self.advance_prepared(grant)?)
+    }
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }

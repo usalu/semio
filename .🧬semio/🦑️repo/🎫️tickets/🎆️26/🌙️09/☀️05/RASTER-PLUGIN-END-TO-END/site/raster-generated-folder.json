@@ -1,0 +1,89 @@
+{
+  "documentId": "generated-catalog-fixture",
+  "schema": "raster/native",
+  "name": "Generated Raster",
+  "surface": {
+    "pluginId": "raster",
+    "appId": "raster"
+  },
+  "admittedAtMs": 500,
+  "cases": [
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "none",
+      "published": true,
+      "writes": 1
+    },
+    {
+      "existing": "exact",
+      "ack": "none",
+      "change": "none",
+      "published": true,
+      "writes": 0
+    },
+    {
+      "existing": "renamed",
+      "ack": "none",
+      "change": "none",
+      "published": true,
+      "writes": 0
+    },
+    {
+      "existing": "foreign",
+      "ack": "none",
+      "change": "none",
+      "published": false,
+      "writes": 0
+    },
+    {
+      "existing": "none",
+      "ack": "none",
+      "change": "none",
+      "published": false,
+      "writes": 1
+    },
+    {
+      "existing": "none",
+      "ack": "foreign",
+      "change": "none",
+      "published": false,
+      "writes": 1
+    },
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "wrong-path",
+      "published": false,
+      "writes": 0
+    },
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "wrong-id",
+      "published": false,
+      "writes": 0
+    },
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "non-pending",
+      "published": false,
+      "writes": 0
+    },
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "invalid-json",
+      "published": false,
+      "writes": 0
+    },
+    {
+      "existing": "none",
+      "ack": "exact",
+      "change": "unready",
+      "published": false,
+      "writes": 0
+    }
+  ]
+}

@@ -1,38 +1,59 @@
-import schema from "./🔣️.json" with {type:"json"};
+/** 🫀️ Gives both renderers bounded, cancellable descriptor reads and reports progress without extending the overall deadline. */
+import schema from "./🔣️.json" with { type: "json" };
 
-const policy=schema["x-semio-admission"];
+const DEFAULT_IDLE_MS = schema["x-semio-admission"].descriptorReadIdleMilliseconds;
+const DEFAULT_DEADLINE_MS = schema["x-semio-admission"].descriptorReadMaximumMilliseconds;
 
-/** 🫀️ Bounds each descriptor read while allowing healthy payload progress. */
-export async function withDescriptorLivenessV1<T>(
-  read:(signal:AbortSignal,progress:()=>void)=>Promise<T>,
-  owner?:AbortSignal,
-):Promise<T> {
-  owner?.throwIfAborted();
-  const controller=new AbortController();
-  const abort=()=>controller.abort(owner?.reason);
-  const expire=()=>controller.abort(Error("plugin-catalog-invalid: descriptor read timed out"));
-  owner?.addEventListener("abort",abort,{once:true});
-  let idle:ReturnType<typeof setTimeout>;
-  const progress=()=>{
-    clearTimeout(idle);
-    if(!controller.signal.aborted)idle=setTimeout(expire,policy.descriptorReadIdleMilliseconds);
+type DescriptorLiveness = {
+  readonly idleMs?: number;
+  readonly deadlineMs?: number;
+  readonly onProgress?: () => void;
+};
+
+/** 🧭️ Aborts a reader on cancellation, inactivity or overall deadline even if it ignores its signal. */
+export async function withDescriptorLivenessV1<Result>(
+  read: (signal: AbortSignal, progress: () => void) => Promise<Result>,
+  parent?: AbortSignal,
+  { idleMs = DEFAULT_IDLE_MS, deadlineMs = DEFAULT_DEADLINE_MS, onProgress }: DescriptorLiveness = {},
+): Promise<Result> {
+  parent?.throwIfAborted();
+  const controller = new AbortController();
+  const forwardCancellation = () => controller.abort(parent?.reason);
+  const timeout = (detail: string) => controller.abort(new Error(`plugin-catalog-invalid: descriptor ${detail}`));
+  let finished = false;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const refresh = () => {
+    if (finished || controller.signal.aborted) return;
+    if (idleMs < deadlineMs) {
+      clearTimeout(idle);
+      idle = setTimeout(() => timeout("idle timeout"), idleMs);
+    }
   };
-  idle=setTimeout(expire,policy.descriptorReadIdleMilliseconds);
-  const maximum=setTimeout(expire,policy.descriptorReadMaximumMilliseconds);
-  let onAbort:()=>void=()=>{};
-  const cancelled=new Promise<never>((_,reject)=>{
-    onAbort=()=>reject(controller.signal.reason);
-    controller.signal.addEventListener("abort",onAbort,{once:true});
+  let abort: (() => void) | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    abort = () => reject(controller.signal.reason);
+    controller.signal.addEventListener("abort", abort, { once: true });
   });
+  const absolute = setTimeout(() => timeout("deadline"), deadlineMs);
+  parent?.addEventListener("abort", forwardCancellation, { once: true });
+  refresh();
   try {
-    return await Promise.race([cancelled,Promise.resolve().then(()=>{
-      controller.signal.throwIfAborted();
-      return read(controller.signal,progress);
-    })]);
+    return await Promise.race([
+      Promise.resolve().then(() => {
+        controller.signal.throwIfAborted();
+        return read(controller.signal, () => {
+          if (finished || controller.signal.aborted) return;
+          refresh();
+          onProgress?.();
+        });
+      }),
+      cancelled,
+    ]);
   } finally {
+    finished = true;
     clearTimeout(idle);
-    clearTimeout(maximum);
-    owner?.removeEventListener("abort",abort);
-    controller.signal.removeEventListener("abort",onAbort);
+    clearTimeout(absolute);
+    parent?.removeEventListener("abort", forwardCancellation);
+    if (abort) controller.signal.removeEventListener("abort", abort);
   }
 }

@@ -249,6 +249,7 @@ pub fn pointer_interaction(shell: ShellState, input: InputState<ActionDescriptor
         pointer_down: false,
         pointer_button: 0,
         pointer_capture: PointerCapture::default(),
+        pending_board_pointer: None,
         modifiers: PointerModifiers::default(),
         space_pressed: false,
         wheel_zoom_deadline_ms: 0.0,

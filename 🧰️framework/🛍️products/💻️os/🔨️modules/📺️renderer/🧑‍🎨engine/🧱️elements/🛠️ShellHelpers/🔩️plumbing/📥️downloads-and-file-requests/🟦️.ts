@@ -29,7 +29,9 @@ export function downloadMediaExport(filename: string, mimeType: string, data: st
 /** 📥️ Delivers one native byte array as an anchor download. */
 export function downloadMediaExportBytes(filename: string, mimeType: string, bytes: Uint8Array): void {
   if (typeof document === "undefined") return;
-  downloadMediaExportBlob(filename, new Blob([bytes.slice()], { type: mimeType }));
+  const { buffer, byteOffset, byteLength } = bytes;
+  const part = buffer instanceof ArrayBuffer ? new Uint8Array(buffer, byteOffset, byteLength) : bytes.slice();
+  downloadMediaExportBlob(filename, new Blob([part], { type: mimeType }));
 }
 
 /** 🧾️ Keeps the anchored Blob alive through a complete browser download handoff. */

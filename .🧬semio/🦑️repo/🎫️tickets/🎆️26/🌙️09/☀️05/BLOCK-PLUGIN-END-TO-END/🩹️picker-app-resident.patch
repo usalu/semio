@@ -1,0 +1,80 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧭️runtime.rs
+@@ -22,12 +22,13 @@
+ pub struct OriginalMediaAdmission {
+     pub picker: RawMediaPicker,
+     pending_receipt: Option<OriginalMediaWireLoan>,
++    resident: Option<super::picker_poll_hold::PickerPollHold>,
+     mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
+     mounted_page_acknowledged: bool,
+ }
+ 
+ impl OriginalMediaAdmission {
+-    pub fn empty() -> Self { Self { picker: RawMediaPicker::empty(), pending_receipt: None, mounted_origin:None, mounted_page_acknowledged:false } }
++    pub fn empty() -> Self { Self { picker: RawMediaPicker::empty(), pending_receipt: None, resident: None, mounted_origin:None, mounted_page_acknowledged:false } }
+ 
+     /// 📮️ Admits the exact retained result produced by the mounted application.
+     pub fn admit_issued(
+@@ -62,9 +63,10 @@
+         cx.retained_progress().checked_add(progress)?;self.mounted_page_acknowledged=true;cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(true)
+     }
+ 
+-    pub fn terminal_is_empty(&self) -> bool { self.picker.terminal_is_empty() && self.pending_receipt.is_none() && self.mounted_origin.is_none() }
++    pub fn terminal_is_empty(&self) -> bool { self.picker.terminal_is_empty() && self.pending_receipt.is_none() && self.resident.is_none() && self.mounted_origin.is_none() }
+ 
+     pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if !self.close_resident(cx)? { return Ok(false); }
+         if let Some(loan) = self.pending_receipt.as_ref() {
+             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<OriginalMediaWireLoan>>(),
+                 released_bytes: receipt_capacity(loan), ..Default::default() };
+@@ -88,6 +90,9 @@
+     pub fn control(
+         &mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>,
+     ) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
++        if self.resident.is_some() {
++            if !matches!(&event.control, OriginalMediaWireControl::Cancel) || !self.close_resident(cx)? { return Ok(None); }
++        }
+         if matches!(&event.control,OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)){return self.custody_control(event,live,cx)}
+         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+         let (command, phase) = match &event.control {
+@@ -136,6 +141,7 @@
+     pub fn poll(
+         &mut self, live: Option<&RawLiveDocument<'_>>, format_closed: bool, cx: &mut StepContext<'_>,
+     ) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
++        if self.resident.is_some() { return Ok(None); }
+         let Some(issued) = self.picker.issued_loan() else { return Ok(None); };
+         if !self.picker.receipt_due() { return Ok(None); }
+         if self.pending_receipt.is_none() { self.pending_receipt = receipt_home(issued, cx)?; }
+@@ -144,6 +150,32 @@
+         let ack = self.picker.poll(active.loan(), format_closed, cx)?;
+         Ok(ack.map(|ack| receipt(self.pending_receipt.take().expect("funded raw continuation receipt"), ack)))
+     }
++
++    /// 📮️ Advances the original picker into its Source-bound resident ACK without transferring it.
++    pub fn advance_resident(&mut self, live: Option<&RawLiveDocument<'_>>, format_closed: bool, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if self.resident.is_none() && !self.picker.receipt_due() { return Ok(false); }
++        let Some(issued) = self.picker.issued_loan() else { return Ok(false); };
++        if self.resident.is_none() {
++            if self.pending_receipt.is_none() { self.pending_receipt = receipt_home(issued, cx)?; }
++            if self.pending_receipt.is_none() { return Ok(false); }
++            if !super::picker_poll_hold::PickerPollHold::admit(&mut self.pending_receipt, &mut self.resident, cx)? { return Ok(false); }
++        }
++        let current = current_root(issued, live);
++        let resident = self.resident.as_mut().expect("paid resident hold");
++        self.picker.poll_held_prepare_ack(current.loan(), format_closed, resident, cx)
++    }
++
++    fn close_resident(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let Some(resident) = self.resident.as_mut() else { return Ok(true); };
++        if !resident.begin_close(cx)? { return Ok(false); }
++        if !resident.terminal_is_empty() { resident.close_step(cx)?; return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<super::picker_poll_hold::PickerPollHold>>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.resident.take(); Ok(true)
++    }
++
++    #[cfg(test)]
++    fn resident_ack(&self) -> Option<&OriginalMediaWireAck> { self.resident.as_ref().and_then(|resident| resident.prepared_ack()) }
+ 
+     /// 🖼️ Emits a ready page only for the exact opted-in completion crossing.
+     pub fn preview_control(&mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {

@@ -1294,7 +1294,7 @@ impl ArtifactEditor for Block5dPlayApp {
         let labels = block5d_labels(view_state);
         let node = match body_key {
             board::BLOCK5D_BODY_BOARD => board::render(doc.snapshot, labels)?,
-            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, &[], _cfg.snapshot.camera.as_ref())?,
+            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, &[], _cfg.snapshot.camera.as_ref(), doc.committed_render_operation().map(|operation| operation.canonical_base_revision))?,
             document_panel::BLOCK5D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK5D_BODY_ARTIFACT))?,
             inspection_panel::BLOCK5D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK5D_BODY_INSPECTOR))?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
@@ -1317,7 +1317,7 @@ impl ArtifactEditor for Block5dPlayApp {
         let ids = &interaction.selection(BLOCK5D_INTERACTION_GRIP).ids;
         let labels = block5d_labels(view_state);
         let rendered = match body_key {
-            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, ids, cfg.snapshot.camera.as_ref()).map(semio_plugin::built_to_component_tree),
+            world::BLOCK5D_BODY_WORLD => world::render_with_camera(doc.snapshot, labels, ids, cfg.snapshot.camera.as_ref(), doc.committed_render_operation().map(|operation| operation.canonical_base_revision)).map(semio_plugin::built_to_component_tree),
             board::BLOCK5D_BODY_BOARD => board::render_kept(doc.snapshot, labels, ids, &crate::board_view::current(cfg)).map(semio_plugin::built_to_component_tree),
             document_panel::BLOCK5D_BODY_ARTIFACT => document_panel::render_with_selection(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK5D_BODY_ARTIFACT), ids).map(semio_plugin::built_to_component_tree),
             inspection_panel::BLOCK5D_BODY_INSPECTOR => inspection_panel::render_with_selection(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK5D_BODY_INSPECTOR), ids).map(semio_plugin::built_to_component_tree),

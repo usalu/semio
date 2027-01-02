@@ -1,0 +1,34 @@
+[
+  {
+    "name": "svg-preserve",
+    "root": "xml:space=\"preserve\"",
+    "group": "",
+    "text": "  A   B  ",
+    "expected": "  A   B  ",
+    "preserve": true
+  },
+  {
+    "name": "group-preserve",
+    "root": "",
+    "group": "xml:space=\"preserve\"",
+    "text": "  A   B  ",
+    "expected": "  A   B  ",
+    "preserve": true
+  },
+  {
+    "name": "group-default",
+    "root": "xml:space=\"preserve\"",
+    "group": "xml:space=\"default\"",
+    "text": "  A   B  ",
+    "expected": "A B",
+    "preserve": false
+  },
+  {
+    "name": "space-only",
+    "root": "xml:space=\"preserve\"",
+    "group": "",
+    "text": "   ",
+    "expected": "   ",
+    "preserve": true
+  }
+]

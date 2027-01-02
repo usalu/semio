@@ -1,0 +1,19 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:host-capacity/warden/lasting-hold/v1",
+ "title": "Lasting hold of the memory warden",
+ "description": "EN: How long the memory warden held new work back, minute by minute, in a file of its own beside its state. A hold lasts when it stood for at least `shareBasisPoints` of the last `minutes`. DE: Wie lange der Speicherwächter neue Arbeit zurückhielt, Minute für Minute, in einer eigenen Datei neben seinem Zustand. Ein Halt dauert an, wenn er mindestens `shareBasisPoints` der letzten `minutes` stand.",
+ "definitions": {
+  "Policy": {"const": {"file": "lasting-hold.json", "minutes": 30, "shareBasisPoints": 8000, "maximumGapMilliseconds": 15000, "staleMilliseconds": 60000, "writeMilliseconds": 10000}},
+  "Record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "atMs", "held"],
+   "properties": {
+    "version": {"const": 1},
+    "atMs": {"type": "integer", "minimum": 0},
+    "held": {"type": "array", "maxItems": 30, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}}}
+   }
+  }
+ }
+}
