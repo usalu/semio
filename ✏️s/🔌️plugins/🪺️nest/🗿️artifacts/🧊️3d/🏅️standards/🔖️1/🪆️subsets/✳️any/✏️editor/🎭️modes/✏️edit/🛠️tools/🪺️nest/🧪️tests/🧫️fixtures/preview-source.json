@@ -1,0 +1,103 @@
+{
+  "schema": "semio.nest3d.preview-source/v1",
+  "cases": [
+    {
+      "name": "matching",
+      "run": 7,
+      "instance": 4,
+      "generation": 2,
+      "payloadRun": 7,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 3,
+      "requested": 3,
+      "decoded": 3,
+      "physical": true,
+      "visible": true
+    },
+    {
+      "name": "retargeted generation same requested payload",
+      "run": 7,
+      "instance": 4,
+      "generation": 5,
+      "payloadRun": 7,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 3,
+      "requested": 3,
+      "decoded": 3,
+      "physical": true,
+      "visible": true
+    },
+    {
+      "name": "wrong run",
+      "run": 7,
+      "instance": 4,
+      "generation": 2,
+      "payloadRun": 8,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 3,
+      "requested": 3,
+      "decoded": 3,
+      "physical": false,
+      "visible": false
+    },
+    {
+      "name": "wrong app instance",
+      "run": 7,
+      "instance": 4,
+      "generation": 2,
+      "payloadRun": 7,
+      "payloadInstance": 5,
+      "payloadGeneration": 2,
+      "payloadRevision": 3,
+      "requested": 3,
+      "decoded": 3,
+      "physical": false,
+      "visible": false
+    },
+    {
+      "name": "wrong physical revision",
+      "run": 7,
+      "instance": 4,
+      "generation": 2,
+      "payloadRun": 7,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 2,
+      "requested": 3,
+      "decoded": 3,
+      "physical": false,
+      "visible": false
+    },
+    {
+      "name": "wrong decoded revision",
+      "run": 7,
+      "instance": 4,
+      "generation": 2,
+      "payloadRun": 7,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 3,
+      "requested": 3,
+      "decoded": 2,
+      "physical": true,
+      "visible": false
+    },
+    {
+      "name": "no requested revision",
+      "run": 7,
+      "instance": 4,
+      "generation": 5,
+      "payloadRun": 7,
+      "payloadInstance": 4,
+      "payloadGeneration": 2,
+      "payloadRevision": 2,
+      "requested": null,
+      "decoded": 3,
+      "physical": true,
+      "visible": true
+    }
+  ]
+}

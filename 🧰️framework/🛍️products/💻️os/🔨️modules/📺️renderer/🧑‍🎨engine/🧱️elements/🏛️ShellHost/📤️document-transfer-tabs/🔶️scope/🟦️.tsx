@@ -19,6 +19,7 @@ import { stageShellPortableArchiveV1 } from "../📦️portable-export/🟦️.t
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+import { naturalFileIntakeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/📄️natural-file-format.ts";
 import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
 import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, matchesGeneratedMediaImportV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentTransferProgressTextV1, documentExportFailureNoticeV1, documentLoadCancelledV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
@@ -35,7 +36,7 @@ import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } fro
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { documentTransferTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerArchiveLoadV1 } from "../../../🧵️TaskManager/🟦️.tsx";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { openExtensionRouteV1, openFileExtensionsV1, openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
+import { openExtensionRouteV1, openFileExtensionsV1, openWithCandidatesV1, openWithOwnerCurrentV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
 import { openPickedFileV1, type PickedFileFlowPortV1, pickedFileOtherEntryTextV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1, PickedFileRefusedV1 } from "../../📂️picked-file-opening/🟦️.ts";
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
@@ -743,7 +744,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       transferInFlightRef.current = false;
     }
   };
-  const saveNaturalFile = async (origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+  const saveNaturalFile = async (origin?: NonNullable<ReturnType<typeof documentTransferTarget>>, transportId?: string): Promise<void> => {
     const owned = origin ?? documentTransferTarget();
     if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
     const { handle, target } = owned;
@@ -757,14 +758,20 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const exportMedia = owned.handle.exportAppMedia;
     const keptName = core.localCatalogRef.current.documents.find((document) => [...core.openDocumentSessionsRef.current.values()].some((entry) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id && entry.documentId === document.documentId))?.name;
     const converts = format !== null && naturalFileConvertsV1(owned.target.app, format);
-    const file = format === null ? "" : naturalFileSaveNameV1(keptName, owned.target.app.id, format.extension, new Date(), converts);
+    const rawFile = format === null ? "" : naturalFileSaveNameV1(keptName, owned.target.app.id, format.extension, new Date(), converts);
+    let file = rawFile;
+    const transports = format === null || transportId === undefined ? [] : core.hostPorts?.formatCatalog?.naturalExportTransportsOf?.(format)?.filter(entry => entry.id === transportId) ?? [];
+    const selectedTransport = transports.length === 1 ? transports[0] : undefined;
     const blocked = saveBlock();
     if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
-    const declaration = format === null ? null : declaredNaturalMediaFileExportV1(owned.target.app, format, file);
+    const declaration = format === null ? null : declaredNaturalMediaFileExportV1(owned.target.app, format, rawFile);
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", file, "info");
     const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
     try {
       if (format === null || (declaration === null && exportMedia === undefined)) throw new Error("natural-file.exporter-unavailable");
+      if (transportId !== undefined && (selectedTransport === undefined || declaration === null)) throw new Error("natural-file.export-transport-unavailable");
+      const delivery = selectedTransport?.prepare(rawFile, task.signal);
+      if (delivery !== undefined) file = delivery.filename;
       await awaitSnapshotGestureReleaseV1(core.scope.rootRef, task.signal);
       task.progress(0, 1);
       const sessions = () => [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
@@ -782,7 +789,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
             if (host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id) return true;
             return host !== null && parsePanelState(host.viewState)?.spawnedApps.some((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id && entry.instanceId === owned.target.instanceId) === true;
           };
-          await keepOrReattachProgramDocument({ handle: owned.handle, app: owned.target.app }, owned.target.instanceId, file, task, hostOwner, held);
+          await keepOrReattachProgramDocument({ handle: owned.handle, app: owned.target.app }, owned.target.instanceId, rawFile, task, hostOwner, held);
         }
         await core.documentAttachmentLane(owned.handle, owned.target.instanceId).drain();
         if (task.signal.aborted) throw task.signal.reason;
@@ -811,9 +818,13 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         const releaseResources = scheduler?.deferResourceContinuations(resourceBodies);
         try {
           await deliverNaturalMediaFileV1(declaration === null ? null : () =>
-            downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
+            downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: delivery === undefined ? shellSegmentedDownloadSinkFactory : async () => {
+              const sink = await shellSegmentedDownloadSinkFactory(delivery.filename, delivery.mediaType);
+              try { return await delivery.wrap(sink); }
+              catch (reason) { await sink.abort(reason).catch(() => undefined); throw reason; }
+            }, beforeDelivery: verifyDelivery }),
           verifyDelivery, async () => {
-            if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
+            if (delivery !== undefined || exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
             const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
             if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
             await verifyDelivery();
@@ -1190,19 +1201,27 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
   };
   const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null, origin?: NonNullable<ReturnType<typeof documentTransferTarget>>, keeping?: Readonly<{ task: ReturnType<typeof trackDocumentTransfer>; verifySource: () => Promise<void>; declaration: MediaFileExportOperationV1["declaration"]; sourceDocumentId: string; completed: (outcome: "published" | "pending") => void }>): Promise<void> => {
     const catalog = core.hostPorts?.formatCatalog;
-    const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1(catalog.descriptors().flatMap((descriptor) => descriptor.extensions), core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
+    const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1([...catalog.descriptors().flatMap((descriptor) => descriptor.extensions), ...(catalog.transportExtensions ?? [])], core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
     const library = documentLibraryModeV1(core.localDataDir);
     const refused = boundOpenRefusedV1(library, bind !== null && bind.captureAction === undefined, uiLocaleRef.current);
     if (refused !== null) return Promise.resolve(showTransientNoticeRef.current(refused, "warning"));
     const hostSession = core.sessionRef.current;
     let pickedName = "";
+    let retainedHead: { file: File; bytes: Uint8Array } | undefined;
     let converted = false;
     let viewOnly = false;
     let refusal: ReturnType<typeof settledFaultNoticeV1> | null = null;
     const invoking = origin?.target ?? resolveSyncTargetSession();
     const invokingOwner = invoking === null ? null : core.captureProgramEffectOwner(invoking);
-    const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
+    type PickedOwner = { readonly handle: PluginWasmHandle; readonly app: AppDefinition };
+    const ownerCurrent = (owner: PickedOwner): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId)
+      && openWithOwnerCurrentV1(core.loadedPluginsRef.current, owner);
+    const maximumPaged = (owner: PickedOwner): number => owner.handle.openNaturalSource === undefined ? 0 : NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES;
+    const requireOwner = (owner: PickedOwner): void => {
+      if (!ownerCurrent(owner)) throw new PickedFileRefusedV1("owner-unavailable");
+    };
+    const flow: PickedFileFlowPortV1<PickedOwner, File> = {
       select: async () => {
         const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
         if (picked !== undefined && keeping === undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
@@ -1211,16 +1230,23 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       claim: () => keeping !== undefined || beginDocumentTransferV1(transferInFlightRef),
       release: () => { if (keeping === undefined) transferInFlightRef.current = false; },
       track: (name) => keeping === undefined ? trackDocumentTransfer(name, "open-file") : { ...keeping.task, finish: () => {} },
+      prepare: bind === null && keeping === undefined && catalog?.preparePickedFile !== undefined
+        ? (picked, task) => catalog.preparePickedFile!(picked, task.signal, task.progress)
+        : undefined,
       route: async (picked, signal) => {
         await settleProgramRetirements(signal);
-        const route = await routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal });
+        const route = await routePickedFileV1(catalog, picked, async (bytes) => {
+          const head = await readPickedFileHeadV1(picked, bytes, signal);
+          retainedHead = { file: picked, bytes: head };
+          return head;
+        }, { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal });
         if (route.kind !== "refused" || route.reason !== "format-unresolved") return route;
         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
         return openExtensionRouteV1({ programs: core.loadedPluginsRef.current, fileName: picked.name, host }) ?? route;
       },
       resolveOwner: async (route, picked, task) => {
         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
-        const offered = (routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null) => openWithCandidatesV1({ programs: core.loadedPluginsRef.current, extensions: route.resolution.format.extensions, routed, host }).filter((owner) => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
+        const offered = (routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null) => openWithCandidatesV1({ programs: core.loadedPluginsRef.current, extensions: route.resolution.format.extensions, routed, host }).filter(ownerCurrent);
         let routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null = null;
         try {
           const opening = await core.resolveArtifactOpeningWithActivationRef.current("os.open-artifact", { artifactRef: route.artifactRef, role: "editor" });
@@ -1236,21 +1262,30 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
           return exact.find((owner) => routed !== null && owner.handle === routed.handle && owner.app.id === routed.app.id) ?? (exact.length === 1 ? exact[0]! : null);
         }
         if (candidates.length < 2) return candidates[0] ?? null;
+        const provider = catalog?.previewOf?.(route.kindId ?? route.resolution.format.kindId);
+        const retained = retainedHead?.file === picked ? { bytes: retainedHead.bytes, totalBytes: picked.size } : undefined;
         const chosen = await core.openWithPrompts.request({
           name: picked.name,
+          ...(provider === undefined ? {} : { preview: { file: picked, provider, ...(retained === undefined ? {} : { retained }) } }),
           signal: task.signal,
           options: candidates.map((owner) => ({ id: openWithOwnerIdV1(owner), label: resolveManifestLabel(core.loadedPluginsRef.current.find((entry) => entry.handle === owner.handle)!.manifest.label, uiTerminology, uiLocaleRef.current) + " · " + resolveManifestLabel(owner.app.label, uiTerminology, uiLocaleRef.current) })),
         });
         if (chosen === null) task.cancel();
         task.signal.throwIfAborted();
-        return candidates.find((owner) => openWithOwnerIdV1(owner) === chosen) ?? null;
+        const selected = candidates.find((owner) => openWithOwnerIdV1(owner) === chosen);
+        if (selected === undefined) return null;
+        requireOwner(selected);
+        return selected;
       },
       admit: (owner, picked) => {
+        requireOwner(owner);
         const format = naturalFileFormatV1(owner.app);
-        const paged = owner.handle.openNaturalSource !== undefined && picked.size <= NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES;
-        return format !== null && !paged && picked.size > naturalFileMediaInputV1(format.formatKind).maximumBytes ? "file-too-large" : null;
+        if (format === null) return null;
+        const intake = naturalFileIntakeV1(format, picked.size, { maximumInline: naturalFileMediaInputV1(format.formatKind).maximumBytes, maximumPaged: maximumPaged(owner) });
+        return intake === "too-large" ? "file-too-large" : null;
       },
       importInto: async (owner, picked, task) => {
+        requireOwner(owner);
         pickedName = picked.name;
         const format = naturalFileFormatV1(owner.app);
         const importMedia = owner.handle.importAppMedia;
@@ -1258,7 +1293,9 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         converted = naturalFileConvertsV1(owner.app, format);
         task.signal.throwIfAborted();
         const input = naturalFileMediaInputV1(format.formatKind);
-        if (picked.size > input.maximumBytes) {
+        const intake = naturalFileIntakeV1(format, picked.size, { maximumInline: input.maximumBytes, maximumPaged: maximumPaged(owner) });
+        if (intake === "too-large") throw new PickedFileRefusedV1("file-too-large");
+        if (intake === "paged") {
           window.addEventListener("pagehide", task.cancel, { once: true });
           try {
             const tell = (told: ReturnType<typeof naturalFileToldV1>): void => {
@@ -1283,12 +1320,16 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         const bytes = await readBlobBytesBoundedV1(picked, {
           signal: task.signal, maximumBytes: input.maximumBytes, chunkBytes: NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, progress: task.progress,
         });
+        requireOwner(owner);
         task.progress(0, null);
         return openNaturalFileWithSecretV1({
           name: picked.name,
           signal: task.signal,
-          create: () => owner.handle.createApp(owner.app.id),
-          importBytes: (freshInstanceId, secret, signal) => importMedia(freshInstanceId, input.port, input.descriptor, secret === null ? bytes : withOpenSecretV1(secret, bytes), signal),
+          create: () => { requireOwner(owner); return owner.handle.createApp(owner.app.id); },
+          importBytes: (freshInstanceId, secret, signal) => {
+            requireOwner(owner);
+            return importMedia(freshInstanceId, input.port, input.descriptor, secret === null ? bytes : withOpenSecretV1(secret, bytes), signal);
+          },
           retire: (freshInstanceId) => owner.handle.destroyApp(freshInstanceId),
           requestSecret: core.openSecretPrompts.request,
           cancel: task.cancel,
@@ -1299,16 +1340,22 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         });
       },
       commit: async (owner, instanceId, task, adopted) => {
-        if (core.pluginOpInFlightRef.current.has(owner.handle.pluginId)) throw new Error("natural-file.program-retiring");
+        requireOwner(owner);
         if (keeping !== undefined) {
-          await keeping.verifySource();
+          const verifySourceAndOwner = async (): Promise<void> => {
+            requireOwner(owner);
+            await keeping.verifySource();
+            requireOwner(owner);
+          };
+          await verifySourceAndOwner();
           const identity = await owner.handle.readAppDocumentIdentity(instanceId);
+          requireOwner(owner);
           const documentId = identity.parent_document_id;
           if (!documentId || documentId === keeping.sourceDocumentId || identity.app_instance_id !== instanceId) throw new Error("media-export.destination-identity");
           const name = importedDocumentNameV1(pickedName);
           const retire = () => owner.handle.destroyApp(instanceId).catch((error: unknown) => console.warn("[os-shell] imported instance retirement failed", error));
           if (library) {
-            await core.documents.keepVerifiedImportedProgramV1(owner.handle, owner.app, instanceId, name, task.signal, async () => { await keeping.verifySource(); }, keeping.verifySource);
+            await core.documents.keepVerifiedImportedProgramV1(owner.handle, owner.app, instanceId, name, task.signal, verifySourceAndOwner, verifySourceAndOwner);
             adopted();
             keeping.completed("published");
             await retire();
@@ -1319,9 +1366,8 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
           if (!canKeepGeneratedFolderArtifactV1(dataDir) || !schema || !owner.handle.readAppDocumentArchive) throw new Error("media-export.catalog-unavailable");
           const verify = async () => {
             const latest = await owner.handle.readAppDocumentIdentity(instanceId);
-            await keeping.verifySource();
-            if (latest.app_instance_id !== instanceId || latest.parent_document_id !== documentId || latest.base_revision !== identity.base_revision
-              || core.pluginOpInFlightRef.current.has(owner.handle.pluginId) || !core.loadedPluginsRef.current.some(entry => entry.handle === owner.handle)) throw new Error("media-export.destination-identity");
+            await verifySourceAndOwner();
+            if (latest.app_instance_id !== instanceId || latest.parent_document_id !== documentId || latest.base_revision !== identity.base_revision) throw new Error("media-export.destination-identity");
             if (core.localCatalogRef.current.documents.some(entry => entry.documentId === documentId)) throw new Error("media-export.destination-already-kept");
           };
           await verify();
@@ -1357,10 +1403,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
           return true;
         }
         const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
-        const held = (): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
+        const held = (): boolean => ownerCurrent(owner);
         const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current, adopted);
         const archive = await owner.handle.readAppDocumentArchive?.(instanceId, task.signal);
         task.signal.throwIfAborted();
+        requireOwner(owner);
         const excess = archive === undefined ? null : archiveExcessV1(archive);
         if (excess === null) return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
         const locale = uiLocaleRef.current;
@@ -1372,6 +1419,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         });
         if (chosen === null) task.cancel();
         task.signal.throwIfAborted();
+        requireOwner(owner);
         holdViewOnlyV1(owner.handle, instanceId);
         viewOnly = true;
         return publish(held);

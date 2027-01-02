@@ -1,0 +1,21 @@
+{
+  "method": "Flow/ExteriorWallArea",
+  "magnitude": 0.00018,
+  "geometry": {
+    "volumeM3": 129.6,
+    "floorAreaM2": 48,
+    "exteriorAreaM2": 150,
+    "exteriorWallAreaM2": 100
+  },
+  "schedule": 1,
+  "deltaT": 0,
+  "windMps": 0,
+  "coefficients": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "wallExpected": 0.018,
+  "allExteriorExpected": 0.027
+}

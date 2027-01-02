@@ -23,7 +23,7 @@ import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surf
 import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers, world3dPressIsForPartV1 } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
 import { type WorldBrushOutlineHandle } from "../🖌️brush-outline/🟦️.tsx";
-import { recordWorldDraw } from "../🧾️draw-receipts/🟦️.ts";
+import { needsWorldGlbDrawV1, recordWorldDraw } from "../🧾️draw-receipts/🟦️.ts";
 import { useWorldInstanceChrome } from "../🪟️instance-chrome-store/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -146,7 +146,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
       const revision = String(sceneRevision ?? "");
       const surface = canvas.closest<HTMLElement>("[data-meshes-json]");
       const vertices = drawnGeometry.getAttribute("position")?.count ?? 0;
-      if (!visualCurrent || !revision || surface?.dataset.worldGeometryRevision !== revision || vertices <= 0 || (reportedCanvas === canvas && canvas.dataset.worldGeometryRevision === revision)) return;
+      if (!visualCurrent || !revision || surface?.dataset.worldGeometryRevision !== revision || vertices <= 0 || (reportedCanvas === canvas && canvas.dataset.worldGeometryRevision === revision && !needsWorldGlbDrawV1(canvas, surface, revision, instance.id))) return;
       reportedCanvas = canvas;
       recordWorldDraw(canvas, surface, revision, visualCurrent, instance.interactionId ?? instance.id, instance.id, instance.meshId ?? instance.id, vertices, source, source ? committedRevision : undefined);
 

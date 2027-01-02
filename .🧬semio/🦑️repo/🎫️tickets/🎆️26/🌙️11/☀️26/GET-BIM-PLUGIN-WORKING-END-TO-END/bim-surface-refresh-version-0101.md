@@ -1,0 +1,7 @@
+# Original surface refresh mutation version
+
+The isolated overlay `🗑️generated/bim-surface-refresh-version-stage/review.json` has SHA-256 `e0b39b34f224bdef66bf9dab14355ba2782f5d0514f306dbc77bb07798b5f932`. Its source object is `12e6ae6af06db0a9c63e58095f7c39a2042351001acca1371fb4d64e834c436c`. Its before is the exact-coherence gate stage; it is unselected and does not change the witness issuer or false gates.
+
+The ordinary incremental refresh previously replaced or pruned slots and replaced the global view without advancing the registry version. The candidate checks version exhaustion and advances the version inside the funded mutation block, before each prune, slot replacement, or global replacement. Slot replacement also updates the binding version. Preflight, cancellation, yield, and insufficient grants do not mutate the registry. Incrementing at every actual mutation also invalidates a lease acquired between incremental steps. After scoped replacement the existing scoped commit state prevents treating the old lease as still current.
+
+The staged source is parsed with tree-sitter and the test checks the actual mutation ordering and disabled gate. Language-independent vectors are checked against a SQLite model, including funded versus unfunded mutations, cancellation after mutation, and overflow. This model does not execute Rust. Native compilation and execution against the actual scheduler and grant accounting remain necessary before selection. Invalidation does not itself prove a partially completed refresh coherent or issue a new witness.

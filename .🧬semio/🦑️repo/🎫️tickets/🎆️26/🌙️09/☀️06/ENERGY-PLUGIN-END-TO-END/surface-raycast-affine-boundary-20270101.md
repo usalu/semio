@@ -1,0 +1,5 @@
+# Surface raycast affine boundary
+
+`worldAffineLocalRayV1` in the sliced-index owner used the 3×3 linear block and translation but ignored the homogeneous row. Thus Three.js column-major matrices with a nonzero index 3, 7, or 11 were treated as ordinary affine transforms. A noncanonical index 15 was also ignored; even though some such matrices can represent affine projective maps after normalization, this inverse does not normalize them, so they are refused. Singular, malformed, nonfinite, and numerically overflowing transformations also refuse. Reflections, nonuniform scaling, and shear remain valid.
+
+The schema-backed neutral fixture exercises the homogeneous row, reflection, shear, and singularity. Independent Three.js `Matrix4` and `Vector3` forward transforms verify the accepted ray points. Ajv validated the fixture in run `20270101T100942735Z-76404-agndsl`. Before the fix the two focused suites produced six failures in run `20270101T100905919Z-75690-00tc3t`; after it both suites passed all 10 tests in run `20270101T100929238Z-76107-1btwyl`. This is focused renderer coverage, not a full application or native release verification.

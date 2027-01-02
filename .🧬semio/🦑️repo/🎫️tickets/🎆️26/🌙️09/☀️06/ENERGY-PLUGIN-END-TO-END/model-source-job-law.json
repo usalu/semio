@@ -1,0 +1,13 @@
+{
+  "sourceIds": [
+    31,
+    30
+  ],
+  "jobCallerCancelCuts": [
+    0,
+    1
+  ],
+  "expectedReturn": "same-original-model",
+  "deniedCopyBytes": 0,
+  "jobSuccessfulSource": true
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "bound",
+      "current",
+      "funded",
+      "cancelled",
+      "expected"
+    ],
+    "properties": {
+      "bound": {
+        "type": "integer"
+      },
+      "current": {
+        "type": "integer"
+      },
+      "funded": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "refuse",
+          "yield",
+          "cancel",
+          "execute"
+        ]
+      }
+    }
+  }
+}

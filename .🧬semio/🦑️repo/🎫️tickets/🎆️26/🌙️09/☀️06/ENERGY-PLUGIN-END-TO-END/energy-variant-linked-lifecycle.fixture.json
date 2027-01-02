@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "cancel-before-reply",
+      "stage": "pre-reply",
+      "prepared": 2,
+      "job": 0,
+      "commitAccepted": true,
+      "afterCommitPrepared": 0,
+      "afterCommitJob": 2,
+      "afterClose": 0
+    },
+    {
+      "name": "cancel-after-reply",
+      "stage": "post-reply",
+      "prepared": 2,
+      "job": 0,
+      "commitAccepted": true,
+      "afterCommitPrepared": 0,
+      "afterCommitJob": 2,
+      "afterClose": 0
+    },
+    {
+      "name": "template-already-has-weather",
+      "stage": "pre-reply",
+      "prepared": 2,
+      "job": 0,
+      "commitAccepted": false,
+      "afterCommitPrepared": 2,
+      "afterCommitJob": 0,
+      "afterClose": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "document": "packet-document",
+  "editId": "packet-edit",
+  "mutationId": "packet-edit#0",
+  "actor": "hub.v1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "client": "00000000-0000-4000-8000-000000000001",
+  "payloadLength": 70000,
+  "bytes": 3,
+  "messages": 1
+}

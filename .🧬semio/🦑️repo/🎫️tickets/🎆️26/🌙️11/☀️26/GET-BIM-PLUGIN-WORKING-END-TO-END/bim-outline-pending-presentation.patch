@@ -1,0 +1,84 @@
+Index: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx
+===================================================================
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx
+@@ -131,7 +131,7 @@
+ 
+ type OutlineSearch = { readonly query: string; readonly time: number; readonly anchor: string; readonly offset: number };
+ 
+-type OutlinePageFocus = { readonly anchor: string; readonly offset: number; readonly id: string; readonly pending: boolean };
++type OutlinePageFocus = { readonly anchor: string; readonly origin: number; readonly offset: number; readonly id: string; readonly pending: boolean };
+ 
+ const OUTLINE_SEARCH_PAUSE_MS = 700;
+ 
+@@ -168,8 +168,11 @@
+ 
+ function SelectionOutlinePanelV1({ outline, onAction, onLeave, onFocusChange }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1; readonly onFocusChange: (document: Document | null) => void }) {
+   const presentation = useRef({ active: false, outline });
+-  useLayoutEffect(() => { presentation.current.outline = outline; }, [outline]);
+-  useLayoutEffect(() => { presentation.current.active = true; return () => { presentation.current.active = false; }; }, []);
++  useLayoutEffect(() => {
++    const current = { active: true, outline };
++    presentation.current = current;
++    return () => { current.active = false; };
++  }, [outline]);
+   const [held, setHeld] = useState<string | null>(null);
+   const [focused, setFocused] = useState(false);
+   const [multiple, setMultiple] = useState(false);
+@@ -186,8 +189,16 @@
+   const search = useRef<OutlineSearch | null>(null);
+   const activePaging = useRef<OutlinePageFocus | null>(null);
+   const [pageFocus, setPageFocus] = useState<OutlinePageFocus | null>(null);
+-  const paging = pageFocus?.pending === true;
+-  const pageTarget = pageFocus && pageFocus.anchor === outline.page.anchor && pageFocus.offset === outline.offset ? pageFocus.id : held;
++  const anchor = outline.page.anchor, offset = outline.offset;
++  const pageMatches = (target: OutlinePageFocus) => target.anchor === anchor && (target.origin === offset || target.offset === offset);
++  const currentPage = pageFocus && pageMatches(pageFocus) ? pageFocus : null;
++  useLayoutEffect(() => {
++    const pending = activePaging.current;
++    if (pending && !pageMatches(pending)) activePaging.current = null;
++    if (pageFocus && !currentPage) setPageFocus(null);
++  }, [anchor, offset, pageFocus]);
++  const paging = currentPage?.pending === true;
++  const pageTarget = currentPage?.offset === offset ? currentPage.id : held;
+   const active = canvasOutlineActiveV1(outline, pageTarget);
+   const activeIndex = outline.rows.findIndex((row) => row.id === active);
+   const activeElementId = activeIndex >= 0 ? `${id}-${outline.offset + activeIndex}` : undefined;
+@@ -215,23 +226,25 @@
+     }
+     if (step.page !== null) {
+       const { action, args } = selectionOutlinePageActionV1(outline, step.page);
+-      const target = { anchor: outline.page.anchor, offset: step.page, id: step.activeId, pending: true };
+-      const request = onAction(action, args, { isCurrent: () => presentation.current.active && presentation.current.outline === outline, started: () => {} });
+-      if (!request || typeof request.then !== "function") {
+-        setPageFocus({ ...target, pending: false });
+-        return;
+-      }
+-      activePaging.current = target;
+-      setPageFocus(target);
++      const target = { anchor, origin: offset, offset: step.page, id: step.activeId, pending: true };
++      const current = presentation.current;
+       const finish = (accepted: boolean) => {
+         if (activePaging.current !== target) return;
+         activePaging.current = null;
+         setPageFocus(accepted ? { ...target, pending: false } : null);
+       };
+-      void request.then((outcome) => {
+-        const kind = outcome && typeof outcome === "object" && "kind" in outcome ? outcome.kind : undefined;
+-        finish(kind !== "refused" && kind !== "superseded");
+-      }, () => finish(false));
++      activePaging.current = target;
++      setPageFocus(target);
++      try {
++        const request = onAction(action, args, { isCurrent: () => current.active && presentation.current === current && current.outline === outline, started: () => {} });
++        if (!request || typeof request.then !== "function") { finish(true); return; }
++        void request.then((outcome) => {
++          const kind = outcome && typeof outcome === "object" && "kind" in outcome ? outcome.kind : undefined;
++          finish(kind !== "refused" && kind !== "superseded");
++        }, () => finish(false));
++      } catch {
++        finish(false);
++      }
+       return;
+     }
+     setPageFocus(null);

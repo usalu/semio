@@ -68,7 +68,7 @@
     "mutated": false,
     "aggregate": false,
     "repeat": true,
-    "attempts": 2,
+    "attempts": 3,
     "success": false
   },
   {
@@ -77,7 +77,7 @@
     "mutated": false,
     "aggregate": false,
     "repeat": true,
-    "attempts": 2,
+    "attempts": 3,
     "success": false
   }
 ]

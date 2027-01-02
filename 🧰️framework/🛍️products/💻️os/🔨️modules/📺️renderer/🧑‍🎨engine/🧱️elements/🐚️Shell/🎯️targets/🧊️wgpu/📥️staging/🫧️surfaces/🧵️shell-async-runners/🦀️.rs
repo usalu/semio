@@ -253,7 +253,7 @@ pub struct NativeLinkedRuntime {
 #[cfg(not(target_arch = "wasm32"))]
 pub enum NativeLinkedReadSource {
     Blob(crate::NativeCatalogDocument),
-    Mounted(NativeLinkedActor),
+    Mounted { actor: NativeLinkedActor, document: String, revision: u64, is_live: std::sync::Arc<dyn Fn() -> bool + Send + Sync> },
     Kept { file: Box<NativeLinkedFile>, observed_actors: Vec<NativeLinkedActor>, runtime: Option<NativeLinkedRuntime> },
 }
 
@@ -267,6 +267,7 @@ pub enum ShellIoCompletion {
     #[cfg(not(target_arch = "wasm32"))]
     LinkedArtifactRead {
         requester: semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+        requester_live: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
         owner: (String, u32),
         capture: Option<(String, u32)>,
         controller_id: String,
@@ -275,6 +276,7 @@ pub enum ShellIoCompletion {
     },
     #[cfg(not(target_arch = "wasm32"))]
     LinkedArtifact {
+        requester_live: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
         owner: (String, u32),
         capture: Option<(String, u32)>,
         controller_id: String,

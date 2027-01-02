@@ -1,0 +1,9 @@
+id,pending,marked,identity,drained,received,bytes,expected
+pending,1,0,0,0,0,0,mark
+marked,1,1,0,0,0,0,capture
+exact,1,1,1,0,0,0,drain
+drained,0,1,1,1,0,0,close
+completed_before_cancel,0,0,0,0,1,1024,close
+empty_body,0,0,0,0,1,0,close
+limit,0,0,0,0,1,33554432,close
+above_limit,0,0,0,0,1,33554433,close

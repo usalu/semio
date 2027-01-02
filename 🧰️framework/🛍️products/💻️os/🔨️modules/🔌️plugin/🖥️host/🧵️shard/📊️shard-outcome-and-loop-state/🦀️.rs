@@ -6,7 +6,11 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FixedNativeRangeCloseStep { Empty, Pending, Advanced, Retired { actor: u64 } }
 
+/// 🧵️ design-runtime.md §2. One `ShardLoop` per shard (an OS thread today, a `[[bin]]` process in
+/// P1) — never shared across shards, since [`super::GuestRuntime`] instances are `Send + Sync` but a
+/// [`GuestInstance`] is pinned to whichever shard activated it (`ShardTable`'s own pinning rule).
 pub struct ShardLoop {
+    pub(super) exact_close: Option<ExactCloseLane>,
     pub(super) fixed_native_range: crate::original_event::range_source::FixedNativeRangeSlot,
     #[cfg(any(test, feature = "testkit"))]
     pub(super) test_range_route: bool,

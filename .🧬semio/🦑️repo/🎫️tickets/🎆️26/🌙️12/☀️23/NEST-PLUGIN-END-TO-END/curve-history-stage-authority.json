@@ -1,0 +1,132 @@
+{
+  "base": {
+    "issuer": "store-a",
+    "expectedIssuer": "store-a",
+    "generation": 8,
+    "expectedGeneration": 8,
+    "revision": "r1",
+    "expectedRevision": "r1",
+    "oldOwner": "root-a",
+    "expectedOldOwner": "root-a",
+    "baseOwner": "staged-2",
+    "expectedBaseOwner": "staged-2",
+    "source": "source-a",
+    "expectedSource": "source-a",
+    "placed": 20,
+    "expectedPlaced": 20,
+    "missing": 3,
+    "expectedMissing": 3,
+    "closing": false,
+    "pending": false,
+    "state": "drain",
+    "request": "drain"
+  },
+  "cases": [
+    {
+      "name": "matching-page",
+      "changes": {},
+      "allowed": true
+    },
+    {
+      "name": "foreign-store",
+      "changes": {
+        "issuer": "store-b"
+      },
+      "allowed": false
+    },
+    {
+      "name": "stale-generation",
+      "changes": {
+        "generation": 9
+      },
+      "allowed": false
+    },
+    {
+      "name": "stale-revision",
+      "changes": {
+        "revision": "r2"
+      },
+      "allowed": false
+    },
+    {
+      "name": "equal-value-replacement-root",
+      "changes": {
+        "oldOwner": "root-b"
+      },
+      "allowed": false
+    },
+    {
+      "name": "wrong-staged-predecessor",
+      "changes": {
+        "baseOwner": "staged-1"
+      },
+      "allowed": false
+    },
+    {
+      "name": "wrong-source",
+      "changes": {
+        "source": "source-b"
+      },
+      "allowed": false
+    },
+    {
+      "name": "wrong-tail-offset",
+      "changes": {
+        "placed": 19
+      },
+      "allowed": false
+    },
+    {
+      "name": "cancel-before-fold",
+      "changes": {
+        "closing": true
+      },
+      "allowed": false
+    },
+    {
+      "name": "pending-reply",
+      "changes": {
+        "pending": true
+      },
+      "allowed": false
+    },
+    {
+      "name": "finish-early",
+      "changes": {
+        "request": "finish"
+      },
+      "allowed": false
+    },
+    {
+      "name": "finish-drained",
+      "changes": {
+        "state": "drained",
+        "request": "finish",
+        "placed": 0,
+        "expectedPlaced": 0,
+        "missing": 0,
+        "expectedMissing": 0
+      },
+      "allowed": true
+    },
+    {
+      "name": "seal-with-old-resident",
+      "changes": {
+        "request": "seal"
+      },
+      "allowed": false
+    },
+    {
+      "name": "seal-after-finish",
+      "changes": {
+        "state": "finished",
+        "request": "seal",
+        "placed": 0,
+        "expectedPlaced": 0,
+        "missing": 0,
+        "expectedMissing": 0
+      },
+      "allowed": true
+    }
+  ]
+}

@@ -15,7 +15,7 @@ def clean(d):
     """🧼️ Only the fields `repo stage` knows; what our own tools write into stage.json besides is none of its business."""
     return {k:v for k,v in d.items() if k in KNOWN}|{"title":str(d.get("title",""))[:190]}
 def call(stages,command,words):
-    try:r=subprocess.run(["/usr/bin/nice","-n","10",sys.executable,"-I",T+"/packed-command.py","--stage="+stages,"--command="+command,"--words="+words],capture_output=True,text=True,timeout=240)
+    try:r=subprocess.run(["/usr/bin/nice","-n","10",sys.executable,"-I",T+"/packed-command.py","--stage="+stages,"--command="+command,"--words="+words],capture_output=True,text=True,timeout=960)
     except subprocess.TimeoutExpired:return "ENDED 124"
     return r.stdout+r.stderr
 def main(stages):

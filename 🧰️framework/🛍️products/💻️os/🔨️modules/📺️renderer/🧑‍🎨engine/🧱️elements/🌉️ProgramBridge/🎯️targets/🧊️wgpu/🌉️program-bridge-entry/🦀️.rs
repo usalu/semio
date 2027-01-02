@@ -2,6 +2,12 @@
 
 use super::*;
 
+#[cfg(target_arch = "wasm32")]
+#[path = "browser-natural-save.rs"]
+mod browser_natural_save;
+#[cfg(target_arch = "wasm32")]
+pub use browser_natural_save::{BrowserNaturalFrontier, BrowserPreparedNaturalSave};
+
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "staged-body.rs"]
 mod staged_body;
@@ -754,9 +760,19 @@ impl ProgramBridgeEntry {
     pub async fn save_native_media(
         &self, owner: &protocol::AppDocumentIdentity, declaration: &NativeMediaDeclaration, destination: &std::path::Path,
         cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
-    ) -> Result<NativeSaveOutcome, String> {
+    ) -> Result<NativeSaveOutcome, ProgramFault> {
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
-        native_save::save_media(client, owner, declaration, None, destination, cancelled, progress).await
+        native_save::save_media(client, owner, declaration, None, destination, None, cancelled, progress).await
+    }
+
+    /// 📦️ Streams a declared natural output into one root entry in an atomic stored ZIP.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn save_native_media_zip(
+        &self, owner: &protocol::AppDocumentIdentity, declaration: &NativeMediaDeclaration, destination: &std::path::Path,
+        member: &str, cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
+    ) -> Result<NativeSaveOutcome, ProgramFault> {
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        native_save::save_media(client, owner, declaration, None, destination, Some(member), cancelled, progress).await
     }
 
     /// 🎧️ Streams the exact revision and variant published by a mounted playback surface.
@@ -765,9 +781,9 @@ impl ProgramBridgeEntry {
         &self, owner: &protocol::AppDocumentIdentity, declaration: &NativeMediaDeclaration,
         selection: &ProgramMediaPlaybackResource, destination: &std::path::Path,
         cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
-    ) -> Result<NativeSaveOutcome, String> {
+    ) -> Result<NativeSaveOutcome, ProgramFault> {
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
-        native_save::save_media(client, owner, declaration, Some(selection), destination, cancelled, progress).await
+        native_save::save_media(client, owner, declaration, Some(selection), destination, None, cancelled, progress).await
     }
 
     /// 📏 The largest natural file the format's import command admits, as the browser bridge reports it.
@@ -801,7 +817,7 @@ impl ProgramBridgeEntry {
     /// 📂 Launches one fresh instance for the selected extent and streams its source after issuance.
     #[cfg(not(target_arch = "wasm32"))]
     pub async fn import_native_pdf_source(
-        &self, app_id: &str, declaration: &NativeMediaDeclaration, source: std::fs::File,
+        &self, app_id: &str, declaration: &NativeMediaDeclaration, source: impl std::io::Read + Send,
         extent: u32, cancel: &semio_framework_async::CancelToken, progress: impl FnMut(u64, u64),
         mut retain_instance: impl FnMut(u32),
     ) -> Result<Option<semio_framework::kernel::NaturalSourceWireAck>, String> {

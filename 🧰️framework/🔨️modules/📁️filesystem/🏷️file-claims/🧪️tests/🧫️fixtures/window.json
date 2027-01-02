@@ -1,0 +1,133 @@
+[
+  {
+    "name": "bad-name-does-not-evict",
+    "now": 2000000001000,
+    "maximum": 2,
+    "files": [
+      {
+        "name": "zzzz-invalid.json",
+        "kind": "malformed"
+      },
+      {
+        "name": "2000000000800-peer-agent-00000003.json",
+        "kind": "release"
+      },
+      {
+        "name": "2000000000700-peer-agent-00000002.json",
+        "kind": "claim"
+      },
+      {
+        "name": "2000000000600-peer-agent-00000001.json",
+        "kind": "claim"
+      }
+    ],
+    "expected": {
+      "ids": [
+        "00000003",
+        "00000002"
+      ],
+      "damaged": 1,
+      "truncated": 1
+    }
+  },
+  {
+    "name": "oversized-canonical-consumes-window",
+    "now": 2000000001000,
+    "maximum": 2,
+    "files": [
+      {
+        "name": "2000000000900-peer-agent-00000004.json",
+        "kind": "oversize"
+      },
+      {
+        "name": "2000000000800-peer-agent-00000003.json",
+        "kind": "release"
+      },
+      {
+        "name": "2000000000700-peer-agent-00000002.json",
+        "kind": "claim"
+      }
+    ],
+    "expected": {
+      "ids": [
+        "00000003"
+      ],
+      "damaged": 1,
+      "truncated": 1
+    }
+  },
+  {
+    "name": "body-identity-mismatch",
+    "now": 2000000001000,
+    "maximum": 3,
+    "files": [
+      {
+        "name": "2000000000800-peer-agent-00000003.json",
+        "kind": "mismatch"
+      },
+      {
+        "name": "2000000000700-peer-agent-00000002.json",
+        "kind": "claim"
+      },
+      {
+        "name": ".ignored.json",
+        "kind": "malformed"
+      }
+    ],
+    "expected": {
+      "ids": [
+        "00000002"
+      ],
+      "damaged": 1,
+      "truncated": 0
+    }
+  },
+  {
+    "name": "wide-timestamp-and-padding",
+    "now": 20000000001000,
+    "maximum": 3,
+    "files": [
+      {
+        "name": "20000000000800-peer-agent-00000005.json",
+        "kind": "release"
+      },
+      {
+        "name": "02000000000800-peer-agent-00000006.json",
+        "kind": "claim"
+      }
+    ],
+    "expected": {
+      "ids": [
+        "00000005"
+      ],
+      "damaged": 1,
+      "truncated": 0
+    }
+  },
+  {
+    "name": "canonical-malformed-consumes-window",
+    "now": 2000000001000,
+    "maximum": 2,
+    "files": [
+      {
+        "name": "2000000000900-peer-agent-00000004.json",
+        "kind": "malformed"
+      },
+      {
+        "name": "2000000000800-peer-agent-00000003.json",
+        "kind": "release"
+      },
+      {
+        "name": "2000000000700-peer-agent-00000002.json",
+        "kind": "claim"
+      }
+    ],
+    "expected": {
+      "ids": [
+        "00000003"
+      ],
+      "damaged": 1,
+      "truncated": 1
+    }
+  }
+]

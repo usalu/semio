@@ -1,3 +1,4 @@
+import { readDocumentFrontier } from "../../📥️local-frontier/🟦️.ts";
 import { wgpuNaturalBackgroundLiveV1 } from "../../📥️natural-action-lane/🟦️.ts";
 import { collectWgpuOpeningTurns, createWgpuActorTimers, registerWgpuActorTimers, wgpuOpeningTimerQuiet } from "../../⏱️timers/🟦️.ts";
 /** 🔌️ The plugin handle: app creation and destruction, actions, rendering, codec access and disposal.
@@ -157,6 +158,12 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
         loadAppDocumentArchive: (instance: number, value: ReturnType<typeof decodeDocumentArchiveBytes>, abort?: AbortSignal, report?: (status: { completed: number; total: number }) => void) => requireChannel(instance).loadDocumentArchive(value, abort, report),
       };
       return inspectWgpuPortableArchiveV1(adapter, app as unknown as AppDefinition, archive, signal, progress);
+    },
+    readDocumentFrontier: async (instanceId, signal) => {
+      const actor = requireActorId(instanceId);
+      const channel = requireChannel(instanceId);
+      const current = () => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actor && channelByInstance.get(instanceId) === channel;
+      return readDocumentFrontier(channel, instanceId, current, signal);
     },
     readAppDocumentIdentity: async (instanceId) => {
       requireActorId(instanceId);

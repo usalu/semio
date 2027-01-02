@@ -1,0 +1,18 @@
+[
+  {
+    "case": "aborted while opening a new instance",
+    "mode": "open",
+    "created": 1,
+    "lanes": 0,
+    "retired": [
+      41
+    ]
+  },
+  {
+    "case": "already aborted before a live action",
+    "mode": "action",
+    "created": 0,
+    "lanes": 0,
+    "retired": []
+  }
+]

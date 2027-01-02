@@ -6,6 +6,7 @@ use std::sync::Arc;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_framework::kernel::ArtifactHandle;
 use semio_plugin_decl_media::{ArtifactMediaExportCompletion, ArtifactMediaExportCredit, ArtifactMediaExportHandle, ArtifactOutputChunks};
+use semio_plugin_document_media::media_export::MediaExportWindowStamp;
 use semio_plugin_decl_app::media_contract::ArtifactMediaExportJobRequest;
 use semio_plugin_store_lifecycle::store_lifecycle::{ArtifactOwnedDisposer, ArtifactSnapshotCloseLease, ArtifactSnapshotCloseRetention};
 use pack::snapshot::ArtifactPack;
@@ -23,8 +24,6 @@ use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin_operation::{ToolCancellationLease, ToolOperationKey};
 use semio_ui_contract::*;
 use crate::docs_maintenance_ladder::item;
-
-use semio_plugin_document_media::media_export::MediaExportWindowStamp;
 
 #[doc(hidden)]
 pub struct MediaExportPreparation<A:ArtifactApp>{

@@ -1,0 +1,12 @@
+import {readFile} from "node:fs/promises";
+import {Database} from "bun:sqlite";
+const root=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/";
+const law=JSON.parse(await readFile(root+"pump-notice.fixture.json","utf8"));
+const patch=await readFile(root+"🗑️generated/pump-density-bridge/changes.patch","utf8");
+for(const text of [law.id,law.en,law.de,"ModelRule::PlantFluid","TimestepFault::PlantFluid"]) if(!patch.includes(text)) throw Error(text);
+if((patch.match(/TimestepFault::PlantFluid \{ entity \} => self.validation.refuse/g)??[]).length!==2)throw Error("warmup/run");
+const db=new Database(":memory:");const q=db.query("select ? between 0 and 100 as admitted");
+for(const t of law.validTemperatures)if(q.get(t).admitted!==1)throw Error("valid");
+for(const t of law.invalidTemperatures)if(q.get(t).admitted!==0)throw Error("invalid");
+if(law.modelRuleCode!==37||law.reasonCode!==59)throw Error("wire order");
+console.log("bilingual source witness and SQLite range passed");

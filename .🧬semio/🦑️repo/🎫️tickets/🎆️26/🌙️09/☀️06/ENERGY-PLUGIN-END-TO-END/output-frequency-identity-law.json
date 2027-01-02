@@ -1,0 +1,34 @@
+{
+  "initial": [
+    [
+      "Zone Mean Air Temperature",
+      "ZONE ONE",
+      "Hourly"
+    ],
+    [
+      "Zone Mean Air Temperature",
+      "ZONE ONE",
+      "Daily"
+    ]
+  ],
+  "edits": [
+    {
+      "from": 0,
+      "to": "Daily",
+      "accepted": false,
+      "expected": [
+        "Hourly",
+        "Daily"
+      ]
+    },
+    {
+      "from": 0,
+      "to": "Monthly",
+      "accepted": true,
+      "expected": [
+        "Monthly",
+        "Daily"
+      ]
+    }
+  ]
+}

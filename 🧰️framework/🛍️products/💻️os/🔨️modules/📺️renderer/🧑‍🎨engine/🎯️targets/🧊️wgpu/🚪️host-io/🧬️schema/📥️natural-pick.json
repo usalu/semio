@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"WGPU natural file pick request","type":"object","required":["op","accept"],"additionalProperties":false,"properties":{"op":{"enum":["request-picked-file","request-picked-files"]},"accept":{"type":"string"}}}

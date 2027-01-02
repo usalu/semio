@@ -6,7 +6,8 @@
     "recoveries",
     "foreignBytes",
     "partialBytes",
-    "exitAfterAsset"
+    "exitAfterAsset",
+    "releases"
   ],
   "properties": {
     "recoveries": {
@@ -58,6 +59,41 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 125
+    },
+    "releases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "chunk",
+          "app",
+          "wall"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "prior",
+              "next"
+            ]
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^ifc-chunk-[A-Za-z0-9]{6,32}\\.js$"
+          },
+          "app": {
+            "type": "string",
+            "minLength": 72
+          },
+          "wall": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }

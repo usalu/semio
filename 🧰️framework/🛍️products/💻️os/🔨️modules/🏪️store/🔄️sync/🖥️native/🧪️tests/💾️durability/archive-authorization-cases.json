@@ -1,0 +1,30 @@
+[
+  {
+    "present": false,
+    "authorized": false,
+    "result": "revoked",
+    "stored": null,
+    "calls": 1
+  },
+  {
+    "present": false,
+    "authorized": true,
+    "result": "created",
+    "stored": "new",
+    "calls": 1
+  },
+  {
+    "present": true,
+    "authorized": true,
+    "result": "present",
+    "stored": "old",
+    "calls": 0
+  },
+  {
+    "present": true,
+    "authorized": false,
+    "result": "present",
+    "stored": "old",
+    "calls": 0
+  }
+]

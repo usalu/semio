@@ -1,0 +1,107 @@
+{
+  "schema": "semio.bim.ifc-slab-type/v1",
+  "cases": [
+    {
+      "name": "empty placeholder",
+      "layers": [],
+      "body": 0.2,
+      "action": "fill",
+      "associated": false
+    },
+    {
+      "name": "matching single layer",
+      "layers": [
+        0.2
+      ],
+      "body": 0.2,
+      "action": "reuse",
+      "associated": false
+    },
+    {
+      "name": "matching multi layer",
+      "layers": [
+        0.1,
+        0.1
+      ],
+      "body": 0.2,
+      "action": "reuse",
+      "associated": false
+    },
+    {
+      "name": "different multi layer",
+      "layers": [
+        0.1,
+        0.2
+      ],
+      "body": 0.4,
+      "action": "derive",
+      "associated": false
+    },
+    {
+      "name": "invalid negative layer",
+      "layers": [
+        -0.1,
+        0.3
+      ],
+      "body": 0.2,
+      "action": "derive",
+      "associated": false
+    },
+    {
+      "name": "later different occurrence",
+      "layers": [
+        0.2
+      ],
+      "body": 0.3,
+      "action": "derive",
+      "associated": false
+    },
+    {
+      "name": "non-identical float sum",
+      "layers": [
+        0.1,
+        0.2
+      ],
+      "body": 0.3,
+      "action": "reuse",
+      "associated": false
+    },
+    {
+      "name": "empty type with explicit material association",
+      "layers": [],
+      "body": 0.2,
+      "associated": true,
+      "action": "derive"
+    },
+    {
+      "name": "zero thickness layer rejected",
+      "layers": [
+        0,
+        0.2
+      ],
+      "body": 0.2,
+      "associated": true,
+      "action": "derive"
+    },
+    {
+      "name": "small real mismatch",
+      "layers": [
+        0.1,
+        0.2
+      ],
+      "body": 0.30001,
+      "associated": true,
+      "action": "derive"
+    },
+    {
+      "name": "overflowing layer sum",
+      "layers": [
+        1e+308,
+        1e+308
+      ],
+      "body": 0.2,
+      "associated": true,
+      "action": "derive"
+    }
+  ]
+}

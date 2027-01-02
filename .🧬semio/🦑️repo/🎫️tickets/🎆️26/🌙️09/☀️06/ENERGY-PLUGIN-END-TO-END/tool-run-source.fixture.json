@@ -1,0 +1,52 @@
+[
+  {
+    "case": "current",
+    "purpose": "run",
+    "requestedOwner": 1,
+    "storeOwner": 1,
+    "expectedRevision": 9,
+    "storeRevision": 9,
+    "authoritative": true,
+    "accepted": true
+  },
+  {
+    "case": "same revision wrong owner",
+    "purpose": "run",
+    "requestedOwner": 2,
+    "storeOwner": 1,
+    "expectedRevision": 9,
+    "storeRevision": 9,
+    "authoritative": true,
+    "accepted": false
+  },
+  {
+    "case": "same owner stale revision",
+    "purpose": "run",
+    "requestedOwner": 1,
+    "storeOwner": 1,
+    "expectedRevision": 8,
+    "storeRevision": 9,
+    "authoritative": true,
+    "accepted": false
+  },
+  {
+    "case": "publication in flight",
+    "purpose": "run",
+    "requestedOwner": 1,
+    "storeOwner": 1,
+    "expectedRevision": 9,
+    "storeRevision": 9,
+    "authoritative": false,
+    "accepted": false
+  },
+  {
+    "case": "revalidation",
+    "purpose": "revalidate",
+    "requestedOwner": 1,
+    "storeOwner": 1,
+    "expectedRevision": 9,
+    "storeRevision": 9,
+    "authoritative": true,
+    "accepted": false
+  }
+]

@@ -34,6 +34,8 @@ impl NativeAllocationAuthorityPort for ShardAllocationPort{
 }
 /// 📬️ The actual guest outcome and its original receiving decision remain available together.
 pub struct OriginalShardActorAdmission{pub call:Result<semio_framework_actor::retained_context::OriginalActorAdmissionReply,TurnFault>,pub receiving:Result<semio_framework_actor::RetainedTurnReceipt,ValueError>}
+/// 🧹 The guest close result and its exact original-source receiving decision.
+pub struct OriginalShardActorClose{pub call:Result<semio_framework_actor::retained_context::OriginalActorCloseReply,TurnFault>,pub receiving:Result<semio_framework_actor::RetainedTurnReceipt,ValueError>}
 impl OriginalShardIdentity{
  /// 🏭️ The original port admits the stable return slot before its physical birth.
  pub fn issue(policy:ShardIdentityPolicy,mut observer:Box<Observer<'static>>)->Result<Self,ShardIdentityIssueRefused>{
@@ -93,6 +95,14 @@ impl OriginalShardIdentity{
   let instance=original.original_mut_for_guest(input)?;let call=self.with_identity(async move|identity|runtime.admit_actor_context(instance,input,budget,identity).await)?;
   let receiving=receive_actor_admission(original,&call);Ok(Some(OriginalShardActorAdmission{call,receiving}))
  }
+ /// 🧹 Closes one guest context step under the original checked-out actor turn.
+ pub async fn close_actor_original<T>(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,original:&mut semio_framework_actor::retained_turn::OriginalActorInput<T>,mut budget:semio_framework::kernel::Budget,policy:RetainedCloneGrant)->Result<Option<OriginalShardActorClose>,ValueError>{
+  if original.issued_input()!=Some(&budget.retained){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Host budget differs from its issued close input"))}
+  let Some(input)=original.checkout_guest(policy)?else{return Ok(None)};budget.retained=input;budget.retained_policy=original.guest_policy(input)?;
+  let call=self.with_identity(async move|identity|runtime.close_actor_context(instance,input,budget,identity).await)?;
+  let receiving=receive_actor_close(original,&call);
+  Ok(Some(OriginalShardActorClose{call,receiving}))
+ }
  /// 📸️ Resumes the original identity through the entire asynchronous checkpoint callback.
  pub async fn checkpoint(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance)->Result<Vec<u8>,PluginHostError>{
   self.with_identity(async|identity|runtime.checkpoint(instance,identity).await).map_err(|error|PluginHostError::native_io(error))?
@@ -115,6 +125,8 @@ fn drive<F:std::future::Future>(future:F)->F::Output{
   std::task::Poll::Pending=>semio_framework_async::block_on(future),
  }
 }
+
+fn receive_actor_close<T>(original:&mut semio_framework_actor::retained_turn::OriginalActorInput<T>,call:&Result<semio_framework_actor::retained_context::OriginalActorCloseReply,TurnFault>)->Result<semio_framework_actor::RetainedTurnReceipt,ValueError>{match call{Ok(reply)=>original.receive_guest_spent(reply.input,reply.spent,reply.work_units_spent,original.phase())?,Err(TurnFault::ActorCall(reply))=>original.receive_guest_spent(reply.input,reply.spent,reply.work_units_spent,original.phase())?,Err(_)=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original guest close trap has no returned raw receipt; its checkout remains held")),}original.return_actor_turn()}
 
 fn receive_actor_admission<T>(original:&mut semio_framework_actor::retained_turn::OriginalActorInput<T>,call:&Result<semio_framework_actor::retained_context::OriginalActorAdmissionReply,TurnFault>)->Result<semio_framework_actor::RetainedTurnReceipt,ValueError>{match call{Ok(reply)=>{let phase=if reply.refusal.is_none()&&reply.ready{semio_framework_actor::retained_turn::ActorGuestPhase::Ready}else{original.phase()};original.receive_guest_spent(reply.input,reply.spent,reply.work_units_spent,phase)?;},Err(TurnFault::ActorCall(reply))=>{original.receive_guest_spent(reply.input,reply.spent,reply.work_units_spent,original.phase())?;},Err(_)=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original guest trap has no returned raw receipt; its checkout remains held")),}original.return_actor_turn()}
 

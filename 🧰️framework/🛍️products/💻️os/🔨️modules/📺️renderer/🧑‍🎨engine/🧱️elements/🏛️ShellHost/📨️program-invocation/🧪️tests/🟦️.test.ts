@@ -23,3 +23,16 @@ test("any other command, including object prototype names, stays with the progra
     expect(calls).toEqual([]);
   }
 });
+
+test("the declared Save command carries only an explicit valid transport id", () => {
+  const calls: unknown[] = [];
+  const { transfer } = recorder();
+  const owned = Object.freeze({ plugin: "ifc", instance: 11 });
+  const targets = { ...transfer, saveNaturalFile: (owner?: typeof owned, id?: string) => calls.push({ owner, id }) };
+  expect(performShellOwnedTransferV1(SAVE_ARTIFACT_FILE_ACTION_ID, targets, { transportId: "ifczip" }, owned)).toBe(true);
+  expect(performShellOwnedTransferV1(SAVE_ARTIFACT_FILE_ACTION_ID, targets, {}, owned)).toBe(true);
+  for (const transportId of [null, undefined, "", 42, "a/b", "ZIP", "ifczip\n", "a".repeat(33)]) {
+    expect(performShellOwnedTransferV1(SAVE_ARTIFACT_FILE_ACTION_ID, targets, { transportId }, owned)).toBe(false);
+  }
+  expect(calls).toEqual([{ owner: owned, id: "ifczip" }, { owner: owned, id: undefined }]);
+});

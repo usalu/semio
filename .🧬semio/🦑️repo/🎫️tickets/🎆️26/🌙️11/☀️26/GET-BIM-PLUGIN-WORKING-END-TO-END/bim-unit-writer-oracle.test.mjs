@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+const root=new URL('./🗑️generated/',import.meta.url);
+const stage=readFileSync(new URL('bim-unit-writer-stage-v3.json',root));
+assert.equal(createHash('sha256').update(stage).digest('hex'),'b38bcded330899afe1aaff001488af9286e1590428528082cb8e39725b0f05f4');
+const rows=JSON.parse(stage).changes;
+for(const row of rows){const data=readFileSync(new URL('sheet-objects/'+row.after,root));assert.equal(createHash('sha256').update(data).digest('hex'),row.after);}
+const source=readFileSync(new URL('sheet-objects/'+rows[0].after,root),'utf8');
+assert.ok(source.includes('format_to(&mut output, value, quantity, units, language)'));
+assert.ok(source.includes('pub fn compact_number_to<W: fmt::Write + ?Sized>'));
+const vectors=JSON.parse(readFileSync(new URL('./bim-unit-writer-vectors.json',import.meta.url),'utf8'));
+const db=new DatabaseSync(':memory:');
+const length=db.prepare(`SELECT printf('%.2f', ?1) || ' m' AS value`);
+const percent=db.prepare(`SELECT printf('%.2f', ?1 * 100.0) || '%' AS value`);
+const ratio=db.prepare(`SELECT '-1 : ' || printf('%.3f', 1.0 / abs(?1)) AS value`);
+const feet=db.prepare(`SELECT printf('%d', ?1) || char(39) || ' ' || printf('%d', ?2) || char(34) AS value`);
+assert.equal(length.get(0).value,vectors.format.find(row=>row.name==='negative-zero').en);
+assert.equal(feet.get(1,0).value,vectors.format.find(row=>row.name==='feet-inch').en);
+const fraction=db.prepare("SELECT printf('%d',?1) || char(39) || ' ' || printf('%d',?2) || ' ' || printf('%d/%d',?3,?4) || char(34) AS value");
+assert.equal(fraction.get(1,0,1,2).value,vectors.format.find(row=>row.name==='fractional-foot-inch').en);
+assert.equal('-'+fraction.get(1,0,1,2).value,vectors.format.find(row=>row.name==='negative-fractional-foot-inch').en);
+assert.equal(percent.get(0.125).value,vectors.format.find(row=>row.name==='slope-percent').en);
+assert.equal(ratio.get(-0.25).value,vectors.format.find(row=>row.name==='slope-ratio').en);
+const max=((2n**53n-1n)*2n**971n).toString();
+assert.equal(max+'.00 m',vectors.format.find(row=>row.name==='maximum-finite').en);
+assert.equal(max+',00 m',vectors.format.find(row=>row.name==='maximum-finite').de);
+assert.equal(max,vectors.compact.find(row=>row.name==='maximum').expected);
+const compact=db.prepare(`SELECT CASE WHEN trimmed IN ('','-0') THEN '0' ELSE trimmed END AS value FROM (SELECT rtrim(rtrim(printf('%.6f', ?1),'0'),'.') AS trimmed)`);
+for(const name of ['negative-zero','rounded-negative-zero','trim-zeros','integer']) {const row=vectors.compact.find(row=>row.name===name);assert.equal(compact.get(Number(row.value)).value,row.expected,name);}
+assert.equal(vectors.format.find(row=>row.name==='slope-percent').de,percent.get(0.125).value.replace('.',',').replace('%',' %'));
+db.close();
+console.log('Verified staged objects, SQLite formatting comparisons and exact maximum-f64 integer');

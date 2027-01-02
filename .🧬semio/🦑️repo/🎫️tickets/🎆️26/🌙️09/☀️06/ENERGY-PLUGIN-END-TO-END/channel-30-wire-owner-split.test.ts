@@ -1,0 +1,20 @@
+import {test,expect} from "bun:test";
+import {existsSync,readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {buildWireSplit} from "./channel-30-wire-owner-split";
+const base="🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/";
+test("wire schema moves exact records and scope law retains its corpus",async()=>{
+ const map=buildWireSplit(), entry=map.get(base+"🪪️wire-entries/🦀️.rs")!,schema=map.get(base+"🪪️wire-schema/🦀️.rs")!.after;
+ const s=entry.before!,start=s.indexOf("/// 🪪️ A bounded"),begin=s.indexOf("//#region 🔖️MediaExportWire"),end=s.indexOf("//#endregion 🔖️MediaExportWire")+"//#endregion 🔖️MediaExportWire".length;
+ expect(schema).toContain(s.slice(start,begin));expect(schema).toContain(s.slice(end));expect(entry.after).toContain(s.slice(begin,end));
+ const scope=map.get(base+"🎚️media-port-scope/🦀️.rs")!,testFile=map.get(base+"🧪️tests/🎚️media-port-scope/🦀️.rs")!.after;
+ const old=scope.before!.slice(scope.before!.indexOf("    #[test]"),scope.before!.lastIndexOf("\n}"));
+ const newBody=testFile.slice(testFile.indexOf("    #[test]")).trimEnd();
+ expect(newBody).toBe(old.replace("../🧪️tests/🧫️fixtures/🎚️media-port-scope/🔣️.json","../🧫️fixtures/🎚️media-port-scope/🔣️.json").trimEnd());
+ expect(JSON.parse(readFileSync(base+"🧪️tests/🧫️fixtures/🎚️media-port-scope/🔣️.json","utf8")).cases.length).toBe(12);
+ const manifestPath=base+"🪪️wire-schema/📦️packages/🦀️rust/Cargo.toml",manifest=Bun.TOML.parse(map.get(manifestPath)!.after) as any;
+ expect(manifest.package.name).toBe("semio-os-channel-wire-schema");expect(existsSync(resolve(dirname(manifestPath),manifest.dependencies["semio-framework-value"].path,"Cargo.toml"))).toBe(true);
+ const lock=Bun.TOML.parse(map.get("Cargo.lock")!.after) as any,pkg=lock.package.find((x:any)=>x.name==="semio-os-channel-wire-schema");
+ expect(pkg.dependencies).toEqual(["semio-framework-value","serde"]);expect(lock.package.find((x:any)=>x.name==="semio-os-channel").dependencies).toContain(pkg.name);
+ const Parser=(await import("web-tree-sitter")).default;await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm").replace(/^file:\/\//,"")));for(const [path,f]of map)if(path.endsWith(".rs")){const tree=parser.parse(f.after);expect(tree.rootNode.hasError()).toBe(false);tree.delete()}parser.delete();
+});

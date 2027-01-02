@@ -1,0 +1,90 @@
+[
+  {
+    "name": "ready",
+    "bound": true,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": false,
+    "occupied": false,
+    "move": true
+  },
+  {
+    "name": "wrongSource",
+    "bound": false,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": false,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "staleRead",
+    "bound": true,
+    "current": false,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": false,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "wrongRevision",
+    "bound": true,
+    "current": true,
+    "sameRevision": false,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": false,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "noPlan",
+    "bound": true,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": false,
+    "funded": true,
+    "cancelled": false,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "shortGrant",
+    "bound": true,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": false,
+    "cancelled": false,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "cancelled",
+    "bound": true,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": true,
+    "occupied": false,
+    "move": false
+  },
+  {
+    "name": "occupied",
+    "bound": true,
+    "current": true,
+    "sameRevision": true,
+    "hasPlan": true,
+    "funded": true,
+    "cancelled": false,
+    "occupied": true,
+    "move": false
+  }
+]

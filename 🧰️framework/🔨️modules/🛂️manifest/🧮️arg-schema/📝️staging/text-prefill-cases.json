@@ -1,61 +1,147 @@
-[
-  {
-    "id": "ordered Unicode fragments",
-    "parts": [
-      "first",
-      "\nGr\u00fc\u00dfe ",
-      "\ud83d\udd8d\ufe0f",
-      "\r\n"
-    ],
-    "text": "first\nGr\u00fc\u00dfe \ud83d\udd8d\ufe0f\r\n"
-  },
-  {
-    "id": "explicit empty value",
-    "parts": [
-      "",
-      ""
-    ],
-    "text": ""
-  },
-  {
-    "id": "empty fragments",
-    "parts": [],
-    "text": ""
-  },
-  {
-    "id": "scalar is not fragments",
-    "parts": "text"
-  },
-  {
-    "id": "null is not fragments",
-    "parts": null
-  },
-  {
-    "id": "only text fragments",
-    "parts": [
-      "text",
-      42
-    ]
-  },
-  {
-    "id": "unpaired surrogate",
-    "parts": [
-      "\ud800"
-    ]
-  },
-  {
-    "id": "encoded reservation exact fit",
-    "parts": [
-      "x"
-    ],
-    "repeat": 1048572,
-    "textBytes": 1048572
-  },
-  {
-    "id": "escaped text exceeds reservation",
-    "parts": [
-      "\n"
-    ],
-    "repeat": 524287
-  }
-]
+{
+  "cases": [
+    {
+      "scalar": "\ud83e\uddf1",
+      "partScalars": [
+        128,
+        127
+      ],
+      "shape": true,
+      "accepts": true,
+      "bytes": 1020
+    },
+    {
+      "scalar": "\u00e9",
+      "partScalars": [
+        256,
+        256
+      ],
+      "shape": true,
+      "accepts": true,
+      "bytes": 1024
+    },
+    {
+      "scalar": "\ud83e\uddf1",
+      "partScalars": [
+        512
+      ],
+      "shape": true,
+      "accepts": false,
+      "bytes": 2048
+    },
+    {
+      "scalar": "\ud83e\uddf1",
+      "partScalars": [
+        128,
+        128,
+        1
+      ],
+      "shape": true,
+      "accepts": false,
+      "bytes": 1028
+    },
+    {
+      "scalar": "A",
+      "partScalars": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "shape": false,
+      "accepts": false,
+      "bytes": 12
+    },
+    {
+      "scalar": "A",
+      "partScalars": [
+        0
+      ],
+      "shape": true,
+      "accepts": true,
+      "bytes": 0
+    }
+  ],
+  "values": [
+    {
+      "id": "ordered Unicode fragments",
+      "parts": [
+        "first\nGr\u00fc\u00dfe ",
+        "\ud83d\udd8d\ufe0f",
+        "\r\n"
+      ],
+      "text": "first\nGr\u00fc\u00dfe \ud83d\udd8d\ufe0f\r\n"
+    },
+    {
+      "id": "explicit empty value",
+      "parts": [
+        ""
+      ],
+      "text": ""
+    },
+    {
+      "id": "an empty fragment beside another",
+      "parts": [
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "no fragments",
+      "parts": []
+    },
+    {
+      "id": "more fragments than the schema admits",
+      "parts": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "id": "scalar is not fragments",
+      "parts": "text"
+    },
+    {
+      "id": "null is not fragments",
+      "parts": null
+    },
+    {
+      "id": "only text fragments",
+      "parts": [
+        "text",
+        42
+      ]
+    },
+    {
+      "id": "unpaired surrogate",
+      "parts": [
+        "\ud800"
+      ]
+    },
+    {
+      "id": "fragment exact fit",
+      "parts": [
+        "x"
+      ],
+      "repeat": 512,
+      "textBytes": 512
+    },
+    {
+      "id": "one character over a fragment",
+      "parts": [
+        "x"
+      ],
+      "repeat": 513
+    },
+    {
+      "id": "escaped text counts its own bytes",
+      "parts": [
+        "\n"
+      ],
+      "repeat": 512,
+      "textBytes": 512
+    }
+  ]
+}

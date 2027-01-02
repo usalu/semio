@@ -1,23 +1,24 @@
-import { STAGED_FORM_LIMITS } from "./limits.ts";
-
+/** 📏️ The same bounds as the binding schema's `TextPrefill` and the native `StagedTextParts`. */
+export const STAGED_TEXT_PREFILL_BYTES = 1024;
+const PART_BYTES = 512;
+const PARTS = 3;
 const utf8 = new TextEncoder();
 const malformedText = /[\uD800-\uDFFF]/u;
 
-/** 📝️ Restores exact text from plain source-owned fragments within the staged form limits. */
+/** 📝️ Restores exact text from plain source-owned parts that the native staging admits. */
 export function stagedTextPrefill(value: unknown): string | undefined {
   if (!Array.isArray(value) || ![Array.prototype, null].includes(Object.getPrototypeOf(value))) return undefined;
-  if (value.length >= STAGED_FORM_LIMITS.nodes || Reflect.ownKeys(value).length !== value.length + 1) return undefined;
-  const fragments: string[] = [];
-  let minimum = 1;
+  if (value.length < 1 || value.length > PARTS || Reflect.ownKeys(value).length !== value.length + 1) return undefined;
+  let text = "", bytes = 0;
   for (let index = 0; index < value.length; index++) {
     const entry = Object.getOwnPropertyDescriptor(value, index);
     if (!entry?.enumerable || !("value" in entry) || typeof entry.value !== "string") return undefined;
-    minimum += entry.value.length + 3;
-    if (minimum > STAGED_FORM_LIMITS.utf8Bytes || malformedText.test(entry.value)) return undefined;
-    fragments.push(entry.value);
+    const part = entry.value;
+    if (part.length > PART_BYTES || (part === "" && value.length !== 1) || malformedText.test(part)) return undefined;
+    const length = utf8.encode(part).length;
+    bytes += length;
+    if (length > PART_BYTES || bytes > STAGED_TEXT_PREFILL_BYTES) return undefined;
+    text += part;
   }
-  const serialized = JSON.stringify(fragments);
-  const limit = STAGED_FORM_LIMITS.utf8Bytes;
-  if (serialized.length > limit || serialized.length * 3 > limit && utf8.encode(serialized).length > limit) return undefined;
-  return fragments.join("");
+  return text;
 }

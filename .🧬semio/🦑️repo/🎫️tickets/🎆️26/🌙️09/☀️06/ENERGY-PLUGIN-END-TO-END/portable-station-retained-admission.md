@@ -1,0 +1,11 @@
+# Retained station admission and publication ownership
+
+Reading, opening and publishing an Energy weather station now bypass the whole-building geometry extent scan. Those three commands consume the weather association and simulation-window state. Geometry-dependent authoring still checks the full model extent, including large schedule arrays and text. The linked station producer moves its owned location string and selected link directly into the stored station record. The native regression checks output equivalence and that both string allocations move into that record.
+
+The language-neutral extent fixture describes the weather and geometry behaviors on normal and oversized documents. Eight independent SQLite checks and four Rust syntax trees passed. The managed Energy editor closure counted 2,419 active production and 3,666 active test lines. The App channel 29 source check passed. The native ownership and extent tests remain unexecuted.
+
+The retained command already holds the immutable Store snapshot. Its `ArtifactCommandSnapshotRead.validate_current` verifies the original source, exact snapshot pointer, generation and base revision. The captured weather preview can borrow that snapshot for each paid scan step. The typed consumer validates the same live revision and generation before exposing a non-rebasable `CompleteWithEphemeral` result. The preview should publish the station through that window-transient lane to the initiating simulation window.
+
+The detached scan now quotes fixed-state work, allocates a separate scan frame once, copies a long station name in UTF-8-safe funded portions, and closes the frame and any partially retained name. The potential caller must still manage the completed summary's location if the command closes before publication, and must fund the addressed station result. The new scan remains outside the active command, pending that bridge and a native publication race test.
+
+Evidence: `20270101T082005881Z-85609-u2326r` and `20270101T082005881Z-85610-5o8o76`. Both native managed jobs remained in host admission. The browser library change remains staged while its owner holds the live file. See [station scan](portable-station-scan-stage.md) and [browser library claim](library-claim-coordination.md).

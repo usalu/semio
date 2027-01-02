@@ -1,0 +1,16 @@
+{
+  "schema": "semio.nest2d.held-reservation-hit/v1",
+  "part": "beam",
+  "copy": 2,
+  "stock": "sheet",
+  "sheetCopy": 1,
+  "position": [
+    20.0,
+    20.0
+  ],
+  "point": [
+    30.0,
+    30.0
+  ],
+  "expectedId": "copy:beam#2"
+}

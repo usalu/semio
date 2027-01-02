@@ -20,6 +20,8 @@ impl<E:ArtifactEditor> EditorApp<E>{
 impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn snapshot_byte_references(snapshot: &Self::Snapshot, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::snapshot_byte_references(snapshot, output, admit) }
     fn mutation_byte_references(mutation: &Self::Mutation, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::mutation_byte_references(mutation, output, admit) }
+    fn original_picker_replacement_id<'a>(tool: &str, mutation: &'a Self::Mutation) -> Option<&'a str> { E::original_picker_replacement_id(tool, mutation) }
+    fn original_picker_replacement_present(snapshot: &Self::Snapshot, id: &str) -> bool { E::original_picker_replacement_present(snapshot, id) }
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::document_query(snapshot, revision, capability, payload, output, admit) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
 
@@ -418,6 +420,11 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn receive_render_work_request(work:&mut Self::RenderWork,request:&mut Option<semio_framework::action_staging::StagedFormRequest>,view:&ViewModel,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{E::receive_render_work_request(work,request,view,cx)}
     fn begin_render_work(body_key: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Self::RenderWork>, semio_framework_job::OriginalTurnFailure> { E::begin_render_work(body_key, cx) }
     fn render_work_demand(work:&Self::RenderWork,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{E::render_work_demand(work,maximum_body_bytes)}
+    fn render_work_turn_demand(
+        work: &Self::RenderWork, maximum_body_bytes: usize,
+    ) -> Result<Option<(semio_framework_job::OriginalConstructionDemand, u64)>, semio_framework_value::ValueError> {
+        E::render_work_turn_demand(work, maximum_body_bytes)
+    }
     async fn render_with_work_context(
         work: &mut Self::RenderWork,
         owner: &ArtifactInstanceOperationOwnerHandle,

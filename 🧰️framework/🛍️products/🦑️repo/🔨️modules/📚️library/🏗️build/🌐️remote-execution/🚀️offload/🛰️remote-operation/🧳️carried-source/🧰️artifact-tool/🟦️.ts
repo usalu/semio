@@ -8,26 +8,27 @@ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🧰️ One row of the closed table of tools a carried build may run on its artifact.
  * @see ./🧬️schema/🔣️.json */
-export type CarriedToolV1=Readonly<{id:string;workspace:string;package:string;binary:string;configuration:string;parallelism:string;targets:readonly string[];arguments:readonly string[];files:readonly Readonly<{name:string;as:string;bytes:number}>[];digest:string}>;
+export type CarriedToolV1=Readonly<{id:string;workspace?:string;package?:string;binary?:string;configuration?:string;parallelism?:string;script?:string;installed?:readonly string[];targets:readonly string[];arguments:readonly string[];files:readonly Readonly<{name:string;as:string;bytes:number}>[];observation?:Readonly<{as:string;bytes:number;seconds:number}>;digest:string}>;
 /** 🗺️ What the runner is told: the row by id, the worker's own `repo`, the sent tree, its work folder and the one build of all components. */
 export type CarriedToolPlanV1=Readonly<{version:1;tool:string;repo:string;tree:string;work:string;component:Readonly<{words:readonly string[];packages:readonly string[];target:string;configuration:string}>}>;
 /** 👣️ The steps of a job with a tool, in their order. */
 export type CarriedToolStepV1="source"|"component-build"|"component-artifact"|"tool-build"|"tool-run"|"tool-files";
 /** 🚧️ The step that failed, with the status of its command. */
 export type CarriedToolFailureV1=Readonly<{step:CarriedToolStepV1;exitCode:number;en:string;de:string}>;
-/** 🧩️ One component of a job: the file the tool read, the digest the tool printed, or the step that failed for it. */
-export type CarriedToolComponentV1=Readonly<{package:string;component?:Readonly<{name:string;sha256:string;bytes:number;seconds:number}>;digest?:string;failure?:CarriedToolFailureV1}>;
+/** 🧩️ One component of a job: the file the tool read, the digest the tool printed, why its compile was not observed, or the step that failed for it. */
+export type CarriedToolComponentV1=Readonly<{package:string;component?:Readonly<{name:string;sha256:string;bytes:number;seconds:number}>;digest?:string;unobserved?:BothV1;failure?:CarriedToolFailureV1}>;
 /** 🧾️ What the runner leaves for the worker: every component and the step that failed for the whole job. */
 export type CarriedToolReportV1=Readonly<{version:1;tool:string;components:readonly CarriedToolComponentV1[];failure?:CarriedToolFailureV1}>;
 type MessageV1=keyof typeof schema.messages.en;
-type BothV1=Readonly<{en:string;de:string}>;
+/** 💬️ One text in English and German. */
+export type BothV1=Readonly<{en:string;de:string}>;
 
 /** 🚩️ The flag that names a tool of the table. */
 export const CARRIED_TOOL_FLAG_V1=schema.flag;
 /** 🗂️ The tools a carried build may run; nothing outside this table runs. */
-export const CARRIED_TOOLS_V1:readonly CarriedToolV1[]=schema.tools;
+export const CARRIED_TOOLS_V1:readonly CarriedToolV1[]=schema.tools as readonly CarriedToolV1[];
 /** 📁️ The folders and the record of a work folder. */
-export const carriedToolPathsV1=(work:string)=>({components:join(work,"components"),component:(name:string)=>join(work,"components",`${name}.wasm`),output:join(work,"output"),returned:(name:string)=>join(work,"returned",name),report:join(work,"report.json")});
+export const carriedToolPathsV1=(work:string)=>({components:join(work,"components"),component:(name:string)=>join(work,"components",`${name}.wasm`),output:join(work,"output"),scratch:join(work,"scratch"),returned:(name:string)=>join(work,"returned",name),provenance:join(work,"provenance"),observed:(name:string)=>join(work,"observed",`${name}.json`),report:join(work,"report.json")});
 
 const report=compileJsonSchemaSubset({$ref:"#/definitions/Report"},schema as never);
 
@@ -57,8 +58,8 @@ export function carriedToolRefusalV1(values:Readonly<Record<string,unknown>>):Re
  return{en:{detail:text.en},de:{detail:text.de}};
 }
 
-/** 🧷️ The argument words of a tool with its artifact and its empty output folder put in. */
-export const carriedToolArgumentsV1=(tool:CarriedToolV1,artifact:string,output:string):readonly string[]=>tool.arguments.map(word=>word==="{artifact}"?artifact:word==="{output}"?output:word);
+/** 🧷️ The argument words of a tool with what this run puts in: its artifact, its empty output folder and, for a script, the program built, a folder for its own work and the installed programs by name. A name nobody filled is an error, never an argument. */
+export const carriedToolArgumentsV1=(tool:CarriedToolV1,filled:Readonly<Record<string,string>>):readonly string[]=>tool.arguments.map(word=>word.replace(/\{([a-z-]+)\}/gu,(_,name:string)=>{const value=filled[name];if(value===undefined)throw Error(`{${name}}`);return value;}));
 
 /** 🔎️ The program of the tool that the JSON report of its build names, `undefined` without one. */
 export function carriedToolProgramV1(stdout:string,tool:CarriedToolV1):string|undefined{
@@ -86,7 +87,7 @@ export function carriedToolFilesProblemV1(directory:string,tool:CarriedToolV1,ke
  return undefined;
 }
 
-/** 👷️ What a worker needs of a carried run that names a tool, `undefined` for every other run: the command line of the runner, and after its process ended by itself, green or red, the files of every finished component below `<package>/`, a demand for those of all of them, the report as result and the failed step on a fault. A job that is cancelled or runs out of time returns nothing. A stale record of an earlier job is removed first. */
+/** 👷️ What a worker needs of a carried run that names a tool, `undefined` for every other run: the command line of the runner, and after its process ended by itself, green or red, the files of every finished component below `<package>/` with the observation of its compile when there is one, a demand for those of all of them, the report as result and the failed step on a fault. A job that is cancelled or runs out of time returns nothing. A stale record of an earlier job is removed first. */
 export function carriedToolJobV1(input:Readonly<{values:Readonly<Record<string,unknown>>;tree:string;words:readonly string[];repo:string}>){
  const tool=carriedToolV1(input.values.artifactTool);
  if(tool===undefined)return undefined;
@@ -99,7 +100,7 @@ export function carriedToolJobV1(input:Readonly<{values:Readonly<Record<string,u
   argv:[process.execPath,fileURLToPath(new URL("./🏃️runner/🟦️.ts",import.meta.url)),JSON.stringify(plan)]as readonly string[],
   result:():CarriedToolReportV1|undefined=>read(),
   files():readonly RemoteArtifactSourceV1[]{
-   return packages.filter(name=>problem(name)===undefined).flatMap(name=>tool.files.map(file=>({source:join(paths.returned(name),file.as),path:`${name}/${file.as}`})));
+   return packages.filter(name=>problem(name)===undefined).flatMap(name=>[...tool.files.map(file=>({source:join(paths.returned(name),file.as),path:`${name}/${file.as}`})),...tool.observation!==undefined&&existsSync(paths.observed(name))?[{source:paths.observed(name),path:`${name}/${tool.observation.as}`}]:[]]);
   },
   demand():void{
    const bad=packages.filter(name=>problem(name)!==undefined);

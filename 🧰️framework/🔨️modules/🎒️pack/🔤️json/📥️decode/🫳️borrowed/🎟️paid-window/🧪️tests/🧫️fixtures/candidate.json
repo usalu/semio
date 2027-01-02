@@ -1,0 +1,18 @@
+{
+  "pageItems": 3,
+  "values": [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six"
+  ],
+  "indices": [
+    0,
+    2,
+    3,
+    6
+  ]
+}

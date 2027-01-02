@@ -11,7 +11,7 @@ import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}
 import{createRemoteOperationsV1}from"../../../👷️worker/🟦️.ts";
 import carried from"../../🧬️schema/🔣️.json"with{type:"json"};
 import{sendCarriedSourceV1}from"../../📤️send/🟦️.ts";
-import{CARRIED_TOOLS_V1,carriedToolMostPackagesV1,carriedToolTextV1,carriedToolV1,type CarriedToolPlanV1}from"../🟦️.ts";
+import{CARRIED_TOOLS_V1,carriedToolArgumentsV1,carriedToolMostPackagesV1,carriedToolTextV1,carriedToolV1,type CarriedToolPlanV1}from"../🟦️.ts";
 import{CARRIED_TOOL_START_V1,runCarriedToolV1,type CarriedToolStartV1}from"../🏃️runner/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import vectors from"./🔣️.json"with{type:"json"};
@@ -34,7 +34,7 @@ function cargo(root:string,plan:CarriedToolPlanV1,job:Job,stop:AbortController,s
   if(argv[0]===plan.repo){
    seen.push("tool-build");
    expect(argv).toContain("--locked");expect(argv).toContain("--parallelism=1");expect(argv).not.toContain("--target");
-   expect(argv.slice(argv.indexOf("--manifest-path"))).toEqual(["--manifest-path",`${plan.tree}/Cargo.toml`,"-p",tool.package,"--bin",tool.binary]);
+   expect(argv.slice(argv.indexOf("--manifest-path"))).toEqual(["--manifest-path",`${plan.tree}/Cargo.toml`,"-p",tool.package!,"--bin",tool.binary!]);
    said({reason:"compiler-artifact",target:{name:tool.binary},executable:join(root,"made-up-tool")});
    return job.toolBuild??0;
   }
@@ -62,6 +62,8 @@ test("the table is closed, valid, bilingual and the same as the choice of the op
  expect(spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py"),"--check"]).status).toBe(0);
  for(const row of CARRIED_TOOLS_V1){
   expect(compileJsonSchemaSubset({$ref:"#/definitions/Tool"},schema as never).validate(row)).toEqual([]);
+  const built=[row.workspace,row.package,row.binary,row.configuration,row.parallelism].map(value=>value!==undefined);
+  expect(new Set(built).size,row.id).toBe(1);expect(built[0]||row.script!==undefined,row.id).toBe(true);expect(row.script===undefined||built[0]===row.arguments.some(word=>word.includes("{program}")),row.id).toBe(true);
  }
  const argument=carried.registration.spec.arguments.find(entry=>entry.name==="artifactTool")!;
  expect([argument.flag,argument.values]).toEqual([schema.flag,CARRIED_TOOLS_V1.map(row=>row.id)]);
@@ -74,9 +76,58 @@ test("everything but a build of one to the most different components for the tar
   const values={configuration:"prototype",workspace:["."],...row.values},resolved=resolveRemoteOperationV1(table,"cargo carried",values as never);
   expect(resolved.ok,JSON.stringify(row.values)).toBe(row.expected===null);
   if(resolved.ok)continue;
-  const tooled=row.values as{artifactTool:string},filled={flag:schema.flag,tool:tooled.artifactTool,targets:tool.targets.join("|"),maximum:carriedToolMostPackagesV1(tool)},said=carriedToolTextV1(row.expected as never,filled);
+  const tooled=row.values as{artifactTool:string},filled={flag:schema.flag,tool:tooled.artifactTool,targets:(carriedToolV1(tooled.artifactTool)??tool).targets.join("|"),maximum:carriedToolMostPackagesV1(carriedToolV1(tooled.artifactTool)??tool)},said=carriedToolTextV1(row.expected as never,filled);
   expect([resolved.fault.code,resolved.fault.en.includes(said.en),resolved.fault.de.includes(said.de)]).toEqual(["refused-argument",true,true]);
  }
+});
+
+test("a tool is started with the words of its row and nothing that was not filled; the model agrees",()=>{
+ for(const row of CARRIED_TOOLS_V1)expect(carriedToolArgumentsV1(row,vectors.words.filled)).toEqual((vectors.words.expected as Record<string,string[]>)[row.id]!);
+ expect(()=>carriedToolArgumentsV1(carriedToolV1("component-pack")!,{artifact:"a",output:"o",program:"p",work:"w"})).toThrow("{wasm-opt}");
+});
+
+test("the script of a row runs with this runtime on the built component, gets the built program, the installed one and a folder for its work, and one archive comes back; what is not there ends the job before the build",async()=>{
+ const pack=carriedToolV1("component-pack")!,said="e".repeat(64),root=mkdtempSync(join(tmpdir(),"semio-component-pack-"));
+ try{
+  const tree=join(root,"t"),work=join(root,"artifact-tool"),script=join(tree,pack.script!),program=join(root,"transpile"),installed=join(root,"wasm-opt"),wasm=join(root,"semio_a.wasm");
+  const plan:CarriedToolPlanV1={version:1,tool:pack.id,repo:join(root,"repo"),tree,work,component:{words:["cargo","--","build"],packages:["semio-a","semio-b"],target:"wasm32-wasip2",configuration:"release"}};
+  mkdirSync(join(tree,pack.workspace!),{recursive:true});writeFileSync(join(tree,pack.workspace!,"Cargo.toml"),"[workspace]\n");mkdirSync(join(script,".."),{recursive:true});writeFileSync(wasm,bytesOf("semio-a"));
+  const ran=async(find:(name:string)=>string|undefined)=>{
+   const seen:(readonly string[])[]=[],works:string[][]=[];mkdirSync(work,{recursive:true});
+   const exitCode=await runCarriedToolV1(plan,{signal,out:()=>{},err:()=>{},find,start:async(argv,at)=>{
+    seen.push(argv);const say=(value:unknown)=>at.out(Buffer.from(`${JSON.stringify(value)}\n`));
+    if(argv[0]===plan.repo&&!argv.includes("--bin")){for(const name of plan.component.packages)say({reason:"compiler-artifact",package_id:`path+file:///r/x#${name}@0.1.0`,filenames:[wasm]});return 0;}
+    if(argv[0]===plan.repo){say({reason:"compiler-artifact",target:{name:pack.binary},executable:program});return 0;}
+    works.push(readdirSync(join(work,"scratch")));writeFileSync(join(work,"scratch","left.wasm"),"x");writeFileSync(join(at.cwd,pack.files[0]!.name),"archive");at.out(Buffer.from(`packed sha256:${said}\n`));return 0;
+   }});
+   return{exitCode,seen,works,record:JSON.parse(readFileSync(join(work,"report.json"),"utf8"))};
+  };
+  const lacking=await ran(()=>installed);
+  expect([lacking.exitCode,lacking.seen.length,lacking.record.failure.step]).toEqual([1,0,"source"]);expect(lacking.record.failure.en).toContain(pack.script!);
+  writeFileSync(script,"");
+  const bare=await ran(()=>undefined);
+  expect([bare.exitCode,bare.seen.length,bare.record.failure]).toEqual([1,0,{step:"source",exitCode:1,...carriedToolTextV1("installed",{name:"wasm-opt"})}]);
+  const{exitCode,seen,works,record}=await ran(name=>name==="wasm-opt"?installed:undefined);
+  expect([exitCode,works,record.failure]).toEqual([0,[[],[]],undefined]);
+  expect(seen.slice(2)).toEqual(plan.component.packages.map(name=>[process.execPath,script,...carriedToolArgumentsV1(pack,{artifact:join(work,"components",`${name}.wasm`),output:join(work,"output"),program,"wasm-opt":installed,work:join(work,"scratch")})]));
+  for(const row of record.components){expect(row.digest).toBe(said);expect(readdirSync(join(work,"returned",row.package))).toEqual(["component-pack.tar.gz"]);}
+  expect(readdirSync(work).filter(name=>["components","scratch"].includes(name))).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a row that names no program of its own builds none and runs its script with the installed one",async()=>{
+ const bind=carriedToolV1("engine-bind")!,root=mkdtempSync(join(tmpdir(),"semio-engine-bind-")),seen:(readonly string[])[]=[];
+ try{
+  const tree=join(root,"t"),work=join(root,"artifact-tool"),script=join(tree,bind.script!),wasm=join(root,"semio_a.wasm");mkdirSync(join(script,".."),{recursive:true});mkdirSync(work);writeFileSync(script,"");writeFileSync(wasm,bytesOf("semio-a"));
+  const exitCode=await runCarriedToolV1({version:1,tool:bind.id,repo:join(root,"repo"),tree,work,component:{words:["cargo","--","build"],packages:["semio-a"],target:"wasm32-unknown-unknown",configuration:"release"}},{signal,out:()=>{},err:()=>{},find:name=>`/t/${name}`,start:async(argv,at)=>{
+   seen.push(argv);
+   if(seen.length===1)at.out(Buffer.from(`${JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///r/x#semio-a@0.1.0",filenames:[wasm]})}\n`));else writeFileSync(join(at.cwd,bind.files[0]!.name),"archive");
+   return 0;
+  }});
+  expect([exitCode,seen.length]).toEqual([0,2]);
+  expect(seen[1]).toEqual([process.execPath,script,join(work,"components","semio-a.wasm"),join(work,"output"),"--wasm-bindgen=/t/wasm-bindgen",`--work=${join(work,"scratch")}`]);
+  expect(readdirSync(join(work,"returned","semio-a"))).toEqual(["engine-binding.tar.gz"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 for(const job of jobs)test.skipIf(process.platform==="win32"&&linked(job))(`with a made-up tool: ${job.name}`,async()=>{

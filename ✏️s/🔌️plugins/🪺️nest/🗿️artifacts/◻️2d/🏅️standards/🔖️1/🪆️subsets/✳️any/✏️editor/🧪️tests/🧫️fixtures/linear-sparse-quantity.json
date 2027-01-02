@@ -1,0 +1,45 @@
+{
+  "group": "beam",
+  "initial": [
+    {
+      "copy": 2,
+      "pin": 100
+    },
+    {
+      "copy": 5,
+      "pin": 300
+    }
+  ],
+  "steps": [
+    {
+      "quantity": 1,
+      "expected": [
+        {
+          "copy": 2,
+          "pin": 100
+        }
+      ]
+    },
+    {
+      "quantity": 3,
+      "expected": [
+        {
+          "copy": 0,
+          "pin": null
+        },
+        {
+          "copy": 1,
+          "pin": null
+        },
+        {
+          "copy": 2,
+          "pin": 100
+        }
+      ]
+    },
+    {
+      "quantity": 0,
+      "expected": []
+    }
+  ]
+}

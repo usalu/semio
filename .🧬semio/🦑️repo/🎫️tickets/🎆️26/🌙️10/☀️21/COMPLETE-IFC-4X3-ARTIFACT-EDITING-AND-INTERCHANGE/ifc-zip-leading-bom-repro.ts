@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-const root = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-zip.ts");
+const root = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/ifc-zip.ts");
 const { openIfcZip } = await import(pathToFileURL(root).href);
 const bytes = await readFile(join(import.meta.dirname, "🗑️generated/ifc-zip-leading-bom/conflict.ifczip"));
 const actual = await openIfcZip(new Blob([bytes]));

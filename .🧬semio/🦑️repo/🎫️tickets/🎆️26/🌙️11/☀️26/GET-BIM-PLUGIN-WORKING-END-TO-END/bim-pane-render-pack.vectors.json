@@ -1,0 +1,66 @@
+[
+  {
+    "name": "absent",
+    "tag": 0
+  },
+  {
+    "name": "pending",
+    "tag": 1,
+    "request": {
+      "activationGeneration": "18446744073709551615",
+      "instanceId": 3,
+      "guestLifetime": "7",
+      "transitionSequence": 3,
+      "paneEpoch": 3,
+      "refreshId": 9,
+      "windowId": "p",
+      "windowKindId": "plan"
+    }
+  },
+  {
+    "name": "rejected",
+    "tag": 2,
+    "request": {
+      "activationGeneration": "18446744073709551615",
+      "instanceId": 3,
+      "guestLifetime": "7",
+      "transitionSequence": 3,
+      "paneEpoch": 3,
+      "refreshId": 9,
+      "windowId": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "windowKindId": "plan"
+    }
+  },
+  {
+    "name": "refreshed",
+    "tag": 3,
+    "request": {
+      "activationGeneration": "18446744073709551615",
+      "instanceId": 3,
+      "guestLifetime": "7",
+      "transitionSequence": 3,
+      "paneEpoch": 3,
+      "refreshId": 9,
+      "windowId": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "windowKindId": "plan"
+    },
+    "revision": 8,
+    "patchSequence": "18446744073709551615"
+  },
+  {
+    "name": "unchanged",
+    "tag": 4,
+    "request": {
+      "activationGeneration": "18446744073709551615",
+      "instanceId": 3,
+      "guestLifetime": "7",
+      "transitionSequence": 3,
+      "paneEpoch": 3,
+      "refreshId": 9,
+      "windowId": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "windowKindId": "plan"
+    },
+    "revision": 8,
+    "patchSequence": "18446744073709551615"
+  }
+]

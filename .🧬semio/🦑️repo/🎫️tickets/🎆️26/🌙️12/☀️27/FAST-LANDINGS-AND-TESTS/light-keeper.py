@@ -119,6 +119,9 @@ def start(group,files):
 def spoils(whole,text,run):
     """🎯️ What spoils this run of a shared turn: live moving under the copy only when it met a file this run loads (`[moved] <run> yes|no` of moved-by-run.py; without such a line it counts for all); a file loaded from live itself likewise (`[copied]`)."""
     mark={"live moved under the copy":"moved","a loaded file is live's":"copied"};return [w for w in whole if w not in mark or f"[{mark[w]}] {run} no" not in text]
+def skipped(lines):
+    """🙈️ What a verdict has to say about tests that did not run: nothing, or ` | N SKIPPED, shown by no run`, so that green never hides them."""
+    n=sum(int(x) for l in lines if l.startswith("[check]") for x in re.findall(r"\b(\d+) (?:skip|todo)\b",l));return f" | {n} SKIPPED, shown by no run" if n else ""
 def turn(i):
     """🧾️ Runs one shared turn and gives each run its own verdict from the common log."""
     t=read(B+i+".json");exit_=subprocess.call(["sh",RUN,t["stage"],*t["tests"]]);text=body(B+i+".log");last=next((l for l in reversed(text.split("\n")) if l.startswith("OFFICIAL")),None);got={m[2].strip():(int(m[1]),m[0]) for m in re.finditer(r"^\[check\] exit (\d+),.*?((?:🧰️|✏️|\S*/)\S.*)$",text,re.M)}
@@ -133,6 +136,7 @@ def turn(i):
         elif none or red and not plain(j):
             j.update(alone=True,turn=None);write(J+k+".json",j);continue
         else:word=f"OFFICIAL {'no' if red or whole_ else 'yes'} | {j['stage']} | "+("; ".join([f"{len(red)} of {len(j['tests'])} files red"]*bool(red)+whole_) or f"{len(j['tests'])} files")+f" (shared turn {i})"
+        word=word and word+skipped(lines)
         if alone and word is None and j.get("tries",0)<4 and "nothing ran" not in text and "Nothing ran" not in text and exit_>128:j.update(turn=None);write(J+k+".json",j);continue
         with open(J+k+".log","a",encoding="utf8") as f:f.write((word or f"no verdict, exit {exit_}")+"\n")
         write(J+k+".result",dict(exit=exit_ if alone else int(bool(red)),official=word,sum=t["sums"][k],same=t["sums"][k]==total(j["stage"])==j["sum"],began=t["began"],ended=time.time(),turn=i,runs=len(t["jobs"])))
@@ -159,6 +163,14 @@ def calm():
     if os.environ.get("KEEPER_ANY_LOAD"):return True
     if time.time()<ASKED[0]:return False
     ok=subprocess.run([sys.executable,"-I",H+"/hub-calm.py"],capture_output=True).returncode==0;ASKED[0]=0 if ok else time.time()+45;return ok
+HURRY=[0.0]
+def urgent(wait):
+    """🚑️ The first waiting run whose stage stands in `light-turns/urgent` (`<stage> # whose word and why`, by the coordinating session alone), when the hub is calm enough for what is urgent: below 300 ms instead of 250."""
+    try:rows={l.split("#",1)[0].strip():l.split("#",1)[1].strip() for l in open(D+"/urgent",encoding="utf8") if "#" in l and l.split("#",1)[1].strip().startswith("coordinating session")}
+    except OSError:return None
+    j=next((j for s in rows for j in wait if j["stage"]==s),None)
+    if j is None or time.time()<HURRY[0]:return None
+    HURRY[0]=time.time()+45;return j if subprocess.run([sys.executable,"-I",H+"/hub-calm.py"],capture_output=True,env={**os.environ,"SEMIO_HUB_URGENT":rows[j["stage"]]}).returncode==0 else None
 def keep():
     f=open(D+"/keeper.lock","a+")
     try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -172,6 +184,9 @@ def keep():
         if wait and len(queued)<AHEAD-1 and (named is not None or len(on)<SIDE and calm()):
             group=together(wait,files,order(),not any(t["long"] for t in on)) if named is None else [min(wait,key=lambda j:(named.index(j["stage"]),j["added"]))]
             if group:start(group,files)
+        elif named is None and wait and not on:
+            j=urgent(wait)
+            if j:start([j],files)
         idle=0 if on or wait else idle+1;time.sleep(float(os.environ.get("KEEPER_REST") or 5))
 def keeper():
     if os.environ.get("KEEPER_NONE"):return
@@ -234,6 +249,7 @@ for t in "$@";do c=0;case "$t" in t/d.ts)c=1;;t/b.ts)[ -e {d}/b-is-well ]||c=1;;
         chat=subprocess.Popen(["sh","-c",'"$0" -I "$1" keep; sleep 60',sys.executable,os.path.abspath(__file__)],env={**env,"KEEPER_NONE":""},start_new_session=True);began=lambda:body(d+"/began").strip().split("\n");until(lambda:began()[0]!="","a turn begins")
         assert began()[0].startswith("shared-") and began()[0].split()[1:]==["t/a.ts","t/a2.ts","t/b.ts","t/e.ts"],("the same stage twice, one with a file that is live already, no shared file, no native one, no red side, no long one",began());os.killpg(chat.pid,9);chat.wait();time.sleep(.6);assert say("status").stdout.count("runs |")>=4,"the end of the chat ends no turn"
         open(d+"/free","w").close();until(lambda:say("status").stdout.count("ended |")==7 or "b-stage" in " ".join(began()[1:]),"b goes again alone");until(lambda:sum(l.startswith("b-stage") for l in began())==1,"a red file is repeated alone");until(lambda:say("status").stdout.count("ended |")==8,"all end")
+        assert skipped(["[check] exit 0,  20 pass 1 skip 0 fail x","[check] exit 0,  3 pass 0 fail y","[check] exit 0,  3 pass 2 todo 0 fail z"])==" | 3 SKIPPED, shown by no run" and skipped(["[check] exit 0,  3 pass 0 skip 0 fail y","(fail) 4 skip"])==""
         out=say("status").stdout;line=lambda n:next(l for l in out.split("\n") if f"| {n}-" in l);assert "OFFICIAL yes" in line("a-stage") and "shared turn" in line("a-stage") and "OFFICIAL yes" in line("e-stage"),out;assert "OFFICIAL no | b-stage" in line("b-stage"),"the red one by its run alone";assert "OFFICIAL no" in line("d-red-CHECK-ONLY-stage") and sum("t/d.ts" in l for l in began())==1,"a red side is not repeated"
         assert any(l=="native-stage t/n.ts" for l in began()) and began()[-1]=="long-stage t/l.ts",("a stage with a stop goes alone, the long one last",began());assert next(t for t in every(d+"/turns/shared/") if t["stage"]=="long-stage")["memory"]=="1250";assert "CHANGED" not in out and not glob.glob(d+"/shared-*")
         for p in subprocess.run(["pgrep","-f",os.path.abspath(__file__)+" keeper"],capture_output=True,text=True).stdout.split():

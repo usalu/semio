@@ -28,30 +28,7 @@ pub enum ActiveMediaExportCloseStage {
     Complete,
 }
 
-/// 🪪️ Original committed window partition captured for a scoped media export.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MediaExportWindowStamp {
-    pub kind: &'static str,
-    pub generation: u64,
-    pub revision: [u8; 32],
-    pub authority: semio_plugin_decl_app::media_contract::WindowConfigAuthorityIdentity,
-}
-
-/// 🔏️ Full document and optional window fence for completion and download publication.
-#[derive(Clone, Copy)]
-pub struct MediaExportCommitWitness {
-    pub revision: [u8; 32],
-    pub generation: u64,
-    pub window: Option<MediaExportWindowStamp>,
-}
-
-impl MediaExportCommitWitness {
-    /// ✅️ Accepts only the same full document and addressed window authority.
-    pub fn matches(self, revision: [u8; 32], generation: u64, window_id: Option<&str>, window: Option<(&str, MediaExportWindowStamp)>) -> bool {
-        self.revision == revision && self.generation == generation && window_id.zip(self.window) == window
-            && self.window.is_some() == window_id.is_some()
-    }
-}
+pub use semio_plugin_decl_media::{MediaExportCommitWitness, MediaExportWindowStamp};
 
 #[doc(hidden)]
 #[derive(semio_framework_value::RetireOwned)]
@@ -220,8 +197,8 @@ impl ActiveMediaExport {
 #[doc(hidden)]
 pub struct MediaDownloadPreparation{
  pub operation_id:u64,pub source_identity:(semio_framework_job::OperationId,semio_framework_job::Generation,usize),
- pub document_identity:(usize,usize),pub mime_identity:(usize,usize),pub schema_identity:(usize,usize),pub port_identity:(usize,usize),pub chunks_identity:usize,pub coordinates:(u32,semio_framework_job::RevisionId,semio_framework_job::Generation),
- pub buffers:std::mem::ManuallyDrop<Option<[Vec<u8>;4]>>,pub buffers_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;4]>>>,pub stage:usize,
+ pub window_identity:Option<(usize,usize)>,pub document_identity:(usize,usize),pub mime_identity:(usize,usize),pub schema_identity:(usize,usize),pub port_identity:(usize,usize),pub chunks_identity:usize,pub coordinates:(u32,semio_framework_job::RevisionId,semio_framework_job::Generation),
+ pub buffers:std::mem::ManuallyDrop<Option<[Vec<u8>;5]>>,pub buffers_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;5]>>>,pub stage:usize,
  pub handle:std::mem::ManuallyDrop<Option<ArtifactMediaExportHandle>>,pub handle_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>,
  pub output:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub output_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>,pub published:bool,pub refused:bool,
 }
@@ -247,6 +224,12 @@ impl MediaDownloadPreparation{
 pub struct MediaDownloadRetirement{pub original:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub active:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>,handle:std::mem::ManuallyDrop<Option<ArtifactMediaExportHandle>>,handle_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>}
 impl MediaDownloadRetirement{
  pub fn pending(output:semio_plugin_decl_media::ArtifactDownloadOutput)->Self{Self{original:std::mem::ManuallyDrop::new(Some(output)),active:std::mem::ManuallyDrop::new(None),handle:std::mem::ManuallyDrop::new(None),handle_close:std::mem::ManuallyDrop::new(None)}}
+ /// 🔎️ Borrows the exact terminal root only before its first paid close turn.
+ pub fn unopened_media_output(&self,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>)->Option<&semio_plugin_decl_media::ArtifactDownloadOutput>{
+  if self.active.is_some()||self.handle.is_some()||self.handle_close.is_some(){return None}
+  let output=self.original.as_ref()?;
+  (output.terminal_is_empty()&&output.owns_media_export_loan(handle)).then_some(output)
+ }
  pub fn exact_media_handle(&self)->Option<&ArtifactMediaExportHandle>{self.handle.as_ref().or_else(||self.original.as_ref().and_then(|output|output.media_export_handle.as_ref()))}
  pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.original.as_ref().is_some_and(|output|output.media_export_handle.is_some()){return Ok(RetirementDemand{copy_bytes:2*size_of::<Option<ArtifactMediaExportHandle>>(),depth:1,..Default::default()})}if self.original.is_some()||self.active.is_some(){return semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.original,&self.active,body)}semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.handle,&self.handle_close,body)}
  pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{

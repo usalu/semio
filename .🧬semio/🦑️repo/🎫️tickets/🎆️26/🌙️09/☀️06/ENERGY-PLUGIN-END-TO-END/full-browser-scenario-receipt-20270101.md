@@ -1,0 +1,15 @@
+# Full browser scenario receipt
+
+The acceptance runner used to discover any nonempty set of scenario files. The release checked several named features, while the v36 receipt recorded only the 13 outer gates. A suite with a removed non-gated scenario could still satisfy those conditions.
+
+The existing inventory now lists all 60 authored files and their unique exported IDs. A full runner checks the exact filenames and exported IDs before opening a browser. The suite gate verifies the terminal report is from a full run, every reported check passed, and the observed scenario IDs match the complete ordered inventory. A focused run remains available through the existing selectors. The v37 Pages receipt stores that complete inventory together with the existing gates and artifact hashes. The stager rejects an older receipt and a missing, shortened or duplicate inventory. The separate installed open-tab upgrade receipt remains v2.
+
+The live acceptance inventory check imported all 60 scenario modules and found 60 identities in `20270101T131110076Z-97129-cvi29o`. The new receipt law first failed against v36 in `20270101T131244828Z-98978-q2xdzx`. Focused harness and inventory tests then passed 37 cases and 881 assertions in `20270101T131400590Z-657-w7yr19`. SQLite independently counted 60 complete and 59 deliberately incomplete report identities. The actual staging command on an isolated exporter fixture passed in `20270101T131400591Z-660-yf4u2n`, including retaining and refusing the same release bytes after rejected receipts. The exact current source guard also passed in `20270101T131400591Z-659-jhxequ`.
+
+No real candidate or receipt was produced by those fixture checks. [Inventory gap and exact case list](receipt-scenario-inventory-audit-20270101.md) · [Current release steps](current-release-run-order.md)
+
+## Required workflow outcomes in v38
+
+A complete browser report could previously identify all 60 scenarios while omitting a specific successful operation from one of them. The 60-scenario inventory now names 13 existing critical observations from the large-model open/edit/reload, exact simulation-run cancellation and full parametric workflow. Every required observation must appear once under its actual scenario and pass. The acceptance receipt binds the ordered scenario and observation inventories, with the same 13 outer gates. Pages staging rejects v37 and any v38 receipt lacking the exact required outcomes. The retained-tree upgrade receipt stays at v2.
+
+The regression report contained all 60 scenario IDs and omitted just exact-run cancellation. Independent SQLite confirmed that it held 12 of 13 required observations and the old verifier accepted it in `20270101T134656066Z-38364-vr6roc`. Current browser harness and actual scenario import tests passed 37 tests and 903 assertions in `20270101T134734895Z-38979-vm1pey`. The real staging command passed positive and refusal cases on an isolated exporter fixture in `20270101T134734896Z-38980-ogaki5`. No newly compiled candidate, browser acceptance or Pages staging occurred.

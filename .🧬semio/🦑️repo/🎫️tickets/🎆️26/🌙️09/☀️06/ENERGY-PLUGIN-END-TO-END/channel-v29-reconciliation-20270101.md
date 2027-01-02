@@ -1,0 +1,9 @@
+# Browser channel reconciliation to the current native protocol
+
+The local browser had received five channel-30 sources while the native renderer, the release pin and the native command ports remained on channel 29. The channel-30 test draft added two fields to each SubmitMediaExport payload, even when both were null. The matching g1-server and g1-m14 current worktree sources show the chosen implementation keeps channel 29 and carries an optional exact window and configuration generation in the port value. The local renderer media caller and qualifier already matched both replicas byte-for-byte, including rejection of an incomplete window selection. The native channel uses its matching scope parser.
+
+The recovery `20270101T125707047Z-81668-6k0326` checked both authenticated peer reads, the exact five current preimages, the local caller and qualifier, and every installed postimage. The changed browser sources are the request version, action handoff, command codec, media command wrapper and shared wire type. The current release source gate passed with TypeScript and Rust both 29 in `20270101T125735553Z-82267-5zp1lw`. The real renderer package imported all 426 exports in `20270101T125735553Z-82266-nt0bzc`.
+
+ProtobufJS independently generated matching v29 SubmitMediaExport bytes for an unscoped checkpoint and both scoped fixtures. The binary checks preserve the exact large base revision and port generation, reject trailing data and validate the 12 shared port cases in `20270101T125820414Z-83107-plwa81`. Existing projection serialization passed both tests and eight assertions in `20270101T125820414Z-83108-5floa2`. Native channel source limits and runtime behavior require separate verification.
+
+[Native port-scope recovery](channel-media-port-scope-recovery-20270101.md) · [Earlier partial branch audit](channel-30-partial-replica.md)

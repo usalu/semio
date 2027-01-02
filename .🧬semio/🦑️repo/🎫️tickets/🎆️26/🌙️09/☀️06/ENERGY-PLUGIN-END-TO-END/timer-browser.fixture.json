@@ -1,0 +1,60 @@
+[
+  {
+    "id": "exact-cancel",
+    "events": [
+      "arm:7",
+      "arm:8",
+      "cancel:7",
+      "run",
+      "settle"
+    ],
+    "results": [
+      "armed",
+      "armed",
+      "cancelled",
+      "delivered:8"
+    ]
+  },
+  {
+    "id": "duplicate-refusal",
+    "events": [
+      "arm:7",
+      "arm:7",
+      "cancel:7",
+      "run"
+    ],
+    "results": [
+      "armed",
+      "refused",
+      "cancelled"
+    ]
+  },
+  {
+    "id": "in-flight",
+    "events": [
+      "arm:7",
+      "run",
+      "cancel:7",
+      "settle",
+      "cancel:7"
+    ],
+    "results": [
+      "armed",
+      "delivered:7",
+      "delivering",
+      "missing"
+    ]
+  },
+  {
+    "id": "retired",
+    "events": [
+      "dispose",
+      "arm:7",
+      "cancel:7"
+    ],
+    "results": [
+      "refused",
+      "retired"
+    ]
+  }
+]

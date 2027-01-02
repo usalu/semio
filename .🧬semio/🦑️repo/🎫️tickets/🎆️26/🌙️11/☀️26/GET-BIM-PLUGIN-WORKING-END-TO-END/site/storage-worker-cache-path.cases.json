@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://site.test/current/%C3%A4.wasm",
+    "pathname": "/current/%C3%A4.wasm",
+    "retained": true,
+    "routed": true
+  },
+  {
+    "url": "https://site.test/current/%C0%AF.wasm",
+    "pathname": "/current/%C0%AF.wasm",
+    "retained": false,
+    "routed": false
+  },
+  {
+    "url": "https://site.test/previous/%ZZ.wasm",
+    "pathname": "/previous/%ZZ.wasm",
+    "retained": false,
+    "routed": false
+  },
+  {
+    "url": "https://site.test/previous/editor.wasm",
+    "pathname": "/previous/editor.wasm",
+    "retained": false,
+    "routed": false
+  }
+]

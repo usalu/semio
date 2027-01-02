@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "link",
+          "captured",
+          "resolve",
+          "success",
+          "ownerReturned"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "link": {
+            "enum": [
+              "missing",
+              "invalid",
+              "linked",
+              "built-in"
+            ]
+          },
+          "captured": {
+            "type": "boolean"
+          },
+          "resolve": {
+            "enum": [
+              "unused",
+              "failure",
+              "success"
+            ]
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "ownerReturned": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "prepared": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

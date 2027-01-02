@@ -1,0 +1,56 @@
+[
+  {
+    "source": false,
+    "funded": true,
+    "cancelled": false,
+    "complete": true,
+    "receipt": true,
+    "expected": "refuse",
+    "outputCopies": 0
+  },
+  {
+    "source": true,
+    "funded": false,
+    "cancelled": false,
+    "complete": true,
+    "receipt": true,
+    "expected": "yield",
+    "outputCopies": 0
+  },
+  {
+    "source": true,
+    "funded": true,
+    "cancelled": true,
+    "complete": true,
+    "receipt": true,
+    "expected": "cancel",
+    "outputCopies": 0
+  },
+  {
+    "source": true,
+    "funded": true,
+    "cancelled": false,
+    "complete": false,
+    "receipt": true,
+    "expected": "progress",
+    "outputCopies": 0
+  },
+  {
+    "source": true,
+    "funded": true,
+    "cancelled": false,
+    "complete": true,
+    "receipt": false,
+    "expected": "hidden",
+    "outputCopies": 1
+  },
+  {
+    "source": true,
+    "funded": true,
+    "cancelled": false,
+    "complete": true,
+    "receipt": true,
+    "expected": "native",
+    "outputCopies": 1
+  }
+]

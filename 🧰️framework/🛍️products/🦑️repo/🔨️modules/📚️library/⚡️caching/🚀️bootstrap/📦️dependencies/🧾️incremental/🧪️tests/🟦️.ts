@@ -368,8 +368,8 @@ test("incremental wiring laws over the storage module",async()=>{
  expect(producer.indexOf("verifyJavascriptDependencySyncCurrentV1(")).toBeGreaterThan(0);
  expect(producer.indexOf("verifyJavascriptDependencySyncCurrentV1(")).toBeLessThan(producer.indexOf("withPublishedBunWorkspaceOwnershipV1(workspace"));
  expect(producer.indexOf("attempt=()=>withPublishedBunWorkspaceOwnershipV1(")).toBeGreaterThan(0);
- expect(producer.indexOf("retryableSyncFailureV1(")).toBeGreaterThan(producer.indexOf("attempt=()=>"));
- expect(producer.lastIndexOf("await writeOwnershipIndex()")).toBeGreaterThan(producer.indexOf("retryableSyncFailureV1("));
+ expect(producer.lastIndexOf("retryableDependencySyncErrorV1(")).toBeGreaterThan(producer.indexOf("attempt=()=>"));
+ expect(producer.lastIndexOf("await writeOwnershipIndex()")).toBeGreaterThan(producer.lastIndexOf("retryableDependencySyncErrorV1("));
  expect(producer).toContain("retryState.unresolved=sourceTransitionMayBeUnresolved");
  expect(producer.split("requireJavascriptDependencyInstalledPathsIncrementalV1(workspace,context,control,row.plan.generation,checkpoint)").length-1).toBe(3);
  expect(producer).not.toContain("requireJavascriptDependencyInstalledPathsReadV1(");

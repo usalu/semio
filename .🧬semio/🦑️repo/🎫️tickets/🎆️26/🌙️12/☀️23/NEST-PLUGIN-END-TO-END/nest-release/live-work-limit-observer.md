@@ -1,0 +1,5 @@
+# Planar running work-limit observation
+
+The existing mounted `live-2d` release observer now sets the inspector work limit to 1,000,000 before starting, records the numbered running run, changes the limit to 1,100,000 while that same run is Running, switches away and back to the inspector, and requires the new value to persist. It samples the same run status immediately after the edit and after remount. When the run panel exposes its progress value the samples record it; the gate does not assert work has advanced or that the solver consumed the new budget.
+
+The synthetic browser self-test now remounts the field and has negative cases for discarded edits and a changed run identifier, alongside its earlier Running, Paused and completion cases. Both scripts pass `node --check` (runs 20270101T111200791Z-96657-s90deg and 20270101T111212273Z-97170-rypimq). The browser self-test and mounted product gate have not been run: the capacity sample at the time showed 76 MB headroom, three waiting requests, and hard disk pressure. No conclusion about the live solver follows from this observer alone.

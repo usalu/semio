@@ -1,0 +1,22 @@
+[
+  {
+    "stage": "ReserveBacking",
+    "faultSource": "builder",
+    "expected": "capacityExceeded"
+  },
+  {
+    "stage": "ReserveBacking",
+    "faultSource": "zoneTable",
+    "expected": "capacityExceeded"
+  },
+  {
+    "stage": "Complete",
+    "faultSource": "builder",
+    "expected": "capacityExceeded"
+  },
+  {
+    "stage": "Complete",
+    "faultSource": "zoneTable",
+    "expected": "capacityExceeded"
+  }
+]

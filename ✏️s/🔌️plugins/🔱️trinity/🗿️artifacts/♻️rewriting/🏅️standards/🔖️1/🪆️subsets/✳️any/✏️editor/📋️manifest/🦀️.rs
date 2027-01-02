@@ -4,7 +4,7 @@ use super::*;
 use crate::editor::rewriting::modes::edit;
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::preview::run;
-use crate::editor::rewriting::retained_document_commands::{REWRITING_BOARD_SELECTION_TOOL_IDS, REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_DOCUMENT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS, REWRITING_WORKING_SELECTION_TOOL_IDS};
+use crate::editor::rewriting::retained_document_commands::{REWRITING_BOARD_SELECTION_TOOL_IDS, REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_DOCUMENT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS, REWRITING_ORDINAL_SELECTION_TOOL_IDS};
 use crate::editor::rewriting::commands::graph_files::{graph_file_extensions, REWRITING_GRAPH_FILE_RAW_BYTES};
 use semio_plugin::{CommandDefinition, FRAMEWORK_PANEL_TAB_ARTIFACT_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
 use semio_s_artifact_stdio_exchange_graph::{GraphFormat, Language};
@@ -72,6 +72,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::json_text("selectionJson", LocalizedLabel::native("Selection receipt", "Auswahlbeleg")).hidden(),
             ])
             .action_with(semio_plugin::ActionDefinition::bounded_catalog("deleteWorkingSelection", Message::Delete.label(), ActionKind::Mutation).with_category("transform").with_in_palette(false))
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("deleteRuleSelection", Message::Delete.label(), ActionKind::Mutation).with_category("transform").with_in_palette(false))
             .action_with(semio_plugin::ActionDefinition::bounded_catalog("setCamera", LocalizedLabel::native("Set Graph Viewport", "Graph-Ansicht festlegen"), ActionKind::View).with_category("view"))
             .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
             .action_destructive("reorganize")
@@ -82,7 +83,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .command(CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
             .action_destructive("importGraph");
     let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category).with_in_palette(!INTERNAL.contains(&verb.id))));
-    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS).chain(REWRITING_IMPORT_TOOL_IDS).chain(REWRITING_WORKING_SELECTION_TOOL_IDS).chain(REWRITING_BOARD_SELECTION_TOOL_IDS).chain(&["setCamera", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
+    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS).chain(REWRITING_IMPORT_TOOL_IDS).chain(REWRITING_ORDINAL_SELECTION_TOOL_IDS).chain(REWRITING_BOARD_SELECTION_TOOL_IDS).chain(&["setCamera", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
     let editor = VERBS.iter().filter_map(|verb| verb.key.map(|key| (key, verb.id))).fold(editor, |editor, (key, id)| editor.keybinding(key, id));
     let editor = SHORTCUTS.iter().fold(editor, |editor, (key, action, name, value)| editor.keybinding_with_args(*key, *action, semio_framework_value::DslValue::object([((*name).to_owned(), semio_framework_value::DslValue::String((*value).to_owned()))])));
     editor
@@ -92,8 +93,8 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new(GRAPH_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new(RULE_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new(RULE_DOMAIN)])
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_LHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "applyBoardSelection", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_RHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "applyBoardSelection", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_LHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "deleteRuleSelection", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "applyBoardSelection", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_RHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "deleteRuleSelection", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "applyBoardSelection", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
             .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, ["selectMatch", "ruleFromSelection", "applyRewrite", "addWorkingNode", "applyBoardEvents", "applyBoardSelection", "deleteWorkingSelection", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
             .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_AFTER, ["scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "applyBoardEvents", "setCamera", "setLodMode"].map(Into::into).into())
             .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_EXPRESSION, ["textEdit", "textSelect", "submit", "revertExpression"].map(Into::into).into())
@@ -161,6 +162,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .action_audience("applyBoardEvents", semio_plugin::CapabilityAudience::Input)
             .action_audience("applyBoardSelection", semio_plugin::CapabilityAudience::Input)
             .action_audience("deleteWorkingSelection", semio_plugin::CapabilityAudience::Input)
+            .action_audience("deleteRuleSelection", semio_plugin::CapabilityAudience::Input)
             .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
             .build_definition()
 }

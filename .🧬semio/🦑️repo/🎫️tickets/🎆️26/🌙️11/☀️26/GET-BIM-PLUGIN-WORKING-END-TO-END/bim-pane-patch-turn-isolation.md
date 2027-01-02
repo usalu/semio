@@ -1,0 +1,9 @@
+# Worker pane patch turn isolation
+
+Source layer `🗑️generated/bim-pane-patch-turn-isolation-stage/review.json` SHA-256 `67fee263d79f3f4f088ebbc2bb737696dc498533de2e19ff67e4d17debbd3d79`, parent provider layer `376042a494d9f3897a02159c63f66dc625bc176f7bd1d882bfb3ad5be4068266`. No live source edits.
+
+The turn callback receives a fresh opaque object tied to the exact child and active drain capture. A future enabled drain requires that object for polls, staged command pages, job calls, patch reconciliation, offers, browser results, feedback and completion. Missing, foreign or stale handles reject before guest ingress; bindings are checked again after asynchronous crossings. The host-view renderer threads its handle through its direct poll, patch feedback, spawned jobs and final settlement. No other owner path is ported. The existing lifecycle-result guard is preserved. With the provider disabled, direct poll behavior remains available.
+
+The current snapshot provider refuses an absent rendered roster and any active host repaint, including the representative render path while it is painting. This source layer proves handle plumbing only; it is not operationally ready for activation. Other owner paths, initial guest activation, direct backbone exchange, refresh, lifecycle retirement and close-control still need explicit ownership and continuation handling. Pending close remains unavailable. No claim is made that the complete publication census or renderer drain works.
+
+Validation: five Bun tests with 32 assertions passed against staged source. A mocked child exercised the actual staged poll-lane class: an overlapping unrelated same-child poll and a wrong handle were rejected, the bound poll completed, and disabled direct polling remained unchanged. Neutral identity vectors were also checked with SQLite. The renderer threading checks are static; no project-wide type check or full browser/guest run was performed.

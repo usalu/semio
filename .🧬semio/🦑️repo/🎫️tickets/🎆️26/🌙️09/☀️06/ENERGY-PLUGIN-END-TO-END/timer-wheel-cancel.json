@@ -1,0 +1,26 @@
+{
+  "cycles": 2048,
+  "farDeadline": 1000000,
+  "timers": [
+    {
+      "id": 7,
+      "deadline": 30,
+      "cancel": false
+    },
+    {
+      "id": 4,
+      "deadline": 30,
+      "cancel": false
+    },
+    {
+      "id": 3,
+      "deadline": 10,
+      "cancel": true
+    },
+    {
+      "id": 9,
+      "deadline": 40,
+      "cancel": false
+    }
+  ]
+}

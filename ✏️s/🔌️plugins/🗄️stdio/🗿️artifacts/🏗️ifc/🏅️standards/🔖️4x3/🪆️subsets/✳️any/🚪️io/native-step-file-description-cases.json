@@ -1,0 +1,64 @@
+{
+  "intro": "ISO-10303-21;\r\nHEADER;\n",
+  "tail": "\nFILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4X3_ADD2'));ENDSEC;DATA;#1=IFCCARTESIANPOINT((0.,0.,0.));ENDSEC;END-ISO-10303-21;",
+  "cases": [
+    {
+      "id": "single",
+      "record": "FILE_DESCRIPTION(('ViewDefinition [Alignment]'),'2;1');",
+      "descriptions": [
+        "ViewDefinition [Alignment]"
+      ],
+      "level": "2;1"
+    },
+    {
+      "id": "multiple-escaped",
+      "record": "/* header */ FILE_DESCRIPTION(('L''axe','\\X2\\00E9\\X0\\',''),'2;1');",
+      "descriptions": [
+        "L'axe",
+        "é",
+        ""
+      ],
+      "level": "2;1"
+    },
+    {
+      "id": "empty-list",
+      "record": "FILE_DESCRIPTION((),'2;1');",
+      "refused": true
+    },
+    {
+      "id": "non-text-description",
+      "record": "FILE_DESCRIPTION((7),'2;1');",
+      "refused": true
+    },
+    {
+      "id": "non-text-level",
+      "record": "FILE_DESCRIPTION(('x'),1);",
+      "refused": true
+    },
+    {
+      "id": "extra-attribute",
+      "record": "FILE_DESCRIPTION(('x'),'2;1','z');",
+      "refused": true
+    },
+    {
+      "id": "wrong-record-name",
+      "record": "FILE_NAME(('x'),'2;1');",
+      "refused": true
+    },
+    {
+      "id": "missing-semicolon",
+      "record": "FILE_DESCRIPTION(('x'),'2;1')",
+      "refused": true
+    },
+    {
+      "id": "dangling-data-after-valid-header",
+      "record": "FILE_DESCRIPTION(('x'),'2;1');",
+      "descriptions": [
+        "x"
+      ],
+      "level": "2;1",
+      "entity": "#1=IFCCARTESIANPOINT((#99));",
+      "lateRefused": true
+    }
+  ]
+}

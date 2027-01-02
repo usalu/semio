@@ -1,0 +1,7 @@
+# Station and capture native test source admission
+
+All literal `include_str!` / `include_bytes!` paths in station weather, portable source and Energy capture tests resolve to existing files (`20270101T091542514Z-10715-q5zvmk`). The two `fixture_text!` paths resolve against the simulation-session Cargo manifest, including both Denver annual and stdio demo EPW (`20270101T091750381Z-13872-9b42hu`). This checks existence, not fixture validity or native execution.
+
+The weather tests contained three definite outdated calls to `ControlledRetirement::step(grant)`, while the current method requires `(body, effect)` and yields an original retirement poll. A test-only shared driver now follows the mounted StationScan original-retirement sequence: selected demand, an admitted local effect or original birth/source loan, actual progress receipt, and a terminal-empty assertion. It continues to use `OriginalEnergyCaller` and does not change product code or discard the cancellation/retirement laws. The nested station tests call the shared fixture driver. Both changed Rust files passed tree-sitter-rust parsing and contain no stale unary call (`20270101T091758119Z-14022-p9dfdo`).
+
+The current station path has the expected typed owner, snapshot receipt and issuer interfaces by source inspection documented in the authority audit. Syntax and path checks are not type checking; no native compilation, annual/cancellation test, or paid-effect behavior has been executed in this audit. No competing native job was launched.

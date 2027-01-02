@@ -115,7 +115,8 @@ import { useWorld3dRenderQualityV1, World3dFrameSampler, World3dRenderQualityPan
 import { world3dAmbientOcclusionRadiusV1 } from "./🌘️ambient-occlusion/🟦️.ts";
 import { World3dAmbientOcclusion } from "./🌘️ambient-occlusion/🎬️scene/🟦️.tsx";
 import { useStableHandlersV1 } from "./🪝️stable-handlers/🟦️.ts";
-import { useShownWorld3dV1, World3dPaintedProbe, world3dShownV1 } from "./🖼️last-picture/🪞️shown/🟦️.ts";
+import { hasWorldGlbDrawV1, subscribeWorldGlbDrawV1, watchWorldGlbDrawV1 } from "./🧱️instance-layers/🧾️draw-receipts/🟦️.ts";
+import { useShownWorld3dV1, World3dPaintedProbe } from "./🖼️last-picture/🪞️shown/🟦️.ts";
 import { useWorld3dHeldInputV1 } from "./🚦️held-input/🟦️.ts";
 import { inputBarrierForRootV1 } from "../🚦️input-order/🟦️.ts";
 import { createNudgeBurstV1, worldNudgeDeltaV1, worldKeyboardEligibleV1 } from "./⌨️keyboard/🟦️.ts";
@@ -346,33 +347,71 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const drawnSelection = useMemo(() => (quality.profile.edges ? selection : { ...selection, showEdges: false }), [selection, quality.profile.edges]);
   const groundDatum = world3dGroundDatumV1(sceneBounds);
   const gridDatum = useMemo<[number, number, number]>(() => [0, 0, groundDatum], [groundDatum]);
+  const hasScene = Boolean(scene);
+  const canvasDevice = useWorldCanvasDeviceV1(hasScene, core.retireImageGpu);
+  const glbOpening = useMemo(() => {
+    if (openingMeshUrls.length === 0) return null;
+    const records = new Map(meshes.map(mesh => [mesh.id, mesh]));
+    const one = instances.length === 1 ? instances[0] : undefined;
+    if (one) {
+      const mesh = records.get(one.meshId ?? one.id);
+      return mesh?.url && !mesh.data ? { target: { instance: one.id, mesh: mesh.id, source: mesh.url } } : null;
+    }
+    return instances.every(instance => {
+      const mesh = records.get(instance.meshId ?? instance.id);
+      return Boolean(mesh?.url && !mesh.data);
+    }) ? {} : null;
+  }, [openingMeshUrls, instances, meshes]);
   const paintedRef = useRef<object | null>(null);
-  const notePainted = useCallback((of: object) => {
-    paintedRef.current = of;
-    world3dShownV1.touch();
-  }, []);
-  useShownWorld3dV1({
+  const exactDrawn = useRef<object | null>(null);
+  const { canvas, ready: viewReady, requestFrame } = canvasDevice;
+  const geometryRevision = geometryRevisionRef.current.revision;
+  const paintedScene = useMemo(() => ({}), [instances, canvas, canvasDevice.contextGeneration, geometryRevision]);
+  const subscribeDrawn = useCallback((listener: () => void) => {
+    const stopBatches = batchStatusStore.subscribeDrawn(listener);
+    const surface = hostRef.current;
+    let stopGlb: (() => void) | undefined;
+    if (viewReady && canvas && surface && glbOpening) {
+      if (!glbOpening.target) stopGlb = subscribeWorldGlbDrawV1(canvas, listener);
+      else if (exactDrawn.current !== paintedScene) {
+        stopGlb = watchWorldGlbDrawV1(canvas, { ...glbOpening.target, surface, revision: String(geometryRevision), committedRevision }, () => {
+          exactDrawn.current = paintedScene;
+          listener();
+        });
+        requestFrame(canvas);
+      }
+    }
+    listener();
+    return () => { stopBatches(); stopGlb?.(); };
+  }, [batchStatusStore, canvas, committedRevision, geometryRevision, glbOpening, hostRef, paintedScene, requestFrame, viewReady]);
+  const shownWorld = useShownWorld3dV1({
     windowId: windowInstanceId,
     surfaceId: node.surfaceId,
     controllerId: node.controllerId,
     scene,
     camera: cameraState,
     hostRef,
-    drawn: () => paintedRef.current === instances && meshVisuals.size === meshes.length && (batchStatusStore.get()?.drawn ?? 0) >= (batchStatusStore.get()?.total ?? 0),
+    drawn: () => viewReady && !!canvas && paintedRef.current === paintedScene && meshVisuals.size === meshes.length && batchStatusStore.drawn() &&
+      (!glbOpening || (glbOpening.target
+        ? exactDrawn.current === paintedScene
+        : !!hostRef.current && hasWorldGlbDrawV1(canvas, hostRef.current, String(geometryRevision)))),
+    subscribeDrawn,
     adopt: (camera) => {
       core.noteUserMovedCamera();
       adoptViewportCamera(camera, true);
       dispatchWorldCameraDebounced(camera);
     },
   });
-  const hasScene = Boolean(scene);
+  const notePainted = useCallback((of: object) => {
+    paintedRef.current = of;
+    shownWorld.touch();
+  }, [shownWorld]);
   const outlineJson = scene?.selectionOutlineJson ?? undefined;
   const selectionOutline = useMemo(() => selectionOutlineV1(outlineJson), [outlineJson]);
   const [pictureStatus, setPictureStatus] = useState<WorldPictureStatus | null>(null);
   const pictureLoadingLabel = useLabel("ui.common.loading");
   const pictureErrorLabel = useLabel("ui.common.error");
   const pictureCancelLabel = useLabel("ui.common.cancel");
-  const canvasDevice = useWorldCanvasDeviceV1(hasScene, core.retireImageGpu);
   const focusViewport = () => { if (hostRef.current) focusDrawingSurfaceV1(hostRef.current); };
   const retryCanvas = () => { canvasDevice.retry(); focusViewport(); };
   const canvasBoundary = `world-canvas-${windowInstanceId ?? node.surfaceId}`;
@@ -809,7 +848,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             <WorldPictureRequest request={environment?.pictureRequest} onStatus={setPictureStatus} />
             <CameraRefBridge cameraRef={cameraRef} />
             {scene.terrainJson ? <WorldTerrainCompassFlight store={terrainCompassStore} camera={cameraState} onFlown={handleCameraChange} /> : null}
-            <World3dPaintedProbe key={canvasDevice.contextGeneration} of={instances} onPainted={notePainted} />
+            <World3dPaintedProbe key={canvasDevice.contextGeneration} of={paintedScene} onPainted={notePainted} />
             <WorldViewFit keyBound={keyBound} hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} markers={vortices} camera={cameraState} onFitted={handleCameraChange} fitRef={viewFitRef} />
             <RaycasterPickTuning />
             <WorldVortexHitStamp vortices={worldMarkersWithSurfaceDragV1(previewVortices, markerDrag.drag)} hostRef={hostRef} />

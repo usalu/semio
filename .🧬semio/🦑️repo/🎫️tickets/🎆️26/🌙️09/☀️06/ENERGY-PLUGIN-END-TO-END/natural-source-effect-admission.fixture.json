@@ -1,0 +1,30 @@
+[
+  {
+    "bound": 1,
+    "current": 1,
+    "funded": true,
+    "cancelled": false,
+    "expected": "execute"
+  },
+  {
+    "bound": 1,
+    "current": 2,
+    "funded": true,
+    "cancelled": false,
+    "expected": "refuse"
+  },
+  {
+    "bound": 1,
+    "current": 1,
+    "funded": false,
+    "cancelled": false,
+    "expected": "yield"
+  },
+  {
+    "bound": 1,
+    "current": 1,
+    "funded": true,
+    "cancelled": true,
+    "expected": "cancel"
+  }
+]

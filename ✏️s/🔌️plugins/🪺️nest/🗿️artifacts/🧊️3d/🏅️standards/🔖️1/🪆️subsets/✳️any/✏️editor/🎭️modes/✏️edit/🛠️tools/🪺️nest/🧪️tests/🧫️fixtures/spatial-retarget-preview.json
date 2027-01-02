@@ -1,0 +1,145 @@
+{
+  "parts": {
+    "cube": 6,
+    "removed": 0
+  },
+  "targets": {
+    "bin": 1,
+    "removed": 0
+  },
+  "reserved": [
+    [
+      "cube",
+      2
+    ],
+    [
+      "cube",
+      4
+    ],
+    [
+      "cube",
+      5
+    ]
+  ],
+  "retained": [
+    [
+      "cube",
+      0,
+      "bin",
+      0,
+      1
+    ],
+    [
+      "cube",
+      1,
+      "bin",
+      0,
+      2
+    ],
+    [
+      "cube",
+      2,
+      "bin",
+      0,
+      3
+    ],
+    [
+      "cube",
+      3,
+      "bin",
+      1,
+      4
+    ],
+    [
+      "cube",
+      4,
+      "bin",
+      0,
+      5
+    ],
+    [
+      "removed",
+      0,
+      "bin",
+      0,
+      6
+    ],
+    [
+      "cube",
+      3,
+      "removed",
+      0,
+      7
+    ],
+    [
+      "cube",
+      5,
+      "removed",
+      0,
+      8
+    ],
+    [
+      "cube",
+      6,
+      "bin",
+      0,
+      9
+    ]
+  ],
+  "authored": [
+    [
+      "cube",
+      0,
+      "bin",
+      0,
+      11
+    ],
+    [
+      "cube",
+      3,
+      "bin",
+      0,
+      12
+    ]
+  ],
+  "expected": [
+    [
+      "cube",
+      0,
+      "bin",
+      0,
+      11
+    ],
+    [
+      "cube",
+      1,
+      "bin",
+      0,
+      2
+    ],
+    [
+      "cube",
+      3,
+      "bin",
+      0,
+      12
+    ],
+    [
+      "cube",
+      4,
+      "bin",
+      0,
+      5
+    ]
+  ],
+  "held": [
+    [
+      "cube",
+      4
+    ],
+    [
+      "cube",
+      5
+    ]
+  ]
+}

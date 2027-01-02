@@ -1,0 +1,50 @@
+{
+  "rows": [
+    {
+      "id": 50,
+      "compatible": true
+    },
+    {
+      "id": 51,
+      "compatible": false
+    }
+  ],
+  "cases": [
+    {
+      "name": "explicit compatible window",
+      "target": 50,
+      "value": 0.35,
+      "reason": "complete",
+      "steps": 1,
+      "changed": [
+        50
+      ]
+    },
+    {
+      "name": "unknown window",
+      "target": 99,
+      "value": 0.45,
+      "reason": "targetMissing",
+      "steps": 3,
+      "changed": []
+    },
+    {
+      "name": "explicit incompatible window",
+      "target": 51,
+      "value": 0.45,
+      "reason": "ineffective",
+      "steps": 2,
+      "changed": []
+    },
+    {
+      "name": "incompatible row after one private write",
+      "target": null,
+      "value": 0.35,
+      "reason": "ineffective",
+      "steps": 2,
+      "changed": [
+        50
+      ]
+    }
+  ]
+}

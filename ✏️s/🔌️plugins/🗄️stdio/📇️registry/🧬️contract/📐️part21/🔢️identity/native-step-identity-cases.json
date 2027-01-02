@@ -1,0 +1,109 @@
+[
+  {
+    "id": "sparse-exact-u64",
+    "definitions": [
+      [
+        "18446744073709551615",
+        4
+      ],
+      [
+        "9007199254740993",
+        22
+      ],
+      [
+        "1",
+        49
+      ],
+      [
+        "9007199254740992",
+        60
+      ]
+    ],
+    "references": [
+      [
+        "1",
+        70
+      ],
+      [
+        "9007199254740993",
+        83
+      ],
+      [
+        "18446744073709551615",
+        97
+      ]
+    ],
+    "sorted": [
+      "1",
+      "9007199254740992",
+      "9007199254740993",
+      "18446744073709551615"
+    ]
+  },
+  {
+    "id": "duplicate",
+    "definitions": [
+      [
+        "5",
+        11
+      ],
+      [
+        "2",
+        22
+      ],
+      [
+        "5",
+        33
+      ]
+    ],
+    "references": [],
+    "refusal": "duplicate",
+    "offsets": [
+      11,
+      33
+    ]
+  },
+  {
+    "id": "missing-later-reference",
+    "definitions": [
+      [
+        "2",
+        9
+      ]
+    ],
+    "references": [
+      [
+        "2",
+        20
+      ],
+      [
+        "18446744073709551615",
+        30
+      ]
+    ],
+    "refusal": "unresolved",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "missing-empty-index",
+    "definitions": [],
+    "references": [
+      [
+        "1",
+        44
+      ]
+    ],
+    "refusal": "unresolved",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "empty",
+    "definitions": [],
+    "references": [],
+    "sorted": []
+  }
+]

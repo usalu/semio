@@ -1,0 +1,35 @@
+{
+  "schema": "semio.bim.schedule-paid-width/v1",
+  "cases": [
+    {
+      "columns": 1,
+      "rows": 1,
+      "height": 12.125,
+      "external": 0
+    },
+    {
+      "columns": 64,
+      "rows": 3,
+      "height": 20.875,
+      "external": 0
+    },
+    {
+      "columns": 65,
+      "rows": 3,
+      "height": 20.875,
+      "external": 1
+    },
+    {
+      "columns": 70,
+      "rows": 3,
+      "height": 20.875,
+      "external": 6
+    },
+    {
+      "columns": 128,
+      "rows": 3,
+      "height": 20.875,
+      "external": 64
+    }
+  ]
+}

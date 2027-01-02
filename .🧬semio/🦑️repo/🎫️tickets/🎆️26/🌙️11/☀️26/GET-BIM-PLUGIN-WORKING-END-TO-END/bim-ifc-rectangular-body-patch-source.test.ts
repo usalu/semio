@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {join,resolve} from "node:path";
+import {parsePatch,applyPatch} from "diff";
+import Parser from "web-tree-sitter";
+const t=import.meta.dirname,g=join(t,"🗑️generated"),stage=join(g,"bim-ifc-rectangular-body-patch"),sha=(x:Uint8Array|string)=>Bun.SHA256.hash(x,"hex");
+const vectors=JSON.parse(await readFile(join(t,"bim-ifc-rectangular-body.vectors.json"),"utf8"));
+assert.equal(vectors.schema,"semio.bim.ifc-rectangular-body-vectors/v1");
+for(const c of vectors.cases)assert.equal(c.placementValid&&c.representationCount===1&&c.representationType==="SweptSolid"&&c.items.length>0&&c.items.every((v:string)=>v==="rectangle"),c.expected,c.name);
+const d=JSON.parse(await readFile(join(stage,"patch-stage.json"),"utf8"));assert.equal(d.baseReviewSha256,"c872240f5205b245eb30470bbdff8ad0d0fd01b49640ca29f931fdc9dcb463ec");assert.equal(d.files.length,1);assert.equal(d.files[0].pre,"def729fd91b8e9cab6401a8962782187aecb20d189e872fdf0e2701e12ebd98e");
+const patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),d.patchSha256);const sections=parsePatch(patch.toString());assert.equal(sections.length,1);
+const input=await readFile(join(g,"sheet-objects",d.files[0].pre));assert.equal(sha(input),d.files[0].pre);const result=applyPatch(input.toString(),sections[0]);assert.equal(typeof result,"string");assert.equal(sha(result as string),d.files[0].post);
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));const tree=parser.parse(result as string);assert.ok(tree&&!tree.rootNode.hasError());
+const after=result as string,prior=input.toString();
+for(const token of ["pub fn rectangular_body_exact(", "self.checked_world(", 'text(representation, 1) != "Body"', 'text(representation, 2) != "SweptSolid"', "selected.is_some()", "self.extrusion(item)?", "Section::Rectangle", "magnitude.is_finite()", "items.is_empty()"])assert.ok(after.includes(token),token);
+const oldBody='pub fn body(&self, product: &[Part21Value]) -> Option<Extrusion> {';assert.equal(after.split(oldBody)[1].split("\n    }")[0],prior.split(oldBody)[1].split("\n    }")[0]);
+assert.equal(sha(await readFile(join(t,"ifc-stepped-quarter-turn.ifc"))),"54c4aac05e8a68c047d7e6d200ebb02d3ba6eefe188363bb19ba8bf95ef06b9f");
+console.log("Pinned rectangular decoder, unchanged body caller, Rust syntax and neutral vectors verified");

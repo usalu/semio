@@ -1,0 +1,57 @@
+{
+  "source": [
+    {
+      "mutation": "none",
+      "outcome": "eof"
+    },
+    {
+      "mutation": "truncate",
+      "outcome": "open-file.size-changed"
+    },
+    {
+      "mutation": "mtime",
+      "outcome": "open-file.modified-during-read"
+    }
+  ],
+  "crossing": [
+    {
+      "origin": "live",
+      "retirement": "ok",
+      "trace": [
+        "prepare",
+        "settle"
+      ],
+      "outcome": "opened"
+    },
+    {
+      "origin": "before",
+      "retirement": "ok",
+      "trace": [
+        "cancel",
+        "prepare",
+        "settle"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "origin": "pending",
+      "retirement": "ok",
+      "trace": [
+        "prepare",
+        "cancel",
+        "settle"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "origin": "pending",
+      "retirement": "unknown",
+      "trace": [
+        "prepare",
+        "cancel",
+        "settle"
+      ],
+      "outcome": "natural-source.unconfirmed-retirement"
+    }
+  ]
+}

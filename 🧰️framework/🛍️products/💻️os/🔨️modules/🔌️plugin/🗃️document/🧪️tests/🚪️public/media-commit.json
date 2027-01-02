@@ -1,0 +1,14 @@
+[
+  {"case":"unscoped","expected":true},
+  {"case":"same-window","expected":true},
+  {"case":"document-revision","expected":false},
+  {"case":"document-generation","expected":false},
+  {"case":"window-id","expected":false},
+  {"case":"window-kind","expected":false},
+  {"case":"window-generation","expected":false},
+  {"case":"window-revision","expected":false},
+  {"case":"window-authority","expected":false},
+  {"case":"missing-window","expected":false},
+  {"case":"unexpected-window","expected":false},
+  {"case":"missing-address","expected":false}
+]

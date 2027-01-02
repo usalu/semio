@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed authored weather-dependent infiltration design flow",
+  "description": "Proposal only: explicit authored coefficients and density basis, not a mounted model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "zoneId",
+    "scheduleId",
+    "design",
+    "coefficients",
+    "densityBasis"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "zoneId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "scheduleId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "design": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "value"
+          ],
+          "properties": {
+            "method": {
+              "const": "Flow/Zone"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "m³/s"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "value"
+          ],
+          "properties": {
+            "method": {
+              "const": "Flow/Area"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "m³/(s·m² floor)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "value"
+          ],
+          "properties": {
+            "method": {
+              "const": "Flow/ExteriorArea"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "m³/(s·m² exterior)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "value"
+          ],
+          "properties": {
+            "method": {
+              "const": "Flow/ExteriorWallArea"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "m³/(s·m² exterior wall)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "value"
+          ],
+          "properties": {
+            "method": {
+              "const": "AirChanges/Hour"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "1/h"
+            }
+          }
+        }
+      ]
+    },
+    "coefficients": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "constant",
+        "temperature",
+        "wind",
+        "windSquared"
+      ],
+      "properties": {
+        "constant": {
+          "type": "number"
+        },
+        "temperature": {
+          "type": "number"
+        },
+        "wind": {
+          "type": "number"
+        },
+        "windSquared": {
+          "type": "number"
+        }
+      }
+    },
+    "densityBasis": {
+      "enum": [
+        "Outdoor",
+        "Standard",
+        "Indoor"
+      ]
+    }
+  }
+}

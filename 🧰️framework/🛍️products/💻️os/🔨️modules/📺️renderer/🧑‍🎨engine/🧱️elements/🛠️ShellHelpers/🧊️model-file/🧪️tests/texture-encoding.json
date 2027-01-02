@@ -1,0 +1,9 @@
+[
+  { "bytes": [137, 80, 78, 71, 13, 10, 26, 10], "encoding": "image/png" },
+  { "bytes": [137, 80, 78, 71, 13, 10, 26], "encoding": null },
+  { "bytes": [137, 80, 78, 71, 13, 10, 26, 11], "encoding": null },
+  { "bytes": [255, 216, 255, 217], "encoding": "image/jpeg" },
+  { "bytes": [255, 216, 255], "encoding": null },
+  { "bytes": [255, 216, 0, 217], "encoding": null },
+  { "bytes": [], "encoding": null }
+]

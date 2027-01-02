@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.spawned-refresh-ownership/v1"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "change",
+          "boundary",
+          "publish"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "none",
+              "reseed",
+              "binding",
+              "handle",
+              "mount",
+              "focus"
+            ]
+          },
+          "boundary": {
+            "enum": [
+              "contribution",
+              "refresh"
+            ]
+          },
+          "publish": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

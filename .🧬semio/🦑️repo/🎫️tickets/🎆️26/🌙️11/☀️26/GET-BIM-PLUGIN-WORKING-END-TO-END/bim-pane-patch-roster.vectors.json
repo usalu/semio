@@ -1,0 +1,30 @@
+[
+  {
+    "roster": [
+      "a"
+    ],
+    "active": [
+      "a"
+    ],
+    "ok": true
+  },
+  {
+    "roster": [
+      "a",
+      "b"
+    ],
+    "active": [
+      "b"
+    ],
+    "ok": true
+  },
+  {
+    "roster": [
+      "a"
+    ],
+    "active": [
+      "b"
+    ],
+    "ok": false
+  }
+]

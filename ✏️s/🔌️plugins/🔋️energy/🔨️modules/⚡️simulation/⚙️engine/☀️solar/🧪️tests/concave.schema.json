@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["rings", "cases"],
+  "properties": {
+    "rings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array", "minItems": 3,
+        "items": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2}
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["receiver", "casters", "shadow"],
+        "properties": {
+          "receiver": {"type": "string"},
+          "casters": {"type": "array", "items": {"type": "string"}},
+          "shadow": {"type": "number"}
+        }
+      }
+    }
+  }
+}

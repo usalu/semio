@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC strict rectangular body decoding vectors",
+  "type": "object",
+  "required": [
+    "schema",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.ifc-rectangular-body-vectors/v1"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "representationCount",
+          "representationType",
+          "items",
+          "placementValid",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "representationCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "representationType": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "rectangle",
+                "circle",
+                "invalid-dimensions",
+                "invalid-frame",
+                "invalid-direction",
+                "other"
+              ]
+            }
+          },
+          "placementValid": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

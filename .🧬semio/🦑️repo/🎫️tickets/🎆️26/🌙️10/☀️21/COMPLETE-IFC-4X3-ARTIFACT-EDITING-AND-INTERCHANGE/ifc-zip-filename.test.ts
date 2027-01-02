@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import fixture from "./ifc-zip-filename-cases.json";
 import schema from "./ifc-zip-filename.schema.json";
 
-const prototype = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-zip.ts");
+const prototype = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/ifc-zip.ts");
 const { openIfcZip } = await import(pathToFileURL(prototype).href);
 const directory = resolve(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated/ifc-zip-filename"));
 const source = await readFile(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc"));

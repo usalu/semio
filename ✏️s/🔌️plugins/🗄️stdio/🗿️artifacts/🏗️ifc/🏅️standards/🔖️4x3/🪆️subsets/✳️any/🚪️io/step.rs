@@ -31,6 +31,7 @@ mod reading;
 #[path="native-step-import.rs"]
 mod importing;
 pub use reading::{read_after_description_owned as receive_ifc4x3_step_after_description_owned,NativeStepDescriptionFailure,NativeStepFileDescription,NativeStepHeaderPreparation,read as receive_ifc4x3_step_txt,read_owned as receive_ifc4x3_step_owned,read_preflight_owned as receive_ifc4x3_step_preflight_owned,read_prepared_owned as receive_ifc4x3_step_prepared_owned,NativeStepDecodedText,NativeStepExchangeStart,NativeStepListExtent,NativeStepListExtents,NativeStepListTable,NativeStepPreflight,NativeStepPreflightCounts,NativeStepReadError,NativeStepReference,NativeStepReferenceCursor,NativeStepReferenceStep,NativeStepRecordCursor,NativeStepRecordLimits,NativeStepRecordRange,NativeStepRecordStep,OwnedStepUtf8,OwnedUtf8Borrow};
+pub use reading::{NativeStepDescriptionPrefix,NativeStepOpeningTokens,NativeStepPosition,NativeStepSubsetLexer,NativeStepTextPiece,NativeStepToken};
 pub use importing::TxtIntoIfc4x3Native;
 
 /// 🫴️ Publishes natural STEP inside the UTF-8 artifact envelope through the original encoder owner.
@@ -71,7 +72,7 @@ fn checkpoint(control: &mut dyn FnMut(IfcStepProgress) -> bool, phase: &'static 
     if control(IfcStepProgress { phase, completed, total }) {
         Ok(())
     } else {
-        Err(refusal("io.cancelled", "IFC exchange cancelled before publication", if phase == "scan" || phase == "parse" { completed } else { 0 }))
+        Err(refusal("io.cancelled", "IFC exchange cancelled before publication", if matches!(phase, "scan" | "parse" | "decimal-values") { completed } else { 0 }))
     }
 }
 
@@ -143,19 +144,12 @@ fn validate_header(header: &Part21Header, origins: &[usize; 3]) -> Result<(), If
 }
 
 #[derive(Default)]
-struct ValueOrigin {
-    offset: usize,
-    children: Vec<ValueOrigin>,
-}
-struct InstanceOrigin {
-    id: usize,
-    components: Vec<(usize, Vec<ValueOrigin>)>,
-}
-#[derive(Default)]
 struct SourceOrigins {
     headers: [usize; 3],
-    instances: Vec<InstanceOrigin>,
+    instance_ids: Vec<usize>,
+    spans: Vec<usize>,
 }
+
 struct OriginCursor<'source, 'control> {
     source: SourceWalk<'source>,
     base: usize,
@@ -197,22 +191,23 @@ impl<'source, 'control> OriginCursor<'source, 'control> {
         if kind != expected { return Err(refusal("step.origin", "Shared grammar and source token spans differ", offset)); }
         Ok(offset)
     }
-    fn items(&mut self, values: &[Part21Value]) -> Result<Vec<ValueOrigin>, IfcStepError> {
+    fn items(&mut self, values: &[Part21Value], spans: &mut Vec<usize>) -> Result<(), IfcStepError> {
         self.take(b'(')?;
-        let mut origins = Vec::with_capacity(values.len());
         for (index, value) in values.iter().enumerate() {
             if index > 0 {
                 self.take(b',')?;
             }
-            origins.push(self.value(value)?);
+            self.value(value, spans)?;
         }
         self.take(b')')?;
-        Ok(origins)
+        Ok(())
     }
-    fn value(&mut self, value: &Part21Value) -> Result<ValueOrigin, IfcStepError> {
+
+    fn value(&mut self, value: &Part21Value, spans: &mut Vec<usize>) -> Result<(), IfcStepError> {
         if let Part21Value::List(values) = value {
             let (offset, _) = self.peek()?.ok_or_else(|| refusal("step.origin", "Missing aggregate source token", self.base + self.source.at))?;
-            return Ok(ValueOrigin { offset, children: self.items(values)? });
+            spans.push(offset);
+            return self.items(values, spans);
         }
         let kind = match value {
             Part21Value::Ref(_) => b'#',
@@ -222,49 +217,52 @@ impl<'source, 'control> OriginCursor<'source, 'control> {
             Part21Value::Derived => b'*',
             _ => b'w',
         };
-        let offset = self.take(kind)?;
-        let children = if let Part21Value::Typed { items, .. } = value { self.items(items)? } else { vec![] };
-        Ok(ValueOrigin { offset, children })
+        spans.push(self.take(kind)?);
+        if let Part21Value::Typed { items, .. } = value {
+            self.items(items, spans)?;
+        }
+        Ok(())
     }
-    fn instance(&mut self, instance: &part21::Part21Instance) -> Result<InstanceOrigin, IfcStepError> {
+
+    fn instance(&mut self, instance: &part21::Part21Instance, spans: &mut Vec<usize>) -> Result<usize, IfcStepError> {
         let id = self.take(b'#')?;
         self.take(b'=')?;
         let complex = self.peek()?.is_some_and(|(_, byte)| byte == b'(');
         if complex {
             self.take(b'(')?;
         }
-        let mut components = Vec::with_capacity(instance.entities.len());
         for (_, args) in &instance.entities {
-            components.push((self.take(b'w')?, self.items(args)?));
+            spans.push(self.take(b'w')?);
+            self.items(args, spans)?;
         }
         if complex {
             self.take(b')')?;
         }
         self.take(b';')?;
-        Ok(InstanceOrigin { id, components })
+        Ok(id)
     }
-}
-
-fn original_parse_offset(error: &part21::Part21Error, record: &str, base: usize) -> usize {
-    let at = match error {
-        part21::Part21Error::UnexpectedEof { at, .. }
-        | part21::Part21Error::UnexpectedChar { at, .. }
-        | part21::Part21Error::UnsupportedEscape { at, .. }
-        | part21::Part21Error::InvalidNumber { at, .. }
-        | part21::Part21Error::MissingLiteral { at, .. } => *at,
-    };
-    base + at.min(record.len())
 }
 
 fn physical_parse_error(error: part21::ControlledPart21Error, code: &'static str, record: &str, base: usize) -> IfcStepError {
     match error {
-        part21::ControlledPart21Error::Syntax(error) => refusal(code, error.to_string(), original_parse_offset(&error, record, base)),
+        part21::ControlledPart21Error::Syntax(mut error) => {
+            let at = match &mut error {
+                part21::Part21Error::UnexpectedEof { at, .. }
+                | part21::Part21Error::UnexpectedChar { at, .. }
+                | part21::Part21Error::UnsupportedEscape { at, .. }
+                | part21::Part21Error::InvalidNumber { at, .. }
+                | part21::Part21Error::MissingLiteral { at, .. } => at,
+            };
+            let offset = base + (*at).min(record.len());
+            *at = offset;
+            refusal(code, error.to_string(), offset)
+        }
         part21::ControlledPart21Error::Cancelled { offset } => refusal("io.cancelled", "IFC exchange cancelled before publication", base + offset),
     }
 }
 
-fn validate_value(value: &IfcValue, ids: &BTreeSet<u64>, depth: usize, visited: &mut usize, origin: Option<&ValueOrigin>, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<(), IfcStepError> {
-    let offset = origin.map_or(0, |origin| origin.offset);
+fn validate_value(value: &IfcValue, ids: &BTreeSet<u64>, depth: usize, visited: &mut usize, spans: &mut impl Iterator<Item = usize>, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<(), IfcStepError> {
+    let offset = spans.next().unwrap_or(0);
     if depth > MAX_DEPTH {
         return Err(refusal("step.depth", "Value nesting exceeds the source depth bound", offset));
     }
@@ -275,8 +273,8 @@ fn validate_value(value: &IfcValue, ids: &BTreeSet<u64>, depth: usize, visited: 
         IfcValue::Real(value) if !value.is_finite() => Err(refusal("step.real", "STEP real must be finite", offset)),
         IfcValue::Binary(value) if !part21::is_part21_binary(value) => Err(refusal("step.binary", "Invalid canonical STEP binary content", offset)),
         IfcValue::Aggregate(items) => {
-            for (index, item) in items.iter().enumerate() {
-                validate_value(item, ids, depth + 1, visited, origin.and_then(|origin| origin.children.get(index)), control)?;
+            for item in items {
+                validate_value(item, ids, depth + 1, visited, spans, control)?;
             }
             Ok(())
         }
@@ -284,8 +282,8 @@ fn validate_value(value: &IfcValue, ids: &BTreeSet<u64>, depth: usize, visited: 
             if !valid_name(&typed.name) {
                 return Err(refusal("step.name", "Invalid typed value name", offset));
             }
-            for (index, item) in typed.items.iter().enumerate() {
-                validate_value(item, ids, depth + 1, visited, origin.and_then(|origin| origin.children.get(index)), control)?;
+            for item in &typed.items {
+                validate_value(item, ids, depth + 1, visited, spans, control)?;
             }
             Ok(())
         }
@@ -314,7 +312,7 @@ fn validate_graph(snapshot: &IfcSnapshot, origins: Option<&SourceOrigins>, contr
     }
     let mut ids = BTreeSet::new();
     for (index, entity) in snapshot.entities.iter().enumerate() {
-        let offset = origins.and_then(|origins| origins.instances.get(index)).map_or(0, |origin| origin.id);
+        let offset = origins.and_then(|origins| origins.instance_ids.get(index)).copied().unwrap_or(0);
         checkpoint(control, "identities", ids.len(), snapshot.entities.len())?;
         if entity.id == 0 {
             return Err(refusal("step.id", "Instance identifiers must be positive", offset));
@@ -324,16 +322,17 @@ fn validate_graph(snapshot: &IfcSnapshot, origins: Option<&SourceOrigins>, contr
         }
     }
     let mut visited = 0;
+    let mut spans = origins.map_or(&[][..], |origins| origins.spans.as_slice()).iter().copied();
     for (index, entity) in snapshot.entities.iter().enumerate() {
         checkpoint(control, "references", index, snapshot.entities.len())?;
         let components = std::iter::once((&entity.name, &entity.args)).chain(entity.complex.iter().map(|component| (&component.name, &component.args)));
-        for (component_index, (name, args)) in components.enumerate() {
-            let origin = origins.and_then(|origins| origins.instances.get(index)).and_then(|origin| origin.components.get(component_index));
+        for (name, args) in components {
+            let offset = spans.next().unwrap_or(0);
             if !valid_name(name) {
-                return Err(refusal("step.name", "Invalid IFC entity name", origin.map_or(0, |origin| origin.0)));
+                return Err(refusal("step.name", "Invalid IFC entity name", offset));
             }
-            for (value_index, value) in args.iter().enumerate() {
-                validate_value(value, &ids, 0, &mut visited, origin.and_then(|origin| origin.1.get(value_index)), control)?;
+            for value in args {
+                validate_value(value, &ids, 0, &mut visited, &mut spans, control)?;
             }
         }
     }
@@ -401,12 +400,17 @@ pub fn parse_ifc4x3_step_controlled(text: &str, control: &mut dyn FnMut(IfcStepP
         if instance.entities.is_empty() {
             return Err(refusal("step.syntax", "Expected one complete STEP instance", records.at));
         }
-        let origin = OriginCursor::new(record, record_start, text.len(), control).instance(&instance)?;
-        for (index, (_, args)) in instance.entities.iter().enumerate() {
-            let component = origin.components.get(index).ok_or_else(|| refusal("step.origin", "Missing original component source", record_start))?;
-            validate_decimal_values(args, &component.1, 0)?;
+        let span_start = origins.spans.len();
+        let id_offset = OriginCursor::new(record, record_start, text.len(), control).instance(&instance, &mut origins.spans)?;
+        let mut spans = origins.spans[span_start..].iter();
+        for (_, args) in &instance.entities {
+            spans.next().ok_or_else(|| refusal("step.origin", "Missing original component source", record_start))?;
+            validate_decimal_values(args, &mut spans, 0, record_start, text.len(), control)?;
         }
-        origins.instances.push(origin);
+        if spans.next().is_some() {
+            return Err(refusal("step.origin", "Unclaimed original component source", record_start));
+        }
+        origins.instance_ids.push(id_offset);
         snapshot.entities.push(snapshot::into_ifc_entity(instance));
         checkpoint(control, "parse", records.at, text.len())?;
     }
@@ -419,15 +423,16 @@ pub fn parse_ifc4x3_step_controlled(text: &str, control: &mut dyn FnMut(IfcStepP
     Ok(snapshot)
 }
 
-fn validate_decimal_values(values: &[Part21Value], origins: &[ValueOrigin], depth: usize) -> Result<(), IfcStepError> {
+fn validate_decimal_values(values: &[Part21Value], spans: &mut std::slice::Iter<'_, usize>, depth: usize, record_start: usize, total: usize, control: &mut dyn FnMut(IfcStepProgress) -> bool) -> Result<(), IfcStepError> {
     if depth > MAX_DEPTH {
-        return Err(refusal("step.depth", "Value nesting exceeds the source depth bound", origins.first().map_or(0, |origin| origin.offset)));
+        return Err(refusal("step.depth", "Value nesting exceeds the source depth bound", spans.clone().next().copied().unwrap_or(record_start)));
     }
-    for (index, value) in values.iter().enumerate() {
-        let origin = origins.get(index).ok_or_else(|| refusal("step.origin", "Missing original value source", origins.last().map_or(0, |origin| origin.offset)))?;
+    for value in values {
+        let offset = spans.next().copied().ok_or_else(|| refusal("step.origin", "Missing original value source", record_start))?;
+        checkpoint(control, "decimal-values", offset, total)?;
         match value {
-            Part21Value::Real(value) if !value.to_f64().is_some_and(f64::is_finite) => return Err(refusal("step.real", "STEP real exceeds finite binary64", origin.offset)),
-            Part21Value::List(items) | Part21Value::Typed { items, .. } => validate_decimal_values(items, &origin.children, depth + 1)?,
+            Part21Value::Real(value) if !value.to_f64().is_some_and(f64::is_finite) => return Err(refusal("step.real", "STEP real exceeds finite binary64", offset)),
+            Part21Value::List(items) | Part21Value::Typed { items, .. } => validate_decimal_values(items, spans, depth + 1, record_start, total, control)?,
             _ => {}
         }
     }

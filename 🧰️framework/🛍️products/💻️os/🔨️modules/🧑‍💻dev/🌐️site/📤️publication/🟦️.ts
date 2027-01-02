@@ -9,6 +9,7 @@ import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+import { foldNameV1 } from "@semio-tech/framework-filesystem/paths/fold";
 import { PACKED_SITE_POLICY_V1, packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
 import { parseIoEntryDescriptors } from "../../../../../../🔨️modules/🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
@@ -41,16 +42,17 @@ function sitePath(path: unknown): string {
   return path;
 }
 
-export const SITE_PUBLISH_USAGE = "publish --build <folder> --contribution <file> --variants <a,b,…> --destination <folder> [--dry-run] [--deployed-release <id>]";
+export const SITE_PUBLISH_USAGE = "publish --build <folder> --contribution <file> --variants <a,b,…> --destination <folder> [--dry-run] [--require-exact-receipt] [--deployed-release <id>]";
 
 /** ⌨️ The publication's arguments; a task runner may forward an option as two words or as `--name=value`. */
-export function parseSitePublishArgsV1(args: readonly string[]): Readonly<{ build: string; contribution: string; variants: readonly string[]; destination: string; dryRun: boolean; deployedRelease?: string }> {
+export function parseSitePublishArgsV1(args: readonly string[]): Readonly<{ build: string; contribution: string; variants: readonly string[]; destination: string; dryRun: boolean; requireExactReceipt?: boolean; deployedRelease?: string }> {
   const values = new Map<string, string>(), names = ["build", "contribution", "variants", "destination", "deployed-release"];
-  let dryRun = false;
+  let dryRun = false, requireExactReceipt = false;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === "--") continue;
     const [, name, inline] = /^--([a-z-]+)(?:=([\s\S]*))?$/u.exec(args[index]!) ?? [];
     if (name === "dry-run" && (inline === undefined || inline === "true")) { dryRun = true; continue; }
+    if (name === "require-exact-receipt" && !requireExactReceipt && (inline === undefined || inline === "true")) { requireExactReceipt = true; continue; }
     const value = inline ?? args[++index];
     if (!name || !names.includes(name) || !value) throw new Error(SITE_PUBLISH_USAGE);
     values.set(name, value);
@@ -62,16 +64,17 @@ export function parseSitePublishArgsV1(args: readonly string[]): Readonly<{ buil
 }
 
 /** 📂️ Every regular file below a folder; a link could point outside it, so none is admitted. */
-export const SITE_PROMOTE_USAGE = "promote --candidate <folder> --receipt-sha256 <sha256> --destination <folder> [--dry-run] [--deployed-release <id>] [--expected-destination-receipt <absent|sha256>] [--previous-manifest-sha256 <sha256>] [--adopt <path>=<sha256>]...";
+export const SITE_PROMOTE_USAGE = "promote --candidate <folder> --receipt-sha256 <sha256> --destination <folder> [--dry-run] [--require-exact-receipt] [--deployed-release <id>] [--expected-destination-receipt <absent|sha256>] [--previous-manifest-sha256 <sha256>] [--adopt <path>=<sha256>]...";
 
 /** ⌨️ The immutable candidate and the pinned receipt to promote. */
-export function parseSitePromoteArgsV1(args: readonly string[]): Readonly<{ candidate: string; receiptSha256: string; destination: string; dryRun: boolean; deployedRelease?: string; expectedDestinationReceipt?: string; previousManifestSha256?: string; adopt?: readonly SiteAdoptionV1[] }> {
+export function parseSitePromoteArgsV1(args: readonly string[]): Readonly<{ candidate: string; receiptSha256: string; destination: string; dryRun: boolean; requireExactReceipt?: boolean; deployedRelease?: string; expectedDestinationReceipt?: string; previousManifestSha256?: string; adopt?: readonly SiteAdoptionV1[] }> {
   const values = new Map<string, string>(), adopt: SiteAdoptionV1[] = [];
-  let dryRun = false;
+  let dryRun = false, requireExactReceipt = false;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === "--") continue;
     const [, name, inline] = /^--([a-z0-9-]+)(?:=([\s\S]*))?$/u.exec(args[index]!) ?? [];
     if (name === "dry-run" && (inline === undefined || inline === "true")) { dryRun = true; continue; }
+    if (name === "require-exact-receipt" && !requireExactReceipt && (inline === undefined || inline === "true")) { requireExactReceipt = true; continue; }
     const value = inline ?? args[++index];
     if (name === "adopt" && value) {
       const match = /^(.+)=([0-9a-f]{64})$/u.exec(value);
@@ -84,10 +87,10 @@ export function parseSitePromoteArgsV1(args: readonly string[]): Readonly<{ cand
   }
   const candidate = values.get("candidate"), receiptSha256 = values.get("receipt-sha256"), destination = values.get("destination"), deployedRelease = values.get("deployed-release"), expectedDestinationReceipt = values.get("expected-destination-receipt");
   const previousManifestSha256 = values.get("previous-manifest-sha256");
-  const request = { candidate, receiptSha256, destination, dryRun, ...(expectedDestinationReceipt ? { expectedDestinationReceipt } : {}), ...(previousManifestSha256 ? { previousManifestSha256 } : {}), ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
+  const request = { candidate, receiptSha256, destination, dryRun, ...(requireExactReceipt ? { requireExactReceipt } : {}), ...(expectedDestinationReceipt ? { expectedDestinationReceipt } : {}), ...(previousManifestSha256 ? { previousManifestSha256 } : {}), ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
   if (validateJsonSchemaSubset({ ...schema.$defs.SitePromotionV1, $defs: schema.$defs }, request).length || !candidate || !receiptSha256 || !destination) throw new Error(SITE_PROMOTE_USAGE);
   validateAdoptions(adopt);
-  return { candidate, receiptSha256, destination, dryRun, ...(expectedDestinationReceipt ? { expectedDestinationReceipt } : {}), ...(previousManifestSha256 ? { previousManifestSha256 } : {}), ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
+  return { candidate, receiptSha256, destination, dryRun, ...(requireExactReceipt ? { requireExactReceipt } : {}), ...(expectedDestinationReceipt ? { expectedDestinationReceipt } : {}), ...(previousManifestSha256 ? { previousManifestSha256 } : {}), ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
 }
 
 export const listBuildOutputV1: SitePackingV1 = async (buildOutput, signal) => {
@@ -241,11 +244,35 @@ async function readManifest(destination: string): Promise<SiteReceipt> {
   return parseManifest(bytes);
 }
 
+/** 🗂️ Refuses portable path aliases before creating a snapshot or installation. */
+function assertPortableSiteRosterV1(files: readonly Pick<ManifestEntry, "path">[]): void {
+  const claimed = new Map<string, { path: string; file: boolean }>();
+  for (const path of [...PROTECTED, SITE_MANIFEST]) claimed.set(foldNameV1(path), { path, file: true });
+  for (const { path } of files) {
+    const parts = path.split("/");
+    let prefix = "";
+    for (const [index, part] of parts.entries()) {
+      prefix = index === 0 ? part : prefix + "/" + part;
+      const key = foldNameV1(prefix);
+      const file = index === parts.length - 1;
+      const former = claimed.get(key);
+      if (former) {
+        if (former.path !== prefix || former.file || file) {
+          throw new Error(`Site paths collide on a portable file system: ${former.path} and ${prefix}`);
+        }
+      } else {
+        claimed.set(key, { path: prefix, file });
+      }
+    }
+  }
+}
+
 function parseManifest(bytes: Buffer): SiteReceipt {
   const manifest = JSON.parse(bytes.toString("utf8")) as SiteReceipt;
   if (validateJsonSchemaSubset({ ...schema.$defs.SiteManifestV1, $defs: schema.$defs }, manifest).length) throw new Error(`Invalid ${SITE_MANIFEST} in the destination`);
   for (const entry of manifest.files) if (isProtected(sitePath(entry.path))) throw new Error(`Manifest lists a protected file: ${entry.path}`);
   if (new Set(manifest.files.map(({ path }) => path)).size !== manifest.files.length) throw new Error(`Duplicate paths in ${SITE_MANIFEST}`);
+  assertPortableSiteRosterV1(manifest.files);
   if (manifest.deployedRelease && !manifest.assetReleases?.includes(manifest.deployedRelease)) throw new Error(`Unknown deployed release in ${SITE_MANIFEST}`);
   return manifest;
 }
@@ -374,6 +401,7 @@ async function writeSite(request: SiteRequestV1, limits: SiteLimitsV1, stage: st
   }
 
   const files = [...planned.values()].sort((left, right) => (left.path < right.path ? -1 : 1));
+  assertPortableSiteRosterV1(files);
   const oversized = files.filter((file) => file.bytes > limits.maxFileBytes);
   if (oversized.length) throw new Error(`Files over ${limits.maxFileBytes} bytes: ${oversized.map((file) => `${file.path} (${file.bytes})`).join(", ")}`);
   const totalBytes = files.reduce((sum, file) => sum + file.bytes, 0), budget = Math.min(site.budgetBytes, limits.maxTotalBytes);
@@ -402,7 +430,7 @@ function validateAdoptions(adopt: readonly SiteAdoptionV1[]): void {
 }
 
 export type SitePromotionCandidateV1 = Readonly<{ receiptSha256: string; release?: string; files: readonly ManifestEntry[] }>;
-export type SitePromotionRequestV1 = Readonly<{ candidate: string; receiptSha256: string; destination: string; deployedRelease?: string; dryRun?: boolean; expectedDestinationReceipt?: string; previousManifestSha256?: string; adopt?: readonly SiteAdoptionV1[]; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
+export type SitePromotionRequestV1 = Readonly<{ candidate: string; receiptSha256: string; destination: string; deployedRelease?: string; dryRun?: boolean; requireExactReceipt?: boolean; expectedDestinationReceipt?: string; previousManifestSha256?: string; adopt?: readonly SiteAdoptionV1[]; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
 
 /** 🔎️ Verifies the pinned receipt and returns the files for the current publication. */
 export async function readSitePromotionCandidateV1(candidate: string, receiptSha256: string, signal?: AbortSignal): Promise<SitePromotionCandidateV1> {
@@ -439,6 +467,8 @@ export async function promoteSiteV1(request: SitePromotionRequestV1): Promise<Si
   const [candidate, destination] = await Promise.all([realpath(request.candidate), canonicalStaticSiteTargetV1(request.destination)]);
   if (contains(candidate, destination) || contains(destination, candidate)) throw new Error("The destination and candidate must not contain each other");
   const view = await readSitePromotionCandidateV1(candidate, request.receiptSha256, signal);
+  const pinnedReceipt = request.requireExactReceipt ? await existing(candidate, SITE_MANIFEST) : undefined;
+  if (request.requireExactReceipt && (!pinnedReceipt || hash(pinnedReceipt) !== request.receiptSha256)) throw new Error("Candidate receipt changed before promotion");
   const limits = request.limits ?? schema["x-semio-host-limits"];
   const totalBytes = view.files.reduce((sum, file) => sum + file.bytes, 0);
   if (totalBytes > limits.maxTotalBytes || view.files.some(file => file.bytes > limits.maxFileBytes)) throw new Error("The candidate site exceeds the host budget");
@@ -460,19 +490,19 @@ export async function promoteSiteV1(request: SitePromotionRequestV1): Promise<Si
     const paths = new Set(planned.keys());
     for (const file of planned.values()) if (file.path.endsWith(".html")) checkReferences(file.path, await readFile(file.source, "utf8"), paths);
     const files = [...planned.values()];
-    const install = (target: string) => installSite(request, target, planned, files, totalBytes, limits, view.release);
+    const install = (target: string) => installSite(request, target, planned, files, totalBytes, limits, view.release, pinnedReceipt);
     return await withStaticSitePublicationLockV1(destination, install);
   } finally { await rm(stage, { recursive: true, force: true }); }
 }
 
 /** 💾️ Plans against the current destination and installs under its writer lock. */
-async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "deployedRelease" | "progress"> & Pick<SitePromotionRequestV1, "adopt" | "expectedDestinationReceipt" | "previousManifestSha256">, destination: string, planned: ReadonlyMap<string, Planned>, files: readonly Planned[], totalBytes: number, limits: SiteLimitsV1, release?: string): Promise<SitePublicationReportV1> {
+async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "deployedRelease" | "progress"> & Pick<SitePromotionRequestV1, "adopt" | "expectedDestinationReceipt" | "previousManifestSha256">, destination: string, planned: ReadonlyMap<string, Planned>, files: readonly Planned[], totalBytes: number, limits: SiteLimitsV1, release?: string, pinnedReceipt?: Buffer): Promise<SitePublicationReportV1> {
   const { signal } = request;
   if (!request.dryRun) await recoverStaticSite(destination);
   else if (await existingFile(`${destination}.publishing`, "journal.json")) throw new Error("An interrupted publication has to be recovered first");
-  if (request.expectedDestinationReceipt !== undefined) {
-    const receipt = await existing(destination, SITE_MANIFEST);
-    if ((receipt ? hash(receipt) : "absent") !== request.expectedDestinationReceipt) throw new Error("Destination receipt does not match the expected receipt");
+  const priorReceipt = request.expectedDestinationReceipt !== undefined || pinnedReceipt ? await existing(destination, SITE_MANIFEST) : undefined;
+  if (request.expectedDestinationReceipt !== undefined && (priorReceipt ? hash(priorReceipt) : "absent") !== request.expectedDestinationReceipt) {
+    throw new Error("Destination receipt does not match the expected receipt");
   }
   if (request.previousManifestSha256 !== undefined) {
     const previousManifest = await existingFile(destination, "semio-release.json");
@@ -545,7 +575,9 @@ async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "d
   assertStaticSiteInstallationPathsV1(destination, [...files.map(file => file.path), ...removed, ...replaced, SITE_MANIFEST]);
   const report: SitePublicationReportV1 = { dryRun: request.dryRun === true, ...(release ? { release } : {}), files: [...files, ...retained].map(({ path, bytes }) => ({ path, bytes })), written, unchanged, removed, totalBytes: totalBytes + retainedBytes };
   const manifest = manifestText({ files: [...files.filter(file => !unmanaged.has(file.path)), ...retained], assetReleases, deployedRelease });
-  if (request.dryRun || (!written.length && !removed.length && manifest === manifestText(before))) return report;
+  if (pinnedReceipt && manifestText(parseManifest(pinnedReceipt)) !== manifest) throw new Error("The planned Pages receipt differs from the pinned candidate");
+  const unchangedReceipt = pinnedReceipt ? priorReceipt?.equals(pinnedReceipt) : manifest === manifestText(before);
+  if (request.dryRun || (!written.length && !removed.length && unchangedReceipt)) return report;
 
   signal?.throwIfAborted();
   const { staged } = await prepareStaticSiteInstallationV1(destination);
@@ -557,7 +589,7 @@ async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "d
       if ("source" in file) await copyFile(file.source, incoming, constants.COPYFILE_FICLONE);
       else await writeFile(incoming, file.content);
     }
-    await writeFile(join(staged, SITE_MANIFEST), manifest);
+    await writeFile(join(staged, SITE_MANIFEST), pinnedReceipt ?? manifest);
     const remove = [...replaced, ...removed];
     if (await existingFile(destination, SITE_MANIFEST)) remove.push(SITE_MANIFEST);
     const assets = release ? written.filter(path => path.startsWith(releasePath(release))) : [];

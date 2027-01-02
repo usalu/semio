@@ -1,0 +1,32 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "method",
+      "present",
+      "expected"
+    ],
+    "properties": {
+      "method": {
+        "enum": [
+          "AirChanges/Hour",
+          "Flow/ExteriorArea"
+        ]
+      },
+      "present": {
+        "type": "boolean"
+      },
+      "value": {},
+      "expected": {
+        "enum": [
+          "keep-zero",
+          "keep-value",
+          "notice"
+        ]
+      }
+    }
+  }
+}

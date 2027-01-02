@@ -1,0 +1,4 @@
+"""🔎️ Shows for one file of a list of replaced texts what its replaced text had that live has not, as a difference to live of now. Reads only. Usage, from the checkout root: python3 -I show-replaced.py <list.tsv> <part of the path> [which, from 0] [width]"""
+import difflib,glob,sys
+W='/Users/Shared/semio-store/v1/blobs/';r=[l.rstrip('\n').split('\t') for l in open(sys.argv[1],encoding='utf8') if sys.argv[2] in l and l.count('\t')>=7];k=int((sys.argv[3:] or ['0'])[0]);w=int((sys.argv[4:] or ['200'])[0]);c=r[k]
+a=open(glob.glob(W+c[5][:2]+'/'+c[5]+'*')[0],encoding='utf8',errors='replace').read().split('\n');b=open(c[7],encoding='utf8',errors='replace').read().split('\n');print('######',len(r),'row(s);',c[0],c[1],'over',c[2],'| - replaced, + live |',c[7][-90:]);print('\n'.join(x[:w] for x in list(difflib.unified_diff(a,b,lineterm='',n=0))[2:]))

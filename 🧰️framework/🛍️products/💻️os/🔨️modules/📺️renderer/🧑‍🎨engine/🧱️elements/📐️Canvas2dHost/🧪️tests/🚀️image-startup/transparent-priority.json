@@ -1,18 +1,18 @@
 {
   "background": [
-    "muted-0",
-    "muted-1",
-    "muted-2",
-    "muted-3"
+    "transparent-fill",
+    "transparent-stroke",
+    "secondary-fill",
+    "pending-stroke"
   ],
-  "visible": "visible",
-  "initial": [
-    "visible",
-    "muted-0",
-    "muted-1",
-    "muted-2"
-  ],
-  "afterOne": "muted-3",
+  "visible": "active-tile",
   "mutedOpacity": 0,
-  "visibleOpacity": 1
+  "visibleOpacity": 1,
+  "initial": [
+    "active-tile",
+    "transparent-fill",
+    "transparent-stroke",
+    "secondary-fill"
+  ],
+  "afterOne": "pending-stroke"
 }

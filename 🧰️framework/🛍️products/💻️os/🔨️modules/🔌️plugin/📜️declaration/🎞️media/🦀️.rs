@@ -350,6 +350,39 @@ impl ArtifactIntrinsicMediaExportResult {
     }
 }
 
+/// 🪪️ Original committed window partition captured for a scoped media export.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub struct MediaExportWindowStamp {
+    pub kind: &'static str,
+    pub generation: u64,
+    pub revision: [u8; 32],
+    pub authority: semio_plugin_window_config_contract::WindowConfigAuthorityIdentity,
+}
+
+/// 🔏️ Full document and optional window fence for completion and download publication.
+#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+pub struct MediaExportCommitWitness {
+    pub revision: [u8; 32],
+    pub generation: u64,
+    pub window: Option<MediaExportWindowStamp>,
+}
+
+impl MediaExportCommitWitness {
+    /// ✅️ Accepts only the same full document and addressed window authority.
+    pub fn matches(&self, revision: [u8; 32], generation: u64, window_id: Option<&str>, window: Option<(&str, MediaExportWindowStamp)>) -> bool {
+        self.revision == revision && self.generation == generation
+            && window_id.zip(self.window.as_ref()) == window.as_ref().map(|(id, stamp)| (*id, stamp))
+            && self.window.is_some() == window_id.is_some()
+    }
+}
+
+/// 🧾️ Exact actor-issued commit lineage retained with its original media output.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct ArtifactMediaExportLineage {
+    pub witness: MediaExportCommitWitness,
+    pub window_id: Option<String>,
+}
+
 /// ⬇️ Segmented action output retained by the live app until the host takes every chunk.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct ArtifactDownloadOutput {
@@ -359,6 +392,7 @@ pub struct ArtifactDownloadOutput {
     pub chunks: ArtifactOutputChunks,
     pub media_export_handle: Option<ArtifactMediaExportHandle>,
     pub media_export_metadata: Option<(MediaType,String)>,
+    pub media_export_lineage: Option<ArtifactMediaExportLineage>,
     pub notices: Vec<String>,
 }
 
@@ -371,7 +405,7 @@ impl ArtifactDownloadOutput {
         if filename.len() > ARTIFACT_OUTPUT_METADATA_BYTES || mime_type.len() > ARTIFACT_OUTPUT_METADATA_BYTES || marker_bytes.is_none_or(|bytes| bytes > ARTIFACT_OUTPUT_METADATA_BYTES) || !chunks.is_sealed() {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-metadata"), "segmented download metadata is oversized or its chunks are unsealed"));
         }
-        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None,notices:Vec::new() })
+        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None,media_export_lineage:None,notices:Vec::new() })
     }
 
     /// 📣️ Attaches localized diagnostics, such as export losses; the host shows each exactly once before the download.
@@ -392,7 +426,7 @@ impl ArtifactDownloadOutput {
         let bytes=std::mem::size_of::<Self>()+std::mem::size_of::<ArtifactMediaExportPoll>()+std::mem::size_of::<ArtifactMediaExportHandle>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
         let Some(ArtifactMediaExportPoll::Complete(result))=source.take()else{unreachable!()};
-        *receiver=Some(Self{filename:String::new(),mime_type:result.mime_type,encoding:None,chunks:result.chunks,media_export_handle:handle.take(),media_export_metadata:Some((result.media_type,result.schema)),notices:Vec::new()});
+        *receiver=Some(Self{filename:String::new(),mime_type:result.mime_type,encoding:None,chunks:result.chunks,media_export_handle:handle.take(),media_export_metadata:Some((result.media_type,result.schema)),media_export_lineage:None,notices:Vec::new()});
         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
 

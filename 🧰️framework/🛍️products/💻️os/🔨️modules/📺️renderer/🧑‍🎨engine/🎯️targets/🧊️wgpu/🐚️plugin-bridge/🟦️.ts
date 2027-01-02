@@ -1,3 +1,5 @@
+import { prepareNaturalSave } from "./📤️natural-save/🟦️.ts";
+import { declaredNaturalMediaFileExportV1 } from "../../../🎬️media/📤️file/🟦️.ts";
 import type { ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import type { NaturalSourceActionV1, NaturalSourceControlV1 } from "../../../🧱️elements/🔌️PluginRuntime/📚️natural-source/🟦️.ts";
 import { withWgpuPickedNaturalSourceV1, type WgpuPickedNaturalSourceV1 } from "./📥️natural-action-range/🟦️.ts";
@@ -39,6 +41,10 @@ export interface WgpuJsBridge {
   readonly createApp: (appId: string) => Promise<number>;
   readonly destroyApp: (instanceId: number) => Promise<void>;
   readonly readAppDocumentIdentity: (instanceId: number) => Promise<string>;
+  readonly readDocumentFrontier: (instanceId: number) => Promise<string>;
+  /** 📤️ Prepares and retains one exact natural export without committing page delivery. */
+  readonly prepareNaturalSave: (instanceId: number, appId: string, formatJson: string, filename: string, cancelled: () => boolean, progress: (done: number, total: number | null) => void) => Promise<string>;
+  readonly abortNaturalSave: (instanceId: number, token: string) => Promise<void>;
   /** 🎯️ `order` is the flat (wasm-bindgen-friendly) spelling of `PluginDispatchHintV1.order` — the
    * input ledger's causal key for this one call; omitted ⇒ arrival order. */
   readonly handleAction: (instanceId: number, invocationPack: string, contextJson: string, order?: number) => Promise<string>;
@@ -122,6 +128,32 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
   const operationLoads = new WgpuOperationDocumentLoads();
   const admissions = new Map<number, (payload: Uint8Array) => boolean>();
   const snapshots = new Map<number, Map<AbortController, Promise<void>>>();
+  const appIds = new Map<number, string>();
+  type SaveOwner = { token?: string; cancelled: boolean; done: Promise<void>; finish: () => void; timer?: ReturnType<typeof setInterval>; retirement?: Promise<void> };
+  const saves = new Map<number, SaveOwner>();
+  const host = async (request: string, bytes: Uint8Array | null): Promise<string> => {
+    const door = Reflect.get(globalThis, "semioWgpuHostIo");
+    if (typeof door !== "function") throw new Error("natural-save.host-unavailable");
+    const result: unknown = await door(request, bytes);
+    if (typeof result !== "string") throw new Error("natural-save.host-reply");
+    return result;
+  };
+  const retireSave = async (instance: number, owner: SaveOwner): Promise<void> => {
+    if (owner.retirement) return owner.retirement;
+    owner.cancelled = true;
+    if (owner.timer !== undefined) { clearInterval(owner.timer); owner.timer = undefined; }
+    const retirement = (async () => {
+      await owner.done;
+      if (owner.token !== undefined) {
+        const token = owner.token;
+        if (await host(JSON.stringify({ op: "file-save-abort", token }), null) !== "") throw new Error("natural-save.abort-reply");
+        owner.token = undefined;
+      }
+      if (saves.get(instance) === owner) saves.delete(instance);
+    })();
+    owner.retirement = retirement;
+    try { await retirement; } catch (error) { owner.retirement = undefined; throw error; }
+  };
   const sender = handle.sendNaturalSourceAction?.bind(handle);
   return {
     ...(sender ? {
@@ -147,6 +179,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
         return true;
       };
       admissions.set(instanceId, admit);
+      appIds.set(instanceId, appId);
       wgpuCancellationAdmissions.set(instanceId, admit);
       return instanceId;
     },
@@ -156,6 +189,9 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
       snapshots.delete(instanceId);
       if (wgpuCancellationAdmissions.get(instanceId) === admissions.get(instanceId)) wgpuCancellationAdmissions.delete(instanceId);
       admissions.delete(instanceId);
+      appIds.delete(instanceId);
+      const save = saves.get(instanceId);
+      if (save) await retireSave(instanceId, save);
       operationLoads.retire(instanceId);
       wgpuDocumentEffectHandoffs.retire(instanceId);
       void hostExtensionSessions.close(extensionSession(handle.pluginId, instanceId));
@@ -244,6 +280,55 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
       }
     },
     previewOutput: (instanceId, requestJson) => handle.previewOutput(instanceId, encodePackValue(JSON.parse(requestJson))).then((output) => JSON.stringify(output, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value))),
+    prepareNaturalSave: async (instanceId, appId, formatJson, filename, cancelled, progress) => {
+      const admission = admissions.get(instanceId);
+      if (!admission || appIds.get(instanceId) !== appId || saves.has(instanceId)) throw new Error("natural-save.owner");
+      const apps = handle.manifest.apps.filter(app => app.id === appId);
+      if (apps.length !== 1) throw new Error("natural-save.app");
+      const format: unknown = JSON.parse(formatJson);
+      if (!format || typeof format !== "object") throw new Error("natural-save.format");
+      const row = format as { formatKind?: unknown; mediaType?: unknown; extension?: unknown };
+      if (typeof row.formatKind !== "string" || typeof row.mediaType !== "string" || typeof row.extension !== "string") throw new Error("natural-save.format");
+      const declaration = declaredNaturalMediaFileExportV1(apps[0]!, { formatKind: row.formatKind, mediaType: row.mediaType, extension: row.extension }, filename);
+      if (!declaration) throw new Error("natural-save.declaration");
+      let finish!: () => void;
+      const owner: SaveOwner = { cancelled: false, done: new Promise<void>(resolve => { finish = resolve; }), finish: () => finish() };
+      saves.set(instanceId, owner);
+      const current = () => {
+        try { return !owner.cancelled && saves.get(instanceId) === owner && admissions.get(instanceId) === admission && !cancelled(); }
+        catch { return false; }
+      };
+      owner.timer = setInterval(() => {
+        if (!current()) { if (owner.timer !== undefined) clearInterval(owner.timer); owner.timer = undefined; void retireSave(instanceId, owner).catch(() => {}); }
+      }, GUEST_CALL_CANCEL_POLL_MS);
+      try {
+        const prepared = await prepareNaturalSave({
+          instance: instanceId, declaration, actor: handle, host, current,
+          retain: token => { if (owner.token !== undefined) throw new Error("natural-save.token-owner"); owner.token = token; },
+          release: token => { if (owner.token === token) owner.token = undefined; },
+          progress: (done, total) => { try { progress(done, total); } catch { owner.cancelled = true; } },
+        });
+        return JSON.stringify(prepared);
+      } finally {
+        owner.finish();
+        if (owner.token === undefined && saves.get(instanceId) === owner) {
+          if (owner.timer !== undefined) clearInterval(owner.timer);
+          saves.delete(instanceId);
+        }
+      }
+    },
+    abortNaturalSave: async (instanceId, token) => {
+      const owner = saves.get(instanceId);
+      if (!owner || owner.token !== token) throw new Error("natural-save.token-owner");
+      await retireSave(instanceId, owner);
+    },
+    readDocumentFrontier: async (instanceId) => {
+      const admission = admissions.get(instanceId);
+      if (!admission) throw new Error("local-interaction.retired");
+      const frontier = await handle.readDocumentFrontier(instanceId);
+      if (admissions.get(instanceId) !== admission || frontier.appInstanceId !== instanceId) throw new Error("local-interaction.retired");
+      return JSON.stringify(frontier);
+    },
     readAppDocumentIdentity: (instanceId) => handle.readAppDocumentIdentity(instanceId).then((identity) => JSON.stringify(identity)),
     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),

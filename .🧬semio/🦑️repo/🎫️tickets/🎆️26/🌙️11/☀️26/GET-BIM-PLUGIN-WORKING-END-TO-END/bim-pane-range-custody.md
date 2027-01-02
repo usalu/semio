@@ -1,0 +1,9 @@
+# Worker byte-range ownership and close custody
+
+The isolated source-bound stage extends review 0dcb345c96fc94d804fd0d083fdbb003a390afa92a4dde69d72013ab45d14dde. Its review pin is 25aff1c060fd9d20aec67c58d11bd721aadfaa7b9982c13da0290ad749972fe0. The independent stage is produced by bim-stage-pane-range-custody.ts. Its current-byte-ranges preimage is pinned to frozen candidate 1625; verify the exact preimage before composing it elsewhere.
+
+The existing operation completion registry authenticates child, operation, and generation but aborts in-flight reads at terminal without waiting for asynchronous completion. At the existing started-operation route the Worker has the original action owner and its exact ActionReservation. The stage attaches an optional per-read hold there, then releases it only after the actual range continuation either finishes and revalidates its source or observes the exact terminal cancellation in the queued turn. Failed or unconfirmed completion poisons the close. A read that ignores abort remains held until it unwinds. The route opt-in is hard false.
+
+Run 20270101T100227108Z-67160-2ue78e passed four focused tests: exact held close after terminal and acknowledgement, fail-closed unconfirmed and foreign/missing custody, actual staged range scheduler abort and queued continuation, and language-neutral vectors compared with SQLite. The test enables the gate only in an isolated dynamically compiled fixture; no live route was enabled.
+
+This covers only action-anchored reads that request the hold. Unowned reads, other Worker effects, complete publication census, an authenticated native lifecycle terminal, and final release proof remain unestablished. This stage does not authorize a close or manufacture a guest terminal. No active r09 bytes or Pages were changed.

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "complete ack",
+    "verdict": "acknowledged",
+    "feedback": true,
+    "continuation": true,
+    "drains": true
+  },
+  {
+    "name": "complete rejection",
+    "verdict": "rejected",
+    "feedback": true,
+    "continuation": true,
+    "drains": true
+  },
+  {
+    "name": "ack without guest feedback",
+    "verdict": "acknowledged",
+    "feedback": false,
+    "continuation": true,
+    "drains": false
+  },
+  {
+    "name": "rejected without continuation",
+    "verdict": "rejected",
+    "feedback": true,
+    "continuation": false,
+    "drains": false
+  }
+]

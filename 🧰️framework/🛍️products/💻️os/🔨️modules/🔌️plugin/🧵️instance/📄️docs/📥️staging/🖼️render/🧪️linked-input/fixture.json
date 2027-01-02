@@ -1,0 +1,19 @@
+{
+  "link": {
+    "target": {
+      "artifactId": "clip",
+      "dialect": { "artifactKind": "s.stdio.wav", "standard": "riff-pcm", "subset": "*" }
+    },
+    "pin": { "kind": "head" },
+    "role": "listening-input"
+  },
+  "instance": 91,
+  "sibling": 92,
+  "pack": [
+    115,
+    101,
+    109,
+    105,
+    111
+  ]
+}

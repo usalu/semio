@@ -1,0 +1,9 @@
+# Spatial publication epoch review
+
+Read-only inspection of `⚙️engine/🧊️spatial/🎛️nester/🦀️.rs`, `📥️replacement.rs` and spatial unit fixture lines 908–970. No build was run.
+
+Retained replacement reads the source model, mapping, seed, held pinned/removed/fixed rows and best bodies. `is_current` fences model identity and publication epoch before each advance and install. The seed has no post-construction setter; real amendments settle through `publish`, and successful thread/budget changes rotate epoch. Solver units mutate lane search, cursor, progress and live preview without changing held/best inputs; an unchanged-best quantum therefore leaves the epoch current. Best improvements pass through `publish` and invalidate it. Successful replacement installs a new model and publishes. Synchronous `replace_problem` and `install_model_replacement` both route through the retained installer; stale prepared model is returned by the latter.
+
+The observed rejected unknown pin/exclusion paths validate before mutation; the empty exclusion batch and unchanged thread setting leave state untouched. A changed retune while the preparation shares its source model is refused by `Arc::get_mut` before mutation. Single-amendment no-ops still settle and publish, so they conservatively invalidate rather than falsely retain a stale epoch. No unfenced mutation of an input read by retained replacement was found.
+
+The revised fixture checks failed/no-op edits and an exhausted step keep the epoch, pin invalidates and restarts, and a live `Working` quantum changes serialized search state while unchanged best keeps the epoch. The live-quantum case currently drops preparation after one further unit rather than finishing and installing it; a completed-install assertion under interleaved nonpublishing search and an improvement-publication invalidation assertion would strengthen the regression. Native harness remains pending.

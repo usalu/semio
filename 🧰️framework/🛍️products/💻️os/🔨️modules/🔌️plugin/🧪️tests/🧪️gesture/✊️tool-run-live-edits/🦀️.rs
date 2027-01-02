@@ -318,7 +318,7 @@ law!(captured_json_session_uses_the_real_payload_and_retires_on_cancel, caller, 
             CapturedPayloadJsonSource::admit(capture, parent, effect.grant())
         }).unwrap_or_else(|_| panic!("funded captured source"));
         assert!(receipt.fits(grant));
-        let mut source = Some(source);
+        let mut source = Some(Box::new(source));
         let allowed = std::cell::Cell::new(true);
         let mut callback = |_| allowed.get();
         let mut control = semio_framework_value::NativeDecodeControl::new_retained(&mut callback);

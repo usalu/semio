@@ -1,0 +1,34 @@
+import { test, expect } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import vectors from './bim-guest-outline-mount.vectors.json';
+import Parser from 'web-tree-sitter';
+import { resolve } from 'node:path';
+const dir = join(import.meta.dirname, '🗑️generated/guest-outline-mount');
+const row = JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')).changes[0];
+const source = readFileSync(join(dir, row.after), 'utf8');
+test('staged guest guard parses and independent SQLite evaluates the vectors', async () => {
+    await Parser.init();
+    const parser = new Parser();
+    parser.setLanguage(await Parser.Language.load(resolve('node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm')));
+    const tree = parser.parse(source);
+    expect(tree?.rootNode.hasError()).toBe(false);
+    tree?.delete();
+    expect(Bun.SHA256.hash(source, 'hex')).toBe(row.after);
+    expect(source).toContain('let lifecycle_painted: Option<&OutlineMountIdentity> = None;');
+    expect(source).toContain('let lifecycle_committed: Option<&OutlineMountIdentity> = None;');
+    const start = source.indexOf('#[derive(Clone, Debug, PartialEq, Eq)]');
+    const end = source.indexOf('pub fn handle(', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const cases = vectors.cases.map(v => {
+        const value = (x: string | null) => x === null ? 'None' : 'Some(identity(' + JSON.stringify(x) + '))';
+        return '{ let painted = ' + value(v.painted) + '; let current = ' + value(v.current) + '; let captured = capture_outline_mount(painted.as_ref(), current.as_ref()); let result = captured.as_ref().is_some_and(|c| begin_outline_mount(c, current.as_ref(), ' + JSON.stringify(v.id) + ', ' + JSON.stringify(v.kind) + ')); assert_eq!(result, ' + v.expected + ', ' + JSON.stringify(v.name) + '); }';
+    }).join('\n');
+    const native = join(dir, 'mount-native.rs');
+    writeFileSync(native, source.slice(start, end) + '\nfn identity(incarnation: &str) -> OutlineMountIdentity { OutlineMountIdentity { session: "session".into(), sequence: 1, window_id: "pane".into(), kind: "plan".into(), incarnation: incarnation.into(), revision: 1 } }\n#[test] fn vectors() { ' + cases + ' }\n');
+    using db = new Database(':memory:');
+    const query = db.query('SELECT (?1 IS NOT NULL AND ?1 = ?2 AND ?3 = ?4 AND ?5 = ?6) AS ok');
+    for (const v of vectors.cases) expect(query.get(v.painted,v.current,v.id,'pane',v.kind,'plan'),v.name).toEqual({ok:Number(v.expected)});
+});

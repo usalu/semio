@@ -1,0 +1,23 @@
+[
+  [
+    "ordinary",
+    0,
+    1,
+    0,
+    0
+  ],
+  [
+    "unfunded-admission",
+    1,
+    0,
+    0,
+    0
+  ],
+  [
+    "funded-admission",
+    1,
+    1,
+    1,
+    1
+  ]
+]

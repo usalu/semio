@@ -1,0 +1,20 @@
+{
+  "threshold": 2,
+  "cases": [
+    {
+      "paths": [
+        "🧰️framework/a/x.ts",
+        "🧰️framework/a/y.ts"
+      ],
+      "full": false
+    },
+    {
+      "paths": [
+        "package.json",
+        "🧰️framework/a/x.ts",
+        "🧰️framework/a/y.ts"
+      ],
+      "full": true
+    }
+  ]
+}

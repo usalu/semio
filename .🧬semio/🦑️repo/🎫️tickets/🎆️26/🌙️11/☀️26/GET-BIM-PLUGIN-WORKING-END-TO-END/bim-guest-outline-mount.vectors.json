@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "same mount",
+      "painted": "a",
+      "captured": "a",
+      "current": "a",
+      "id": "pane",
+      "kind": "plan",
+      "expected": true
+    },
+    {
+      "name": "same id replacement",
+      "painted": "a",
+      "captured": "a",
+      "current": "b",
+      "id": "pane",
+      "kind": "plan",
+      "expected": false
+    },
+    {
+      "name": "missing lifecycle marker",
+      "painted": null,
+      "captured": null,
+      "current": "a",
+      "id": "pane",
+      "kind": "plan",
+      "expected": false
+    },
+    {
+      "name": "different pane",
+      "painted": "a",
+      "captured": "a",
+      "current": "a",
+      "id": "other",
+      "kind": "plan",
+      "expected": false
+    },
+    {
+      "name": "different kind",
+      "painted": "a",
+      "captured": "a",
+      "current": "a",
+      "id": "pane",
+      "kind": "section",
+      "expected": false
+    }
+  ]
+}

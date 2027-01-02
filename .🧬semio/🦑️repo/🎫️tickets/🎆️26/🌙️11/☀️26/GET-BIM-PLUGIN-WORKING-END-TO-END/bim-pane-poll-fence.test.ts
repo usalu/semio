@@ -1,0 +1,13 @@
+import {test, expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import Parser from "web-tree-sitter";
+import vectors from "./bim-pane-poll-fence.vectors.json";
+test("bounded staged unit only applies to an existing pane", async()=>{
+ const dir=new URL("./🗑️generated/bim-pane-poll-fence-stage/",import.meta.url), review=readFileSync(new URL("review.json",dir));expect(Bun.SHA256.hash(review,"hex")).toBe("6f955b4dec5d6eeeeee05cea185729bc961476dba36a1199a53902b373c0c495");const row=JSON.parse(review.toString()).changes[0];expect(row.before).toBe("fe33482ab63b73df81e8bb3990e45eaea41e79c340c61605987f36980cf27234");const b=readFileSync(new URL(row.after,dir));expect(Bun.SHA256.hash(b,"hex")).toBe(row.after);let s=b.toString();await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm")));const tree=parser.parse(s);expect(tree?.rootNode.hasError()).toBe(false);tree?.delete();const a=s.indexOf("pub fn apply_pane_poll_fence("),z=s.indexOf("/// 🌱️ Binds",a);expect(a).toBeGreaterThanOrEqual(0);const unit=s.slice(a,z);expect(unit).toContain("id != expected_id || kind != expected_kind");expect(unit).toContain("cx.is_cancelled() || cx.should_yield()");expect(unit).toContain("owner.mount_existing_pane(id, epoch)");expect(unit).toContain("cx.consume_fuel(owner_work)");expect(unit).toContain("cx.consume_fuel(pane_work)");expect(unit).toContain("owner.pane_lookup_work()");expect(unit).toContain("owner.retire_pane(id, epoch)");expect(unit).not.toContain("self.partition(");expect(unit.indexOf("cx.consume_retained(progress)?")).toBeLessThan(unit.indexOf("owner.mount_existing_pane"));
+});
+test("SQLite oracle preserves panes and rejects stale or unfunded transitions",()=>{
+ using db=new Database(":memory:");db.exec("CREATE TABLE pane(id TEXT PRIMARY KEY,epoch INTEGER,retired INTEGER); INSERT INTO pane VALUES ('p',NULL,0),('q',NULL,0)");const mount=db.query("UPDATE pane SET epoch=?2,retired=0 WHERE id=?1 AND (epoch IS NULL OR (retired=0 AND epoch=?2) OR (retired=1 AND epoch<?2))");const retire=db.query("UPDATE pane SET retired=1 WHERE id=?1 AND epoch=?2");
+ for(const [kind,id,windowKind,expectedId,expectedKind,epoch,funded,expected] of vectors as [string,string,string,string,string,number,boolean,string][]) {const actual=id!==expectedId||windowKind!==expectedKind||epoch===0?"rejected":!funded?"pending":(kind==="mount"?mount.run(id,epoch):retire.run(id,epoch)).changes===1?"fenced":"rejected";expect(actual).toBe(expected);}
+});

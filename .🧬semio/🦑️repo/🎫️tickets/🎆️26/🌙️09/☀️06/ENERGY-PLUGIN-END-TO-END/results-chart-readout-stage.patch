@@ -1,0 +1,200 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/🦀️.rs
+@@ -468,8 +468,8 @@
+                     body.controls.push(button("next", say(locale, "Next period", "Nächster Zeitraum"), SET_VIEW_ACTION_ID, Some(args(&[("field", "offset"), ("value", &(offset + 1).to_string())])?))?);
+                 }
+                 let table = report::series_table(figures, &samples, &label, span, start, end, locale);
+-                let hours: Vec<u32> = samples.iter().filter(|(first, count, _)| *first < end && first + count > start).map(|(first, _, _)| *first).collect();
+-                body.chart = Some(chart("hourly-chart", &report::series_chart(figures, &samples, &label, span, start, end, locale), &label, &table, &|index| hours.get(index).map_or_else(String::new, |hour| report::time_label(figures, *hour, locale)), locale)?);
++                let (drawn, hours) = report::series_chart(figures, &samples, &label, span, start, end, locale);
++                body.chart = Some(chart("hourly-chart", &drawn, &label, &table, &|index| hours.get(index).map_or_else(String::new, |hour| report::time_label(figures, *hour, locale)), locale)?);
+                 body.table = Some(table);
+             }
+         }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🦀️.rs
+@@ -597,27 +597,27 @@
+     }
+ }
+ 
+-/// 📉️ The samples of a window as a line chart, with the date ticks of its length.
+-pub fn series_chart(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label: &str, span: Span, start: u32, end: u32, locale: Locale) -> ChartView {
+-    let shown: Vec<(u32, f64)> = samples.iter().filter_map(|(first, count, value)| {
++/// 📉️ The samples of a window as a line chart and the visible hour of each point.
++pub fn series_chart(figures: &LedgerFigures, samples: &[(u32, u32, f64)], label: &str, span: Span, start: u32, end: u32, locale: Locale) -> (ChartView, Vec<u32>) {
++    let (hours, values): (Vec<u32>, Vec<f64>) = samples.iter().filter_map(|(first, count, value)| {
+         let visible = (*first).max(start);
+         (visible < end.min(first.saturating_add(*count))).then_some((visible, *value))
+-    }).collect();
++    }).unzip();
+     let step = match span {
+         Span::Run => 0,
+         Span::Month => 168,
+         Span::Week => 24,
+         Span::Day => 6,
+     };
+-    let x_ticks = shown
++    let x_ticks = hours
+         .iter()
+         .enumerate()
+-        .filter(|(index, (hour, _))| *index == 0 || if step == 0 {
+-            date_of(figures.start, *hour).2 == 1 && hour % 24 == 0
++        .filter(|(index, hour)| *index == 0 || if step == 0 {
++            date_of(figures.start, **hour).2 == 1 && **hour % 24 == 0
+         } else {
+-            (hour - start) % step == 0
++            (**hour - start) % step == 0
+         })
+-        .map(|(index, (hour, _))| {
++        .map(|(index, hour)| {
+             let (_, month, day) = date_of(figures.start, *hour);
+             let text = match span {
+                 Span::Run => month_name(month, locale).to_string(),
+@@ -627,7 +627,8 @@
+             (index, text)
+         })
+         .collect();
+-    ChartView { kind: ChartKind::Lines, x_title: say(locale, "Time", "Zeit").into(), y_title: label.to_string(), x_ticks, series: vec![ChartSeries { label: label.to_string(), values: shown.into_iter().map(|(_, value)| value).collect() }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
++    let chart = ChartView { kind: ChartKind::Lines, x_title: say(locale, "Time", "Zeit").into(), y_title: label.to_string(), x_ticks, series: vec![ChartSeries { label: label.to_string(), values }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De };
++    (chart, hours)
+ }
+ 
+ struct SeriesBucket {
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🦀️.rs
+@@ -102,7 +102,7 @@
+             let samples = samples(&figures, &source, trace);
+             let (start, end, _) = Span::Day.window(&figures, 1);
+             assert_eq!((start, end), (24, 48));
+-            assert_eq!(series_chart(&figures, &samples, &label, Span::Day, start, end, Locale::De).series[0].values.len(), 24);
++            assert_eq!(series_chart(&figures, &samples, &label, Span::Day, start, end, Locale::De).0.series[0].values.len(), 24);
+             assert_eq!(series_table(&figures, &samples, &label, Span::Day, start, end, Locale::De).rows.len(), 24);
+             assert_eq!(duration_values(&samples).len(), 48);
+             assert_eq!(duration_table(&duration_values(&samples), &label, Locale::De).rows.len(), 9);
+@@ -419,7 +419,7 @@
+         }
+         if filled == 25 {
+             assert_eq!(Span::Day.window(&figures, 1), (24, 25, 1));
+-            assert_eq!(series_chart(&figures, &daily, "Temperature", Span::Day, 24, 25, Locale::En).series[0].values, vec![30.0]);
++            assert_eq!(series_chart(&figures, &daily, "Temperature", Span::Day, 24, 25, Locale::En).0.series[0].values, vec![30.0]);
+             let table = series_table(&figures, &daily, "Temperature", Span::Run, 0, 25, Locale::En);
+             assert_eq!(table.rows[0][1], "10.80");
+             let clipped = series_table(&figures, &daily, "Temperature", Span::Month, 12, 25, Locale::En);
+@@ -496,13 +496,14 @@
+         let samples = case["samples"].as_array().unwrap().iter().map(|sample|
+             (sample[0].as_u64().unwrap() as u32, sample[1].as_u64().unwrap() as u32, sample[2].as_f64().unwrap())
+         ).collect::<Vec<_>>();
+-        let chart = series_chart(&figures, &samples, "Temperature",
++        let (chart, hours) = series_chart(&figures, &samples, "Temperature",
+             Span::from_id(case["span"].as_str().unwrap()).unwrap(),
+             window[0].as_u64().unwrap() as u32, window[1].as_u64().unwrap() as u32,
+             if case["locale"] == "de" { Locale::De } else { Locale::En });
+         let points = case["points"].as_array().unwrap().iter().map(number_of).collect::<Vec<_>>();
+         assert_eq!(chart.series[0].values, points, "{}", case["name"]);
+         assert_eq!(serde_json::json!(chart.x_ticks), case["ticks"], "{}", case["name"]);
++        assert_eq!(serde_json::json!(hours), case["hours"], "{}", case["name"]);
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/chart-span.json
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/chart-span.json
+@@ -23,16 +23,26 @@
+           36,
+           0,
+           999
+-        ]
+-      ],
+-      "points": [
+-        20
++        ],
++        [
++          40,
++          4,
++          30
++        ]
++      ],
++      "points": [
++        20,
++        30
+       ],
+       "ticks": [
+         [
+           0,
+           "06:00"
+         ]
++      ],
++      "hours": [
++        30,
++        40
+       ]
+     },
+     {
+@@ -73,6 +83,10 @@
+           1,
+           "Feb"
+         ]
++      ],
++      "hours": [
++        0,
++        24
+       ]
+     },
+     {
+@@ -109,6 +123,10 @@
+           0,
+           "1 Feb"
+         ]
++      ],
++      "hours": [
++        30,
++        48
+       ]
+     },
+     {
+@@ -149,6 +167,10 @@
+           1,
+           "Mär"
+         ]
++      ],
++      "hours": [
++        0,
++        24
+       ]
+     },
+     {
+@@ -172,7 +194,8 @@
+         ]
+       ],
+       "points": [],
+-      "ticks": []
++      "ticks": [],
++      "hours": []
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/chart-span.schema.json
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🧪️tests/🧫️fixtures/chart-span.schema.json
+@@ -20,7 +20,8 @@
+           "locale",
+           "samples",
+           "points",
+-          "ticks"
++          "ticks",
++          "hours"
+         ],
+         "properties": {
+           "name": {
+@@ -123,6 +124,13 @@
+               "maxItems": 2,
+               "additionalItems": false
+             }
++          },
++          "hours": {
++            "type": "array",
++            "items": {
++              "type": "integer",
++              "minimum": 0
++            }
+           }
+         }
+       }

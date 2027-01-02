@@ -16,6 +16,7 @@ impl SemanticIdCursor {
   if range.0>range.1||range.1>identity.extent{return None}
   Some(Self{original:original.original_source_identity(),payload:identity,position:range.0,end:range.1,tag:None,value:0,shift:0,done:false,plan:None})
  }
+ pub(super) fn validate_sources<S:RetainedWireByteSource+?Sized>(&self,sources:&HistorySemanticSources<'_,S>)->Result<(),ValueError>{let(original,payload)=sources.sources().ok_or_else(||ValueError::invariant("History identity source provenance changed"))?;if original.original_source_identity()!=self.original||payload.original_source_identity()!=self.payload{return Err(ValueError::invariant("History identity source changed"))}Ok(())}
  pub(super) fn consumed_end(&self)->Option<usize>{self.done.then_some(self.position)}
  pub(super) fn sources<'a,S:RetainedWireByteSource+?Sized>(&self,sources:&HistorySemanticSources<'a,S>)->Result<(&'a S,&'a super::RetainedHistoryDeflatePayload),ValueError>{
   let(original,payload)=sources.sources().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"History identity source provenance changed"))?;

@@ -12,3 +12,4 @@ pub use frame::{IssuedShardRetainedRecipient,IssuedShardTurn,ShardFrame,to_actor
 pub use outcome::ShardOutcome;
 #[path="../🎟️grant/📨️event/🦀️.rs"] pub mod original_event;
 #[path="../🪪️identity/🦀️.rs"] pub mod identity;
+#[path="../🎟️grant/🦀️.rs"] pub mod grant;

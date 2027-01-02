@@ -1,0 +1,27 @@
+{
+  "code": "energy.thermostat.invalid-throttle",
+  "en": "Enter a finite thermostat throttle range.",
+  "de": "Geben Sie einen endlichen Thermostat-Regelbereich ein.",
+  "values": [
+    {
+      "input": "",
+      "valid": false
+    },
+    {
+      "input": "NaN",
+      "valid": false
+    },
+    {
+      "input": "inf",
+      "valid": false
+    },
+    {
+      "input": "4.5",
+      "valid": true
+    },
+    {
+      "input": "0",
+      "valid": true
+    }
+  ]
+}

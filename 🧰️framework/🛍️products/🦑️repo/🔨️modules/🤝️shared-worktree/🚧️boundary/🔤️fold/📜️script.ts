@@ -26,7 +26,7 @@ export function renderFoldTableV1(table:ReturnType<typeof computeFoldTableV1>):s
 }
 
 if(import.meta.main){
- const file=join(import.meta.dirname,"🔣️.json"),text=renderFoldTableV1(computeFoldTableV1());
+ const file=join(import.meta.dirname,"../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json"),text=renderFoldTableV1(computeFoldTableV1());
  if(process.argv.includes("--check")){
   const current=readFileSync(file,"utf8");
   if(current!==text){console.error("fold table differs from this runtime's ICU: run the script without --check");process.exit(1);}

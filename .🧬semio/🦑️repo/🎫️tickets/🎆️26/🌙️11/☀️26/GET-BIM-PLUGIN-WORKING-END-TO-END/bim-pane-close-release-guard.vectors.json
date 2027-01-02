@@ -1,0 +1,22 @@
+[
+  {
+    "closeOwned": true,
+    "drained": true,
+    "ok": false
+  },
+  {
+    "closeOwned": true,
+    "drained": false,
+    "ok": false
+  },
+  {
+    "closeOwned": false,
+    "drained": true,
+    "ok": true
+  },
+  {
+    "closeOwned": false,
+    "drained": false,
+    "ok": false
+  }
+]

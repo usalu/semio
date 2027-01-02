@@ -74,6 +74,10 @@ impl PendingPatchPhase {
 }
 
 impl PendingPatchSlot {
+    fn matches_issued(&self, receipt: ActorUiPatchReceipt, surface: &str, revision: u64) -> bool {
+        !self.acknowledged && !self.rejection_requested && self.issued.as_ref().is_some_and(|issued| issued.matches(receipt, surface, revision))
+    }
+
     pub fn phase(&self) -> PendingPatchPhase {
         if self.acknowledged {
             return PendingPatchPhase::Acknowledged;
@@ -414,8 +418,21 @@ impl PendingPatchAuthority {
         self.turn_handback_instance = None;
     }
 
+    /// 🪪️ Borrows the exact issued reconcile publication only while its original pending owner is live.
+    /// The callback cannot retain the borrow; this does not authenticate a Source or transfer a resource lease.
+    pub fn with_issued_reconcile_publication<R>(&self, receipt: ActorUiPatchReceipt, surface: &str, revision: u64, cx: &mut semio_framework_job::StepContext<'_>, receive: impl FnOnce(&SurfaceReconcilePublishedPatch, &mut semio_framework_job::StepContext<'_>) -> R) -> Option<R> {
+        if cx.should_yield() || cx.is_cancelled() || !receipt.is_valid() { return None; }
+        let work = (PENDING_PATCH_CAPACITY as u64 + 1).checked_mul(u64::try_from(surface.len()).ok()?.checked_add(8)?)?;
+        if cx.fuel_remaining() < work { return None; }
+        cx.consume_fuel(work);
+        if self.instance_is_closing(Some(receipt.lifetime.instance_id)) { return None; }
+        let slot = self.slots.iter().flatten().find(|slot| slot.emitted && slot.acknowledgement.is_none() && slot.matches_issued(receipt, surface, revision))?;
+        let published = slot.published.as_ref().filter(|published| published.matches(surface, revision))?;
+        Some(receive(published, cx))
+    }
+
     pub fn apply_issued_ack(&mut self, receipt: ActorUiPatchReceipt, surface: &str, revision: u64, admitted_bytes: usize, advance: impl FnOnce(&SurfaceReconcilePublishedAck) -> Result<bool, &'static str>) -> Result<bool, &'static str> {
-        let Some(slot) = self.slots.iter_mut().flatten().find(|slot| !slot.acknowledged && !slot.rejection_requested && slot.issued.as_ref().is_some_and(|issued| issued.matches(receipt, surface, revision))) else {
+        let Some(slot) = self.slots.iter_mut().flatten().find(|slot| slot.matches_issued(receipt, surface, revision)) else {
             return Ok(false);
         };
         if matches!(slot.owner, PendingPatchOwner::External(_)) {

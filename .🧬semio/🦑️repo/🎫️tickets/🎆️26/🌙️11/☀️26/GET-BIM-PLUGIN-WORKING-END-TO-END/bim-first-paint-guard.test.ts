@@ -1,0 +1,45 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+const generated = new URL("./🗑️generated/", import.meta.url);
+const stage = (dir: string, suffix: string) => {
+  const base = new URL(dir + "/", generated);
+  const review = JSON.parse(readFileSync(new URL("review.json", base), "utf8"));
+  const row = review.changes.find((row: {path:string}) => row.path.endsWith(suffix));
+  expect(row).toBeDefined();
+  const text = readFileSync(new URL(row.after, base), "utf8");
+  expect(Bun.SHA256.hash(text, "hex")).toBe(row.after);
+  return text;
+};
+const load = (text: string) => import("data:text/javascript;base64," + Buffer.from(new Bun.Transpiler({loader:"ts"}).transformSync(text)).toString("base64"));
+test("pre-mount offers cannot paint a later same-ID incarnation and duplicate mounts retain authority", async () => {
+  const { MountReceiver } = await load(stage("schedule-outline-disabled-mount-custody", "🧱️worker-wire/🪟️mount/🟦️.ts"));
+  const { bindMountPaint } = await load(stage("bim-worker-paint-receipt-stage", "🩹️ui-patch-reconciliation/mount-paint.ts"));
+  const receiver = new MountReceiver("session", async () => {});
+  const mount = {session:"session",sequence:1,type:"mount",windowId:"w",kind:"outline",incarnation:"one"};
+  const offer = {scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",activationGeneration:"1",instanceId:0,receipt:[1,2],patches:[{surface:"w",revision:7}]};
+  const result = {...offer,verdicts:[{surface:"w",revision:7,outcome:"acknowledged"}]};
+  const before = bindMountPaint(receiver,offer);
+  await receiver.receive(mount);
+  expect(before(result)).toEqual([]);
+  const current = bindMountPaint(receiver,offer);
+  expect(current(result)).toEqual([{mount,surface:"w",revision:7}]);
+  await receiver.receive(mount);
+  expect(receiver.admits(mount,7)).toBe(true);
+  const old = bindMountPaint(receiver,offer);
+  await receiver.receive({...mount,sequence:2,type:"close"});
+  const next = {...mount,sequence:3,incarnation:"two"};
+  await receiver.receive(next);
+  await receiver.receive(next);
+  expect(old(result)).toEqual([]);
+  expect(receiver.admits(next,7)).toBe(false);
+  expect(bindMountPaint(receiver,offer)(result)).toEqual([{mount:next,surface:"w",revision:7}]);
+});
+test("mount route remains disabled before owner and roster admission", () => {
+  const source = stage("schedule-outline-disabled-mount-custody", "🏪️store/👷️worker/🟦️.ts");
+  expect(source).toContain("const MOUNT_AUTHORITY_ENABLED = false");
+  const route = source.slice(source.indexOf('case "browser-actor-mount-transition":'), source.indexOf('case "browser-actor-view-state":'));
+  expect(route.indexOf("if (!MOUNT_AUTHORITY_ENABLED) break;")).toBeLessThan(route.indexOf("reservation.receiveMountTransition(request)"));
+  const state = stage("schedule-outline-disabled-mount-custody", "🧷️actor-reservation/🗃️state/🟦️.ts");
+  const receive = state.slice(state.indexOf("async receiveMountTransition("), state.indexOf("mountPaintReceiver()"));
+  expect(receive.indexOf("mountAdmission(")).toBeLessThan(receive.indexOf("receiver.receive(request.transition)"));
+});

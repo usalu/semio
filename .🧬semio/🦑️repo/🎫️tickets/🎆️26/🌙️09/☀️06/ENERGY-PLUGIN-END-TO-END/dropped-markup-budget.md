@@ -1,0 +1,7 @@
+# Skip oversized inline file conversion
+
+The drop placement planner used to read an entire SVG, or read and encode a PNG, before deciding the inline command had insufficient space. It now uses the remaining command budget before starting either conversion. A UTF-8 SVG is considered eligible when its bytes can fit after allowing for the three-byte leading BOM stripped by Blob.text. A PNG is eligible only when its base64 data could fit before counting the SVG wrapper. The planner still checks the exact encoded size after conversion and imports the original file whenever inline placement is unavailable. It computes encoded size only once.
+
+The neutral fixture specifies the original-file route and no whole-file read for an oversized non-ASCII SVG and two oversized PNG candidates. It also checks that a BOM-prefixed SVG at the exact decoded boundary is pasted. Both unnecessary reads reproduced before the change in `20270101T053024617Z-57860-z34v6y`. Independent Python UTF-8 and base64 calculations agreed in `20270101T053058881Z-59068-4ig12e`. All eight placement tests and 17 assertions passed in `20270101T053058896Z-59069-glvk3j`. The two mounted natural-drop suites passed 22 tests in `20270101T053058897Z-59067-j3wjwe`.
+
+The live shell uses the current target lookup after an opening wait and has a separate owner check after placement begins. These tests do not establish the selected document when focus changes before placement begins. Native import and the BEM candidate remain unverified.

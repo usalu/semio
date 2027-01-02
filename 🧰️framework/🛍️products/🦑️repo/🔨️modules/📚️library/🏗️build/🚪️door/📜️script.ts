@@ -22,6 +22,7 @@ if(mainEntryV1()){
   (await import("../📸️snapshot/🧷️origin/🟨️.mjs")).snapshotAdoptOriginV1(root,process.env);
   const placement=(()=>{try{return JSON.parse(readFileSync(new URL("../../⚡️caching/🔣️policy.json",import.meta.url),"utf8")).storage?.placement as string|undefined;}catch{return undefined;}})();
   const resolved=await state.machineStateResolveV1(root,{placement});
+  if(resolved.directory!==undefined)try{(await import("../🧹️cache-gc/🧟️orphan-state-roots/🏷️record/🟦️.ts")).recordMachineStateCheckoutV1(resolved.directory,root);}catch{}
   if(resolved.notice!==undefined)process.stderr.write(resolved.notice+"\n");
   if(resolved.failure!==undefined){process.stderr.write(resolved.failure+"\n");process.exit(1);}}
  if(process.env.SEMIO_RUN_DIRECTORY!==undefined){const{teeRunOutputV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts");teeRunOutputV1(process.env);}

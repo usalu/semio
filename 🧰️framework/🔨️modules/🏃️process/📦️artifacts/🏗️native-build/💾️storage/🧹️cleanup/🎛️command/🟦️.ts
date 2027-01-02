@@ -72,8 +72,8 @@ import{assertNativeSelectedDescriptorCustodyV1,nativeSelectedDescriptorProtocolV
 import{readdirSync,readFileSync,mkdirSync,lstatSync,statSync,opendirSync,rmdirSync,unlinkSync,existsSync,statfsSync,writeFileSync,openSync,fstatSync,fsyncSync,closeSync,renameSync,constants}from"node:fs";
 import{randomBytes}from"node:crypto";
 import{dirname,join,resolve,sep}from"node:path";
-import{detachDiskImageAsyncV1,detachDiskImageV1,listDiskImagesV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
-import{createNativeImageBackingProbeV1,nativeImageDetachSleepV1,waitNativeImageBackingFreeV1}from"../../🍎️image/🔁️detach/🟦️.ts";
+import{detachDiskImageAsyncV1,detachDiskImageV1,diskImageRowsOfInfoV1,listDiskImagesV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
+import{createNativeImageBackingProbeV1,nativeImageHolderCountV1,nativeImageDetachSleepV1,waitNativeImageBackingFreeV1}from"../../🍎️image/🔁️detach/🟦️.ts";
 import{nativeImageOwnedProbeRunnerV1}from"./🔭️probe.ts";
 import{terminateOwnedChildTree}from"../../../../../🪓️termination/🟦️.ts";
 import{captureOwnedCommandV1}from"../../../../../🎛️owned-execution/🟦️.ts";
@@ -82,7 +82,8 @@ import{requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanup
 import type{AcceptedPhysicalCleanupV1}from"../../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
 import{nativeImageInformationV1,observeNativeImageInventoryV1,type NativeImageInventoryPolicyV1}from"../../🍎️image/📥️information/🟦️.ts";
 import{nativeOwnedApfsVolumesV1,recoverNativeImageStrandedV1}from"../../🍎️image/🏚️stranded/🟦️.ts";
-import{nativeImageShardRowV1}from"../../🍎️image/🧩️shard/🟦️.ts";
+import{nativeImageShardHomeLayoutV1,nativeImageShardRowV1}from"../../🍎️image/🧩️shard/🟦️.ts";
+import{inventoryNativeImageShardMountsV1,readNativeImageMountTableV1}from"../../🍎️image/🧩️shard/🔎️inventory/🟦️.ts";
 import{nativeImageRosterV1,invalidateNativeImageRosterV1,observeSharedNativeImageInventoryV1,nativeRecheckWindowV1,createNativePhysicalGateV1,rememberSettledNativeRosterV1,settledNativeRosterV1}from"../../🍎️image/📡️roster/🟦️.ts";
 import{nativeImageSpaceV1,requireNativeImagePublicationSettledV1,requireNativeImageEnvelopeV1,nativeImageRootV1,readNativeImageMaintenanceRequestV1,type NativeImageStorageV1,type NativeImageMaintenanceCustodyV1,requireNativeStorageChildPathV1}from"../../🌐️platform/📋️contract/🟦️.ts";
 import{nativeImageCleanupActionV1,nativeImageOperationAdmissionV1,nativeImageReceiverDecisionV1,nativeImagePreparationDecisionV1}from"../📋️state/🟦️.ts";
@@ -584,7 +585,7 @@ export async function capturePersistentNativeProtectedMaintenanceV1(input:Persis
 bindNativeRetirementBackendV1("persistent",{requireSuccessfulChildRetirement:requirePersistentNativeSuccessfulChildRetirementV1,requireFailedBirthRetirement:requirePersistentNativeFailedBirthRetirementV1,requireRecoveredClaim:requirePersistentNativeRecoveredClaimV1,requireRemovedBirthClaim:requirePersistentNativeRemovedBirthClaimV1,childSuperseded:custody=>persistentMaintenanceParents.get(custody as NativeImageMaintenanceCustodyV1)?.receiver?.retirement?.superseded===true});
 
 /** 🔒️ Retains the exact parent, child writer and mapping during one funded retirement observation. */
-async function withPersistentFundedRetirementCustodyV1<T>(parent:NativeImageStorageV1,options:PersistentOptions,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,phase:"committed"|"retiring",body:(check:()=>void,control:ResourceLeaseControl,retain:()=>AcceptedResourceLeaseCleanupV1)=>Promise<T>):Promise<T>{
+async function withPersistentFundedRetirementCustodyV1<T>(parent:NativeImageStorageV1,options:PersistentOptions,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,phase:"committed"|"retiring",body:(check:()=>void,control:ResourceLeaseControl,retain:()=>AcceptedResourceLeaseCleanupV1,backing:Parameters<typeof withNativeStorageCommittedMountedChildReadV1>[0])=>Promise<T>):Promise<T>{
  const receiver=[...persistentReceivers].find(row=>row.image===parent),facts=receiver?.facts,owner=receiver?.guardOwner;
  if(!receiver||receiver.stage!=="ready"||!facts||!owner||options.directory!==request.directory||options.filesystemBytes!==request.filesystemBytes||options.maximumPhysicalBytes!==request.maximumPhysicalBytes||options.leaseDirectory!==receiver.options.leaseDirectory||typeof body!=="function")throw Error("Actual ready mounted funded retirement parent required");
  requireIssuedResourceControlRefinementV1(receiver.options.control,options.control);checkResourceLeaseControl(options.control);
@@ -595,7 +596,7 @@ async function withPersistentFundedRetirementCustodyV1<T>(parent:NativeImageStor
    const proof=captureResourceLeaseWriterProofV1(lease,options.leaseDirectory,resource,actual),identity=JSON.stringify([facts.backing.dev,facts.backing.ino,facts.backing.size,facts.root.dev]),binding={root:parent.root,identity,leaseDirectory:options.leaseDirectory,control:actual};
    const check=(control:ResourceLeaseControl)=>{checkResourceLeaseControl(control);if(receiver.image!==parent||receiver.facts!==facts||receiver.guardOwner!==owner||receiver.stage!=="ready")throw Error("Original mounted funded retirement parent required");verifyPersistentFacts(receiver);requireResourceLeaseWriterProofV1(proof,{directory:options.leaseDirectory,resource,path:resourceLeasePathV1(options.leaseDirectory,resource)},actual);readNativeStorageChildRetirementAllocationV1(cleanup,enrollment,request,parent,control,phase);};
    check(actual);mapping=await acquireNativeStorageMappingWriterV1(binding,enrollment);
-   return await withNativeStorageMappingReadV1(binding,async control=>{const verify=()=>{check(control);requireNativeStorageMappingReadV1({...binding,control});};verify();const retain=()=>{verify();if(loan)throw Error("One funded retirement finish loan required");loan=acceptResourceLeaseDescendantCleanupV1(lease,options.leaseDirectory,resource,actual,enrollment);return loan;};const value=await body(verify,control,retain);verify();return value;},mapping);
+   return await withNativeStorageMappingReadV1(binding,async control=>{const verify=()=>{check(control);requireNativeStorageMappingReadV1({...binding,control});};verify();const retain=()=>{verify();if(loan)throw Error("One funded retirement finish loan required");loan=acceptResourceLeaseDescendantCleanupV1(lease,options.leaseDirectory,resource,actual,enrollment);return loan;};const value=await body(verify,control,retain,{root:binding.root,identity,maximumPhysicalBytes:parent.maximumPhysicalBytes});verify();return value;},mapping);
   }finally{try{if(mapping)await releaseNativeStorageMappingWriterV1(mapping);}finally{lease.release();}}
  });
 }
@@ -627,12 +628,75 @@ async function continuePersistentFundedRetirementV1(intent:FundedRetirementInten
 
 type PersistentFundedRetirementCompletionScope={parent:NativeImageStorageV1;options:PersistentOptions;cleanup:NativeStorageCleanupV1;enrollment:AcceptedPhysicalCleanupV1;request:NativeStorageChildRequestV1;intent:FundedRetirementIntentV1;loan:AcceptedResourceLeaseCleanupV1;custody?:NativeImageMaintenanceCustodyV1};
 const persistentFundedRetirementCompletions=new WeakMap<NativeFundedRetirementCompletionV1,PersistentFundedRetirementCompletionScope>();
+
+/** 📥️ Recovers the exact original compiler child when its known backing was reattached after retirement preparation. */
+async function detachReattachedPersistentFundedChildV1(
+ backing:Parameters<typeof withNativeStorageCommittedMountedChildReadV1>[0],leaseDirectory:string,
+ intent:FundedRetirementIntentV1,control:ResourceLeaseControl,check:()=>void,
+):Promise<void>{
+ check();
+ const {request,roster,claim}=intent,directory=request.directory,root=nativeImageRootV1(directory);
+ const mount=lstatSync(root,{bigint:true,throwIfNoEntry:false}),home=lstatSync(directory,{bigint:true,throwIfNoEntry:false});
+ if(process.platform!=="darwin"||intent.phase!=="prepared"||!mount||!home||mount.dev===home.dev)return;
+ const quarantine=directory+fundedRetirementProtocolV1.quarantineSuffix,base=roster.find(row=>row.name===""),underlying=roster.find(row=>row.name==="m");
+ const imageRow=roster.find(row=>row.name==="fixed.dmg");
+ if(!claim||!intent.stageSha256||!base||!underlying||!imageRow||!mount.isDirectory()||mount.isSymbolicLink())throw Error("Exact original reattached retirement evidence required");
+ const identity=(row:(typeof roster)[number])=>({dev:row.device,ino:row.inode,mode:row.mode});
+ const confirmClaim=()=>verifyRecoveredNativeCreatorClaimWitnessV1(request,claim,quarantine,{directory:identity(base),root:identity(underlying)},"original",check);
+ const expectedNames=roster.map(row=>row.name).filter(Boolean).sort(),layout=nativeImageShardHomeLayoutV1(directory,"posix");
+ const output={maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines,overflow:"refuse" as const};
+ const run=nativeImageOwnedProbeRunnerV1(dirname(directory),control,output);
+ await withNativeStorageCommittedMountedChildReadV1(backing,directory,leaseDirectory,control,async(observed,observeAgain)=>{
+  const requireCurrent=()=>{
+   check();
+   if(!isDeepStrictEqual(readdirSync(directory).sort(),expectedNames))throw Error("Original mounted retirement capsule entries changed");
+   for(const expected of roster){
+    const path=expected.name?join(directory,expected.name):directory,actual=lstatSync(path,{bigint:true});
+    const sameKind=expected.kind==="directory"?actual.isDirectory():actual.isFile();
+    if(actual.isSymbolicLink()||!sameKind)throw Error("Exact reattached capsule entry required");
+    if(expected.name==="m"){
+     if(actual.dev!==mount.dev||actual.ino!==mount.ino||actual.mode!==mount.mode)throw Error("Original reattached filesystem changed");
+    }else if(String(actual.dev)!==expected.device||String(actual.ino)!==expected.inode||Number(actual.mode)!==expected.mode)throw Error("Original mounted retirement capsule entry changed");
+   }
+   const receipt=readNativeImageRetirementFileV1(join(directory,"image.json"),4096);
+   if(receipt.stamp!==observed.receipt||createHash("sha256").update(receipt.bytes).digest("hex")!==intent.receiptSha256)throw Error("Original mounted retirement image receipt changed");
+   check();
+  };
+  if(observed.root!==root||observed.image!==layout.image||observed.allocation!==request.allocation||
+     String(observed.dev)!==imageRow.device||String(observed.ino)!==imageRow.inode||BigInt(observed.device)!==mount.dev||
+     observed.filesystemBytes!==request.filesystemBytes||observed.maximumPhysicalBytes!==request.maximumPhysicalBytes||
+     observed.stageReceipt!==intent.stageSha256)throw Error("Original committed mounted retirement child required");
+  requireCurrent();await confirmClaim();
+  const inventory=async()=>{
+   requireCurrent();
+   const mountTable=await readNativeImageMountTableV1(run);requireCurrent();
+   return observeNativeImageInventoryV1(()=>run(nativeImageHdiutilProgramV1,["info","-plist"]),information=>{
+    const attached=inventoryNativeImageShardMountsV1({parent:layout,layouts:[],information,mountTable}).parent;
+    return {device:attached.device,rows:diskImageRowsOfInfoV1(information)};
+   },inventoryPolicy(control));
+  };
+  const attached=await inventory();
+  const list=async()=>{
+   await confirmClaim();requireCurrent();
+   if(!isDeepStrictEqual(observed,await observeAgain()))throw Error("Original reattached retirement child observation changed");
+   if(await nativeImageHolderCountV1(run,root,-1)!==0)throw Error("Reattached retirement child has live readers");
+   const next=await inventory();requireCurrent();
+   if(next.device!==attached.device)throw Error("Original reattached retirement device changed");
+   return next.rows;
+  };
+  const detach={image:layout.image,mount:root,device:attached.device,force:"never" as const,check:requireCurrent};
+  requireImageDetachedV1(await detachDiskImageAsyncV1(detach,{run:imageRunOfThrowingV1(run),list}),detach);
+  check();
+ });
+}
+
 /** 🩹️ Resumes an authenticated funded retirement or reports a still-present untouched child. */
 export async function resumePersistentNativeFundedChildV1(parent:NativeImageStorageV1,options:PersistentOptions,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,phase:"committed"|"retiring"):Promise<NativeFundedRetirementCompletionV1|"present">{await loadFundedRetirementV1();
- const result=await withPersistentFundedRetirementCustodyV1(parent,options,cleanup,enrollment,request,phase,async(check,control,retain)=>{
+ const result=await withPersistentFundedRetirementCustodyV1(parent,options,cleanup,enrollment,request,phase,async(check,control,retain,backing)=>{
   const intent=await readFundedRetirementIntentV1(request,check);check();
   if(!intent){const row=lstatSync(request.directory,{throwIfNoEntry:false});if(phase!=="committed"||!row||!row.isDirectory()||row.isSymbolicLink())throw Error("Original funded child identity unavailable");return "present" as const;}
   const allocation=readNativeStorageChildRetirementAllocationV1(cleanup,enrollment,request,parent,control,phase);if(!isDeepStrictEqual({...allocation,phase:"committed"},intent.allocation)||phase==="retiring"&&intent.phase!=="absent")throw Error("Exact original funded allocation and terminal phase required");
+  if(phase==="committed"&&intent.phase==="prepared")await detachReattachedPersistentFundedChildV1(backing,options.leaseDirectory,intent,control,check);
   const terminal=await continuePersistentFundedRetirementV1(intent,control,check);if(terminal.phase!=="absent")throw Error("Durable funded absence required");return {intent:terminal,loan:retain()};
  });
  if(result==="present")return result;

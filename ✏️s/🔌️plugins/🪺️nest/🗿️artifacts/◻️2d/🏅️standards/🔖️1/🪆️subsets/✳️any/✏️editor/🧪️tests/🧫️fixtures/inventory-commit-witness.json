@@ -1,0 +1,39 @@
+[
+  {"action": "change-part", "field": "quantity", "peer": 8, "expected": "5", "draft": "4", "result": null},
+  {"action": "change-part", "field": "quantity", "peer": 5, "expected": "5", "draft": "4", "result": 4},
+  {"action": "change-stock", "field": "quantity", "peer": 8, "expected": "5", "draft": "4", "result": null},
+  {"action": "change-stock", "field": "quantity", "peer": 5, "expected": "5", "draft": "4", "result": 4},
+  {"action": "change-stock", "field": "quantity", "peer": 5, "expected": "", "draft": "4", "result": null},
+  {"action": "change-stock", "field": "quantity", "peer": 5, "expected": "unreadable", "draft": "4", "result": null},
+  {"action": "change-stock", "field": "quantity", "peer": 8, "expected": null, "draft": "4", "result": 4},
+  {"action": "change-stock", "field": "width", "peer": 120, "expected": "100", "draft": "90", "result": null},
+  {"action": "change-stock", "field": "width", "peer": 100, "expected": "100", "draft": "90", "result": 90},
+  {"action": "change-stock", "field": "height", "peer": 80, "expected": "70", "draft": "60", "result": null},
+  {"action": "change-stock", "field": "height", "peer": 70, "expected": "70", "draft": "60", "result": 60},
+  {"action": "change-rules", "field": "linearGroupQuantity", "peer": 8, "expected": "5", "draft": "4", "result": null},
+  {"action": "change-rules", "field": "linearGroupQuantity", "peer": 5, "expected": "5", "draft": "4", "result": 4},
+  {
+    "action": "change-rules",
+    "field": "workLimit",
+    "peer": null,
+    "draft": "1000",
+    "expected": "",
+    "result": 1000
+  },
+  {
+    "action": "change-rules",
+    "field": "workLimit",
+    "peer": 1500,
+    "draft": "1400",
+    "expected": "1000",
+    "result": null
+  },
+  {
+    "action": "change-rules",
+    "field": "workLimit",
+    "peer": 1500,
+    "draft": "1400",
+    "expected": "1500",
+    "result": 1400
+  }
+]

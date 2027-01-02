@@ -570,6 +570,12 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     /// 📏️ Quotes the next original query action before the scheduler lends its independent physical currencies.
     fn render_work_demand(_work:&Self::RenderWork,_maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(Default::default())}
+    /// 🎟️ Quotes one indivisible retained render action using all grant axes and fuel.
+    fn render_work_turn_demand(
+        _work: &Self::RenderWork, _maximum_body_bytes: usize,
+    ) -> Result<Option<(semio_framework_job::OriginalConstructionDemand, u64)>, semio_framework_value::ValueError> {
+        Ok(None)
+    }
     /// 🪢️ Advances the same query owner; a completed tree remains private until retirement.
     fn render_with_work_context(
         _work: &mut Self::RenderWork,

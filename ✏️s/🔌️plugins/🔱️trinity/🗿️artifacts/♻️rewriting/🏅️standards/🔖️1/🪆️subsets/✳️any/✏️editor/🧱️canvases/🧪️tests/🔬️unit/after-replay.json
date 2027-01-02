@@ -1,0 +1,104 @@
+{
+  "nodes": [
+    [
+      "a",
+      3,
+      5
+    ],
+    [
+      "b",
+      46,
+      -2
+    ]
+  ],
+  "edges": [
+    [
+      "parallel-1",
+      "a",
+      "b"
+    ],
+    [
+      "parallel-2",
+      "a",
+      "b"
+    ],
+    [
+      "return",
+      "b",
+      "a"
+    ],
+    [
+      "loop",
+      "a",
+      "a"
+    ]
+  ],
+  "frames": [
+    {
+      "move": [
+        32,
+        18
+      ],
+      "nodes": [
+        [
+          "a",
+          32,
+          18
+        ],
+        [
+          "b",
+          46,
+          -2
+        ]
+      ],
+      "edges": [
+        "parallel-1",
+        "parallel-2",
+        "return",
+        "loop"
+      ],
+      "cyclic": true
+    },
+    {
+      "remove": "return",
+      "nodes": [
+        [
+          "a",
+          32,
+          18
+        ],
+        [
+          "b",
+          46,
+          -2
+        ]
+      ],
+      "edges": [
+        "parallel-1",
+        "parallel-2",
+        "loop"
+      ],
+      "cyclic": true
+    },
+    {
+      "remove": "loop",
+      "nodes": [
+        [
+          "a",
+          32,
+          18
+        ],
+        [
+          "b",
+          46,
+          -2
+        ]
+      ],
+      "edges": [
+        "parallel-1",
+        "parallel-2"
+      ],
+      "cyclic": false
+    }
+  ]
+}

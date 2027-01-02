@@ -1,0 +1,5 @@
+# Curve target structural editing
+
+The existing bilingual inspector exposes the entire ordered target point list in the Target points field and an indexed point edit. The target selection help describes draggable handles and keyboard nudge. The field can insert a point by editing the ordered list; its existing dispatch validates the replacement and emits guarded ChangeLinear. No extra ambiguous span control was added.
+
+The `curve-structure-live` observation prepares the existing 1,200-copy workload and tests insertion and restoration through that field while sampling one numbered Running solve, checking the two existing example pins after insertion. The shared language-agnostic fixture includes the expected midpoint, length and pin positions; the independent Three.js oracle checks both polylines. Mounted product behavior and actual solver retarget propagation are not established until the mounted observation runs against the release. The numbered status checks are samples, not proof of continuous activity.

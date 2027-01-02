@@ -5349,10 +5349,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-3d-brep-polynomial"
-version = "0.1.0"
-
-[[package]]
 name = "semio-framework-3d-brep-planar-preview"
 version = "0.1.0"
 dependencies = [
@@ -5365,6 +5361,10 @@ dependencies = [
  "semio-framework-mesh-engine",
  "semio-framework-value",
 ]
+
+[[package]]
+name = "semio-framework-3d-brep-polynomial"
+version = "0.1.0"
 
 [[package]]
 name = "semio-framework-3d-brep-queries"
@@ -9794,6 +9794,9 @@ dependencies = [
  "semio-framework-test-original-snapshot-owners",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-stdio-semio-mesh",
+ "semio-s-artifact-stdio-semio-mesh-export",
+ "semio-s-artifact-stdio-semio-mesh-import",
  "semio-s-artifact-stdio-stl",
 ]
 
@@ -22862,6 +22865,7 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-window-config-contract",
  "serde_json",
 ]
 
@@ -26115,7 +26119,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
@@ -44008,8 +44014,10 @@ dependencies = [
  "semio-plugin-instance-initialization",
  "semio-plugin-retained-command",
  "semio-plugin-store-lifecycle",
+ "semio-s-artifact-energy-model-editor-air-design",
  "semio-s-artifact-energy-model-editor-commands",
  "semio-s-artifact-energy-model-editor-config",
+ "semio-s-artifact-energy-model-editor-direct-reduce",
  "semio-s-artifact-energy-model-editor-edit",
  "semio-s-artifact-energy-model-editor-file-transfer",
  "semio-s-artifact-energy-model-editor-inspector",
@@ -44064,6 +44072,18 @@ dependencies = [
  "semio-s-plugin-energy-engine-schedule",
  "semio-s-plugin-energy-engine-sim-retirement",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-air-design"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-s-artifact-energy-model-editor-commands",
+ "semio-s-artifact-energy-model-editor-interaction",
+ "semio-s-artifact-energy-model-mutations",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
 ]
 
 [[package]]
@@ -44122,6 +44142,32 @@ dependencies = [
  "semio-s-plugin-energy-engine-kernel",
  "semio-ui-locale",
  "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-direct-reduce"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-energy-model-editor-commands",
+ "semio-s-artifact-energy-model-editor-config",
+ "semio-s-artifact-energy-model-editor-edit",
+ "semio-s-artifact-energy-model-editor-interaction",
+ "semio-s-artifact-energy-model-mut-boundary",
+ "semio-s-artifact-energy-model-mut-construction",
+ "semio-s-artifact-energy-model-mut-fenestration",
+ "semio-s-artifact-energy-model-mut-fenestration-geometry",
+ "semio-s-artifact-energy-model-mut-material",
+ "semio-s-artifact-energy-model-mut-surface",
+ "semio-s-artifact-energy-model-mut-surface-properties",
+ "semio-s-artifact-energy-model-mut-zone",
+ "semio-s-artifact-energy-model-mutations",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-ui-locale",
 ]
 
 [[package]]
@@ -51964,13 +52010,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-nest-3d-document-store"
+name = "semio-s-artifact-nest-3d-document-cold-replay"
 version = "0.1.0"
 dependencies = [
  "semio-os-kernel",
- "semio-s-artifact-nest-3d-document-demand",
- "semio-s-artifact-nest-3d-document-initialization",
- "semio-s-artifact-nest-3d-document-disposal",
  "semio-plugin",
  "semio-s-artifact-nest-3d-mut-any",
 ]
@@ -51985,7 +52028,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-nest-3d-document-cold-replay"
+name = "semio-s-artifact-nest-3d-document-disposal"
 version = "0.1.0"
 dependencies = [
  "semio-os-kernel",
@@ -51998,18 +52041,10 @@ name = "semio-s-artifact-nest-3d-document-initialization"
 version = "0.1.0"
 dependencies = [
  "semio-os-kernel",
- "semio-s-artifact-nest-3d-document-receiving",
- "semio-s-artifact-nest-3d-document-message",
- "semio-s-artifact-nest-3d-document-cold-replay",
  "semio-plugin",
- "semio-s-artifact-nest-3d-mut-any",
-]
-
-[[package]]
-name = "semio-s-artifact-nest-3d-document-receiving"
-version = "0.1.0"
-dependencies = [
- "semio-os-kernel",
+ "semio-s-artifact-nest-3d-document-cold-replay",
+ "semio-s-artifact-nest-3d-document-message",
+ "semio-s-artifact-nest-3d-document-receiving",
  "semio-s-artifact-nest-3d-mut-any",
 ]
 
@@ -52022,11 +52057,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-nest-3d-document-disposal"
+name = "semio-s-artifact-nest-3d-document-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-s-artifact-nest-3d-mut-any",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-document-store"
 version = "0.1.0"
 dependencies = [
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-nest-3d-document-demand",
+ "semio-s-artifact-nest-3d-document-disposal",
+ "semio-s-artifact-nest-3d-document-initialization",
  "semio-s-artifact-nest-3d-mut-any",
 ]
 
@@ -52236,16 +52282,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-nest-3d-values"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
-]
-
-[[package]]
 name = "semio-s-artifact-nest-3d-transient"
 version = "0.1.0"
 dependencies = [
@@ -52286,6 +52322,16 @@ dependencies = [
  "semio-s-plugin-nest-spatial",
  "semio-ui-contract",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-3d-values"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
 ]
 
 [[package]]
@@ -74122,6 +74168,7 @@ dependencies = [
  "semio-s-artifact-puzzle-3d-model",
  "semio-s-artifact-puzzle-3d-mutations",
  "semio-s-artifact-puzzle-3d-mutations-catalog",
+ "semio-s-artifact-puzzle-3d-mutations-object",
  "semio-s-artifact-puzzle-3d-precompute",
  "semio-s-artifact-puzzle-3d-precompute-brush",
  "semio-s-artifact-puzzle-3d-retained-action",
@@ -85663,6 +85710,7 @@ dependencies = [
  "semio-s-artifact-stdio-ifc-details",
  "semio-s-artifact-stdio-txt",
  "semio-ui-locale",
+ "semio-ui-scene",
 ]
 
 [[package]]
@@ -85775,6 +85823,7 @@ dependencies = [
  "semio-s-artifact-stdio-ifc4x3-templates",
  "semio-s-artifact-stdio-txt",
  "semio-ui-locale",
+ "semio-ui-runtime-presentation",
 ]
 
 [[package]]
@@ -103671,6 +103720,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-plugin-nest-subset-priority"
+version = "0.1.0"
+
+[[package]]
 name = "semio-s-plugin-norm-app-surface"
 version = "0.1.0"
 dependencies = [
@@ -105530,10 +105583,6 @@ dependencies = [
  "serde",
  "serde_core",
 ]
-
-[[package]]
-name = "semio-s-plugin-nest-subset-priority"
-version = "0.1.0"
 
 [[package]]
 name = "serde"

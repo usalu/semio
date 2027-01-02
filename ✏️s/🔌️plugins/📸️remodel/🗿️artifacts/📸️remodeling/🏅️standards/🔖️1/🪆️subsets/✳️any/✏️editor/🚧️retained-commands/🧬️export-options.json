@@ -1,0 +1,30 @@
+{
+  "choices": [
+    {
+      "option": "unit",
+      "value": "cm"
+    },
+    {
+      "option": "up",
+      "value": "y"
+    },
+    {
+      "option": "texture",
+      "value": "1024"
+    }
+  ],
+  "invalid": [
+    {
+      "option": "unit",
+      "value": "inch"
+    },
+    {
+      "option": "up",
+      "value": "x"
+    },
+    {
+      "option": "texture",
+      "value": "8192"
+    }
+  ]
+}

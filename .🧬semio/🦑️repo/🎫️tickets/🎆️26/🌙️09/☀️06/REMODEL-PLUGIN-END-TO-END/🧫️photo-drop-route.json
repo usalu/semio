@@ -1,0 +1,16 @@
+{
+  "action": "importFramePayload",
+  "accept": [
+    "image/png",
+    "image/jpeg",
+    ".png",
+    ".jpg",
+    ".jpeg"
+  ],
+  "fileMax": 1024,
+  "setMax": 536870912,
+  "file": {
+    "name": "frame.jpg",
+    "type": "image/jpeg"
+  }
+}

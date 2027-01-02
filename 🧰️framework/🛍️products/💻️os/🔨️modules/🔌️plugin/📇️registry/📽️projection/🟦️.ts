@@ -318,7 +318,8 @@ ${rows}
  * with a diagnostic; the playground catalog (`🚀️playgrounds.json`, `🎮️playgrounds/🟦️.ts`) keeps their
  * source rows, because running a withheld variant is the path to re-describing its plugin. */
 export function renderCatalogFiles(repoRoot: string, view: RegistryCatalogInputView = registryCatalogInputView(repoRoot, TAXONOMY), staleChannel: "refuse" | "exclude" = "refuse", publication: CatalogPublicationV1 = parseCatalogPublicationV1(neutralPublication)): { files: Record<string, string>; entries: DeployedRegistryEntryV1[]; diagnostics: RegistryChannelDiagnosticV1[]; playgrounds: PlaygroundEntry[]; frameworkPackages: FrameworkPackageEntry[] } {
-  const packages = publicationPackageRootsV1(publication).length ? discoverCatalogPackages(repoRoot, TAXONOMY, view).filter(pkg => publicationIncludesPackageV1(publication, pkg.manifestPath)) : [];
+  const roots = publicationPackageRootsV1(publication);
+  const packages = roots.length ? discoverCatalogPackages(repoRoot, TAXONOMY, view, roots).filter(pkg => publicationIncludesPackageV1(publication, pkg.manifestPath)) : [];
   const { entries, diagnostics } = generatePluginRegistryReport(repoRoot, { packages, view, staleChannel });
   const playgrounds = projectPlaygroundRegistryV1(repoRoot, entries, view);
   const catalogPlaygrounds = [...playgrounds, ...generateWithheldPlaygroundRegistry(repoRoot, diagnostics, view)].sort((a, b) => a.variant.localeCompare(b.variant));

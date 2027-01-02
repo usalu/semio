@@ -108,6 +108,7 @@ fn descriptor_of(kind_id: String, short_id: String, aliases: Vec<String>, mimes:
 #[derive(Clone, Debug, Default)]
 pub struct BrowserCatalog {
     descriptors: Vec<FormatDescriptor>,
+    transport_extensions: BTreeSet<String>,
     owners: BTreeMap<String, String>,
     revisions: BTreeMap<String, Vec<RevisionSniff>>,
     packages: BTreeMap<String, PackageClaim>,
@@ -119,11 +120,18 @@ impl BrowserCatalog {
     /// 🧬 The product's catalog as the page answers it (`format-claims`); `None` when the answer is not a claim document or holds no claim.
     pub fn from_claims_json(json: &str) -> Option<Self> {
         #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct Document {
             formats: Vec<ClaimRow>,
+            #[serde(default)]
+            transport_extensions: Vec<String>,
         }
         let document: Document = serde_json::from_str(json).ok()?;
         let mut catalog = Self::default();
+        catalog.transport_extensions = document.transport_extensions.into_iter().take(16).filter_map(|extension| {
+            let suffix = extension.strip_prefix('.')?;
+            (!suffix.is_empty() && suffix.len() <= 32 && suffix.bytes().all(|byte| byte.is_ascii_alphanumeric())).then(|| extension.to_ascii_lowercase())
+        }).collect();
         for row in document.formats {
             if row.host_probe { catalog.probe_owners.insert(row.kind_id.clone()); }
             if let Some(artifact_ref) = row.artifact_ref { catalog.owners.insert(row.kind_id.clone(), artifact_ref); }
@@ -170,7 +178,14 @@ impl BrowserCatalog {
 
     /// 📂 The picker's `accept` list: every declared extension.
     pub fn accept(&self) -> String {
-        self.descriptors.iter().flat_map(|descriptor| descriptor.extensions.iter().map(String::as_str)).collect::<Vec<_>>().join(",")
+        self.descriptors.iter().flat_map(|descriptor| descriptor.extensions.iter().map(String::as_str))
+            .chain(self.transport_extensions.iter().map(String::as_str)).collect::<Vec<_>>().join(",")
+    }
+
+    /// 📦️ Recognizes only a product-declared preparation suffix on the actual held filename.
+    pub fn requires_preparation(&self, file: &BrowserPickedFile) -> bool {
+        file.name.rsplit_once('.').is_some_and(|(_, suffix)|
+            self.transport_extensions.iter().any(|extension| extension[1..].eq_ignore_ascii_case(suffix)))
     }
 }
 

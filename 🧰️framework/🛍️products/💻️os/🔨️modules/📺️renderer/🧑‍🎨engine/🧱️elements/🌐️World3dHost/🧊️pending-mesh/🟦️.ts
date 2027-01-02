@@ -1,74 +1,54 @@
-import { BufferGeometry, Line, Light, LoadingManager, Material, Mesh, Points, Skeleton, SkinnedMesh, Texture, type Object3D } from "three";
-import { WorldGlbLoader } from "../🧩️glb-surface/🟦️.tsx";
-import { applyWorldMaterialOpacityV1 } from "../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
+import { LoadingManager } from "three";
+import { GLTFLoader, enableGltfMeshopt, type Object3D } from "@semio-tech/ui-react";
+import { normalizedOriginalModelV1 } from "../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { readBlobBytesBoundedV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 
-import { PENDING_WORLD_MESH } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
+type Disposable = { dispose(): void };
+type ImageOwner = { close(): void };
+type LoadedObject = Object3D & { geometry?: Disposable; material?: Disposable | Disposable[]; skeleton?: Disposable };
+type LoadedTexture = Disposable & { isTexture: true; image?: unknown };
 
-type PendingWorldSurface = Readonly<{ scene: Object3D; release(): void }>;
-
-async function waitPendingV1<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  let cancel = () => {};
-  return new Promise<T>((resolve, reject) => {
-    cancel = () => reject(signal.reason);
-    signal.addEventListener("abort", cancel, { once: true });
-    void work.then(resolve, reject);
-    if (signal.aborted) cancel();
-  }).finally(() => signal.removeEventListener("abort", cancel));
+/** 🧹️ Releases each resource belonging to a decoded provisional scene once. */
+function releaseScenes(scenes: readonly Object3D[]): void {
+  const geometries = new Set<Disposable>(), materials = new Set<Disposable>(), textures = new Set<LoadedTexture>();
+  const images = new Set<ImageOwner>(), skeletons = new Set<Disposable>();
+  for (const scene of scenes) scene.traverse(object => {
+    const node = object as LoadedObject;
+    if (node.geometry) geometries.add(node.geometry);
+    if (node.skeleton) skeletons.add(node.skeleton);
+    for (const material of node.material ? Array.isArray(node.material) ? node.material : [node.material] : []) {
+      materials.add(material);
+      for (const value of Object.values(material)) {
+        if (value && typeof value === "object" && (value as Partial<LoadedTexture>).isTexture) textures.add(value as LoadedTexture);
+      }
+    }
+  });
+  for (const texture of textures) {
+    for (const image of Array.isArray(texture.image) ? texture.image : [texture.image]) {
+      if (image && typeof image === "object" && typeof (image as Partial<ImageOwner>).close === "function") images.add(image as ImageOwner);
+    }
+    texture.dispose();
+  }
+  for (const image of images) image.close();
+  for (const material of materials) material.dispose();
+  for (const geometry of geometries) geometry.dispose();
+  for (const skeleton of skeletons) skeleton.dispose();
 }
 
-/** 🧊️ Decodes a self-contained mesh into an isolated, noninteractive World surface. */
-export async function openPendingWorldSurfaceV1(file: File, signal: AbortSignal): Promise<PendingWorldSurface> {
+/** 🌐️ Opens a validated provisional mesh with isolated, cancellable resource custody. */
+export async function openPendingWorldSurfaceV1(file: File, signal: AbortSignal): Promise<{ scene: Object3D; release(): void }> {
   signal.throwIfAborted();
-  const bytes = await waitPendingV1(file.arrayBuffer(), signal);
+  const checked = await normalizedOriginalModelV1(file, file.size, { signal, progress: () => {} });
+  const bytes = await readBlobBytesBoundedV1(checked, { signal, maximumBytes: checked.size, chunkBytes: 256 * 1024, progress: () => {} });
   signal.throwIfAborted();
   const manager = new LoadingManager().setURLModifier(url => {
     if (/^(data|blob):/iu.test(url)) return url;
     throw new Error("A pending World mesh cannot load external resources");
   });
-  const pending = new WorldGlbLoader(manager).parseAsync(bytes, "")
-    .then(result => ownPendingWorldSurfaceV1(result.scene, result.scenes));
-  try {
-    const surface = await waitPendingV1(pending, signal);
-    if (signal.aborted) { surface.release(); signal.throwIfAborted(); }
-    return surface;
-  } catch (error) {
-    void pending.then(surface => surface.release(), () => {}).catch(failure => console.warn("[world] late preview could not be retired", failure));
-    throw error;
-  }
-}
-
-/** 🪶️ Styles the exclusively owned decode and keeps its resources until the preview retires. */
-export function ownPendingWorldSurfaceV1(scene: Object3D, scenes: readonly Object3D[]): PendingWorldSurface {
-  const geometries = new Set<BufferGeometry>();
-  const materials = new Set<Material>();
-  const textures = new Set<Texture>();
-  const bitmaps = new Set<ImageBitmap>();
-  const skeletons = new Set<Skeleton>();
-  for (const root of new Set([scene, ...scenes])) root.traverse(object => {
-    object.raycast = () => {};
-    if (object instanceof SkinnedMesh) skeletons.add(object.skeleton);
-    if (object instanceof Light) object.visible = false;
-    if (!(object instanceof Mesh || object instanceof Line || object instanceof Points)) return;
-    geometries.add(object.geometry);
-    for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
-  });
-  for (const material of materials) {
-    applyWorldMaterialOpacityV1(material, 0.48);
-    for (const value of Object.values(material)) {
-      if (!(value instanceof Texture)) continue;
-      textures.add(value);
-      if (typeof ImageBitmap !== "undefined" && value.image instanceof ImageBitmap) bitmaps.add(value.image);
-    }
-  }
-  scene.userData[PENDING_WORLD_MESH] = true;
-  let active = true;
-  return { scene, release() {
-    if (!active) return;
-    active = false;
-    for (const skeleton of skeletons) skeleton.dispose();
-    for (const geometry of geometries) geometry.dispose();
-    for (const material of materials) material.dispose();
-    for (const texture of textures) texture.dispose();
-    for (const bitmap of bitmaps) bitmap.close();
-  } };
+  const gltf = await enableGltfMeshopt(new GLTFLoader(manager)).parseAsync(bytes.buffer, "");
+  const scenes = [...new Set([...gltf.scenes, gltf.scene])];
+  let released = false;
+  const release = () => { if (!released) { released = true; releaseScenes(scenes); } };
+  if (signal.aborted) { release(); signal.throwIfAborted(); }
+  return { scene: gltf.scene, release };
 }

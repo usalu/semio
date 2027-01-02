@@ -1,0 +1,47 @@
+[
+  {
+    "name": "ready",
+    "reply": [
+      "/core",
+      "/chunk"
+    ],
+    "transfers": []
+  },
+  {
+    "name": "partial",
+    "reply": [
+      "/core"
+    ],
+    "transfers": [
+      "/chunk"
+    ]
+  },
+  {
+    "name": "miss",
+    "reply": [],
+    "transfers": [
+      "/core",
+      "/chunk"
+    ]
+  },
+  {
+    "name": "replaced",
+    "reply": [
+      "/core",
+      "/chunk"
+    ],
+    "replaced": true,
+    "transfers": [
+      "/core",
+      "/chunk"
+    ]
+  },
+  {
+    "name": "silent",
+    "silent": true,
+    "transfers": [
+      "/core",
+      "/chunk"
+    ]
+  }
+]

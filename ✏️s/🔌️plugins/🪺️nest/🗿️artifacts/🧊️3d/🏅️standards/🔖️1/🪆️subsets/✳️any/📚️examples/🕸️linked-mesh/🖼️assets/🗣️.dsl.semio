@@ -1,0 +1,4 @@
+semio nest.nest3d.dsl v1
+rules {"clearance":0.0,"objective":"MinimiseExtent","minSupportRatio":0.0,"gravity":false,"lifoUnload":false,"noInterlocking":false,"cavityNesting":false,"seed":31}
+part {"id":"cube","label":"Cube","shape":{"kind":"box","width":1.0,"depth":1.0,"height":1.0},"quantity":1}
+container {"id":"tetrahedron","label":"Linked tetrahedron","shape":{"kind":"meshChild","child":{"childId":"linked-tetrahedron","target":{"artifactId":"linked-tetrahedron","dialect":{"artifactKind":"s.stdio.semio","standard":"v1","subset":"mesh"}}},"scale":[1.0,1.0,1.0]},"quantity":1}

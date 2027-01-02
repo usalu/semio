@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -3,7 +3,7 @@
+ import { boundOpenRefusedV1, documentLibraryModeV1, folderListedDocumentV1, folderStoreRefusedV1 } from "../../🗂️local-documents/🚧️library-mode/🟦️.ts";
+ import { boundPickedFileFlowV1, type NaturalBindV1 } from "../../📥️open-and-bind/🟦️.ts";
+ import { dispatchNaturalBindV1 } from "../../📥️open-and-bind/receipt.ts";
+-import { hashKeptArtifactV1, verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
++import { hashArchivedArtifactV1, hashKeptArtifactV1, verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
+ import { unthrottledPause } from "@semio-tech/framework/async/continuation";
+ import { programContentAbandonedV1, programRetirementKeepsDocumentV1, retirementSkipPersistenceV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
+ import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
+@@ -1156,7 +1156,8 @@
+     const catalog = core.hostPorts?.formatCatalog;
+     const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1(catalog.descriptors().flatMap((descriptor) => descriptor.extensions), core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
+     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
+-    const refused = boundOpenRefusedV1(documentLibraryModeV1(core.localDataDir), bind !== null, uiLocaleRef.current);
++    const library = documentLibraryModeV1(core.localDataDir);
++    const refused = boundOpenRefusedV1(library, bind !== null && bind.captureAction === undefined, uiLocaleRef.current);
+     if (refused !== null) return Promise.resolve(showTransientNoticeRef.current(refused, "warning"));
+     const hostSession = core.sessionRef.current;
+     let pickedName = "";
+@@ -1300,6 +1301,18 @@
+           const artifactId = identity.parent_document_id;
+           if (artifactId === null) throw new Error("natural-file.no-document-identity");
+           let snapshot: Readonly<{ hash: string; size: number }> | undefined;
++          if (library) {
++            await core.documents.keepVerifiedImportedProgramV1(owner.handle, owner.app, instanceId, importedDocumentNameV1(pickedName), task.signal, async (archive) => {
++              snapshot = await hashArchivedArtifactV1({
++                handle: owner.handle, appId: owner.app.id,
++                drain: (hidden) => core.documentAttachmentLane(owner.handle, hidden).drain(),
++              }, artifactId, archive, task.signal, identity.base_revision);
++              const current = await owner.handle.readAppDocumentIdentity(instanceId);
++              if (current.parent_document_id !== artifactId || current.base_revision !== identity.base_revision || current.app_instance_id !== instanceId) throw new Error("natural-file.archive-owner-changed");
++            });
++            if (snapshot === undefined) throw new Error("natural-file.capture-source-unavailable");
++            return { artifactId, snapshot, retireImportedInstance: true } as const;
++          }
+           const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), async () => {
+             const port: Parameters<typeof verifyKeptArtifactV1>[0] = {
+               openPrograms: () => [],

@@ -1,0 +1,41 @@
+import {expect,test} from "bun:test";
+import {readFile} from "node:fs/promises";
+import {join} from "node:path";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import schema from "./bim-view-authority.schema.json";
+import vectors from "./bim-view-authority.vectors.json";
+const g=join(import.meta.dirname,"\u{1f5d1}\uFE0Fgenerated"),stage=join(g,"bim-view-authority-stage-v3"),sha=(x:Uint8Array|string)=>Bun.SHA256.hash(x,"hex");
+async function module(){const review=JSON.parse(await readFile(join(stage,"review.json"),"utf8"));expect(review.baseReviewSha256).toBe("06776a145f4f1e88c29806ead102f4a5f954554510b58010bd0958666a600d2a");expect(review.changes.length).toBe(1);const row=review.changes[0],source=await readFile(join(stage,row.after),"utf8");expect(sha(source)).toBe(row.after);return import("data:text/javascript;base64,"+Buffer.from(new Bun.Transpiler({loader:"ts"}).transformSync(source)).toString("base64"));}
+async function rig(owner:string){
+ const {SpawnedWorkspaceStoreV1}=await import("../../../../../../../\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f4fa}\uFE0Frenderer/\u{1f9d1}\u200D\u{1f3a8}engine/\u{1f9f1}\uFE0Felements/\u{1f3db}\uFE0FShellHost/\u{1fa9f}\uFE0Fspawned-program/\u{1f5c2}\uFE0Fworkspace/\u{1f7e6}\uFE0F.ts");
+ const app={id:"editor"},plugin={pluginId:"bim"},target={pluginId:"bim",instanceId:7,app,viewState:{marker:"initial"}},primary=owner==="primary"?target:{pluginId:"home",instanceId:1,app:{id:"home"},viewState:{}},binding={id:"spawned",pluginId:"bim",appId:"editor",instanceId:7},workspace=new SpawnedWorkspaceStoreV1(),layout={kind:"window",windowKindId:"plan"} as const,kinds=[{id:"plan",bodyKey:"plan"}],slot={kind:"ephemeral",slotId:"spawned"} as const;
+ if(owner==="spawned")workspace.seed(binding,slot,layout,kinds,"main");
+ const worker={},entry={clientInstanceId:"opening-1",scope:{spaceId:"s",documentId:"d"},session:target,plugin,cancel:new AbortController()},resolver=(s:any)=>({marker:s.viewState.marker}),refs={openings:{current:new Map([["key",entry]])},worker:{current:worker},primary:{current:primary},plugins:{current:[{handle:plugin,manifest:{apps:[app]}}]},spawned:{current:owner==="spawned"?[binding]:[]},resolver:{current:resolver}},gate={busy:()=>false,hasPending:()=>false};
+ return {input:{runtimeKey:"key",entry,worker,target,openingsRef:refs.openings,workerRef:refs.worker,primaryRef:refs.primary,pluginsRef:refs.plugins,spawnedAppsRef:refs.spawned,workspaces:workspace,resolverRef:refs.resolver,resolveView:resolver,gate},refs,gate,entry,app,plugin,target,binding,workspace,layout,kinds,slot};
+}
+test("ordinary primary and spawned reads revalidate all live authority before posting",async()=>{
+ expect(new Ajv().compile(schema)(vectors)).toBe(true);const {publishOrderedViewWithAuthorityV1}=await module();using db=new Database(":memory:");
+ for(const row of vectors.cases){const x=await rig(row.owner),original=x.input.resolveView;const resolver=(session:any)=>{const view=original(session);
+  switch(row.change){case "opening":x.refs.openings.current.set("key",{...x.entry});break;case "client":x.entry.clientInstanceId="opening-2";break;case "scope":x.entry.scope={spaceId:"s",documentId:"other"};break;case "scope-in-place":x.entry.scope.documentId="other";break;case "worker":x.refs.worker.current={};break;case "session":x.refs.primary.current={...x.refs.primary.current};break;case "binding":x.refs.spawned.current=[];break;case "workspace":expect(x.workspace.retire(x.binding)).toBe(true);x.workspace.seed(x.binding,x.slot,x.layout,x.kinds,"main");break;case "plugin":x.refs.plugins.current=[{handle:{pluginId:"bim"},manifest:{apps:[x.app]}}];break;case "resolver":x.refs.resolver.current=()=>({});break;case "busy":x.gate.busy=()=>true;break;case "pending":x.gate.hasPending=()=>true;break;case "cancel":x.entry.cancel.abort();break;case "view":x.target.viewState={marker:"new"};break;}return view;};x.input.resolveView=resolver;x.refs.resolver.current=resolver;
+  const posted:any[]=[];const accepted=publishOrderedViewWithAuthorityV1(x.input,(view:any)=>posted.push(view));const expected=(db.query("select ?1 = 0 as ok").get(row.change==="none"?0:1) as {ok:number}).ok===1;expect(accepted,row.name).toBe(expected);expect(posted.length,row.name).toBe(expected?1:0);if(expected)expect(posted[0]).toEqual({marker:"initial"});
+ }
+});
+test("an opening replaced before the call and an unadopted successor cannot cross",async()=>{
+ const {publishOrderedViewWithAuthorityV1}=await module(),post=()=>{throw Error("unexpected post")};const a=await rig("primary");a.refs.openings.current.set("key",{...a.entry});expect(publishOrderedViewWithAuthorityV1(a.input,post)).toBe(false);const b=await rig("primary");expect(publishOrderedViewWithAuthorityV1({...b.input,target:{...b.target}},post)).toBe(false);b.gate.hasPending=()=>true;expect(publishOrderedViewWithAuthorityV1(b.input,post)).toBe(false);const c=await rig("spawned");c.refs.spawned.current=[];expect(publishOrderedViewWithAuthorityV1(c.input,post)).toBe(false);
+});
+test("a fake synchronous busy to idle ABA exposes the missing gate owner receipt",async()=>{
+ const {publishOrderedViewWithAuthorityV1}=await module(),x=await rig("primary"),resolver=(session:any)=>{x.gate.busy=()=>true;x.gate.busy=()=>false;return session.viewState};x.input.resolveView=resolver;x.refs.resolver.current=resolver;expect(publishOrderedViewWithAuthorityV1(x.input,()=>{})).toBe(true);
+});
+test("new authority path is absent from every pinned ancestor and lives within source path bounds",async()=>{
+ const {repairedSuccessorSourceLayersV1}=await import("./bim-repaired-release-layers.ts"),selectionBytes=await readFile(join(g,"bim-release-selection-r09.json"));expect(sha(selectionBytes)).toBe("1c997d5584cae6b1dba4ab624fbbd070bc60ff55de9c256c044de04dbc0a70ce");const selection=JSON.parse(selectionBytes.toString()),layers=repairedSuccessorSourceLayersV1(import.meta.dirname,selection.reviewPin),review=JSON.parse(await readFile(join(stage,"review.json"),"utf8")),path=review.changes[0].path,source=JSON.parse(await readFile(join(g,"bim-candidate-source-1625.json"),"utf8"));
+ expect(Buffer.byteLength(join(source.root,path))).toBeLessThanOrEqual(256);expect(await Bun.file(join(source.root,path)).exists()).toBe(false);for(const row of [...layers.slice(0,5),layers[6]!]){const bytes=await readFile(row.review);expect(sha(bytes)).toBe(row.reviewPin);expect(JSON.parse(bytes.toString()).changes.some((x:any)=>x.path===path)).toBe(false)}
+ const parent=await readFile(join(g,"bim-spawned-release-06776a145f4f1e88c298.json"));expect(sha(parent)).toBe(review.baseReviewSha256);expect(JSON.parse(parent.toString()).changes.some((x:any)=>x.path===path)).toBe(false);
+});
+
+test("the exact frozen switch gate stays busy through a reentrant synchronous resolution",async()=>{
+ const {publishOrderedViewWithAuthorityV1}=await module(),x=await rig("primary"),source=JSON.parse(await readFile(join(g,"bim-candidate-source-1625.json"),"utf8")),path="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts",text=await readFile(join(source.root,path),"utf8"),start=text.indexOf("export function createSessionAppSwitchGateV1"),end=text.indexOf("\n}\n",start)+2;expect(start).toBeGreaterThan(0);expect(end).toBeGreaterThan(start);const code=new Bun.Transpiler({loader:"ts"}).transformSync(text.slice(start,end).replace("export function","function")+";return createSessionAppSwitchGateV1;");const make=new Function("runSessionAppSwitchV1",code)(async()=>({status:"switched"})),real=make();let running:Promise<unknown>|undefined;
+ x.input.gate={busy:real.busy,hasPending:()=>false};const resolver=(session:any)=>{running=real.run({session:null},{pluginId:"bim",appId:"editor"});return session.viewState};x.input.resolveView=resolver;x.refs.resolver.current=resolver;expect(publishOrderedViewWithAuthorityV1(x.input,()=>{throw Error("unexpected post")})).toBe(false);expect(real.busy()).toBe(true);await running;expect(real.busy()).toBe(false);
+});
+
+test("a stale primary alias cannot be reclassified as spawned",async()=>{const {publishOrderedViewWithAuthorityV1}=await module(),x=await rig("spawned");x.refs.primary.current={...x.target};expect(publishOrderedViewWithAuthorityV1(x.input,()=>{})).toBe(false);});

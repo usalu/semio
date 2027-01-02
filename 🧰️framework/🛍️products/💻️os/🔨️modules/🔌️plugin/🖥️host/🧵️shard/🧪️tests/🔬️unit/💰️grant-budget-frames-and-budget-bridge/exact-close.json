@@ -1,0 +1,42 @@
+{
+  "actor": 84,
+  "closeGeneration": 19,
+  "foreignRegistrationDelta": 1,
+  "ownerCases": [
+    {
+      "sameExecutor": true,
+      "sameActor": true,
+      "sameRegistration": true,
+      "sameGeneration": true,
+      "expected": true
+    },
+    {
+      "sameExecutor": false,
+      "sameActor": true,
+      "sameRegistration": true,
+      "sameGeneration": true,
+      "expected": false
+    },
+    {
+      "sameExecutor": true,
+      "sameActor": false,
+      "sameRegistration": true,
+      "sameGeneration": true,
+      "expected": false
+    },
+    {
+      "sameExecutor": true,
+      "sameActor": true,
+      "sameRegistration": false,
+      "sameGeneration": true,
+      "expected": false
+    },
+    {
+      "sameExecutor": true,
+      "sameActor": true,
+      "sameRegistration": true,
+      "sameGeneration": false,
+      "expected": false
+    }
+  ]
+}

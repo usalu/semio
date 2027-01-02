@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "adjacent integers at binary64 precision",
+      "left": {
+        "kind": "integer",
+        "lexeme": "9007199254740992"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "9007199254740993"
+      },
+      "matches": false
+    },
+    {
+      "name": "same large integer",
+      "left": {
+        "kind": "integer",
+        "lexeme": "9007199254740993"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "9007199254740993"
+      },
+      "matches": true
+    },
+    {
+      "name": "signed minimum and neighbor",
+      "left": {
+        "kind": "integer",
+        "lexeme": "-9223372036854775808"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "-9223372036854775807"
+      },
+      "matches": false
+    },
+    {
+      "name": "unsigned maximum and neighbor",
+      "left": {
+        "kind": "integer",
+        "lexeme": "18446744073709551615"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "18446744073709551614"
+      },
+      "matches": false
+    },
+    {
+      "name": "arbitrary precision with equal digits",
+      "left": {
+        "kind": "integer",
+        "lexeme": "340282366920938463463374607431768211456"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "340282366920938463463374607431768211456"
+      },
+      "matches": true
+    },
+    {
+      "name": "present bytes versus null",
+      "left": {
+        "kind": "bytes",
+        "bytes": [
+          255,
+          0,
+          127
+        ]
+      },
+      "right": {
+        "kind": "null"
+      },
+      "matches": false
+    },
+    {
+      "name": "present reference versus missing",
+      "left": {
+        "kind": "ref",
+        "id": "value-a"
+      },
+      "right": null,
+      "matches": false
+    },
+    {
+      "name": "present null versus missing",
+      "left": {
+        "kind": "null"
+      },
+      "right": null,
+      "matches": true
+    },
+    {
+      "name": "different bytes",
+      "left": {
+        "kind": "bytes",
+        "bytes": [
+          255,
+          0,
+          127
+        ]
+      },
+      "right": {
+        "kind": "bytes",
+        "bytes": [
+          255,
+          0,
+          126
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "matching bytes",
+      "left": {
+        "kind": "bytes",
+        "bytes": [
+          255,
+          0,
+          127
+        ]
+      },
+      "right": {
+        "kind": "bytes",
+        "bytes": [
+          255,
+          0,
+          127
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "different references",
+      "left": {
+        "kind": "ref",
+        "id": "value-a"
+      },
+      "right": {
+        "kind": "ref",
+        "id": "value-b"
+      },
+      "matches": false
+    },
+    {
+      "name": "matching references",
+      "left": {
+        "kind": "ref",
+        "id": "value-a"
+      },
+      "right": {
+        "kind": "ref",
+        "id": "value-a"
+      },
+      "matches": true
+    },
+    {
+      "name": "reference versus identically spelled string",
+      "left": {
+        "kind": "ref",
+        "id": "value-a"
+      },
+      "right": {
+        "kind": "string",
+        "text": "value-a"
+      },
+      "matches": false
+    },
+    {
+      "name": "nested exact values",
+      "left": {
+        "kind": "map",
+        "entries": {
+          "content": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "bytes",
+                "bytes": [
+                  2
+                ]
+              },
+              {
+                "kind": "integer",
+                "lexeme": "9007199254740993"
+              },
+              {
+                "kind": "ref",
+                "id": "value-a"
+              }
+            ]
+          }
+        }
+      },
+      "right": {
+        "kind": "map",
+        "entries": {
+          "content": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "bytes",
+                "bytes": [
+                  2
+                ]
+              },
+              {
+                "kind": "integer",
+                "lexeme": "9007199254740992"
+              },
+              {
+                "kind": "ref",
+                "id": "value-a"
+              }
+            ]
+          }
+        }
+      },
+      "matches": false
+    },
+    {
+      "name": "nested copy of typed values",
+      "left": {
+        "kind": "map",
+        "entries": {
+          "content": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "bytes",
+                "bytes": [
+                  2
+                ]
+              },
+              {
+                "kind": "integer",
+                "lexeme": "9007199254740993"
+              },
+              {
+                "kind": "ref",
+                "id": "value-a"
+              }
+            ]
+          }
+        }
+      },
+      "right": {
+        "kind": "map",
+        "entries": {
+          "content": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "bytes",
+                "bytes": [
+                  2
+                ]
+              },
+              {
+                "kind": "integer",
+                "lexeme": "9007199254740993"
+              },
+              {
+                "kind": "ref",
+                "id": "value-a"
+              }
+            ]
+          }
+        }
+      },
+      "matches": true
+    },
+    {
+      "name": "adding one beyond binary64 precision",
+      "left": {
+        "kind": "integer",
+        "lexeme": "9007199254740992"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "9007199254740993"
+      },
+      "operation": "add-one",
+      "matches": true
+    },
+    {
+      "name": "squaring the largest GraphML unsigned integer",
+      "left": {
+        "kind": "integer",
+        "lexeme": "18446744073709551615"
+      },
+      "right": {
+        "kind": "integer",
+        "lexeme": "340282366920938463426481119284349108225"
+      },
+      "operation": "square",
+      "matches": true
+    }
+  ]
+}

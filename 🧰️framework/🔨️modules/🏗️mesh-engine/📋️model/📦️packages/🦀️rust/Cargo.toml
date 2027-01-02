@@ -31,6 +31,7 @@ pack = { path = "../../../../🎒️pack/📦️packages/🦀️rust", package =
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]
+semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-value-testing-admission = { path = "../../../../🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }

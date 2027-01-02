@@ -1,0 +1,33 @@
+{
+  "base": [
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "ZONE ONE",
+      "frequency": "Hourly"
+    },
+    {
+      "name": "Other",
+      "key": "*",
+      "frequency": "Daily"
+    }
+  ],
+  "add": {
+    "name": "Zone Mean Air Temperature",
+    "key": "ZONE ONE",
+    "frequency": "Daily"
+  },
+  "duplicate": {
+    "name": "Zone Mean Air Temperature",
+    "key": "ZONE ONE",
+    "frequency": "Hourly"
+  },
+  "remove": {
+    "name": "Zone Mean Air Temperature",
+    "key": "ZONE ONE",
+    "frequency": "Hourly"
+  },
+  "retained": [
+    "Daily",
+    "Daily"
+  ]
+}

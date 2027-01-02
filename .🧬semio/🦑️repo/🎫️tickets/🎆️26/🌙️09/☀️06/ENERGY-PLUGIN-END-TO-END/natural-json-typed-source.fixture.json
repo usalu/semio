@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "value": true,
+      "source": false,
+      "funded": false,
+      "expected": "yield"
+    },
+    {
+      "value": true,
+      "source": true,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "value": false,
+      "source": false,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "value": true,
+      "source": false,
+      "funded": true,
+      "expected": "move"
+    }
+  ]
+}

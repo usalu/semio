@@ -1,0 +1,190 @@
+1879	02.01. 04:42:23	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/sphere-difference.ts	names gone	79 of 89 taken, 103 lines | vertices, points, centers, input, level, checked, degenerate, vector, placementsMatch, frames, arrays, helper
+1471	01.01. 18:23:25	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/📐️dxf/🟦️.ts	names gone	71 of 71 taken, 224 lines | clipped, writeIconDxfCooperatively, bytes, QUADRATIC_TOLERANCE_MM, entry, encoder, segments, before, strokeStart, LINEWEIGHTS, curvature, MAX_QUADRATIC_SEGMENTS
+1418	01.01. 23:37:43	g1-m10	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🟦️.test.ts	names gone	118 of 118 taken, 336 lines | started, a multi-megabyte retained GLB writes exact bounded ZIP framing, output, remaining, next, cancelling a pending plan page releases the ZIP delivery without opening a desti, accepted, the shell routes the paged plan through snapshot validation before downloading, pages, a paged retained plan publishes inline and stored meshes in one exact ZIP, an entire 64 MiB retained GLB fits with other members at the exact ZIP limit, an over-budget paged plan never opens the snapshot reader or the destination
+895	02.01. 04:52:59	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🏃️mounted-run-and-pump/🦀️.rs	names gone	95 of 95 taken, 259 lines | publication_yields_to_an_empty_receipt_or_unchanged_frontier, a_standing_unit_past_its_turn_deadline_is_paused_not_counted, publication_batches_paid_units_at_the_same_checkpoint, a_fresh_interactive_turn_funds_a_receiving_step_and_a_short_tail_is_handed_back, a_turn_without_items_beyond_the_scope_headroom_ends_unfunded_and_uncounted, page_and_retirement_steps_can_use_items_below_receiving_scope_headroom, a_pending_command_page_and_an_admitted_continuation_both_progress_under_the_interactive_grant, an_indivisible_quote_is_handed_back_and_funded_whole_by_the_next_turn
+846	01.01. 23:39:50	g1-m10	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🚀️startup/🟦️.ts	names gone	46 of 46 taken, 55 lines | transformed, input, rewritten, bindings, Member, binding, member, validPath
+771	01.01. 20:11:26	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts	names gone	71 of 71 taken, 157 lines | passes, markup, bundleIconExportsCooperatively, iconZipMembers, blob, iconExportFiles, currentPass
+748	02.01. 02:56:17	g1-m15	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧊️pending-mesh/🟦️.ts	names gone	48 of 51 taken, 56 lines | bitmaps, surface, root, ownPendingWorldSurfaceV1, bitmap, pending, waitPendingV1
+742	01.01. 19:54:29	g1-m01	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx	names gone	42 of 42 taken, 858 lines | glbOpening, exactDrawn, paintedScene, records, stopBatches, subscribeDrawn, shownWorld
+736	01.01. 23:37:50	g1-m10	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🟦️.ts	names gone	36 of 40 taken, 139 lines | decodePlan, assertZipDownload, maximumPagedPlanBytes, parts, deliverZip, assertZipActive, invalidFilename
+632	01.01. 20:48:53	g1-m01	g1-m21	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/🟦️.ts	names gone	32 of 32 taken, 72 lines | schema, streaming replay propagates a receiver failure without replaying later rows, oversized journal records are skipped without losing the next good commit, invalid, covered, reopening a journal preserves a committed row, skips a torn tail and records the
+556	01.01. 13:38:41	g1-m01	g1-m16	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts	names gone	56 of 81 taken, 758 lines | snapshotCaptureEntryBatchV1, SnapshotProgressRowV1, flush, restoreCaptureProgressV1, snapshotVisitInventoryYieldingV1
+556	02.01. 01:14:31	g1-m15	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🟦️.tsx	names gone	56 of 91 taken, 381 lines | releasePicture, clearRetry, refreshCatalogue, address, unobserve
+534	01.01. 17:10:38	g1-m01	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⏳️mesh-loading/🧪️tests/🟦️.tsx	names gone	34 of 34 taken, 151 lines | held, owned, token, urls, keeps a paused retained mesh available to resume after the canvas leaves
+534	01.01. 17:40:34	g1-m21	g1-m18	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts	names gone	34 of 34 taken, 238 lines | hasFormat, ExactSeparationWorkerRequest, totalStock, seams, invalid
+528	01.01. 23:38:37	g1-m10	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🌳️outline/🟦️.ts	names gone	28 of 28 taken, 33 lines | OutlineVisibility, previous, duplicates, yieldToBrowser, Normalizer
+515	01.01. 16:40:13	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/world-verification.test.tsx	names gone	15 of 16 taken, 37 lines | prior, saved, dom, the live paged surface routes its verified owner to scene correlation, keys
+431	01.01. 23:37:51	g1-m10	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔍️checkpoint-observation/🟦️.ts	names gone	31 of 31 taken, 40 lines | evidenceV1, SnapshotV1, next, selected
+358	01.01. 23:38:30	g1-m10	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🌳️outline/⚛️view.tsx	names gone	58 of 58 taken, 72 lines | domains, allowed, previous
+343	01.01. 18:00:37	g1-m01	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts	names gone	43 of 43 taken, 215 lines | minimum, inverseDirection, maximum
+336	01.01. 14:59:15	g1-m07	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🌳️outline/⚛️view.tsx	names gone	36 of 36 taken, 49 lines | next, candidates, visible
+334	01.01. 18:21:14	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts	names gone	34 of 34 taken, 403 lines | composeIconRasterBlob, composeIconRasterStripBlob, layerFill
+333	01.01. 16:56:14	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⏳️mesh-loading/🛫️opening/🟦️.ts	names gone	33 of 44 taken, 98 lines | reconcile, stop, canvases
+328	01.01. 18:23:26	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/📕️pdf/🟦️.ts	names gone	28 of 28 taken, 150 lines | finishPdfCooperatively, iconPdfPageCooperatively, PdfControl
+324	01.01. 18:26:43	g1-m10	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts	names gone	24 of 26 taken, 194 lines | playbackText, ShellLocale, ShellTerminology
+319	01.01. 13:52:04	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts	names gone	19 of 22 taken, 126 lines | bundleIconExportsCooperatively, iconZipMembers, iconExportFiles
+309	01.01. 17:30:05	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🌍️page.ts	names gone	9 of 10 taken, 25 lines | second, gate, result
+243	01.01. 18:43:40	g1-m01	g1-m21	✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🟦️.ts	names gone	43 of 43 taken, 293 lines | indexedEdges, report
+239	01.01. 16:53:54	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts	names gone	39 of 55 taken, 241 lines | ExactSeparationWorkerRequest, validateOperands
+236	02.01. 02:47:25	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs	names gone	36 of 36 taken, 300 lines | camera_emit, visibility_emit
+229	01.01. 18:55:03	g1-m21	g1-m07	🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🟦️.ts	names gone	29 of 30 taken, 193 lines | pause, parts
+229	01.01. 23:34:43	g1-m10	g1-server	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🪪️staged-origin.rs	names gone	29 of 29 taken, 31 lines | is_admitted, with_original
+226	01.01. 14:36:56	g1-m10	g1-m21	✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs	names gone	26 of 27 taken, 851 lines | entryUrl, verifyEntry
+226	01.01. 19:56:53	g1-m21	g1-m07	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/📒️journal.ts	names gone	26 of 26 taken, 42 lines | snapshotProgressRowV1, line
+225	01.01. 23:37:51	g1-m10	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔍️checkpoint/panel.tsx	names gone	25 of 30 taken, 32 lines | Props, ownerRef
+222	01.01. 13:49:59	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️input-contract/🟦️.tsx	names gone	22 of 22 taken, 679 lines | reports a refused brush release through the mounted canvas before the watch time, notices
+220	01.01. 23:36:43	g1-m10	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎚️media-port-scope/🦀️.rs	names gone	20 of 20 taken, 26 lines | MAX_WINDOW_SCALARS, MAX_PORT_BYTES
+211	01.01. 21:24:54	g1-m10	g1-m18	🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/commit.test.ts	names gone	11 of 11 taken, 31 lines | only the current published token and exact document revision authorize commit ar, actual
+208	01.01. 16:56:14	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/🟦️.tsx	names gone	8 of 8 taken, 407 lines | alreadyReported, ComponentProps
+206	01.01. 19:12:43	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚪️program-retirement/picked-retirement.test.ts	names gone	6 of 6 taken, 18 lines | selectStart, resolveStart
+122	01.01. 23:36:22	g1-m10	g1-m07	🧰️framework/🔨️modules/🖼️assets/🌐️published-page/🟦️.ts	names gone	22 of 22 taken, 165 lines | isAbsoluteUrl
+115	01.01. 19:23:36	g1-m01	g1-m21	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	names gone	15 of 15 taken, 811 lines | camera_and_pointer_actions_are_owned_by_the_layout_window
+115	01.01. 20:49:56	g1-m15	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx	names gone	15 of 15 taken, 484 lines | tellTargetUnavailable
+114	01.01. 14:44:16	g1-m01	g1-m21	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️dispatch/🦀️.rs	names gone	14 of 14 taken, 735 lines | parse_curve_points
+113	02.01. 01:24:47	g1-m15	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs	names gone	13 of 24 taken, 507 lines | code_only_natural_failure_survives_without_changing_prose
+112	01.01. 16:58:16	g1-m21	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts	names gone	12 of 27 taken, 122 lines | writeDrawingToClipboard
+112	01.01. 23:39:07	g1-m10	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts	names gone	12 of 12 taken, 325 lines | latest
+111	01.01. 16:47:28	g1-m21	g1-m07	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-input-unit/🦀️.rs	names gone	11 of 11 taken, 163 lines | ordered_action_wakes_only_after_publication_or_cancellation_reveals_a_successor
+109	01.01. 20:19:01	g1-m01	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🟦️.tsx	names gone	9 of 9 taken, 95 lines | retryLabel
+107	01.01. 18:33:15	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎬️MediaTransportHost/🧪️tests/♻️lifecycle/🟦️.tsx	names gone	7 of 37 taken, 269 lines | seek
+107	02.01. 05:25:22	g1-m15	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🛬️natural-file-drop-placement/🟦️.ts	names gone	7 of 22 taken, 35 lines | oversized SVG takes the import path without reading its text
+105	01.01. 23:37:50	g1-m10	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🧪️tests/🟦️.test.ts	names gone	5 of 5 taken, 300 lines | the shell delivers a retained ZIP through the publishing signed actor without a 
+104	01.01. 18:33:48	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	names gone	4 of 4 taken, 349 lines | render_work_turn_demand
+104	01.01. 18:33:53	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	names gone	4 of 4 taken, 361 lines | render_work_turn_demand
+104	01.01. 19:25:38	g1-m21	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts	names gone	4 of 4 taken, 172 lines | SCOPED_RESOURCE_KEYS
+103	01.01. 18:33:49	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	names gone	3 of 3 taken, 379 lines | render_work_turn_demand
+102	01.01. 23:38:30	g1-m10	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/⌨️keyboard/delete-menu.ts	names gone	2 of 2 taken, 4 lines | candidates
+50	02.01. 00:29:38	g1-m01	g1-server	✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🏗️stock-preparation/🦀️.rs	lines gone, all names there	50 of 50 taken, 134 lines | 
+30	01.01. 23:36:42	g1-m10	g1-m07	🧰️framework/🔨️modules/🖼️assets/🌐️published-page/🧪️tests/🧫️fixtures/🔣️.json	lines gone, all names there	30 of 30 taken, 57 lines | 
+27	01.01. 16:56:14	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🛫️mesh-opening.json	lines gone, all names there	27 of 27 taken, 83 lines | 
+26	02.01. 01:24:47	g1-m15	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	lines gone, all names there	26 of 28 taken, 359 lines | 
+21	01.01. 20:38:03	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/🆚️parametric/🧾️journal/🦀️.rs	lines gone, all names there	21 of 21 taken, 117 lines | 
+20	01.01. 20:05:42	g1-m10	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/🟦️.ts	lines gone, all names there	20 of 20 taken, 114 lines | 
+19	02.01. 04:42:20	g1-m01	g1-server	✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/♻️stock-comparison/🦀️.rs	lines gone, all names there	19 of 19 taken, 93 lines | 
+18	01.01. 23:36:42	g1-m10	g1-server	🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛫️encode/🌿️canonical-pack.rs	lines gone, all names there	18 of 19 taken, 20 lines | 
+17	01.01. 21:01:40	g1-m01	g1-m07	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/journal.json	lines gone, all names there	17 of 17 taken, 20 lines | 
+13	01.01. 12:23:09	g1-m07	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🧫️fixtures/🔣️.json	lines gone, all names there	13 of 13 taken, 108 lines | 
+13	01.01. 16:58:46	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🖼️render-surface/🦀️.rs	lines gone, all names there	13 of 13 taken, 152 lines | 
+11	01.01. 23:43:43	g1-m10	g1-m01	🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs	lines gone, all names there	11 of 12 taken, 295 lines | 
+10	01.01. 16:17:00	g1-m10	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🖱️board-context-menu-and-drop/🟦️.ts	lines gone, all names there	10 of 10 taken, 221 lines | 
+9	01.01. 17:21:25	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗂️local-catalog/🟦️.ts	lines gone, all names there	9 of 14 taken, 92 lines | 
+8	01.01. 18:50:12	g1-m18	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/staged-body.rs	lines gone, all names there	8 of 8 taken, 104 lines | 
+8	01.01. 20:22:29	g1-m18	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts	lines gone, all names there	8 of 8 taken, 186 lines | 
+7	01.01. 19:56:04	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts	lines gone, all names there	7 of 9 taken, 512 lines | 
+6	01.01. 13:33:43	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/box-difference.ts	lines gone, all names there	6 of 12 taken, 215 lines | 
+6	01.01. 17:31:53	g1-m07	g1-m21	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎲️board-events/🦀️.rs	lines gone, all names there	6 of 6 taken, 389 lines | 
+6	01.01. 20:05:12	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx	lines gone, all names there	6 of 6 taken, 108 lines | 
+6	01.01. 23:37:52	g1-m10	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-catalog/📥️artifact/🟦️.ts	lines gone, all names there	6 of 6 taken, 21 lines | 
+6	02.01. 00:32:54	g1-m18	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts	lines gone, all names there	6 of 6 taken, 176 lines | 
+5	01.01. 12:20:59	g1-m07	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/🧪️tests/root-ray-cases.json	lines gone, all names there	5 of 5 taken, 12 lines | 
+5	01.01. 12:57:32	g1-m21	g1-m10	🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts	lines gone, all names there	5 of 5 taken, 284 lines | 
+5	01.01. 14:04:27	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	lines gone, all names there	5 of 5 taken, 612 lines | 
+5	01.01. 16:33:14	g1-m18	g1-m16	🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🟦️.ts	lines gone, all names there	5 of 5 taken, 88 lines | 
+5	01.01. 21:27:24	g1-m15	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/custody.rs	lines gone, all names there	5 of 5 taken, 164 lines | 
+5	01.01. 21:56:52	g1-m10	g1-m18	🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/🟦️.ts	lines gone, all names there	5 of 5 taken, 91 lines | 
+4	02.01. 04:54:20	g1-m18	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs	lines gone, all names there	4 of 4 taken, 335 lines | 
+4	02.01. 05:00:35	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📌️document-check-in/🟦️.ts	lines gone, all names there	4 of 4 taken, 117 lines | 
+4	02.01. 05:25:21	g1-m15	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🧩️placement/🟦️.ts	lines gone, all names there	4 of 5 taken, 53 lines | 
+3	01.01. 17:30:06	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🌍️webkit.test.ts	lines gone, all names there	3 of 3 taken, 24 lines | 
+3	01.01. 18:26:57	g1-m10	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/🟦️.ts	lines gone, all names there	3 of 3 taken, 118 lines | 
+3	01.01. 19:01:36	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🎬️media/🦀️.rs	lines gone, all names there	3 of 3 taken, 226 lines | 
+3	01.01. 19:02:29	g1-m21	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/🔍️draw-lod-and-style-impl/🦀️.rs	lines gone, all names there	3 of 3 taken, 317 lines | 
+3	01.01. 19:10:39	g1-m21	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗂️local-catalog/🟦️.ts	lines gone, all names there	3 of 3 taken, 82 lines | 
+3	01.01. 23:52:59	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💨️infiltration/💨️create/🧬️schema/🔣️.json	lines gone, all names there	3 of 3 taken, 237 lines | 
+3	02.01. 01:14:33	g1-m15	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🆔️form-elements/🟦️.ts	lines gone, all names there	3 of 3 taken, 3 lines | 
+3	02.01. 02:51:42	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧊️reference/🟦️.ts	lines gone, all names there	3 of 3 taken, 62 lines | 
+2	01.01. 15:24:04	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️gesture/✊️tool-run-live-edits/🦀️.rs	lines gone, all names there	2 of 2 taken, 365 lines | 
+2	01.01. 17:47:03	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts	lines gone, all names there	2 of 2 taken, 114 lines | 
+2	01.01. 18:13:08	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx	lines gone, all names there	2 of 2 taken, 279 lines | 
+2	01.01. 18:31:03	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts	lines gone, all names there	2 of 2 taken, 239 lines | 
+2	01.01. 19:19:21	g1-m21	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖱️surface-menu/🟦️.ts	lines gone, all names there	2 of 2 taken, 187 lines | 
+2	01.01. 19:56:55	g1-m21	g1-m18	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🕸️graph-identity/🟦️.ts	lines gone, all names there	2 of 2 taken, 15 lines | 
+2	01.01. 20:19:07	g1-m01	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧰️board-session-state/🟦️.ts	lines gone, all names there	2 of 2 taken, 139 lines | 
+2	01.01. 21:55:19	g1-m07	g1-m21	🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts	lines gone, all names there	2 of 6 taken, 626 lines | 
+2	01.01. 23:34:44	g1-m10	g1-server	🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📄️paging.rs	lines gone, all names there	2 of 2 taken, 93 lines | 
+2	01.01. 23:39:07	g1-m10	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/obj-material-resolver.test.ts	lines gone, all names there	2 of 4 taken, 39 lines | 
+1	01.01. 12:08:11	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/🧪️tests/🟦️.test.ts	lines gone, all names there	1 of 12 taken, 78 lines | 
+1	01.01. 13:04:21	g1-m21	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts	lines gone, all names there	1 of 2 taken, 184 lines | 
+1	01.01. 13:11:40	g1-m21	g1-m01	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️dispatch/🦀️.rs	lines gone, all names there	1 of 13 taken, 738 lines | 
+1	01.01. 13:24:59	g1-m16	g1-m18	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🌐️frontend/🧪️tests/🟦️.test.ts	lines gone, all names there	1 of 1 taken, 42 lines | 
+1	01.01. 13:33:46	g1-m01	g1-m10	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/native-box.test.ts	lines gone, all names there	1 of 1 taken, 33 lines | 
+1	01.01. 14:04:16	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	lines gone, all names there	1 of 1 taken, 371 lines | 
+1	01.01. 14:04:30	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	lines gone, all names there	1 of 1 taken, 817 lines | 
+1	01.01. 14:34:28	g1-m21	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	lines gone, all names there	1 of 3 taken, 343 lines | 
+1	01.01. 14:34:28	g1-m21	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	lines gone, all names there	1 of 3 taken, 373 lines | 
+1	01.01. 15:18:38	g1-m15	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/⏯️tool-run/🦀️.rs	lines gone, all names there	1 of 1 taken, 30 lines | 
+1	01.01. 15:18:38	g1-m15	g1-m01	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/📜️wp2-declaration/🦀️.rs	lines gone, all names there	1 of 1 taken, 50 lines | 
+1	01.01. 18:27:05	g1-m10	g1-m01	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🦀️.rs	lines gone, all names there	1 of 1 taken, 131 lines | 
+1	01.01. 18:30:27	g1-m21	g1-m18	🧰️framework/📦️packages/🦀️rust/🦀️.rs	lines gone, all names there	1 of 1 taken, 118 lines | 
+1	01.01. 19:11:16	g1-m21	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🦀️.rs	lines gone, all names there	1 of 2 taken, 223 lines | 
+1	01.01. 19:16:12	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs	lines gone, all names there	1 of 1 taken, 174 lines | 
+1	01.01. 19:56:54	g1-m21	g1-m16	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/🟦️.ts	lines gone, all names there	1 of 21 taken, 59 lines | 
+1	01.01. 20:03:25	g1-m21	g1-m01	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json	lines gone, all names there	1 of 1 taken, 15905 lines | 
+1	01.01. 20:17:57	g1-m21	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs	lines gone, all names there	1 of 41 taken, 441 lines | 
+1	01.01. 20:49:58	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/⚡️model/🔣️.json	lines gone, all names there	1 of 1 taken, 754 lines | 
+1	01.01. 21:30:03	g1-m01	g1-m21	✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	lines gone, all names there	1 of 1 taken, 60 lines | 
+1	01.01. 23:37:27	g1-m10	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/section-and-edges.test.ts	lines gone, all names there	1 of 1 taken, 133 lines | 
+1	01.01. 23:38:37	g1-m10	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🌳️outline/🔣️.json	lines gone, all names there	1 of 1 taken, 1 lines | 
+1	01.01. 23:53:01	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💨️infiltration/🔬️change-method/🧬️schema/🔣️.json	lines gone, all names there	1 of 1 taken, 90 lines | 
+1	02.01. 02:56:17	g1-m15	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📦️packages/🦀️rust/Cargo.toml	lines gone, all names there	1 of 1 taken, 48 lines | 
+1	02.01. 04:42:22	g1-m01	g1-m21	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧬️schema/🔣️.json	lines gone, all names there	1 of 1 taken, 1 lines | 
+0	01.01. 12:33:37	g1-m10	g1-server	✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock	nothing gone	0 of 0 taken, 2761 lines | 
+0	01.01. 12:33:38	g1-m10	g1-server	✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock	nothing gone	0 of 0 taken, 3052 lines | 
+0	01.01. 14:04:14	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	nothing gone	0 of 1 taken, 341 lines | 
+0	01.01. 15:49:54	g1-m07	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx	nothing gone	0 of 0 taken, 882 lines | 
+0	01.01. 16:02:16	g1-m21	g1-server	✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock	nothing gone	0 of 0 taken, 3135 lines | 
+0	01.01. 16:02:18	g1-m21	g1-server	✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock	nothing gone	0 of 0 taken, 2665 lines | 
+0	01.01. 16:03:47	g1-m21	g1-server	✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	nothing gone	0 of 0 taken, 2991 lines | 
+0	01.01. 16:06:32	g1-m21	g1-server	✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	nothing gone	0 of 0 taken, 3920 lines | 
+0	01.01. 16:13:25	g1-m21	g1-server	✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock	nothing gone	0 of 0 taken, 2706 lines | 
+0	01.01. 16:21:43	g1-m15	g1-server	Cargo.lock	nothing gone	0 of 0 taken, 5199 lines | 
+0	01.01. 16:23:10	g1-m01	g1-m18	🌎️hub/Cargo.lock	nothing gone	0 of 6 taken, 11637 lines | 
+0	01.01. 16:23:15	g1-m21	g1-server	✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/Cargo.lock	nothing gone	0 of 0 taken, 1964 lines | 
+0	01.01. 16:27:21	g1-m21	g1-server	✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock	nothing gone	0 of 0 taken, 1597 lines | 
+0	01.01. 16:27:24	g1-m21	g1-server	✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	nothing gone	0 of 0 taken, 3268 lines | 
+0	01.01. 16:38:37	g1-m21	g1-server	✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.lock	nothing gone	0 of 0 taken, 1525 lines | 
+0	01.01. 17:05:55	g1-m01	g1-m21	🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	nothing gone	0 of 0 taken, 262 lines | 
+0	01.01. 17:05:58	g1-m01	g1-m21	🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧾️conversions-and-registry/🦀️.rs	nothing gone	0 of 0 taken, 198 lines | 
+0	01.01. 17:13:59	g1-m21	g1-server	✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock	nothing gone	0 of 0 taken, 3301 lines | 
+0	01.01. 17:14:00	g1-m21	g1-server	✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock	nothing gone	0 of 0 taken, 3595 lines | 
+0	01.01. 17:14:01	g1-m21	g1-server	✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock	nothing gone	0 of 0 taken, 2929 lines | 
+0	01.01. 17:14:02	g1-m21	g1-server	✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock	nothing gone	0 of 0 taken, 2115 lines | 
+0	01.01. 17:14:02	g1-m21	g1-server	✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock	nothing gone	0 of 0 taken, 2554 lines | 
+0	01.01. 17:14:02	g1-m21	g1-m01	✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock	nothing gone	0 of 0 taken, 2371 lines | 
+0	01.01. 17:27:27	g1-m21	g1-server	✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	nothing gone	0 of 0 taken, 3218 lines | 
+0	01.01. 17:27:29	g1-m21	g1-server	✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	nothing gone	0 of 0 taken, 3282 lines | 
+0	01.01. 17:27:30	g1-m21	g1-m10	✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs	nothing gone	0 of 1 taken, 600 lines | 
+0	01.01. 17:28:11	g1-m01	g1-server	✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock	nothing gone	0 of 0 taken, 2373 lines | 
+0	01.01. 17:38:38	g1-m21	g1-server	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.lock	nothing gone	0 of 0 taken, 1632 lines | 
+0	01.01. 17:45:03	g1-m21	g1-server	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock	nothing gone	0 of 0 taken, 3998 lines | 
+0	01.01. 17:59:55	g1-m21	g1-server	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🏭️bridge/Cargo.lock	nothing gone	0 of 0 taken, 1685 lines | 
+0	01.01. 18:24:14	g1-m21	g1-server	🌎️hub/🧩️compositions/🪵️sourcing/Cargo.lock	nothing gone	0 of 0 taken, 1895 lines | 
+0	01.01. 18:55:05	g1-m18	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/staged-request-pack.json	nothing gone	0 of 0 taken, 40 lines | 
+0	01.01. 19:10:36	g1-m21	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts	nothing gone	0 of 0 taken, 897 lines | 
+0	01.01. 19:10:40	g1-m21	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/custody-tests.rs	nothing gone	0 of 0 taken, 125 lines | 
+0	01.01. 19:24:20	g1-m01	g1-m21	🧰️framework/🔨️modules/🏗️mesh-engine/🦀️.rs	nothing gone	0 of 0 taken, 160 lines | 
+0	01.01. 19:25:32	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	nothing gone	0 of 2 taken, 705 lines | 
+0	01.01. 19:54:02	g1-m01	g1-m21	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts	nothing gone	0 of 5 taken, 176 lines | 
+0	01.01. 20:05:17	g1-m01	g1-m10	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📤️export/🟦️.ts	nothing gone	0 of 22 taken, 119 lines | 
+0	01.01. 20:56:36	g1-m10	g1-m18	🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/commit-cases.json	nothing gone	0 of 19 taken, 38 lines | 
+0	01.01. 21:43:40	g1-m01	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🪺️nest.json	nothing gone	0 of 0 taken, 84 lines | 
+0	01.01. 23:34:44	g1-m10	g1-server	🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/🪶️lossless/🧪️tests/🦀️.rs	nothing gone	0 of 0 taken, 36 lines | 
+0	01.01. 23:36:42	g1-m10	g1-m16	🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/text-prefill-cases.json	nothing gone	0 of 15 taken, 15 lines | 
+0	01.01. 23:36:43	g1-m10	g1-m16	🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/text-prefill.ts	nothing gone	0 of 14 taken, 15 lines | 
+0	01.01. 23:36:44	g1-m10	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/✂️clipping.ts	nothing gone	0 of 6 taken, 8 lines | 
+0	02.01. 00:01:49	g1-m15	g1-m01	🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🦀️.rs	nothing gone	0 of 0 taken, 139 lines | 
+0	02.01. 01:02:48	g1-m15	g1-m07	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎬️renderer-boot/🟦️.ts	nothing gone	0 of 9 taken, 52 lines | 
+0	02.01. 02:46:37	g1-m15	g1-server	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	nothing gone	0 of 0 taken, 108 lines | 
+0	02.01. 02:51:40	g1-m15	g1-m21	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧊️reference/🔣️.json	nothing gone	0 of 1 taken, 796 lines | 
+0	02.01. 02:53:20	g1-m15	g1-server	✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/📦️packages/🦀️rust/Cargo.toml	nothing gone	0 of 0 taken, 57 lines | 
+0	02.01. 02:56:16	g1-m15	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/🪪️semantic-id/🦀️.rs	nothing gone	0 of 0 taken, 46 lines | 
+0	02.01. 02:56:16	g1-m15	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust/Cargo.toml	nothing gone	0 of 0 taken, 43 lines | 
+0	02.01. 02:56:17	g1-m15	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔧️host-plumbing/📦️packages/🦀️rust/Cargo.toml	nothing gone	0 of 0 taken, 53 lines | 
+0	02.01. 02:59:52	g1-m01	g1-m15	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏯️tool-run/🦀️.rs	nothing gone	0 of 2 taken, 49 lines | 
+0	02.01. 03:05:55	g1-m01	g1-m15	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🎟️job-admission-and-finalize-turn/🦀️.rs	nothing gone	0 of 23 taken, 259 lines | 
+0	02.01. 04:44:58	g1-m01	g1-m16	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/obj-selection-mixed.json	nothing gone	0 of 12 taken, 26 lines | 
+0	02.01. 04:50:44	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs	nothing gone	0 of 0 taken, 112 lines | 
+0	02.01. 04:53:18	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs	nothing gone	0 of 0 taken, 335 lines | 
+0	02.01. 04:53:32	g1-m01	g1-m18	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs	nothing gone	0 of 9 taken, 166 lines | 
+0	02.01. 05:35:13	g1-m15	g1-server	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧹️flow-tidy/🟦️.ts	nothing gone	0 of 11 taken, 21 lines | 
+0	02.01. 05:49:50	g1-m15	g1-m07	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/💾️closed-publication/🟦️.ts	nothing gone	0 of 0 taken, 29 lines | 

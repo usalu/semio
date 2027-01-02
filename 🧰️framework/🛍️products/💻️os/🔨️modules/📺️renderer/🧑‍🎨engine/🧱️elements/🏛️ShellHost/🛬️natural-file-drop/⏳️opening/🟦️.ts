@@ -6,7 +6,16 @@ export const DROP_OPENING_POLL_MS_V1 = 100;
 
 /** 🚥️ What is known of the document on screen: the saved document the page is opening, the browser's own state of it, a
  * whole-document load into the focused program, whether the program itself is still starting, and how often the person cancelled an opening. */
-export type DroppedDocumentSignalsV1 = Readonly<{ opening: "loading" | "failed" | null; shown: string | null; loading: boolean; starting: boolean; cancellations: number; choice: number; openingId: string | null }>;
+export type DroppedDocumentSignalsV1 = Readonly<{
+  opening: "loading" | "failed" | null;
+  openingId: string | null;
+  openingSignal?: AbortSignal;
+  shown: string | null;
+  loading: boolean;
+  starting: boolean;
+  cancellations: number;
+  choice: number;
+}>;
 
 export type DroppedDocumentOutcomeV1 = "now" | "after-wait" | "not-opened";
 
@@ -17,16 +26,26 @@ export function droppedFilesHeldV1({ opening, shown, loading, starting }: Droppe
   return starting || opening !== null || shown === "opening" || loading;
 }
 
-/** ⏳️ Waits until the document is open; `not-opened` when it failed or the person cancelled it. `waiting` is told once. */
-export async function holdDroppedFilesV1(read: () => DroppedDocumentSignalsV1, waiting: () => void, pause: () => Promise<void>): Promise<DroppedDocumentOutcomeV1> {
+/** 🧷️ Keeps a waiting drop tied to its first known opening and the document choice that was current. */
+export function droppedOpeningOwnerV1(initial: DroppedDocumentSignalsV1): (next: DroppedDocumentSignalsV1) => boolean {
+  let openingId = initial.openingId;
+  return next => {
+    if (initial.openingSignal?.aborted || next.choice !== initial.choice || next.cancellations !== initial.cancellations) return false;
+    openingId ??= next.openingId;
+    return next.openingId === null || next.openingId === openingId;
+  };
+}
+
+/** ⏳️ Waits for the owned document to open. Refusals and superseded openings take no files. */
+export async function holdDroppedFilesV1(
+  read: () => DroppedDocumentSignalsV1, waiting: () => void, pause: () => Promise<void>,
+  current?: (next: DroppedDocumentSignalsV1) => boolean,
+): Promise<DroppedDocumentOutcomeV1> {
   let signals = read();
-  const { cancellations, choice } = signals;
-  let openingId = signals.openingId;
+  const owns = current ?? droppedOpeningOwnerV1(signals);
   let waited = false;
   for (;; signals = read()) {
-    if (signals.opening === "failed" || signals.cancellations !== cancellations || signals.choice !== choice || (waited && UNOPENED.has(signals.shown))) return "not-opened";
-    if (openingId !== null && signals.openingId !== null && openingId !== signals.openingId) return "not-opened";
-    openingId ??= signals.openingId;
+    if (!owns(signals) || signals.opening === "failed" || (waited && UNOPENED.has(signals.shown))) return "not-opened";
     if (!droppedFilesHeldV1(signals)) return waited ? "after-wait" : "now";
     if (!waited) waiting();
     waited = true;

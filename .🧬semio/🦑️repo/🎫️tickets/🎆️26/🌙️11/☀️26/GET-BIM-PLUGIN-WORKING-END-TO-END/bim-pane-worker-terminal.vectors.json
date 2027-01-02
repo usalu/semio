@@ -1,0 +1,118 @@
+[
+  {
+    "label": "exact applied",
+    "input": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "returned": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "outcome": "applied",
+    "accepted": true
+  },
+  {
+    "label": "wrong epoch",
+    "input": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "returned": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "2",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "outcome": "applied",
+    "accepted": false
+  },
+  {
+    "label": "intermediate fence",
+    "input": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "returned": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "outcome": "fence-applied",
+    "accepted": false
+  },
+  {
+    "label": "terminal rejection",
+    "input": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "returned": {
+      "lifetime": {
+        "activationGeneration": "1",
+        "instanceId": 3,
+        "guestLifetime": "7"
+      },
+      "transitionSequence": "1",
+      "paneEpoch": "1",
+      "windowId": "w",
+      "windowKindId": "outline",
+      "kind": "committed-mount"
+    },
+    "outcome": "rejected",
+    "accepted": false
+  }
+]

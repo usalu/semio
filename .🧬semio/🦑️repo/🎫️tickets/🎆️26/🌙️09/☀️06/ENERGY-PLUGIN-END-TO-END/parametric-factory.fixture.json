@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "id": "requested",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": true,
+      "admission": "initial"
+    },
+    {
+      "id": "missing-window",
+      "window": null,
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "other-window",
+      "window": "result-2",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "wrong-kind",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.model",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "stale",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "bb",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "malformed",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": false,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "running",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "running",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "checkpoint",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": true,
+      "accept": false,
+      "admission": "initial"
+    },
+    {
+      "id": "reconstruction-before-binding",
+      "window": "result-1",
+      "snapshotWindow": "result-1",
+      "kind": "energy.results",
+      "base": "aa",
+      "revision": "aa",
+      "checked": true,
+      "state": "requested",
+      "checkpoint": false,
+      "accept": false,
+      "admission": "continuation"
+    }
+  ]
+}

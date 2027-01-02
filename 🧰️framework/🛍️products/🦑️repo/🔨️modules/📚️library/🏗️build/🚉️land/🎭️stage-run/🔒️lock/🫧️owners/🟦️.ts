@@ -2,7 +2,7 @@ import {existsSync} from "node:fs";
 import {landLiveTextV1} from "../../../📖️live-read/🟦️.ts";
 import {join,posix,relative,sep} from "node:path";
 import {runtimeParseTomlV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
-import {cargoLockManifestsV1} from "../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
+import {cargoLockOwnerInputsV1} from "../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
 import {cargoLockMemberManifestsV1} from "../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts";
 import limitsPolicy from "../../../../🚧️limits/🔣️.json" with {type:"json"};
 import {synchronousLimitsInventoryV1} from "../../../../🚧️limits/📁️inventory/🟦️.ts";
@@ -25,10 +25,11 @@ export function stageLockMembersV1(root:string,directory:string,manifest:Table,i
 
 /** 🫧️ The workspaces of one tree and the manifests that decide each lock: every workspace root, every lone package with a lock, and every `extra` manifest that no root owns; the inputs are the members, their path dependencies, the owning roots and the Cargo configuration.
  * @see ../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts the input closure of one lock */
-export function stageLockWorkspacesV1(root:string,manifests:readonly string[],extra:readonly string[]=[]):ReadonlyMap<string,Readonly<{members:readonly string[];inputs:ReadonlySet<string>}>>{
- const found=new Map<string,readonly string[]>(),owned=new Set<string>(),parsed=new Map<string,Table|undefined>();
+export function stageLockWorkspacesV1(root:string,manifests:readonly string[],extra:readonly string[]=[],readManifest:(path:string)=>Table|undefined=path=>read(root,path)):ReadonlyMap<string,Readonly<{members:readonly string[];inputs:ReadonlySet<string>}>>{
+ const found=new Map<string,readonly string[]>(),owned=new Set<string>(),parsed=new Map<string,Table|undefined>(),documents=new Map<string,unknown>();
  for(const path of manifests){
-  const manifest=read(root,path);parsed.set(path,manifest);
+  const manifest=readManifest(path);parsed.set(path,manifest);
+  if(manifest!==undefined)documents.set(join(root,path),manifest);
   if(manifest?.workspace!==undefined){const members=stageLockMembersV1(root,posix.dirname(path),manifest,manifests);found.set(posix.dirname(path),members);for(const member of members)owned.add(member);}
  }
  for(const path of manifests){
@@ -36,7 +37,7 @@ export function stageLockWorkspacesV1(root:string,manifests:readonly string[],ex
   if(found.has(directory)||parsed.get(path)===undefined)continue;
   if(existsSync(join(root,directory,rule.lock))||(extra.includes(path)&&!owned.has(path)))found.set(directory,[path]);
  }
- return new Map([...found].sort(([left],[right])=>left<right?-1:1).map(([directory,members])=>[directory,{members,inputs:new Set(cargoLockManifestsV1(join(root,directory),members.map(path=>join(root,path))).map(path=>relativeV(root,path)).filter(path=>!path.startsWith("..")))}]));
+ return new Map([...found].sort(([left],[right])=>left<right?-1:1).map(([directory,members])=>[directory,{members,inputs:new Set(cargoLockOwnerInputsV1(join(root,directory),members.map(path=>join(root,path)),root,documents).map(path=>relativeV(root,path)).filter(path=>!path.startsWith("..")))}]));
 }
 
 

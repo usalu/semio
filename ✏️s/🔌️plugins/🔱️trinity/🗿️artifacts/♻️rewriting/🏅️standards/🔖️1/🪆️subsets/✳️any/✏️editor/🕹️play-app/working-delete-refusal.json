@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "reason": "Selection is unavailable. Refresh the graph or select fewer items, then retry."
+    },
+    {
+      "locale": "de",
+      "reason": "Auswahl nicht verfügbar. Aktualisiere den Graphen oder wähle weniger Elemente und versuche es erneut."
+    }
+  ],
+  "success": {
+    "action": "deleteWorkingSelection",
+    "intent": "delete"
+  }
+}

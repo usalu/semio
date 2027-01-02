@@ -41,6 +41,10 @@ semio-ui-wgpu-input = { path = "../../../../../../../../../../🔨️modules/�
 semio-framework-job-payload = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-async-slots = { workspace = true }
+semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust" }
+ui_contract = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
 semio-renderer-wgpu-native-archive = { path = "../../../📦️native-archive/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
 semio-framework-async = { workspace = true, features = ["entrypoint"] }

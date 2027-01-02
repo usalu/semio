@@ -1,0 +1,18 @@
+{
+  "id": "retained",
+  "label": "Feed line",
+  "kindBefore": "old",
+  "kindAfter": "new",
+  "intLexeme": "9007199254740993",
+  "bytes": [
+    0,
+    1,
+    255
+  ],
+  "changed": 7,
+  "edgeOrder": [
+    "first",
+    "retained",
+    "last"
+  ]
+}

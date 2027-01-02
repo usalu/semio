@@ -1,3 +1,4 @@
+import type { NaturalMediaFileExportTransportV1, NaturalMediaFileFormatV1 } from "../../../🎬️media/📤️file/🟦️.ts";
 import vocabulary from "./🔣️.json" with { type: "json" };
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { readBlobSliceV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
@@ -7,10 +8,16 @@ import { FormatResolutionErrorV1, pickRevisionV1, resolveFormatV1, type FormatCl
 
 export type PickedFileRefusalReasonV1 = keyof typeof vocabulary.reasons;
 
+
+export type PickedFileTransportRefusalV1 = Readonly<{
+  kind: "refused";
+  reason: "file-too-large" | "content-mismatch";
+}>;
+
 export type PickedFileContentProbeV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array, signal?: AbortSignal): string | null | Promise<string | null> }>;
 
 export type PickedFilePreviewRowV1 = Readonly<{ id: string; label: Readonly<Record<string, string>>; value: string }>;
-export type PickedFilePreviewProviderV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array): readonly PickedFilePreviewRowV1[] | null }>;
+export type PickedFilePreviewProviderV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array, signal?: AbortSignal): readonly PickedFilePreviewRowV1[] | null | Promise<readonly PickedFilePreviewRowV1[] | null> }>;
 export type PickedFilePreviewStateV1 = Readonly<{ kind: "pending" | "unavailable" }> | Readonly<{ kind: "ready"; rows: readonly PickedFilePreviewRowV1[] }>;
 export const PICKED_FILE_PREVIEW_BYTES_V1 = 65536;
 
@@ -21,13 +28,15 @@ export async function inspectPickedFilePreviewV1(blob: Pick<Blob, "slice">, prov
   const limit = Math.min(provider.headBytes, PICKED_FILE_PREVIEW_BYTES_V1);
   if (retained !== undefined) {
     const head = retained.bytes.subarray(0, limit);
-    const rows = provider.inspect(head);
+    const rows = await provider.inspect(head, signal);
     signal.throwIfAborted();
     if (rows !== null || head.length >= limit || head.length >= retained.totalBytes) return rows;
   }
   const head = await readPickedFileHeadV1(blob, limit, signal);
   signal.throwIfAborted();
-  return provider.inspect(head);
+  const rows = await provider.inspect(head, signal);
+  signal.throwIfAborted();
+  return rows;
 }
 
 /** 🪝️ What the shell's Open file needs from its composition root: the registered format claims and the dialect coordinate (`kind@standard/subset`) whose owner opens each format. */
@@ -38,6 +47,9 @@ export type PickedFileFormatCatalogPortV1 = Readonly<{
   probeOf?(kindId: string): PickedFileContentProbeV1 | undefined;
   packageOf?(kindId: string): PackageClaimV1 | undefined;
   previewOf?(kindId: string): PickedFilePreviewProviderV1 | undefined;
+  naturalExportTransportsOf?(format: NaturalMediaFileFormatV1): readonly NaturalMediaFileExportTransportV1[];
+  transportExtensions?: readonly string[];
+  preparePickedFile?(source: File, signal: AbortSignal, progress: (completed: number, total: number) => void): Promise<File | PickedFileTransportRefusalV1 | null>;
 }>;
 
 /** 🔬️ How many leading bytes of a picked file the revision sniff may read. */
@@ -122,6 +134,7 @@ export interface PickedFileFlowPortV1<TOwner, TPicked extends Readonly<{ name: s
   readonly claim: () => boolean;
   readonly release: () => void;
   readonly track: (name: string) => PickedFileTaskV1;
+  readonly prepare?: (original: TPicked, task: PickedFileTaskV1) => Promise<TPicked | PickedFileTransportRefusalV1 | null>;
   readonly route: (picked: TPicked, signal: AbortSignal) => Promise<PickedFileRouteV1>;
   readonly resolveOwner: (route: Extract<PickedFileRouteV1, { kind: "routed" }>, picked: TPicked, task: PickedFileTaskV1) => Promise<TOwner | null>;
   readonly admit?: (owner: TOwner, picked: TPicked) => PickedFileRefusalReasonV1 | null;
@@ -201,15 +214,22 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
   try {
     task = port.track(picked.name);
     task.signal.throwIfAborted();
-    const route = await port.route(picked, task.signal);
+    const original = picked, preparing = task;
+    const effective = port.prepare === undefined ? original :
+      await waitPickedFileResolutionV1(preparing.signal, () => port.prepare!(original, preparing));
+    task.signal.throwIfAborted();
+    if (effective === null || !("name" in effective)) {
+      return port.notify({ kind: "refused", reason: effective?.reason ?? "content-mismatch", name: original.name });
+    }
+    const route = await port.route(effective, task.signal);
     task.signal.throwIfAborted();
     if (route.kind === "refused") return port.notify({ kind: "refused", reason: route.reason, name: picked.name });
-    const owner = await port.resolveOwner(route, picked, task);
+    const owner = await port.resolveOwner(route, effective, task);
     task.signal.throwIfAborted();
     if (owner === null) return port.notify({ kind: "refused", reason: "owner-unavailable", name: picked.name });
-    const refusal = port.admit?.(owner, picked) ?? null;
+    const refusal = port.admit?.(owner, effective) ?? null;
     if (refusal !== null) return port.notify({ kind: "refused", reason: refusal, name: picked.name });
-    const importTask = task, importFile = picked;
+    const importTask = task, importFile = effective;
     const instanceId = await waitPickedFileResolutionV1(
       importTask.signal,
       () => port.importInto(owner, importFile, {

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "run",
+      "publication",
+      "owner",
+      "expectedRun",
+      "expectedPublication",
+      "expectedOwner",
+      "accept"
+    ],
+    "properties": {
+      "run": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "publication": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "owner": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expectedRun": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expectedPublication": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expectedOwner": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accept": {
+        "type": "boolean"
+      }
+    }
+  }
+}

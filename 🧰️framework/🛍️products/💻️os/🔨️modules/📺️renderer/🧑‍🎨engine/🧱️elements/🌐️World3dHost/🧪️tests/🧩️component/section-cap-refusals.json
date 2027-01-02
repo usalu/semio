@@ -1,0 +1,16 @@
+{
+  "material": [
+    { "name": "one basic material", "kinds": ["basic"], "refusal": null },
+    { "name": "a lit material", "kinds": ["standard"], "refusal": "section.cap-material" },
+    { "name": "a list of materials", "kinds": ["basic", "basic"], "refusal": "section.cap-material" }
+  ],
+  "opacity": [
+    { "opacity": "0.25", "refusal": null },
+    { "opacity": "1", "refusal": null },
+    { "opacity": "0", "refusal": "section.cap-opacity" },
+    { "opacity": "-0.5", "refusal": "section.cap-opacity" },
+    { "opacity": "1.5", "refusal": "section.cap-opacity" },
+    { "opacity": "NaN", "refusal": "section.cap-opacity" },
+    { "opacity": "Infinity", "refusal": "section.cap-opacity" }
+  ]
+}

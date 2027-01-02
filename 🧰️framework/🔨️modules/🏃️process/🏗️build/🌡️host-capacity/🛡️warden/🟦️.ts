@@ -31,7 +31,7 @@ export type HostWardenCeilingV1=Readonly<{unit:string;kind:CompileBudgetKindV1;m
 /** 🧾️ One subject of the state: the heaviest managed process trees by footprint (schema `SubjectRow`). */
 export type HostWardenSubjectRowV1=Readonly<{pid:number;kind:string;owner?:string;elapsedSeconds:number;megabytes:number;cpuSeconds?:number}>;
 export type HostWardenTreeRowV1=Readonly<{pid:number;parent:number;elapsedSeconds:number;cpuSeconds?:number;megabytes:number;command:string}>;
-export type HostWardenRowV1=Readonly<{pid:number;parent:number;group:number;memoryKilobytes:number;residentKilobytes?:number;nonresidentKilobytes?:number;stopped:boolean;elapsedSeconds:number;cpuSeconds?:number;birthEpochMs?:number;start:string;command:string}>;
+export type HostWardenRowV1=Readonly<{pid:number;parent:number;group:number;memoryKilobytes:number;residentKilobytes?:number;nonresidentKilobytes?:number;stopped:boolean;elapsedSeconds:number;cpuSeconds?:number;start:string;command:string;birthEpochMs?:number}>;
 /** 🎯️ One process the warden may act on (schema `Subject`): the decision reads the first ten fields, the effects the rest. */
 export type HostWardenSubjectV1=Readonly<{id:string;pid:number;kind:string;rank:number;elapsedSeconds:number;megabytes:number;nonresidentMegabytes?:number|null;stoppedFootprintMegabytes?:number;suspended:boolean;suspendedSeconds:number;canSuspend:boolean;canCancel:boolean;parent?:number;start?:string;owner?:string;scope?:"process"|"group"|"tree";signal?:"SIGKILL"|"SIGTERM";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;keepsProgress?:boolean;admission?:number;unadmitted?:"claiming"|"refused";ceiling?:HostWardenCeilingV1;suspensions?:number;resumedSeconds?:number;grantMegabytes?:number;speculative?:boolean;speculativeRoot?:boolean;label?:string;held?:boolean;infrastructure?:boolean;door?:boolean;pauseIneffective?:boolean;interactiveService?:boolean;service?:boolean;underService?:boolean;residentMegabytes?:number;growing?:boolean;driver?:boolean}>;
 /** 🎯️ What decided a level (schema `Trigger`): the available memory, the headroom, the swap in use, its share of a fixed swap, the compressed memory, the OS pressure (warn, critical), the swap-out rate or the growth of the swap. */
@@ -542,7 +542,7 @@ export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:reado
 }
 
 /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean;custody?:"synthetic"|"explicit"}>;
+export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;nestedIn?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean;custody?:"synthetic"|"explicit"}>;
 
 /** 🛟️ Gives every live grant that books memory a subject (a grant whose charge decayed to 0 MB, an idle holder that observed nothing for a long time, books nothing: its holder is no subject and never runs above its grant), so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject of a kind with `ownGrant` (a stage child that asks the gate for a grant of its own) never shelters below its ancestor: while its own request is pending or unbooked it is judged against the `ownGrant` megabytes of its kind and never counted into the grant of its root; any other subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a separately booked child carries its own reservation; a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner; never infrastructure: a process the `Never` or `Services` patterns name, such as the replica daemon, holds its grant and stays unsignalled) becomes the subject `granted` of its process tree (everything below the pid, including other subjects, except the trees of descendants that hold a grant of their own: those are booked against their own grant, never twice), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
@@ -712,17 +712,28 @@ export function foreignWardenHoldersV1(rows:readonly HostWardenRowV1[],subjects:
  return Object.freeze({megabytes:Math.floor(kilobytes/1024),processes,heavy});
 }
 
-/** ⏱️ Whether a Warden publication written at `atMs` is still current at `nowMs`: older than `staleMilliseconds` it is ignored, as if no Warden ran.
+/** ⏱️ Whether a Warden publication written at `atMs` is current at `nowMs`: further than `staleMilliseconds` away on either side it is ignored, as if no Warden ran. It may be a little newer than `nowMs`, since a caller often takes its time before it reads; after a clock was set back the window ends on that side too.
  * @see ./🧬️schema/🔣️.json (`Policy.staleMilliseconds`) */
 export function hostWardenStateFreshV1(atMs:number,nowMs:number,staleMilliseconds:number):boolean{
- return nowMs-atMs<=staleMilliseconds;
+ return Number.isSafeInteger(atMs)&&atMs>=0&&Number.isSafeInteger(nowMs)&&Math.abs(nowMs-atMs)<=staleMilliseconds;
+}
+
+const wardenMonitors=(policy:HostWardenPolicyV1,needMegabytes:number,operation?:string):boolean=>
+ needMegabytes>=policy.holdMinimumMegabytes||operation!==undefined&&(policy.holdOperations as readonly string[]).includes(operation);
+
+const uncoveredPressure=schema.definitions.UncoveredPressure.const as readonly Exclude<HostWardenHostV1["pressure"],"normal">[];
+
+/** 🚦️ Reports a pressured host that has no fresh enforcing Warden for the monitored request. */
+export function hostWardenUncoveredPressureV1(policy:HostWardenPolicyV1,state:Pick<HostWardenStateV1,"atMs"|"mode">|null,needMegabytes:number,nowMs:number,pressure:HostWardenHostV1["pressure"],operation?:string){
+ if(!wardenMonitors(policy,needMegabytes,operation)||state?.mode==="enforce"&&hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds))return undefined;
+ return uncoveredPressure.find(level=>level===pressure);
 }
 
 /** 🚧️ Whether new work waits for the warden: its fresh state says hold (the level is not calm) and the work needs at least `holdMinimumMegabytes` or is an operation of `holdOperations` (the builds and runs, whatever they declare), so a status command or a small query never waits behind the memory it would report. At level guard (never at danger) work whose need leaves the available memory at or above the guard line passes: a 256 MB unit does not wait while 4 GB are free.
  * @see ./🧬️schema/🔣️.json (`Policy`) */
 export function hostWardenHoldsV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"hold"|"atMs">&Partial<Pick<HostWardenStateV1,"level"|"guardMegabytes"|"suspended">>&Readonly<{host?:Pick<HostWardenHostV1,"availableMegabytes">}>)|null,needMegabytes:number,nowMs:number,operation?:string):boolean{
  const fits=state!==null&&state.level==="guard"&&state.host!==undefined&&state.guardMegabytes!==undefined&&state.host.availableMegabytes-needMegabytes>=state.guardMegabytes&&(state.suspended===undefined||state.suspended.length===0);
- return state!==null&&state.hold&&!fits&&hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds)&&(needMegabytes>=policy.holdMinimumMegabytes||operation!==undefined&&(policy.holdOperations as readonly string[]).includes(operation));
+ return state!==null&&state.hold&&!fits&&hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds)&&wardenMonitors(policy,needMegabytes,operation);
 }
 
 /** 🛑️ How many subjects the fresh state of the warden holds: those suspended plus those it damps after flapping (`flapped`); 0 for no state, a stale state or an observing warden's calm state. Admission starts nothing new while it is above 0 (reason `warden-held`).
@@ -745,6 +756,11 @@ const triggerWord=(language:"en"|"de",state:Pick<HostWardenStateV1,"level"|"trig
 /** 🗣️ The line of a command that waits because the warden holds: the operation, the level in the words of the language (tight, critical), what decided it and the memory numbers. */
 export function formatHostWardenHoldV1(language:"en"|"de",operation:string,state:Pick<HostWardenStateV1,"level"|"trigger"|"host">):string{
  return fill(MESSAGES[language].held,{operation,level:MESSAGES[language].levels[state.level],trigger:triggerWord(language,state),available:state.host.availableMegabytes,swap:state.host.swapUsedMegabytes??"?",compressed:state.host.compressedMegabytes??"?"});
+}
+
+/** 🗣️ Reports measured host pressure when no enforcing Warden covers it. */
+export function formatHostWardenUncoveredPressureV1(language:"en"|"de",operation:string,pressure:NonNullable<ReturnType<typeof hostWardenUncoveredPressureV1>>):string{
+ return fill(MESSAGES[language].uncovered,{operation,pressure:MESSAGES[language].pressures[pressure]});
 }
 
 /** 📋️ The lines of the memory guard for a status command: the level, its trigger, the host numbers and the interventions so far, the last action in the language, the last cancel (the newest cancel alarm within `cancelStatusWindowMilliseconds`, which a later suspend or resume would otherwise hide), the largest consumers the warden does not own; one line saying so where no fresh state exists. */

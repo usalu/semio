@@ -1,0 +1,27 @@
+{
+  "blockBytes": 4096,
+  "tree": "new-tree",
+  "treeFile": "asset.txt",
+  "file": "index.html",
+  "old": "previous entry",
+  "next": "current entry",
+  "asset": "asset",
+  "requiredBlocks": 11,
+  "cases": [
+    {
+      "name": "one block short",
+      "availableBlocks": 10,
+      "accepted": false
+    },
+    {
+      "name": "exact spare blocks",
+      "availableBlocks": 11,
+      "accepted": true
+    },
+    {
+      "name": "spare blocks",
+      "availableBlocks": 12,
+      "accepted": true
+    }
+  ]
+}

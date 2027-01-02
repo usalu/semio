@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Schedule Place inline cell vectors",
+  "type": "object",
+  "required": [
+    "schema",
+    "capacity",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.schedule-inline-cells/v1"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "lines"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "empty",
+              "text",
+              "number",
+              "error",
+              "partial"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "value": {
+            "type": "number"
+          },
+          "summed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "leftOut": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "printed": {
+            "type": "string"
+          },
+          "printedUnit": {
+            "type": "string"
+          },
+          "printedPrefix": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

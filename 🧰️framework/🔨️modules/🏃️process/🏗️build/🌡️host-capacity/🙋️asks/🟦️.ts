@@ -1,4 +1,4 @@
-import{mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync}from"node:fs";
+import{linkSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{ownProcessIdentityV1,processRecordAliveV1}from"../../../🔖️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -17,19 +17,33 @@ export const hostAskDirectoryV1=(gateDirectory:string):string=>join(gateDirector
 
 const processAlive=(pid:number,startMs?:number):boolean=>processRecordAliveV1(pid,startMs);
 
-/** 🫀️ Whether an ask still stands: its process lives and it was rewritten within `missedBeats` of its own heartbeat (a dead process whose number another process took cannot keep a claim alive). */
-export const hostAskLiveV1=(ask:HostAskV1,nowMs:number,alive:(pid:number,startMs?:number)=>boolean=processAlive,policy:typeof P=P):boolean=>nowMs-ask.updatedMs<=ask.heartbeatMilliseconds*policy.missedBeats&&alive(ask.pid,ask.startMs);
+/** ⏱️ Whether the heartbeat of an ask lies after the clock of its reader: no writer of this machine can have written it, so it counts for nothing and is nobody's to remove. */
+const aheadOf=(ask:HostAskV1,nowMs:number):boolean=>ask.updatedMs>nowMs;
+
+/** 🫀️ Whether an ask still stands: its process lives and it was rewritten within `missedBeats` of its own heartbeat and not after the clock (a dead process whose number another process took cannot keep a claim alive). */
+export const hostAskLiveV1=(ask:HostAskV1,nowMs:number,alive:(pid:number,startMs?:number)=>boolean=processAlive,policy:typeof P=P):boolean=>!aheadOf(ask,nowMs)&&nowMs-ask.updatedMs<=ask.heartbeatMilliseconds*policy.missedBeats&&alive(ask.pid,ask.startMs);
 
 const shaped=(value:unknown):value is HostAskV1=>{const row=value as Partial<HostAskV1>|null;return row!==null&&typeof row==="object"&&row.version===1&&Number.isInteger(row.pid)&&row.pid!>0&&typeof row.key==="string"&&row.key.length>0&&Number.isInteger(row.needMegabytes)&&row.needMegabytes!>=0&&typeof row.alone==="boolean"&&Number.isInteger(row.sinceMs)&&Number.isInteger(row.updatedMs)&&Number.isInteger(row.heartbeatMilliseconds)&&row.heartbeatMilliseconds!>0;};
 
-/** 📖️ Reads the live asks of the machine; a missing directory, an unreadable or misshapen file and a stale ask count for nothing (a broken ask must never hold the pool). The file of a well-formed ask whose process is dead or whose heartbeat is older than `missedBeats` is removed on the way (a killed run left asks for weeks, two of them `alone`); a live writer republishes at its next beat, so a wrong verdict heals within one heartbeat.
+/** 🧹️ Removes the file of an ask that was judged by exactly `judged`: it is moved aside first, so that what goes is what was judged. A writer that replaced it meanwhile gets its file back, unless it has already written a still newer one. */
+function removeJudgedAskV1(path:string,judged:string):void{
+ const aside=`${path}.${process.pid}.gone`;
+ try{
+  if(readFileSync(path,"utf8")!==judged)return;
+  renameSync(path,aside);
+  if(readFileSync(aside,"utf8")!==judged)try{linkSync(aside,path);}catch{}
+  rmSync(aside,{force:true});
+ }catch{}
+}
+
+/** 📖️ Reads the live asks of the machine; a missing directory, an unreadable, oversized or misshapen file, one that is not named after the process it speaks for, a stale ask and one from the future count for nothing (a broken ask must never hold the pool). `now` is asked after a file was read, so an ask written in that moment is not taken for one from the future. The file of a well-formed ask whose process is dead or whose heartbeat is older than `missedBeats` is removed on the way (a killed run left asks for weeks, two of them `alone`), but never one rewritten since it was judged.
  * @see ./🧪️tests/🟦️.ts */
-export function readHostAsksV1(gateDirectory:string,nowMs:number=Date.now(),alive:(pid:number,startMs?:number)=>boolean=processAlive):readonly HostAskV1[]{
+export function readHostAsksV1(gateDirectory:string,now:number|(()=>number)=Date.now,alive:(pid:number,startMs?:number)=>boolean=processAlive):readonly HostAskV1[]{
  const directory=hostAskDirectoryV1(gateDirectory),rows:HostAskV1[]=[];
  let names:string[];try{names=readdirSync(directory);}catch{return rows;}
  for(const name of names){
   if(!name.endsWith(".json"))continue;
-  try{const text=readFileSync(join(directory,name),"utf8");if(text.length>P.maximumFileBytes)continue;const value=JSON.parse(text) as unknown;if(!shaped(value))continue;if(hostAskLiveV1(value,nowMs,alive))rows.push(value);else try{rmSync(join(directory,name),{force:true});}catch{}}catch{}
+  try{const path=join(directory,name),text=readFileSync(path,"utf8"),nowMs=typeof now==="number"?now:now();if(Buffer.byteLength(text)>P.maximumFileBytes)continue;const value=JSON.parse(text) as unknown;if(!shaped(value)||name!==`${value.pid}.json`||aheadOf(value,nowMs))continue;if(hostAskLiveV1(value,nowMs,alive))rows.push(value);else removeJudgedAskV1(path,text);}catch{}
  }
  return rows;
 }

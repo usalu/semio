@@ -1,0 +1,30 @@
+[
+  {
+    "capacity": 2,
+    "queued": 0,
+    "admitted": true,
+    "released": 0,
+    "accepted": true
+  },
+  {
+    "capacity": 2,
+    "queued": 2,
+    "admitted": true,
+    "released": 0,
+    "accepted": false
+  },
+  {
+    "capacity": 2,
+    "queued": 2,
+    "admitted": true,
+    "released": 1,
+    "accepted": true
+  },
+  {
+    "capacity": 2,
+    "queued": 0,
+    "admitted": false,
+    "released": 0,
+    "accepted": false
+  }
+]

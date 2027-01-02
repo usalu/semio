@@ -1,1 +1,37 @@
-{"cases":[{"name":"idle","idleMs":20,"ceilingMs":100,"heartbeats":[],"expectedAt":20,"reason":"idle"},{"name":"renewed idle","idleMs":20,"ceilingMs":100,"heartbeats":[15,30],"expectedAt":50,"reason":"idle"},{"name":"ceiling","idleMs":20,"ceilingMs":50,"heartbeats":[15,30,45],"expectedAt":50,"reason":"ceiling"}]}
+{
+  "cases": [
+    {
+      "name": "idle read",
+      "idleMs": 30,
+      "ceilingMs": 100,
+      "heartbeats": [],
+      "expectedAt": 30,
+      "reason": "idle"
+    },
+    {
+      "name": "renewed idle read",
+      "idleMs": 30,
+      "ceilingMs": 100,
+      "heartbeats": [
+        20,
+        40
+      ],
+      "expectedAt": 70,
+      "reason": "idle"
+    },
+    {
+      "name": "hard ceiling",
+      "idleMs": 30,
+      "ceilingMs": 100,
+      "heartbeats": [
+        20,
+        40,
+        60,
+        80,
+        95
+      ],
+      "expectedAt": 100,
+      "reason": "ceiling"
+    }
+  ]
+}

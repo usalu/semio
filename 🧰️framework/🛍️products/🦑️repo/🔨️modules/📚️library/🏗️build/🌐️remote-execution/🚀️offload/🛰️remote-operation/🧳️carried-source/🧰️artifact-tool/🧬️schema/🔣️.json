@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/schema/remote-operation/carried-source/artifact-tool/v1",
   "title": "Artifact tools of a carried build",
-  "description": "EN: The closed table of the tools a carried build may run on its artifact. A request names a row by its id and nothing else: workspace, package, binary, arguments and the files that come back are those of the row. The job builds every named component in one Cargo call, builds the tool natively from the same sent source, runs it for each component in an empty folder and returns the files of the row below the name of the package. A component that fails does not take the finished ones with it. DE: Die geschlossene Tabelle der Werkzeuge, die ein getragener Build auf seinem Artefakt ausführen darf. Eine Anfrage nennt eine Zeile nur mit ihrer Kennung: Arbeitsbereich, Paket, Programm, Argumente und zurückgegebene Dateien sind die der Zeile. Der Auftrag baut alle genannten Komponenten in einem Cargo-Aufruf, baut das Werkzeug nativ aus derselben gesendeten Quelle, führt es für jede Komponente in einem leeren Ordner aus und gibt die Dateien der Zeile unter dem Namen des Pakets zurück. Eine Komponente, die fehlschlägt, nimmt die fertigen nicht mit.",
+  "description": "EN: The closed table of the tools a carried build may run on its artifact. A request names a row by its id and nothing else: workspace, package, binary, arguments and the files that come back are those of the row. The job builds every named component in one Cargo call, builds the tool natively from the same sent source, runs it for each component in an empty folder and returns the files of the row below the name of the package. A row may name a script of the sent source instead: then the script runs, the program built, if the row names one, is one of its arguments, and so are the programs the machine has installed (`installed`); a machine that lacks one of them refuses before it builds. A component that fails does not take the finished ones with it. DE: Die geschlossene Tabelle der Werkzeuge, die ein getragener Build auf seinem Artefakt ausführen darf. Eine Anfrage nennt eine Zeile nur mit ihrer Kennung: Arbeitsbereich, Paket, Programm, Argumente und zurückgegebene Dateien sind die der Zeile. Der Auftrag baut alle genannten Komponenten in einem Cargo-Aufruf, baut das Werkzeug nativ aus derselben gesendeten Quelle, führt es für jede Komponente in einem leeren Ordner aus und gibt die Dateien der Zeile unter dem Namen des Pakets zurück. Eine Zeile darf stattdessen ein Skript der gesendeten Quelle nennen: dann läuft das Skript, das gebaute Programm ist, wenn die Zeile eines nennt, eines seiner Argumente, ebenso die Programme, die der Rechner installiert hat (`installed`); ein Rechner, dem eines fehlt, lehnt vor dem Bauen ab. Eine Komponente, die fehlschlägt, nimmt die fertigen nicht mit.",
   "definitions": {
     "Name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$"},
     "Step": {"enum": ["source", "component-build", "component-artifact", "tool-build", "tool-run", "tool-files"]},
@@ -15,7 +15,7 @@
       }
     },
     "Tool": {
-      "type": "object", "additionalProperties": false, "required": ["id", "workspace", "package", "binary", "configuration", "parallelism", "targets", "arguments", "files", "digest"],
+      "type": "object", "additionalProperties": false, "required": ["id", "targets", "arguments", "files", "digest"],
       "properties": {
         "id": {"$ref": "#/definitions/Name"},
         "workspace": {"type": "string", "minLength": 1},
@@ -23,10 +23,41 @@
         "binary": {"$ref": "#/definitions/Name"},
         "configuration": {"enum": ["prototype", "release"]},
         "parallelism": {"type": "string", "pattern": "^[1-9][0-9]?$"},
+        "script": {"type": "string", "pattern": "^[^/].*\\.ts$"},
+        "installed": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["wasm-opt", "wasm-bindgen"]}},
         "targets": {"type": "array", "minItems": 1, "items": {"enum": ["wasm32-wasip2", "wasm32-unknown-unknown"]}},
         "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "files": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/definitions/File"}},
+        "observation": {
+          "type": "object", "additionalProperties": false, "required": ["as", "bytes", "seconds"],
+          "description": "EN: The file that holds the observation of the compile, its largest size and the time the observation may take. DE: Die Datei mit der Beobachtung des Kompilierens, ihre größte Größe und die Zeit, die das Beobachten dauern darf.",
+          "properties": {"as": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"}, "bytes": {"type": "integer", "minimum": 1, "maximum": 1048576}, "seconds": {"type": "integer", "minimum": 1, "maximum": 3600}}
+        },
         "digest": {"type": "string", "minLength": 1}
+      }
+    },
+    "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Observation": {
+      "type": "object", "additionalProperties": false, "required": ["version", "package", "target", "configuration", "component", "sourceTreeDigest", "provenanceSha256", "observed"],
+      "description": "EN: What the compile of one component was seen to read and write, made by the functions of the repository that make a component receipt. It exists only for a job with exactly one component and only when every unit of its build, restored ones included, has its source list and the digest of every input; otherwise there is no file and the job says why. sourceTreeDigest is the same for the same source in every folder. provenanceSha256 is an observation of this one compile and may differ between machines and between runs, for three reasons: it also covers the Cargo configuration looked for in every folder above the source, with its place; units compiled for the building machine and their file names depend on that machine; and a procedural macro that records what it reads does so in a folder named by clock and process id. A receipt also needs the plugin id, the package id, the profile and the digest of the semantic descriptor, which come from elsewhere. DE: Was das Kompilieren einer Komponente nachweislich las und schrieb, erstellt von den Funktionen des Repositorys, die den Nachweis einer Komponente erstellen. Es gibt sie nur für einen Auftrag mit genau einer Komponente und nur, wenn jede Einheit des Builds, auch eine wiederhergestellte, ihre Quellenliste und die Prüfsumme jeder Eingabe hat; sonst gibt es keine Datei, und der Auftrag sagt warum. sourceTreeDigest ist für dieselbe Quelle in jedem Ordner gleich. provenanceSha256 ist die Beobachtung dieses einen Kompilierens und kann zwischen Rechnern und zwischen Läufen verschieden sein, aus drei Gründen: Sie umfasst auch die Cargo-Konfiguration, die in jedem Ordner über der Quelle gesucht wird, mit deren Ort; Einheiten für den bauenden Rechner und ihre Dateinamen hängen von diesem Rechner ab; und ein prozedurales Makro, das seine Eingaben aufzeichnet, tut das in einem Ordner, der nach Uhrzeit und Prozessnummer heißt. Ein Nachweis braucht außerdem die Plugin-Kennung, die Paket-Kennung, das Profil und die Prüfsumme der semantischen Beschreibung; sie kommen von anderswo.",
+      "properties": {
+        "version": {"const": 1},
+        "package": {"$ref": "#/definitions/Name"},
+        "target": {"type": "string", "minLength": 1, "maxLength": 100},
+        "configuration": {"type": "string", "minLength": 1, "maxLength": 100},
+        "toolchain": {"type": "string", "minLength": 1, "maxLength": 200, "description": "EN: The toolchain as a receipt names it; absent when the function of the repository gives none. DE: Die Werkzeugkette, wie ein Nachweis sie nennt; fehlt, wenn die Funktion des Repositorys keine nennt."},
+        "component": {
+          "type": "object", "additionalProperties": false, "required": ["name", "sha256", "bytes"],
+          "description": "EN: The linked .wasm the tool read, the same file the pack names. DE: Die gelinkte .wasm-Datei, die das Werkzeug las, dieselbe, die das Paket nennt.",
+          "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 255}, "sha256": {"$ref": "#/definitions/Sha256"}, "bytes": {"type": "integer", "minimum": 0}}
+        },
+        "sourceTreeDigest": {"$ref": "#/definitions/Sha256"},
+        "provenanceSha256": {"$ref": "#/definitions/Sha256"},
+        "observed": {
+          "type": "object", "additionalProperties": false, "required": ["units", "fresh", "started", "buildScriptRuns"],
+          "description": "EN: All units Cargo reported. fresh: Cargo started no compiler for them. started: Cargo started the compiler wrapper, which compiled the unit or restored it from the shared cache; the messages of Cargo do not tell these two apart. DE: Alle Einheiten, die Cargo meldete. fresh: Cargo startete für sie keinen Compiler. started: Cargo startete die Compiler-Hülle, die die Einheit kompilierte oder aus dem gemeinsamen Cache wiederherstellte; die Meldungen von Cargo unterscheiden das nicht.",
+          "properties": {"units": {"type": "integer", "minimum": 1}, "fresh": {"type": "integer", "minimum": 0}, "started": {"type": "integer", "minimum": 0}, "buildScriptRuns": {"type": "integer", "minimum": 0}}
+        }
       }
     },
     "Plan": {
@@ -62,6 +93,11 @@
           "properties": {"seconds": {"type": "integer", "minimum": 0}, "name": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer", "minimum": 0}}
         },
         "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "unobserved": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "description": "EN: Why there is no observation of the compile. DE: Warum es keine Beobachtung des Kompilierens gibt.",
+          "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+        },
         "failure": {"$ref": "#/definitions/Failure"}
       }
     },
@@ -91,6 +127,30 @@
         {"name": "🔣️.json", "as": "descriptor.json", "bytes": 16777216}
       ],
       "digest": "semantic_descriptor_sha256=([0-9a-f]{64})"
+    },
+    {
+      "id": "component-pack",
+      "workspace": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile",
+      "package": "semio-native-transpile",
+      "binary": "semio-native-transpile",
+      "configuration": "release",
+      "parallelism": "1",
+      "script": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🎁️pack/🟦️.ts",
+      "installed": ["wasm-opt"],
+      "targets": ["wasm32-wasip2"],
+      "arguments": ["{artifact}", "{output}", "--transpile={program}", "--wasm-opt={wasm-opt}", "--work={work}", "--oversize=keep"],
+      "files": [{"name": "component-pack.tar.gz", "as": "component-pack.tar.gz", "bytes": 268435456}],
+      "observation": {"as": "component-provenance.json", "bytes": 16384, "seconds": 600},
+      "digest": "packed sha256:([0-9a-f]{64})"
+    },
+    {
+      "id": "engine-bind",
+      "script": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🔗️bind/🟦️.ts",
+      "installed": ["wasm-bindgen"],
+      "targets": ["wasm32-unknown-unknown"],
+      "arguments": ["{artifact}", "{output}", "--wasm-bindgen={wasm-bindgen}", "--work={work}"],
+      "files": [{"name": "engine-binding.tar.gz", "as": "engine-binding.tar.gz", "bytes": 67108864}],
+      "digest": "packed sha256:([0-9a-f]{64})"
     }
   ],
   "messages": {
@@ -105,6 +165,18 @@
       "exit": "the command ended with status {code}",
       "artifacts": "the build of {package} must yield exactly one .wasm file, it yielded {count}",
       "binary": "the build reported no program {binary}",
+      "unobserved": "{package} comes without component-provenance.json: {detail}",
+      "single": "a compile is observed only for a job with exactly one component, this one has {count}",
+      "messageLine": "line {line} of Cargo's messages cannot be read",
+      "messagesEnd": "Cargo's messages are not complete, they do not end with a successful build",
+      "buildScript": "Cargo reported no run of the build script of {package}",
+      "sources": "the source list of the unit {unit} is missing or cannot be resolved",
+      "input": "an input of the unit {unit} has no digest: {path}",
+      "place": "{path} does not lie in the build folder or the Cargo home of this job",
+      "changed": "the linked file is not the one the tool reads",
+      "time": "the observation did not finish within {seconds} seconds",
+      "refused": "the observation was refused: {detail}",
+      "installed": "this machine has no {name} that matches its pin",
       "missing": "the tool wrote no file {name}",
       "extra": "the tool left a file that the table does not name: {name}",
       "link": "{name} is not a plain file",
@@ -121,6 +193,18 @@
       "exit": "der Befehl endete mit Status {code}",
       "artifacts": "der Build von {package} muss genau eine .wasm-Datei liefern, er lieferte {count}",
       "binary": "der Build meldete kein Programm {binary}",
+      "unobserved": "{package} kommt ohne component-provenance.json: {detail}",
+      "single": "ein Kompilieren wird nur für einen Auftrag mit genau einer Komponente beobachtet, dieser hat {count}",
+      "messageLine": "Zeile {line} der Meldungen von Cargo ist nicht lesbar",
+      "messagesEnd": "die Meldungen von Cargo sind nicht vollständig, sie enden nicht mit einem erfolgreichen Build",
+      "buildScript": "Cargo meldete keinen Lauf des Build-Skripts von {package}",
+      "sources": "die Quellenliste der Einheit {unit} fehlt oder lässt sich nicht auflösen",
+      "input": "eine Eingabe der Einheit {unit} hat keine Prüfsumme: {path}",
+      "place": "{path} liegt nicht im Build-Ordner oder im Cargo-Ordner dieses Auftrags",
+      "changed": "die gelinkte Datei ist nicht die, die das Werkzeug liest",
+      "time": "das Beobachten wurde nicht innerhalb von {seconds} Sekunden fertig",
+      "refused": "das Beobachten wurde abgelehnt: {detail}",
+      "installed": "dieser Rechner hat kein {name}, das seiner Festlegung entspricht",
       "missing": "das Werkzeug schrieb keine Datei {name}",
       "extra": "das Werkzeug hinterließ eine Datei, die die Tabelle nicht nennt: {name}",
       "link": "{name} ist keine gewöhnliche Datei",

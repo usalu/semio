@@ -1,0 +1,13 @@
+# Managed browser startup recovery
+
+The browser loaded the current static-site boot generator from a loopback origin. The test verifies localized keyboard recovery after an entry module failure, transient preload retry without navigation, rejection of a short engine response, cancel and keyboard resume of an active download, refusal before engine fetch when JSPI is missing, and bilingual recovery when the browser language has no translation preference.
+
+The first run, `20270101T045648334Z-83586-f729oe`, issued one additional HTTP request during the slow-stream case. That run lacked per-request download IDs, so the cause is unverified. The test now records the startup owner ID and Range header. It requires exactly one request before explicit resume, exactly one request afterward, two distinct nonempty owner IDs, and a complete request without a Range header after cancellation. It still checks that application startup waits for resume and happens once. The request contract passed three consecutive managed Chromium runs from the final source in `20270101T045834552Z-87228-n3byip`. A later run captured a duplicate origin request carrying the same resumed download ID. The current test verifies actual page fetch calls as well as server ownership, allowing the transport to replay a request with the same owner without mistaking it for a second application retry.
+
+## Transfer progress on resume
+
+The renewed transfer previously carried abandoned partial bytes in its progress bar. With one complete four-byte file and one half-read four-byte file, the browser remained at 75% after retry instead of showing the 50% it could actually reuse. The strengthened test reproduced that in `20270101T050051257Z-92034-fiifzb`; the 50% accessible progress value never appeared while the restarted response was intentionally held.
+
+The startup generator now clears progress for each queued file as its new download attempt starts. It keeps entries for files that completed. The neutral fixture's expected 75% and 50% values were computed independently with SQLite in `20270101T050100497Z-92285-y5f926`. The real-browser test observes the updated accessible progress while the new transfer is held, checks the completed file is served once, confirms the two distinct page fetch owners, and proves editor boot still waits for the restarted transfer. Three Chromium runs and one each in Firefox and WebKit passed the six recovery scenarios in `20270101T050210000Z-94497-5dt5vx`. The static-site and module-worker checks passed 24 tests and 160 assertions in `20270101T050121265Z-92877-qvg4qh`.
+
+This check runs the current boot generator with fixture assets. The release candidate startup and real upgrade gates remain open.

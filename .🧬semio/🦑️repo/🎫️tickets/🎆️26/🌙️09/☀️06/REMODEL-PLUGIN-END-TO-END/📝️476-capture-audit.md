@@ -1,0 +1,5 @@
+# Release 476 source receipt
+
+The managed producer captured /Users/ueli/.l/3f08/c/9c1e5dd18fab with digest `9c1e5dd18fabbd505bb54553fc86af7d1ad1ace21faaa16ffa5271db945478e8`, 213,039 files, and 1,973 MiB at 16:23 UTC. The prior 475 invocation released its leases after the keep-going native check identified a missing direct tessellation dependency on the optimized Wasm path. 475’s earlier descriptor outputs were left in the unit cache.
+
+The new frozen source includes the editor and board repairs, the explicit retained JSON output error type, and the canonical tessellation dependency and framework lock. The selected Remodel, Hub, and Fixture Sweep lock closures agree with it. Root membership remains unique at 1,044 members and 254 exclusions. The native check 471 ended 101 from the previously reported board, receiving and tessellation diagnostics. The fresh native check 477 started against the repaired live workspace. Neither browser artifact nor Pages installation has been produced yet.

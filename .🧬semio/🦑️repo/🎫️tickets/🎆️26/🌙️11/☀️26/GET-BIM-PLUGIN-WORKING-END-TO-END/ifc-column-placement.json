@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "units": "metres",
+  "accepted": [
+    {
+      "guid": "0000000000000000000011",
+      "name": "Rotated column",
+      "position": [
+        8.7,
+        21.6
+      ],
+      "baseOffset": 1.5,
+      "rotation": -1.5707963267948966,
+      "height": 3.2,
+      "width": 0.4,
+      "depth": 0.8,
+      "product": {
+        "translation": [
+          10,
+          20,
+          1
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "solid": {
+        "translation": [
+          2,
+          1,
+          0.5
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "profile": {
+        "translation": [
+          0.3,
+          0.4,
+          0
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "ifcTypeGuid": "0000000000000000000020",
+      "ifcTypeName": "Ordinary rectangular type",
+      "worldPlacementDepth": 40
+    },
+    {
+      "guid": "0000000000000000000012",
+      "name": "Translated column",
+      "position": [
+        -3.7,
+        1.85
+      ],
+      "baseOffset": 0,
+      "rotation": 0,
+      "height": 2.4,
+      "width": 0.6,
+      "depth": 0.25,
+      "product": {
+        "translation": [
+          -4,
+          2,
+          0
+        ],
+        "yaw": 0
+      },
+      "solid": {
+        "translation": [
+          0.5,
+          -0.25,
+          0
+        ],
+        "yaw": 0
+      },
+      "profile": {
+        "translation": [
+          -0.2,
+          0.1,
+          0
+        ],
+        "yaw": 0
+      }
+    },
+    {
+      "guid": "0000000000000000000014",
+      "name": "Downward column",
+      "position": [
+        5.45,
+        -2.4
+      ],
+      "baseOffset": 2.7,
+      "rotation": 1.5707963267948966,
+      "height": 1.5,
+      "width": 0.35,
+      "depth": 0.9,
+      "product": {
+        "translation": [
+          5,
+          -3,
+          4
+        ],
+        "yaw": 0
+      },
+      "solid": {
+        "translation": [
+          0.25,
+          0.5,
+          0.2
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "profile": {
+        "translation": [
+          0.1,
+          -0.2,
+          0
+        ],
+        "yaw": 0
+      }
+    },
+    {
+      "guid": "0000000000000000000015",
+      "name": "Identity mapped column",
+      "position": [
+        -1.6,
+        -3.3
+      ],
+      "baseOffset": 2,
+      "rotation": 0,
+      "height": 3.2,
+      "width": 0.4,
+      "depth": 0.8,
+      "product": {
+        "translation": [
+          2,
+          -5,
+          1
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "mapping": {
+        "translation": [
+          3,
+          2,
+          0.5
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "solid": {
+        "translation": [
+          2,
+          1,
+          0.5
+        ],
+        "yaw": 1.5707963267948966
+      },
+      "profile": {
+        "translation": [
+          0.3,
+          0.4,
+          0
+        ],
+        "yaw": 1.5707963267948966
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "guid": "0000000000000000000013",
+      "reason": "tilted-extrusion"
+    },
+    {
+      "guid": "0000000000000000000016",
+      "reason": "nonidentity-mapping-origin",
+      "origin": [
+        0.5,
+        0,
+        0
+      ]
+    }
+  ]
+}

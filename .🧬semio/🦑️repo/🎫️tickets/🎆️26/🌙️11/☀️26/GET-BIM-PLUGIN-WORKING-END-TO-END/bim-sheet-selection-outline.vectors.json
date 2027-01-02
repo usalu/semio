@@ -1,0 +1,72 @@
+{
+  "viewports": [
+    {
+      "sheet": "floor-plans",
+      "id": "a-first"
+    },
+    {
+      "sheet": "sections",
+      "id": "foreign"
+    },
+    {
+      "sheet": "floor-plans",
+      "id": "b-later"
+    },
+    {
+      "sheet": "floor-plans",
+      "id": "c-last"
+    }
+  ],
+  "cases": [
+    {
+      "name": "only active sheet and selected row",
+      "sheet": "floor-plans",
+      "limit": 2,
+      "offset": 0,
+      "selection": [
+        "b-later",
+        "foreign"
+      ],
+      "expected": [
+        {
+          "id": "a-first",
+          "selected": false
+        },
+        {
+          "id": "b-later",
+          "selected": true
+        }
+      ]
+    },
+    {
+      "name": "next page keeps membership",
+      "sheet": "floor-plans",
+      "limit": 2,
+      "offset": 2,
+      "selection": [
+        "c-last"
+      ],
+      "expected": [
+        {
+          "id": "c-last",
+          "selected": true
+        }
+      ]
+    },
+    {
+      "name": "other sheet isolated",
+      "sheet": "sections",
+      "limit": 2,
+      "offset": 0,
+      "selection": [
+        "b-later"
+      ],
+      "expected": [
+        {
+          "id": "foreign",
+          "selected": false
+        }
+      ]
+    }
+  ]
+}

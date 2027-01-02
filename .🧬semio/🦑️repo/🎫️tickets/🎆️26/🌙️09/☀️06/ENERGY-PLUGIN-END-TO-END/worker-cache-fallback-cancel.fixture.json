@@ -1,0 +1,13 @@
+{
+  "origin": "https://bem.local",
+  "path": "/build-a/runtime.wasm",
+  "client": "test-tab",
+  "download": "current-download",
+  "streamHead": "ready",
+  "body": "complete module",
+  "rows": [
+    "before headers",
+    "after headers",
+    "completed"
+  ]
+}

@@ -8,7 +8,7 @@ import fixture from "./ifc-zip-unicode-path.cases.json";
 import schema from "./ifc-zip-unicode-path.schema.json";
 import { prepareUnicodePathFixtures } from "./ifc-zip-unicode-path-fixtures.mjs";
 
-const prototype = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-zip.ts");
+const prototype = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/ifc-zip.ts");
 const { openIfcZip, writeIfcZip } = await import(pathToFileURL(prototype).href);
 const { directory, close } = await prepareUnicodePathFixtures(process.env.IFC_UNICODE_PATH_CAPTURE_DIR ?? process.env.IFC_CAPTURE_DIR);
 afterAll(close);

@@ -1,0 +1,53 @@
+{
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "oldInstance",
+      "newInstance",
+      "late",
+      "destroySucceeds",
+      "expectedRetired",
+      "expectedReports"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "oldInstance": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "newInstance": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "late": {
+        "enum": [
+          "success",
+          "refusal"
+        ]
+      },
+      "destroySucceeds": {
+        "type": "boolean"
+      },
+      "expectedRetired": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxItems": 1
+      },
+      "expectedReports": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

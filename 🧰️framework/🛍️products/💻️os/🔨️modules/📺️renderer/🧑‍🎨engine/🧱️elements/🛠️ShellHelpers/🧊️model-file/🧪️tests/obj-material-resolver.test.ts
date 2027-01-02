@@ -48,21 +48,21 @@ test("bounded texture prefixes preserve PNG and JPEG detection", () => {
   expect(TEXTURE_SIGNATURE_BYTES).toBe(8);
   expect(textureEncodingV1(png.subarray(0, TEXTURE_SIGNATURE_BYTES))).toBe("image/png");
   expect(textureEncodingV1(new Uint8Array([255, 216, 255, 217]).subarray(0, TEXTURE_SIGNATURE_BYTES))).toBe("image/jpeg");
-  expect(textureEncodingV1(png.subarray(0, 7))).toBeUndefined();
-  expect(textureEncodingV1(new Uint8Array([255, 216, 255]))).toBeUndefined();
+  expect(textureEncodingV1(png.subarray(0, 7))).toBeNull();
+  expect(textureEncodingV1(new Uint8Array([255, 216, 255]))).toBeNull();
 });
 
 test("whole image framing rejects truncation beyond a valid prefix", () => {
   expect(textureFileEncodingV1(png)).toBe("image/png");
-  expect(textureFileEncodingV1(png.subarray(0, png.length - 1))).toBeUndefined();
+  expect(textureFileEncodingV1(png.subarray(0, png.length - 1))).toBeNull();
   expect(textureFileEncodingV1(jpeg)).toBe("image/jpeg");
   expect(textureFileEncodingV1(progressive)).toBe("image/jpeg");
-  expect(textureFileEncodingV1(new Uint8Array([255, 216, 255, 217]))).toBeUndefined();
-  expect(textureFileEncodingV1(jpeg.subarray(0, jpeg.length - 2))).toBeUndefined();
+  expect(textureFileEncodingV1(new Uint8Array([255, 216, 255, 217]))).toBeNull();
+  expect(textureFileEncodingV1(jpeg.subarray(0, jpeg.length - 2))).toBeNull();
   const invalidLength = jpeg.slice(); invalidLength[4] = 255; invalidLength[5] = 255;
-  expect(textureFileEncodingV1(invalidLength)).toBeUndefined();
+  expect(textureFileEncodingV1(invalidLength)).toBeNull();
   const missingScan = jpeg.slice(); const scan = missingScan.findIndex((v, i) => v === 255 && missingScan[i + 1] === 218);
   expect(scan).toBeGreaterThan(0); missingScan[scan + 1] = 217;
-  expect(textureFileEncodingV1(missingScan)).toBeUndefined();
-  expect(textureFileEncodingV1(new Uint8Array([255, 216, 255, 224]))).toBeUndefined();
+  expect(textureFileEncodingV1(missingScan)).toBeNull();
+  expect(textureFileEncodingV1(new Uint8Array([255, 216, 255, 224]))).toBeNull();
 });

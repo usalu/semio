@@ -1,0 +1,72 @@
+[
+  {
+    "phase": "guest creation",
+    "beforeRelease": [
+      "start"
+    ],
+    "afterRelease": [
+      "start",
+      "discard"
+    ]
+  },
+  {
+    "phase": "checkpoint read",
+    "beforeRelease": [
+      "start",
+      "read",
+      "discard"
+    ],
+    "afterRelease": [
+      "start",
+      "read",
+      "discard"
+    ]
+  },
+  {
+    "phase": "archive load",
+    "beforeRelease": [
+      "start",
+      "read",
+      "load",
+      "discard"
+    ],
+    "afterRelease": [
+      "start",
+      "read",
+      "load",
+      "discard"
+    ]
+  },
+  {
+    "phase": "default archive",
+    "beforeRelease": [
+      "start",
+      "read",
+      "archive",
+      "discard"
+    ],
+    "afterRelease": [
+      "start",
+      "read",
+      "archive",
+      "discard"
+    ]
+  },
+  {
+    "phase": "identity read",
+    "beforeRelease": [
+      "start",
+      "read",
+      "load",
+      "identity",
+      "discard"
+    ],
+    "afterRelease": [
+      "start",
+      "read",
+      "load",
+      "identity",
+      "discard"
+    ]
+  }
+]

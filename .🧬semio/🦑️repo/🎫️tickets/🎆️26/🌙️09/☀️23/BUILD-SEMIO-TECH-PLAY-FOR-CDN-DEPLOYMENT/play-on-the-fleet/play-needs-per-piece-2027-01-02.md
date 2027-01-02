@@ -99,3 +99,11 @@ By reading only; nothing was started. None of the 49 has been built with the rel
 Free disk at 01:43: g1-m10 21.1, g1-m16 32.2, g1-m17 27.7, g1-m20 18.1, g1-m21 176.3; below 18: g1-m07 15.7, g1-m22 11.3, g1-m18 11.1. The lines in the pool name only g1-m07, m10, m18 and m22. Of those, g1-m10 alone has the disk. After the user's word of 2 January g1-m16, m17, m20 and m21 could be added; whether each of them can take our jobs is not checked here.
 
 **Memory at 02:06:** none of them could start even a piece of group A. The most any of them could grant was 2,969 MB (g1-m10), 3,200 are needed.
+
+## Checked by `remote-exec` (2 January)
+
+- **Agreed:** start at 18 GiB (`pool-worker.py` now asks for it before a build), the groups for planning, and `cad-aec-energy` first, alone on one Mac.
+- **Stop at 10 GiB:** done, except on g1-m17 and g1-m22. Their 15 protects unsent work, and they take no play for now.
+- **Group D** has to be booked in full from the start until the repair that lets a booking grow is released; its tests are running.
+- **Macs:** only g1-m10 for now. Not g1-m16 (memory), m17 (on hold, unsent files), m20 (unsent files, old records, old code), m21 (sync off, 12 calls waiting, 44 GB of swap unexplained). g1-m14 comes next, with 39.8 GiB free and calm, once its folders are secured.
+- **Still open:** the word of the coordinating session on the disk rule and the rank files.

@@ -1,0 +1,601 @@
+[
+  {
+    "name": "zone gross wall includes glazing",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "support",
+    "expected": [
+      0.018
+    ],
+    "identityExact": true
+  },
+  {
+    "name": "zone list computes each zone separately",
+    "target": "ZoneList",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      },
+      {
+        "name": "B",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 5,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "support",
+    "expected": [
+      0.018,
+      0.009
+    ],
+    "identityExact": true
+  },
+  {
+    "name": "ground and interzone walls are excluded",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          },
+          {
+            "kind": "Wall",
+            "boundary": "Ground",
+            "gross": 40,
+            "opening": 0,
+            "complete": true
+          },
+          {
+            "kind": "Wall",
+            "boundary": "Surface",
+            "gross": 25,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "support",
+    "expected": [
+      0.018
+    ],
+    "identityExact": true
+  },
+  {
+    "name": "known zero wall area",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "support",
+    "expected": [
+      0
+    ],
+    "identityExact": true
+  },
+  {
+    "name": "explicit space target",
+    "target": "Space",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "space list target",
+    "target": "SpaceList",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "missing zone-list member",
+    "target": "ZoneList",
+    "membersResolved": false,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "modeled exterior boundary not represented",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "OtherSideConditionsModel",
+            "gross": 100,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "unknown boundary",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Unknown",
+            "gross": 100,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "unreliable or dropped surface",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": false
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "weather coefficient cannot be represented",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0.02,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "unrepresentable schedule",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": false,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "negative flow",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": -0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "blank flow stays explicit",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": null,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  },
+  {
+    "name": "ambiguous names",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 20,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": false
+  },
+  {
+    "name": "aperture exceeds gross host",
+    "target": "Zone",
+    "membersResolved": true,
+    "scheduleExact": true,
+    "rate": 0.00018,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "zones": [
+      {
+        "name": "A",
+        "surfaces": [
+          {
+            "kind": "Wall",
+            "boundary": "Outdoors",
+            "gross": 100,
+            "opening": 110,
+            "complete": true
+          },
+          {
+            "kind": "Roof",
+            "boundary": "Outdoors",
+            "gross": 50,
+            "opening": 0,
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "decision": "notice",
+    "expected": [],
+    "identityExact": true
+  }
+]

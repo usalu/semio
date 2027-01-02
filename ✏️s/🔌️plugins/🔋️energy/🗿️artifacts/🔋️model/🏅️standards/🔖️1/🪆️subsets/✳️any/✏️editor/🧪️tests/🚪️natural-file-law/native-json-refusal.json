@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "id": "truncated",
+      "text": "{\"schema\":\"energy.model\",",
+      "code": "energy.import.malformed-json"
+    },
+    {
+      "id": "duplicate fields",
+      "text": "{\"schema\":\"energy.model\",\"schema\":\"energy.model\"}",
+      "code": "energy.import.malformed-json"
+    },
+    {
+      "id": "trailing data",
+      "text": "{\"schema\":\"energy.model\"} null",
+      "code": "energy.import.malformed-json"
+    },
+    {
+      "id": "incomplete model",
+      "text": "{\"schema\":\"energy.model\",\"model\":{}}",
+      "code": "energy.import.invalid-json-model"
+    },
+    {
+      "id": "invalid epJSON model",
+      "text": "{\"Building\":{}}",
+      "code": "energy.import.invalid-json-model"
+    },
+    {
+      "id": "foreign array",
+      "text": "﻿  [{\"schema\":\"energy.model\"}]",
+      "code": "energy.import.not-energy-json"
+    },
+    {
+      "id": "foreign string",
+      "text": "\"energy.model\"",
+      "code": "energy.import.not-energy-json"
+    },
+    {
+      "id": "foreign scalar",
+      "text": " null ",
+      "code": "energy.import.not-energy-json"
+    },
+    {
+      "id": "foreign object",
+      "text": "{\"floors\":[1,2],\"weather\":\"outdoor\"}",
+      "code": "energy.import.not-energy-json"
+    },
+    {
+      "id": "foreign schema with Building",
+      "text": "{\"schema\":\"example.dashboard\",\"Building\":{}}",
+      "code": "energy.import.not-energy-json"
+    },
+    {
+      "id": "unrecognized Building member",
+      "text": "{\"Building\":\"building description\"}",
+      "code": "energy.import.not-energy-json"
+    }
+  ],
+  "labels": {
+    "energy.import.malformed-json": {
+      "en": "This JSON file could not be read. Check the syntax and remove any duplicate field names.",
+      "de": "Diese JSON-Datei konnte nicht gelesen werden. Prüfen Sie die Syntax und entfernen Sie doppelte Feldnamen."
+    },
+    "energy.import.invalid-json-model": {
+      "en": "This Energy JSON model could not be opened. Check that all required fields have valid values.",
+      "de": "Dieses Energiemodell im JSON-Format konnte nicht geöffnet werden. Prüfen Sie, ob alle Pflichtfelder gültige Werte enthalten."
+    },
+    "energy.import.not-energy-json": {
+      "en": "Nothing was imported: this JSON file does not declare an Energy model.",
+      "de": "Nichts wurde importiert: Diese JSON-Datei deklariert kein Energiemodell."
+    }
+  }
+}

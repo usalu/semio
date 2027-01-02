@@ -1,0 +1,7 @@
+{
+  "controller": "ifc",
+  "action": "editSelectedName",
+  "window": "inspector",
+  "entityId": "41",
+  "receipt": 71
+}

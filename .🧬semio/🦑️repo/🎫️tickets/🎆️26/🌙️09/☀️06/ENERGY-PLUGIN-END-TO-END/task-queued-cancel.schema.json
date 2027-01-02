@@ -1,0 +1,1 @@
+{"type":"array","minItems":4,"items":{"type":"object","required":["name","state","cancel","dispatch","survives"],"additionalProperties":false,"properties":{"name":{"type":"string"},"state":{"enum":["queued","sent","independent"]},"cancel":{"type":"boolean"},"dispatch":{"type":"boolean"},"survives":{"type":"boolean"}}}}

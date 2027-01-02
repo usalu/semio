@@ -1,0 +1,58 @@
+[
+  {
+    "watchHeld": false,
+    "writerHeld": false,
+    "launcherApproved": true,
+    "reportApproved": true,
+    "parentValid": true,
+    "expected": "final-called"
+  },
+  {
+    "watchHeld": true,
+    "writerHeld": false,
+    "launcherApproved": true,
+    "reportApproved": true,
+    "parentValid": true,
+    "expected": "watch-held"
+  },
+  {
+    "watchHeld": false,
+    "writerHeld": true,
+    "launcherApproved": true,
+    "reportApproved": true,
+    "parentValid": true,
+    "expected": "writer-held"
+  },
+  {
+    "watchHeld": false,
+    "writerHeld": false,
+    "launcherApproved": false,
+    "reportApproved": true,
+    "parentValid": true,
+    "expected": "launcher-refused"
+  },
+  {
+    "watchHeld": false,
+    "writerHeld": false,
+    "launcherApproved": true,
+    "reportApproved": false,
+    "parentValid": true,
+    "expected": "report-refused"
+  },
+  {
+    "watchHeld": false,
+    "writerHeld": false,
+    "launcherApproved": true,
+    "reportApproved": true,
+    "parentValid": false,
+    "expected": "parent-refused"
+  },
+  {
+    "watchHeld": true,
+    "writerHeld": true,
+    "launcherApproved": true,
+    "reportApproved": false,
+    "parentValid": true,
+    "expected": "watch-held"
+  }
+]

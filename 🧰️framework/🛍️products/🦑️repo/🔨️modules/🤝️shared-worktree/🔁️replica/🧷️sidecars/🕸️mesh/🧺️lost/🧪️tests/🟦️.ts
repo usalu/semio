@@ -127,3 +127,9 @@ test("the place of every vector is the bounded layout and the manifest records t
  expect(manifest).toEqual({version:1,path:"old/c.md",hlc:"1797624938786-sweep",origin:"mesh-gate",name:"c.md",bytes:1,sha256:createHash("sha256").update("x").digest("hex")});
  expect(readFileSync(join(root,".cache","f","lost",place.folder,place.name),"utf8")).toBe("x");
 });
+
+test("every git call of the sweep turns the file system monitor off before anything else",()=>{
+ const root=build(),seen:(readonly string[])[]=[];
+ lostSweepV1(root,vectors.sweep.stamp,[{path:"old/c.md"}],policy as never,{git:args=>{seen.push(args);return{status:0,stdout:Buffer.alloc(0)};}});
+ expect(seen).toEqual([["-c","core.fsmonitor=false","-C",root,"ls-files","-z","--cached"],["-c","core.fsmonitor=false","-C",root,"ls-tree","-r","-z","--name-only","--full-tree","HEAD"]]);
+});

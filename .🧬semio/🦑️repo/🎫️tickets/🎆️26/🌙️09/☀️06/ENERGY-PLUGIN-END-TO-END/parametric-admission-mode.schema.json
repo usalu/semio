@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 18,
+  "maxItems": 18,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "state",
+      "purpose",
+      "admission"
+    ],
+    "properties": {
+      "state": {
+        "enum": [
+          "starting",
+          "running",
+          "paused",
+          "complete",
+          "finalizing",
+          "finalized",
+          "aborting",
+          "aborted",
+          "faulted"
+        ]
+      },
+      "purpose": {
+        "enum": [
+          "run",
+          "revalidate"
+        ]
+      },
+      "admission": {
+        "enum": [
+          "initial",
+          "continuation"
+        ]
+      }
+    }
+  }
+}

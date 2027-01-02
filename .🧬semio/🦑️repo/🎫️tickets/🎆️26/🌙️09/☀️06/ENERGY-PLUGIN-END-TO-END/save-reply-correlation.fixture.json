@@ -1,0 +1,1 @@
+[{"name":"missing","replies":0,"matching":false,"result":"missing"},{"name":"one exact typed refusal","replies":1,"matching":true,"result":"typed"},{"name":"one foreign refusal","replies":1,"matching":false,"result":"foreign"},{"name":"duplicate refusal","replies":2,"matching":true,"result":"ambiguous"}]

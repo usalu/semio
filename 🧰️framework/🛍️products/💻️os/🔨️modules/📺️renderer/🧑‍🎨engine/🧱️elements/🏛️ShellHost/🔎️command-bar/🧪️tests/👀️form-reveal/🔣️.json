@@ -1,0 +1,30 @@
+{
+  "command": "app:energy:diagram:draw",
+  "forms": [
+    {
+      "shell": "second",
+      "element": "app.energy.diagram.draw",
+      "fields": [
+        "name",
+        "size"
+      ]
+    },
+    {
+      "shell": "first",
+      "element": "app.energy.diagram.drawDraft",
+      "fields": [
+        "name"
+      ]
+    },
+    {
+      "shell": "first",
+      "element": "app.energy.diagram.draw",
+      "fields": [
+        "name",
+        "size"
+      ]
+    }
+  ],
+  "shell": "first",
+  "focus": "command.app.energy.diagram.draw.arg.name.input"
+}

@@ -22,9 +22,9 @@ pub use semio_plugin_host_routers::{call_plugin, AppRouter, ArtifactInferenceRou
 pub use semio_plugin_host_wake::{GuestRelayDriverPolicy, GuestRelayWakeDriver, GuestRelayOperationCaps, GuestRelayOperationRequest, GuestRelayGuestSubloan, GuestRelayGuestPurpose, GuestRelayOperationReserve, GuestRelayOperationTransit, GuestRelayOperationInfrastructure, GuestRelayAdmissionCall, GuestRelayAdmissionFailure};
 
 pub mod shard {
-    pub use semio_plugin_host_shard::{ORIGINAL_RANGE_SOURCE_BYTES, OriginalShardIdentity, OriginalShardIdentityIssuer, ShardFrame, ShardIdentityPolicy, ShardOutcome, grant, native_identity_issuer, to_actor_turn_result};
+    pub use semio_plugin_host_shard::{ExactCloseReceipt, ExactCloseReservation, ORIGINAL_RANGE_SOURCE_BYTES, OriginalShardIdentity, OriginalShardIdentityIssuer, ShardFrame, ShardIdentityPolicy, ShardOutcome, grant, native_identity_issuer, to_actor_turn_result};
     pub mod executor {
-        pub use semio_plugin_host_shard_executor::{FrameIngress, NativeRangeFrameLease, NativeRangeFrameView, OutcomeSink, ShardExecutor};
+        pub use semio_plugin_host_shard_executor::{ExactCloseAttempt, FrameIngress, NativeRangeFrameLease, NativeRangeFrameView, NativeRangeInspection, OutcomeSink, OutcomeWake, ShardExecutor};
         #[cfg(feature = "native-range-testkit")]
         pub use semio_plugin_host_shard_executor::testkit::NativeRangeTestFixture;
     }

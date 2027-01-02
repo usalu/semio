@@ -1,0 +1,26 @@
+[
+ {
+  "stage": "a-carried-build-packs-its-component-stage",
+  "sum": "94b2360aaa527fe002dd4c2fe7be42605fb7ea659647f2146bf3a85b37d4e79d",
+  "look": "full",
+  "opens": "a worker may pack a built component or bind the browser engine behind the compile: two more rows in the closed table, scripts only of the sent source, work only in a folder of its own",
+  "proof": "34 tests green 05:26; types 05:39: 406 files, no new error",
+  "needs": []
+ },
+ {
+  "stage": "mesh-reads-parts-and-named-folders-stage",
+  "sum": "36bcb4596cce6b22ae9f00db6f25a5830edc103d3c050318084e057c55eb406e",
+  "look": "full",
+  "opens": "any Mac can read files up to 64 MB of another in parts and three named folders below .cache, read only; nothing is written or moved by it",
+  "proof": "three files green 03:57, the changed one again 05:17; wide gate test: 5 red, the same on live without the stage",
+  "needs": []
+ },
+ {
+  "stage": "joined-after-the-waves-stage",
+  "sum": "9332d0424f8ef248f710ecce4ceacbe340c1beddcb2a27fc74f03e90399ecb81",
+  "look": "full",
+  "opens": "zip exports, cut tolerance, board outline labels and staged text limits that two waves of old texts had taken from live are back",
+  "proof": "types 04:13: 7 old errors gone; the only two new ones are in text-prefill.test.ts, which the stage deletes",
+  "needs": []
+ }
+]

@@ -1,0 +1,5 @@
+# Schedule and Workbench browser profile composition
+
+The Schedule Place profile now composes its exact reviewed gap overlay with the shared active-import Workbench check. Removing the Workbench additions from the current baseline recovers reviewed preimage `72fd72e83e9dfdf2fe6c2333e515ae74a5d93c6acabe527fbe34bbde247d9442`; removing them from the composed overlay recovers reviewed Schedule overlay `3a3a8fd9bc016c788a7cfbd38134dd3d2aa521491d6776ca879413761db0053d`. The composed overlay is `1bc000219d124d3a95e6b5f17561740ffe12808910cce60cb7cfe25037e1a44c`. The existing reviewed Schedule mounted helper is unchanged.
+
+The deterministic ticket input `bim-compose-schedule-workbench.ts` validates all these identities, exact insertion seams, and incumbent outputs before producing the transient stage. Its idempotent run `20270101T102341046Z-94942-4h7xwz` passed. The profile vectors now count 90 standard and 91 Schedule files. Capture and readback tests for both profiles and the focused acceptance tests passed 47 tests in `20270101T102253348Z-93713-hb13kc`. No release selection, native build or mounted browser run was changed.

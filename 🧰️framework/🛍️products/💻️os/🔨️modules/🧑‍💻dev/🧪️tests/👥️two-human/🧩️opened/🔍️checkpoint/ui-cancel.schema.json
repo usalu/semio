@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "failedActor",
+    "blockedActor",
+    "permittedClicks"
+  ],
+  "properties": {
+    "failedActor": {
+      "const": "a"
+    },
+    "blockedActor": {
+      "const": "b"
+    },
+    "permittedClicks": {
+      "type": "array",
+      "items": {
+        "const": "s-sync-status"
+      },
+      "minItems": 1,
+      "maxItems": 1
+    }
+  }
+}

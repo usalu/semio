@@ -46,6 +46,9 @@ impl Mesh3dResourceOwner {
 
     pub fn lease(&self) -> Option<Mesh3dLease> { self.lease }
 
+    /// 🟢️ Whether the owner still holds its mesh and can lend it, before any close has begun.
+    pub fn is_available(&self) -> bool { !self.closing && self.lease.is_some() }
+
     pub fn loan(&self, grant: RetainedCloneGrant) -> Result<Option<(Mesh3dResourceLoan, RetainedCloneProgress)>, Mesh3dFault> {
         if self.closing || self.lease.is_none() { return Err(Mesh3dFault::Closing); }
         if !metadata_admitted(grant) { return Ok(None); }

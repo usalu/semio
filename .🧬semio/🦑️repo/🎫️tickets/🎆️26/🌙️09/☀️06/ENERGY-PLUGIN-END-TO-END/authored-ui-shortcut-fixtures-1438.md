@@ -1,0 +1,9 @@
+# Authored neutral UI and shortcut fixtures, 14:38
+
+Claim `20270101T143711327Z-51690-068zr7` granted both exact absent fixture paths. Authored nine pinned-column cases covering zero width, gutter, thresholds and requested cap, and three shortcut cases covering tool, utility and sorted multi-argument identity. These are new independent regression inputs, not recovered replica bytes. SQLite arithmetic and independent sorted-key oracle passed all 12 in `20270101T143740453Z-54627-rxzzbl`. Existing test logic was not changed.
+
+Test-inclusive UI contract direct source preflight `20270101T143803098Z-56920-jxe5o8` reaches a separate missing `pinned-rows.tsv` and fails; no native test was run. Broader UI preflight `20270101T143752189Z-55804-408y94` also reports other missing inputs and an unrelated 4061-line tree package. The framework root source check `20270101T143816929Z-58319-hb68oc` passes but only scanned its two-file root and does not prove the shortcut test closure. The shortcut direct crate owner still needs a precise registered source preflight. No mesh/scene or product source was touched.
+
+Pinned rows claim `20270101T143852978Z-61520-t91xi8` granted; nine boundary cases were authored and independently checked with SQLite in `20270101T143905352Z-63069-d6eqzs`. The exact UI contract test source closure now passes `20270101T143909629Z-63450-9ydcsu`: 25 files, 180804 bytes, 3490 active lines.
+
+The shortcut owner is `🛂️manifest/🧱️app-surface/🦀️.rs:41`. Its exact test-mode preflight `20270101T143926361Z-65160-ig9bqd` finds no missing fixture first, but fails the main app-surface source budget at 4452 / 4000 active lines; its existing companion passes. This is a separate compile admission blocker. No native test was launched and no additional fixture beyond the requested three was authored.

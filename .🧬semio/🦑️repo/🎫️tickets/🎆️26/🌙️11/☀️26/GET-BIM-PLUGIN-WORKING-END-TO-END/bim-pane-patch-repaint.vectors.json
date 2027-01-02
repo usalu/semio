@@ -1,0 +1,26 @@
+[
+  {
+    "prior": false,
+    "next": true,
+    "mounted": false,
+    "ok": true
+  },
+  {
+    "prior": true,
+    "next": true,
+    "mounted": true,
+    "ok": true
+  },
+  {
+    "prior": false,
+    "next": true,
+    "mounted": true,
+    "ok": false
+  },
+  {
+    "prior": true,
+    "next": false,
+    "mounted": true,
+    "ok": false
+  }
+]

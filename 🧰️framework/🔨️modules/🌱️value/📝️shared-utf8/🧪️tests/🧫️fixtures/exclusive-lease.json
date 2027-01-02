@@ -1,0 +1,20 @@
+{
+  "values": [
+    "",
+    "Socket",
+    "Äther",
+    "x😀"
+  ],
+  "extraCapacity": [
+    0,
+    31,
+    8192
+  ],
+  "denials": [
+    "items",
+    "depth",
+    "release",
+    "alias",
+    "weak"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "pages": [
+    {
+      "offset": 0,
+      "rows": [
+        {
+          "id": "section-wall",
+          "label": "Wall"
+        }
+      ]
+    },
+    {
+      "offset": 64,
+      "rows": [
+        {
+          "id": "section-opening",
+          "label": "Opening"
+        }
+      ]
+    }
+  ]
+}

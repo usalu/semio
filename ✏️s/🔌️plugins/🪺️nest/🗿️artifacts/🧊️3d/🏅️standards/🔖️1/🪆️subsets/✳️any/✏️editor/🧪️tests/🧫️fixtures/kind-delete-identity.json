@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "kind": "part",
+      "visible": "a",
+      "selected": "b",
+      "action": "delete-part"
+    },
+    {
+      "kind": "container",
+      "visible": "a",
+      "selected": "b",
+      "action": "delete-container"
+    },
+    {
+      "kind": "part",
+      "visible": "a#ü",
+      "selected": "b",
+      "action": "delete-part"
+    }
+  ]
+}

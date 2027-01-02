@@ -1,0 +1,87 @@
+{
+  "schema": "semio.nest3d.preview-demand/v1",
+  "cases": [
+    {
+      "command": "ChangePart",
+      "demand": "none"
+    },
+    {
+      "command": "DeletePart",
+      "demand": "none"
+    },
+    {
+      "command": "ChangeContainer",
+      "demand": "none"
+    },
+    {
+      "command": "SetCamera",
+      "demand": "none"
+    },
+    {
+      "command": "LoadStep",
+      "demand": "counter"
+    },
+    {
+      "command": "TranslateSelection",
+      "demand": "preview"
+    },
+    {
+      "command": "RotateSelection",
+      "demand": "preview"
+    },
+    {
+      "command": "Pin",
+      "demand": "preview"
+    },
+    {
+      "command": "PinAll",
+      "demand": "preview"
+    },
+    {
+      "command": "MeasureSelection",
+      "demand": "preview"
+    },
+    {
+      "command": "Duplicate",
+      "demand": "preview"
+    },
+    {
+      "command": "SetWaitingPage",
+      "demand": "preview"
+    },
+    {
+      "command": "FillRemaining",
+      "run": "fill",
+      "demand": "none"
+    },
+    {
+      "command": "FillRemaining",
+      "run": "nest",
+      "demand": "preview"
+    },
+    {
+      "command": "FillRemaining",
+      "run": "nest",
+      "revision": false,
+      "demand": "none"
+    },
+    {
+      "command": "Orbit",
+      "positioned": true,
+      "step": "left",
+      "demand": "none"
+    },
+    {
+      "command": "Orbit",
+      "positioned": false,
+      "step": "left",
+      "demand": "preview"
+    },
+    {
+      "command": "Orbit",
+      "positioned": true,
+      "step": "frame",
+      "demand": "preview"
+    }
+  ]
+}

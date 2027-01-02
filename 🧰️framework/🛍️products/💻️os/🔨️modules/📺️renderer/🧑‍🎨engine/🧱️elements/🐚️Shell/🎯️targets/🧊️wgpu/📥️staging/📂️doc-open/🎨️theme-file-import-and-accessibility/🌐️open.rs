@@ -91,11 +91,14 @@ impl OpeningState {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) { return false; }
         let cancel = CancelToken::root_now();
         let worker_cancel = cancel.clone();
+        let progress = Arc::new(AtomicU8::new(0));
+        let worker_progress = progress.clone();
         let pending = ShellDetached::spawn(async move {
-            pick_and_route(source, catalog, worker_cancel).await.map(ShellDocumentOpenAnswer::BrowserRouting).map_err(ProgramFault::from)
+            pick_and_route(source, catalog, worker_cancel, worker_progress).await.map(ShellDocumentOpenAnswer::BrowserRouting).map_err(ProgramFault::from)
         });
         let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
         opening.cancel = Some(cancel);
+        opening.native_transfer_progress = progress;
         self.document_opening = Some(opening);
         true
     }
@@ -115,8 +118,8 @@ impl OpeningState {
     }
 }
 
-async fn pick_and_route(source: Option<BrowserPickedFile>, mut catalog: BrowserCatalog, cancel: CancelToken) -> Result<BrowserOpenRouting, String> {
-    let file = match source {
+async fn pick_and_route(source: Option<BrowserPickedFile>, mut catalog: BrowserCatalog, cancel: CancelToken, progress: Arc<AtomicU8>) -> Result<BrowserOpenRouting, String> {
+    let mut file = match source {
         Some(file) => file,
         None => {
             let answer = host_io_call(&serde_json::json!({ "op": "request-picked-file", "accept": catalog.accept() }).to_string(), None).await?;
@@ -126,6 +129,31 @@ async fn pick_and_route(source: Option<BrowserPickedFile>, mut catalog: BrowserC
             }
         }
     };
+    if catalog.requires_preparation(&file) {
+        let request = serde_json::json!({ "op": "prepare-picked-file", "token": file.token }).to_string();
+        let preparation = semio_framework_async::join2(host_io_call(&request, None), observe_browser_preparation(file.token, &progress));
+        let reply = match semio_framework_async::select2(cancel.cancelled(), preparation).await {
+            semio_framework_async::Either::Left(()) => {
+                release_browser_picked_file(file.token).await;
+                return Ok(BrowserOpenRouting::Cancelled(Some(file.token)));
+            }
+            semio_framework_async::Either::Right((reply, ())) => reply,
+        };
+        let reply = reply.ok().filter(|reply| reply.len() <= 4096)
+            .and_then(|reply| serde_json::from_str::<serde_json::Value>(&reply).ok());
+        let refused = reply.as_ref().filter(|reply| reply.get("kind").and_then(serde_json::Value::as_str) == Some("refused"));
+        let too_large = refused.and_then(|reply| reply.get("reason")).and_then(serde_json::Value::as_str) == Some("file-too-large");
+        let prepared = if refused.is_some() { None } else {
+            reply.and_then(|reply| serde_json::from_value::<BrowserPickedFile>(reply).ok())
+        };
+        let Some(prepared) = prepared.filter(|prepared| prepared.token == file.token && prepared.size > 0 && !catalog.requires_preparation(prepared)) else {
+            release_browser_picked_file(file.token).await;
+            let reason = if too_large { "file-too-large" } else { "content-mismatch" };
+            return Ok(BrowserOpenRouting::Refused { name: file.name, reason, token: file.token });
+        };
+        file = prepared;
+        progress.store(NATIVE_PICK_READ_BASE + 100, Ordering::Release);
+    }
     if let Some(owner) = catalog.probe_owner(&file) {
         let request = serde_json::json!({ "op": "probe-picked-file", "token": file.token, "kindId": &owner }).to_string();
         let reply = semio_framework_async::select2(cancel.cancelled(), host_io_call(&request, None)).await;
@@ -166,6 +194,24 @@ async fn pick_and_route(source: Option<BrowserPickedFile>, mut catalog: BrowserC
     }
     release_browser_picked_file(file.token).await;
     Err("open-file.content-check-unsettled".into())
+}
+
+/// 📊️ Follows the latest physical preparation notice while the page owns the selected file.
+async fn observe_browser_preparation(token: u32, progress: &AtomicU8) {
+    #[derive(serde::Deserialize)]
+    struct Notice { sequence: u32, completed: u64, total: u64 }
+    progress.store(NATIVE_PICK_READ_BASE, Ordering::Release);
+    let mut after = 0;
+    loop {
+        let request = serde_json::json!({ "op": "observe-picked-file-preparation", "token": token, "after": after }).to_string();
+        let Ok(answer) = host_io_call(&request, None).await else { return; };
+        if answer.len() > 1024 { return; }
+        let Ok(Some(row)) = serde_json::from_str::<Option<Notice>>(&answer) else { return; };
+        if row.sequence <= after || row.total == 0 || row.completed > row.total { return; }
+        after = row.sequence;
+        let percent = (u128::from(row.completed) * 100 / u128::from(row.total)) as u8;
+        progress.store(NATIVE_PICK_READ_BASE + percent, Ordering::Release);
+    }
 }
 
 async fn import_browser_file(program: ProgramBridgeEntry, app: AppDefinition, format_kind: String, file: BrowserPickedFile, source_instance: u32, cancel: CancelToken, progress: Arc<AtomicU8>) -> Result<Option<BrowserOpenedFile>, String> {

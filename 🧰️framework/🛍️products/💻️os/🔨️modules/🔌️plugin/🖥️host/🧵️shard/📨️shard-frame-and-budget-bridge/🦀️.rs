@@ -25,6 +25,8 @@ pub enum ShardFrame {
     /// real behavior in `ShardLoop::pump`: it calls [`ShardLoop::unregister`] directly, since the
     /// state to do so (`self.instances`) is already local.
     Unregister { actor: ActorId },
+    /// 🎫️ Requests retirement of one exact shard allocation and close incarnation.
+    UnregisterExact { actor: ActorId, registration: u64, close_generation: u64 },
     /// ⚖️ The DRR-computed, throttle-scaled budget for `actor`'s next turn(s), plus the envelopes
     /// it must be spent on — mirrors `semio_framework_actor::TurnGrant` field-for-field (that type
     /// additionally carries `shard`, which the shard receiving this frame already knows is itself).
@@ -44,6 +46,7 @@ impl ShardFrame {
         match self {
             ShardFrame::Register { .. } => 0,
             ShardFrame::Unregister { .. } => 1,
+            ShardFrame::UnregisterExact { .. } => 6,
             ShardFrame::Grant { .. } => 2,
             ShardFrame::Envelope(_) => 3,
             ShardFrame::MeshReceived{..}=>4,
@@ -74,6 +77,7 @@ impl ShardFrame {
         match self {
             ShardFrame::Register { actor } => actor.pack_encode(out).await,
             ShardFrame::Unregister { actor } => actor.pack_encode(out).await,
+            ShardFrame::UnregisterExact { actor, registration, close_generation } => { actor.pack_encode(out).await; semio_framework_actor::pack::write_u64(out,*registration).await; semio_framework_actor::pack::write_u64(out,*close_generation).await; },
             ShardFrame::Grant { actor, budget, retained, retained_policy,work_fuel,deadline_us,envelopes } => {
                 actor.pack_encode(out).await;
                 budget.pack_encode(out).await?;
@@ -92,6 +96,7 @@ impl ShardFrame {
         match tag {
             0 => Ok(ShardFrame::Register { actor: ActorId::pack_decode(bytes, pos).await? }),
             1 => Ok(ShardFrame::Unregister { actor: ActorId::pack_decode(bytes, pos).await? }),
+            6 => Ok(ShardFrame::UnregisterExact { actor: ActorId::pack_decode(bytes,pos).await?, registration: semio_framework_actor::pack::read_u64(bytes,pos,"UnregisterExact::registration").await?, close_generation: semio_framework_actor::pack::read_u64(bytes,pos,"UnregisterExact::generation").await? }),
             2 => {
                 let actor=ActorId::pack_decode(bytes,pos).await?;
                 let budget=semio_framework_actor::Budget::pack_decode(bytes,pos).await?;

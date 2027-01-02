@@ -1,0 +1,3 @@
+# Energy preview follow-up, 15:31
+
+Bounded source search found `ModelPreview` in Energy editor `🎞️media-export/🦀️.rs` and `🔀️file-transfer/🦀️.rs`; the existing [face audit](door-preview-face-1853.md) already documents the x/z shared-elevation collapse of east-facing doors and why a per-face projection cannot safely replace the whole shared canvas. Existing viewer and surface audits cover the retained scene budget and selection area. This review did not establish a separate reproducible common-input interactive or bounded-work defect beyond those known findings, and did not run a browser or native job. No claim was taken and no source changed.

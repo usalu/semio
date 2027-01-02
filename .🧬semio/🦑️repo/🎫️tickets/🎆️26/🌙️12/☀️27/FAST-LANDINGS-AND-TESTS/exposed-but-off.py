@@ -13,5 +13,5 @@ if __name__=="__main__":
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import sync_off,macs
     import importlib.util
     s=importlib.util.spec_from_file_location("r",os.path.join(os.path.dirname(os.path.abspath(__file__)),"read-and-joined.py"));r=importlib.util.module_from_spec(s);s.loader.exec_module(r)
-    d=json.load(open(sys.argv[1],encoding="utf8"));known=d.get("exposedKnown",{});named=r.rows(d)[0];lines=sys.stdin.read().split("\n");free=[l for l in lines if r.covered(l,named)];a,n,bad=judge("\n".join(l for l in lines if l not in free),lambda m:False if m.removeprefix("g1-") in macs.must() else sync_off.off(m),known)
+    d=json.load(open(sys.argv[1],encoding="utf8"));known=d.get("exposedKnown",{});named=r.rows(r.whole(os.path.basename(os.path.dirname(os.path.abspath(sys.argv[1])))))[0];lines=sys.stdin.read().split("\n");free=[l for l in lines if r.covered(l,named)];a,n,bad=judge("\n".join(l for l in lines if l not in free),lambda m:False if m.removeprefix("g1-") in macs.must() else sync_off.off(m),known)
     print("exposed, but off by their own answer:",*(a or ["nobody"]),"| named by a yes:",*([f"{m} ({known[m][:90]})" for m in n] or ["nobody"]),"| read and joined:",len(free),"| STOPS:",*(bad or ["nobody"]));sys.exit(1 if bad or not a+n+free else 0)

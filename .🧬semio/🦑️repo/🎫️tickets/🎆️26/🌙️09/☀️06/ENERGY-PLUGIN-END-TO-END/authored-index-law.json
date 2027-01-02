@@ -1,0 +1,164 @@
+{
+  "cases": [
+    {
+      "family": "surface",
+      "ids": [
+        64,
+        63,
+        62,
+        61,
+        60,
+        59,
+        58,
+        57,
+        56,
+        55,
+        54,
+        53,
+        52,
+        51,
+        50,
+        49,
+        48,
+        47,
+        46,
+        45,
+        44,
+        43,
+        42,
+        41,
+        40,
+        39,
+        38,
+        37,
+        36,
+        35,
+        34,
+        33,
+        32,
+        31,
+        30,
+        29,
+        28,
+        27,
+        26,
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "duplicate": null
+    },
+    {
+      "family": "window",
+      "ids": [
+        12,
+        3,
+        44,
+        2,
+        11
+      ],
+      "duplicate": null
+    },
+    {
+      "family": "surface",
+      "ids": [
+        12,
+        3,
+        12
+      ],
+      "duplicate": 12
+    }
+  ],
+  "validation": {
+    "authored": [
+      31,
+      30
+    ],
+    "ranked": [
+      [
+        30,
+        1
+      ],
+      [
+        31,
+        0
+      ]
+    ]
+  },
+  "builderFamilies": [
+    {
+      "family": "material",
+      "ids": [
+        13,
+        10,
+        12,
+        11
+      ]
+    },
+    {
+      "family": "construction",
+      "ids": [
+        23,
+        20,
+        22,
+        21
+      ]
+    },
+    {
+      "family": "zone",
+      "ids": [
+        4,
+        1,
+        3,
+        2
+      ]
+    },
+    {
+      "family": "glazing",
+      "ids": []
+    },
+    {
+      "family": "gas",
+      "ids": []
+    }
+  ],
+  "builderCustody": {
+    "deniedTransfers": 3,
+    "cancellationPrefixes": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "sequence": [
+      "caller",
+      "owner",
+      "caller"
+    ],
+    "retiredAfterCancellation": true,
+    "smallCopyGrantBytes": 1
+  }
+}

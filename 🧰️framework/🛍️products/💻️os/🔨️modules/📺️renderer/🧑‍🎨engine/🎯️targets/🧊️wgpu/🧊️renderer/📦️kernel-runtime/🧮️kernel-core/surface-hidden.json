@@ -1,0 +1,72 @@
+[
+  {
+    "id": "exact",
+    "instance": 17,
+    "surface": "17:pane",
+    "count": 1,
+    "admitted": true
+  },
+  {
+    "id": "other-actor",
+    "instance": 18,
+    "surface": "18:pane",
+    "count": 1,
+    "admitted": true
+  },
+  {
+    "id": "wrong-instance",
+    "instance": 17,
+    "surface": "18:pane",
+    "count": 1,
+    "admitted": false
+  },
+  {
+    "id": "zero",
+    "instance": 0,
+    "surface": "0:pane",
+    "count": 1,
+    "admitted": false
+  },
+  {
+    "id": "leading-zero",
+    "instance": 17,
+    "surface": "017:pane",
+    "count": 1,
+    "admitted": false
+  },
+  {
+    "id": "empty-body",
+    "instance": 17,
+    "surface": "17:",
+    "count": 1,
+    "admitted": false
+  },
+  {
+    "id": "no-prefix",
+    "instance": 17,
+    "surface": "pane",
+    "count": 1,
+    "admitted": false
+  },
+  {
+    "id": "extra",
+    "instance": 17,
+    "surface": "17:pane",
+    "count": 2,
+    "admitted": false
+  },
+  {
+    "id": "none",
+    "instance": 17,
+    "surface": "17:pane",
+    "count": 0,
+    "admitted": false
+  },
+  {
+    "id": "nested-name",
+    "instance": 17,
+    "surface": "17:pane:gen1",
+    "count": 1,
+    "admitted": true
+  }
+]

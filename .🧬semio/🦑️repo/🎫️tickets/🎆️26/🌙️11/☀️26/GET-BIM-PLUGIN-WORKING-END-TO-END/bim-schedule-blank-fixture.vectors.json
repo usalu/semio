@@ -1,0 +1,49 @@
+{
+  "schema": "semio.bim.schedule-blank-fixture/v1",
+  "cases": [
+    {
+      "name": "blank",
+      "spaces": {},
+      "schedules": {},
+      "accepted": true
+    },
+    {
+      "name": "House-shaped",
+      "spaces": {
+        "space0": {},
+        "space1": {},
+        "space2": {},
+        "space3": {},
+        "space4": {},
+        "space5": {},
+        "space6": {},
+        "space7": {},
+        "space8": {},
+        "space9": {},
+        "space10": {},
+        "space11": {}
+      },
+      "schedules": {
+        "schedule0": {},
+        "schedule1": {},
+        "schedule2": {},
+        "schedule3": {},
+        "schedule4": {},
+        "schedule5": {},
+        "schedule6": {}
+      },
+      "accepted": false
+    },
+    {
+      "name": "missing collection",
+      "schedules": {},
+      "accepted": false
+    },
+    {
+      "name": "array is not a collection",
+      "spaces": [],
+      "schedules": {},
+      "accepted": false
+    }
+  ]
+}

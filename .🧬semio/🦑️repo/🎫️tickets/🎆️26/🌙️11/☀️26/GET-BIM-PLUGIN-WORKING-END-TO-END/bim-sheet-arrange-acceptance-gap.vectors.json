@@ -1,0 +1,88 @@
+[
+  {
+    "name": "identical crop and scale",
+    "scale": 100,
+    "crop": {
+      "min": {
+        "x": 0,
+        "y": 0
+      },
+      "max": {
+        "x": 4,
+        "y": 3
+      }
+    },
+    "position": {
+      "x": 10,
+      "y": 15
+    },
+    "preserved": true
+  },
+  {
+    "name": "reopened scale changed",
+    "scale": 200,
+    "crop": {
+      "min": {
+        "x": 0,
+        "y": 0
+      },
+      "max": {
+        "x": 4,
+        "y": 3
+      }
+    },
+    "position": {
+      "x": 10,
+      "y": 15
+    },
+    "preserved": false
+  },
+  {
+    "name": "reopened crop removed",
+    "scale": 100,
+    "crop": null,
+    "position": {
+      "x": 10,
+      "y": 15
+    },
+    "preserved": false
+  },
+  {
+    "name": "reopened crop moved",
+    "scale": 100,
+    "crop": {
+      "min": {
+        "x": 1,
+        "y": 0
+      },
+      "max": {
+        "x": 4,
+        "y": 3
+      }
+    },
+    "position": {
+      "x": 10,
+      "y": 15
+    },
+    "preserved": false
+  },
+  {
+    "name": "reopened position moved",
+    "scale": 100,
+    "crop": {
+      "min": {
+        "x": 0,
+        "y": 0
+      },
+      "max": {
+        "x": 4,
+        "y": 3
+      }
+    },
+    "position": {
+      "x": 20,
+      "y": 15
+    },
+    "preserved": false
+  }
+]

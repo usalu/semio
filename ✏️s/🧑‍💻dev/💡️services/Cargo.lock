@@ -741,9 +741,9 @@ dependencies = [
 
 [[package]]
 name = "clipboard-win"
-version = "5.4.1"
+version = "5.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bde03770d3df201d4fb868f2c9c59e66a3e4e2bd06692a0fe701e7103c7e84d4"
+checksum = "39ed3668f121a65e4ce95efeba22ad1f8ad6c6628397a5dd773118514a5e1804"
 dependencies = [
  "error-code",
 ]
@@ -5499,6 +5499,7 @@ dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
  "semio-framework-pack-json-member-index",
+ "semio-framework-pack-json-paid-source",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -5543,6 +5544,15 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
+]
+
+[[package]]
+name = "semio-framework-pack-json-paid-source"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -8135,6 +8145,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-history-codec",
+ "semio-os-history-deflate",
  "semio-os-history-record-decode",
  "semio-os-history-schema",
  "semio-os-pack",
@@ -8152,6 +8163,18 @@ dependencies = [
  "semio-framework-value",
  "semio-os-history-schema",
  "semio-os-pack",
+]
+
+[[package]]
+name = "semio-os-history-deflate"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-history-record-decode",
 ]
 
 [[package]]
@@ -11834,6 +11857,7 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-window-config-contract",
  "serde_json",
 ]
 
@@ -11885,6 +11909,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-plugin-actor-host",
  "semio-plugin-decl-media",
@@ -11899,6 +11924,9 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-pack-json",
+ "semio-framework-tool-run",
+ "semio-framework-tool-run-presentation",
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-original-job-ownership",
@@ -12390,9 +12418,27 @@ dependencies = [
  "semio-plugin-guest-contract",
  "semio-plugin-host-guest-runtime",
  "semio-plugin-host-process-transport",
+ "semio-plugin-host-shard-custody",
  "semio-plugin-job-ledger",
  "semio-ui-runtime",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-plugin-host-shard-custody"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-actor",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-services",
+ "semio-os-vcs",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host-guest-runtime",
+ "semio-ui-runtime",
  "serde_json",
 ]
 
@@ -14844,7 +14890,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
@@ -15598,21 +15646,26 @@ dependencies = [
 name = "semio-renderer-wgpu-host-plumbing"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-actor",
  "semio-framework-async",
+ "semio-framework-async-slots",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-trace",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-os-services-native-io",
  "semio-plugin-guest-contract",
  "semio-renderer-wgpu-browser-output",
  "semio-renderer-wgpu-contracts",
  "semio-renderer-wgpu-deadlines",
  "semio-renderer-wgpu-host-base",
+ "semio-renderer-wgpu-native-archive",
  "semio-renderer-wgpu-render-snapshot",
  "semio-renderer-wgpu-surface-lane",
+ "semio-ui-contract",
  "semio-ui-render",
  "semio-ui-wgpu-input",
  "serde",
@@ -15830,6 +15883,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-job-worker",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -15855,6 +15909,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-slots",
  "semio-framework-job",
+ "semio-framework-value",
  "semio-renderer-wgpu-kernel-protocol",
  "semio-ui-contract",
  "semio-ui-contract-validation",
@@ -15924,6 +15979,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-renderer-wgpu-media-transfer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+]
+
+[[package]]
 name = "semio-renderer-wgpu-native-archive"
 version = "0.1.0"
 dependencies = [
@@ -15931,6 +15993,7 @@ dependencies = [
  "semio-framework-blob-port",
  "semio-framework-deflate",
  "semio-framework-io-base64",
+ "semio-framework-job",
  "semio-framework-pack-json",
  "semio-framework-replication-mutation",
  "semio-framework-value",
@@ -16050,6 +16113,7 @@ dependencies = [
  "js-sys",
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-job",
@@ -16067,6 +16131,7 @@ dependencies = [
  "semio-renderer-wgpu-kernel-pool",
  "semio-renderer-wgpu-kernel-protocol",
  "semio-renderer-wgpu-media-slots",
+ "semio-renderer-wgpu-media-transfer",
  "semio-renderer-wgpu-native-archive",
  "semio-renderer-wgpu-native-extension-store",
  "semio-renderer-wgpu-native-runtime-modules",
@@ -16085,6 +16150,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-deflate",
  "semio-framework-dsl-record",
  "semio-framework-pack-json",
  "semio-framework-replication",
@@ -17342,6 +17408,7 @@ dependencies = [
  "semio-framework-time-travel",
  "semio-framework-tool-run",
  "semio-framework-trace",
+ "semio-framework-value",
  "semio-os-config",
  "semio-os-infinite",
  "semio-os-kernel",
@@ -17350,8 +17417,10 @@ dependencies = [
  "semio-renderer-wgpu-contracts",
  "semio-renderer-wgpu-doors",
  "semio-renderer-wgpu-host-base",
+ "semio-renderer-wgpu-host-plumbing",
  "semio-renderer-wgpu-hub-contracts",
  "semio-renderer-wgpu-hub-workspace",
+ "semio-renderer-wgpu-native-archive",
  "semio-renderer-wgpu-program-bridge",
  "semio-renderer-wgpu-shell-async",
  "semio-renderer-wgpu-shell-chrome-state",
@@ -17974,12 +18043,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-contract-part21"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+]
+
+[[package]]
 name = "semio-s-dev-services"
 version = "0.1.0"
 dependencies = [
+ "semio-os-io",
  "semio-os-kernel",
  "semio-os-mcp",
  "semio-renderer-wgpu",
+ "semio-s-artifact-stdio-contract-part21",
 ]
 
 [[package]]
@@ -19991,15 +20072,6 @@ name = "unicode-ident"
 version = "1.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
-
-[[package]]
-name = "unicode-normalization"
-version = "0.1.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
-dependencies = [
- "tinyvec",
-]
 
 [[package]]
 name = "unicode-properties"

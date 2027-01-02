@@ -1,0 +1,5 @@
+# Release resource recheck, 2027-01-01 11:19 UTC
+
+Read-only recheck of existing run `20270101T104738537Z-24565-absxcv`: its saved `run.json` still says running and both capture streams pending; `output.log` still shows its capacity wait after 1,888 seconds, not a finished dry-run inventory. Initial compiler-lane and stale-ticket phases reported zero eligible bytes; remaining area eligibility is unknown. No large unleased class or reclaimable amount has been verified, so the partial output is not grounds to delete or resize anything.
+
+The current `repo remote-execution status` still lists g1-m03, m07, m10, m14–m18 and m21 all draining and without headroom; `offloadRejected` is now 42 since service start. Reachable API and platform claims do not establish an eligible executor or an exact held-source Energy/Stdio receipt. No new actionable supported route was identified in this bounded recheck. The existing dry-run and native requests were not duplicated or changed; no deletion, worker control, build or configuration mutation was issued.

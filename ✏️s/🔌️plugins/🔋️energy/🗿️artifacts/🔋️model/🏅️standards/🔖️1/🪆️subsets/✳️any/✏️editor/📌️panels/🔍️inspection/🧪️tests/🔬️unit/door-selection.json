@@ -1,0 +1,59 @@
+{
+  "targets": {
+    "d50": "door",
+    "50": "fenestration",
+    "40": "surface"
+  },
+  "title": {
+    "en": "Door",
+    "de": "Tür"
+  },
+  "doorName": "Entry door",
+  "cases": [
+    {
+      "ids": [
+        "d50"
+      ],
+      "section": "door"
+    },
+    {
+      "ids": [
+        "4294967295",
+        "d50"
+      ],
+      "section": "door"
+    },
+    {
+      "ids": [
+        "d4294967295",
+        "40"
+      ],
+      "section": "surface"
+    },
+    {
+      "ids": [
+        "50",
+        "d50"
+      ],
+      "section": "fenestration"
+    },
+    {
+      "ids": [
+        "d50",
+        "50"
+      ],
+      "section": "door"
+    },
+    {
+      "ids": [
+        "d4294967295",
+        "4294967295"
+      ],
+      "section": "site"
+    },
+    {
+      "ids": [],
+      "section": "site"
+    }
+  ]
+}

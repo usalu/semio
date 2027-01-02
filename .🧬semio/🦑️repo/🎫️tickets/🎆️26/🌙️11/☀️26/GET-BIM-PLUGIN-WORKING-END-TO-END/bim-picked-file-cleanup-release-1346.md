@@ -1,0 +1,11 @@
+# BIM file-open cleanup and adoption lifetime
+
+January 1, 2027, 13:46 UTC
+
+The selected file-open flow releases its single-flight slot when task startup, task finalization or instance cleanup fails. An already opened model stays open if its task finalizer fails. A declined or cancelled commit closes its adoption callback before cleanup, so an asynchronously retained callback cannot subsequently adopt the retired instance. The existing claim also prevents a second import from taking over while the first is previewing or importing.
+
+The [language-neutral cases](bim-picked-file-cleanup.vectors.json) cover five distinct failures. Source-bound run `20270101T134325612Z-34256-8kufd7` reproduced all five against the exact previously selected flow. The [cleanup regression](bim-picked-file-cleanup.test.ts) executes the actual file-open and commit functions with controlled ports, validates the outcomes with SQLite and confirms a fresh IFC can open after failed setup. The selected combined checks `20270101T134515878Z-36194-w1apog` passed 45 tests and 339 assertions across nine files. Full mounted acceptance still needs the native candidate.
+
+The [composer](bim-picked-file-cleanup-release-compose.ts) applies the [exact cleanup patch](bim-picked-file-cleanup.patch) to the shared IFC file-open object and adds one path to the prior 153-path review. The new review covers 154 paths with SHA-256 `b20bc1c4203971346b99a2dd8ccbd1100671b126dc302af3e03d758b5527d923`. The updated file-open object hashes to `b956fa262fcefc058d149ef9196f2287d24a00d1e1e43a49834d474204218ea2`. The independent browser preview preflight `20270101T134532474Z-36497-2jaytr` now reads that object alongside the same model-view parser and dialog bytes.
+
+The replacement waiting follower `20270101T134532474Z-36496-o0ptgb` was verified live with PID 36504 and the new review. The acknowledged retirement of the previous waiting follower left native custody intact. Live check `20270101T134543375Z-36720-ciuyy3` verified both native leases with PID 1006 and workspace 3 of 9 waiting for capacity. The isolated browser run was also live and waiting on host swap pressure. The no-write actual plan `20270101T134543375Z-36719-pgzfa0` awaits the repaired 1739 source receipt. The Pages checkout remained clean in `20270101T134543369Z-36718-hujjil`.

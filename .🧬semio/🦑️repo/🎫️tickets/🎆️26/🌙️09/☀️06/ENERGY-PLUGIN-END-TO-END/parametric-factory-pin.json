@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+      "sha256": "eda7f8256c0c4c4fbc98380a6f04cba5e98943ae1f7d3f33cb455b02c94925ca"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples-and-manifest/🦀️.rs",
+      "sha256": "bcc1ebc0fa08e05826eda9c13314537b1873bad9042b94041e3e6b7216b5a46a"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs",
+      "sha256": "74c40fc1f1611733b853ddfb36e9c2c5c5c61650a698dbe91a951ae5d23240c0"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📨️app-command/🦀️.rs": "7861b508cf98ae897b834ed4c951370d2e3c94e4b1c5f7c10683c7e3f948dc1d",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📥️command-decoder/🦀️.rs": "cb73043af8d510e7d9b0b4267f4367c4e87bdf011fb884cb957493b6c953300c",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🦀️.rs": "b14d690f2a787af8000e3af6bdbcf5c7bc3e6e63cc58f72afa24530dd39fbd57",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🦀️.rs": "c1dafee7bb5e7296de08f038912e49c10ed15863bd51e74a9a6cbb770265564c",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🏗️.rs": "7316ad7c6b136b1082075ded2d35dff482b35c56c7c73dc498ad2e8e32559b36",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧭️command-cursor/🦀️.rs": "5a357c7b4d7aff0029eeb5c7dd41173a7c96c85df49c1826b0336bfb1b15f259",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs": "aedd8d761c4ed5cddbb921317f9a8a7c2fb9bd7b36510878ebac1d001f74a284"
+}

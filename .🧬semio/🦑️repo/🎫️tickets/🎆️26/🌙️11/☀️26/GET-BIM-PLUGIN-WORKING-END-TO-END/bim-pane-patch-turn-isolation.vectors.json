@@ -1,0 +1,30 @@
+[
+  {
+    "activeChild": "a",
+    "activeTurn": "1",
+    "child": "a",
+    "turn": "1",
+    "allowed": true
+  },
+  {
+    "activeChild": "a",
+    "activeTurn": "1",
+    "child": "a",
+    "turn": "2",
+    "allowed": false
+  },
+  {
+    "activeChild": "a",
+    "activeTurn": "1",
+    "child": "b",
+    "turn": "1",
+    "allowed": false
+  },
+  {
+    "activeChild": "a",
+    "activeTurn": "1",
+    "child": "a",
+    "turn": null,
+    "allowed": false
+  }
+]

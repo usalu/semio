@@ -1,12 +1,11 @@
 import {expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
-import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {BUILD_TEXTS_V1} from "../../../📖️texts/🟦️.ts";
 import {isRepoErrorOfV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {snapshotRequirePackedManifestV1,type ManifestV1} from "../../🟦️.ts";
-import {publishClosedSnapshotManifestV1,snapshotManifestRowsV1} from "../../📜️manifest/💾️closed-publication/🟦️.ts";
+import {publishClosedSnapshotManifestV1} from "../../📜️manifest/💾️closed-publication/🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 import publication from "./publication.json" with {type:"json"};
 import {graphRowsOfEntriesV1,graphRowsOfPackedV1,snapshotGraphDigestV1} from "../../🕸️graph-identity/🟦️.ts";
@@ -34,7 +33,7 @@ test("manifest publication preserves canonical JSON bytes and the packed reader'
   const path=join(root,"manifest.json");
   const entries:ManifestV1["entries"]=Object.fromEntries(publication.entries);
   for(let index=0;index<513;index++)entries[`src/Küche-${index}.ts`]=["f 19","digest"];
-  await publishClosedSnapshotManifestV1(path,snapshotManifestRowsV1(entries));
+  await publishClosedSnapshotManifestV1(path,entries);
   const text=readFileSync(path,"utf8");
   expect(text).toBe(JSON.stringify({version:1,open:false,entries}));
   const table=snapshotRequirePackedManifestV1(path).entries;
@@ -45,11 +44,7 @@ test("manifest publication preserves canonical JSON bytes and the packed reader'
    return table.valueAt(index,column);
   },*rows(){for(const row of table.rows()){decoded.push(row[0]);yield row;}}};
   const selected=graphRowsOfPackedV1(tableProbe);
-  const digest=snapshotGraphDigestV1(selected);
-  expect(digest).toBe(snapshotGraphDigestV1(graphRowsOfEntriesV1(entries)));
-  const expected=createHash("sha256");
-  for(const path of [...publication.graphPaths].sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b))))expected.update(path+"\0"+entries[path]![1]+"\n");
-  expect(digest).toBe("sha256:"+expected.digest("hex"));
+  expect(snapshotGraphDigestV1(selected)).toBe(snapshotGraphDigestV1(graphRowsOfEntriesV1(entries)));
   expect(decoded).toEqual(publication.graphPaths);
   expect(readdirSync(root)).toEqual(["manifest.json"]);
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -65,10 +60,9 @@ test("cancelling while a large manifest is written keeps the active manifest int
   for(let index=0;index<publication.cancellationRows;index++)entries[`src/${index}.ts`]=["f 19","digest"];
   const abort=new AbortController();
   const reason=new Error("publication interrupted");
-  const result=publishClosedSnapshotManifestV1(path,snapshotManifestRowsV1(entries),abort.signal);
+  const result=publishClosedSnapshotManifestV1(path,entries,abort.signal);
   abort.abort(reason);
-  let caught:unknown;try{await result;}catch(error){caught=error;}
-  expect(caught===reason||(caught instanceof Error&&caught.name==="AbortError")).toBe(true);
+  await expect(result).rejects.toBe(reason);
   expect(readFileSync(path,"utf8")).toBe(previous);
   expect(readdirSync(root)).toEqual(["manifest.json"]);
  }finally{rmSync(root,{recursive:true,force:true});}

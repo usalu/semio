@@ -1,0 +1,13 @@
+{
+  "edgeCount": 900,
+  "nodeIds": [
+    "a",
+    "b",
+    "keep"
+  ],
+  "edgePrefix": "bulk-parallel-edge-",
+  "edgeDigits": 3,
+  "legacyEventBytes": 57601,
+  "selectionEventBytes": 22611,
+  "selectionRouteThreshold": 16384
+}

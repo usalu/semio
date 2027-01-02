@@ -1,0 +1,7 @@
+{
+  "id": "scrolling-preview",
+  "reentries": 7,
+  "maximumUnsettledReads": 2,
+  "visibleResult": "<svg id='visible'/>",
+  "obsoleteResult": "<svg id='hidden'/>"
+}

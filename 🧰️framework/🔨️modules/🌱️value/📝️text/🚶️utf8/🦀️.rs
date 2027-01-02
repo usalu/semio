@@ -13,6 +13,8 @@ pub struct RetainedUtf8BytesStep{pub progress:RetainedCloneProgress,pub complete
 impl RetainedUtf8BytesCursor{
  pub fn new()->Self{Self{source:None,offset:0,remaining:0,minimum:0x80,maximum:0xbf,complete:false,failed:false}}
  pub fn complete(&self)->bool{self.complete}
+ /// ⛔️ Whether the original byte sequence failed UTF-8 validation.
+ pub fn invalid_utf8(&self)->bool{self.failed}
  /// 📍️ Reports the number of original bytes inspected, including a refused byte.
  pub fn byte_offset(&self)->usize{self.offset}
  pub fn matches_source(&self,source:&[u8])->bool{self.source==Some((source.as_ptr()as usize,source.len()))}

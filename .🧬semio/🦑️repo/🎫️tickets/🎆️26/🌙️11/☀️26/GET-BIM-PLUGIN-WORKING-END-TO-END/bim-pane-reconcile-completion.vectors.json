@@ -1,0 +1,30 @@
+[
+  [
+    "completed-and-same",
+    true,
+    true,
+    true,
+    true
+  ],
+  [
+    "empty-without-root",
+    true,
+    false,
+    true,
+    false
+  ],
+  [
+    "same-without-completion",
+    false,
+    true,
+    true,
+    false
+  ],
+  [
+    "wrong-generation",
+    true,
+    true,
+    false,
+    false
+  ]
+]

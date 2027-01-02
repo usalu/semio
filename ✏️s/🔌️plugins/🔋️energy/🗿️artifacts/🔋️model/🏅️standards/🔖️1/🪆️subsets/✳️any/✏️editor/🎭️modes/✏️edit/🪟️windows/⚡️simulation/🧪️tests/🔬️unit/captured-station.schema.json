@@ -1,0 +1,101 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "summary"
+  ],
+  "properties": {
+    "revision": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "location",
+        "latitude_deg",
+        "longitude_deg",
+        "elevation_m",
+        "time_zone_hours",
+        "hours",
+        "first_month",
+        "first_day",
+        "last_month",
+        "last_day",
+        "mean_dry_bulb_c",
+        "minimum_dry_bulb_c",
+        "maximum_dry_bulb_c",
+        "monthly_mean_dry_bulb_c",
+        "direct_normal_kwh_m2",
+        "diffuse_horizontal_kwh_m2"
+      ],
+      "properties": {
+        "location": {
+          "type": "string"
+        },
+        "latitude_deg": {
+          "type": "number"
+        },
+        "longitude_deg": {
+          "type": "number"
+        },
+        "elevation_m": {
+          "type": "number"
+        },
+        "time_zone_hours": {
+          "type": "number"
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_month": {
+          "type": "integer"
+        },
+        "first_day": {
+          "type": "integer"
+        },
+        "last_month": {
+          "type": "integer"
+        },
+        "last_day": {
+          "type": "integer"
+        },
+        "mean_dry_bulb_c": {
+          "type": "number"
+        },
+        "minimum_dry_bulb_c": {
+          "type": "number"
+        },
+        "maximum_dry_bulb_c": {
+          "type": "number"
+        },
+        "monthly_mean_dry_bulb_c": {
+          "type": "array",
+          "minItems": 12,
+          "maxItems": 12,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "direct_normal_kwh_m2": {
+          "type": "number"
+        },
+        "diffuse_horizontal_kwh_m2": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

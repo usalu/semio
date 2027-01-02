@@ -16,6 +16,15 @@ export function openWithOwnerIdV1(owner: OpenWithOwnerV1<Readonly<{ pluginId: st
   return `${owner.handle.pluginId}\u0000${owner.app.id}`;
 }
 
+
+/** 🪪️ Checks that the original loaded handle and app declaration still own an Open With choice. */
+export function openWithOwnerCurrentV1<THandle extends Readonly<{ pluginId: string }>>(
+  programs: readonly Readonly<{ handle: THandle; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[],
+  owner: OpenWithOwnerV1<THandle>,
+): boolean {
+  return programs.some(({ handle, manifest }) => handle === owner.handle && manifest.apps.includes(owner.app));
+}
+
 /** 🗂️ The editors that open a file of one of `extensions`, the default first: the editors of another artifact kind whose natural format carries the extension, and `routed`, the owner of the file's own format. An editor that only declares the extension as a further Open extension is offered while it is the hosted editor or no editor owns the format, so opening from any other editor is unchanged. The default is the hosted editor when it is a candidate, else the first converting editor, else `routed`. */
 export function openWithCandidatesV1<THandle extends Readonly<{ pluginId: string }>>(input: Readonly<{
   programs: readonly Readonly<{ handle: THandle; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[];

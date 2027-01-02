@@ -62,7 +62,7 @@ fn after_paging_keeps_parallel_edges_and_exact_window_controls() {
         assert!(edges.iter().any(|edge| edge["id"] == fixture["loop"]));
         assert!(edges.iter().any(|edge| edge["id"] == format!("e{}", count - 1)));
         let (nodes, edges) = working_records(&graph);
-        let step = std::sync::Arc::new(Step { matches: vec![], effects: vec![Effect::SetProperty { target: Target::Edge(fixture["loop"].as_str().unwrap().into()), property: "weight".into(), value: None }] });
+        let step = SharedStep::new(Step { matches: vec![], effects: vec![Effect::SetProperty { target: Target::Edge(fixture["loop"].as_str().unwrap().into()), property: "weight".into(), value: None }] });
         let (nodes, edges, marks, _) = replay(nodes, edges, &[step], Locale::En);
         let canvas = Canvas { directed_edges: DirectedEdges::All, marks, selection: vec![], editable: false, domain: GRAPH_DOMAIN };
         let (marked, _) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, nodes, edges, (0.0, 0.0, 1.0), &config, canvas, Locale::En, "After", &view, fixture["body"].as_str().unwrap()).unwrap();
@@ -114,7 +114,7 @@ fn preview_prefix_retains_physical_edges_and_authored_coordinates() {
         } else {
             Effect::DeleteEdge(frame["remove"].as_str().unwrap().into())
         };
-        steps.push(std::sync::Arc::new(Step { matches: vec![], effects: vec![effect] }));
+        steps.push(SharedStep::new(Step { matches: vec![], effects: vec![effect] }));
         let (shown_nodes, shown_edges, _, _) = replay(nodes.clone(), edges.clone(), &steps, Locale::En);
         assert_eq!(shown_nodes.into_iter().map(|node| (node.id, node.x, node.y)).collect::<Vec<_>>(), node_rows(&frame["nodes"]));
         assert_eq!(shown_edges.into_iter().map(|edge| edge.id).collect::<Vec<_>>(), serde_json::from_value::<Vec<String>>(frame["edges"].clone()).unwrap());

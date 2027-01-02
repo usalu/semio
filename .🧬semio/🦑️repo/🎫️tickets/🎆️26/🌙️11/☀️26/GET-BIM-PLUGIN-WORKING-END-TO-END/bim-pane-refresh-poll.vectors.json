@@ -1,0 +1,42 @@
+[
+  {
+    "name": "exact",
+    "refreshId": "9",
+    "transitionSequence": "3",
+    "paneEpoch": "3",
+    "windowId": "plan",
+    "valid": true
+  },
+  {
+    "name": "zero refresh",
+    "refreshId": "0",
+    "transitionSequence": "3",
+    "paneEpoch": "3",
+    "windowId": "plan",
+    "valid": false
+  },
+  {
+    "name": "unsafe refresh",
+    "refreshId": "9007199254740992",
+    "transitionSequence": "3",
+    "paneEpoch": "3",
+    "windowId": "plan",
+    "valid": false
+  },
+  {
+    "name": "stale mount",
+    "refreshId": "9",
+    "transitionSequence": "2",
+    "paneEpoch": "3",
+    "windowId": "plan",
+    "valid": false
+  },
+  {
+    "name": "different pane",
+    "refreshId": "9",
+    "transitionSequence": "3",
+    "paneEpoch": "3",
+    "windowId": "other",
+    "valid": false
+  }
+]

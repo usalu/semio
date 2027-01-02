@@ -1,0 +1,8 @@
+# How to send a text or a deletion that the hub already has (by `change-sets`, read and not tried, 2 January 2027, 12:12)
+
+**Nothing before g1-m14 is quiet.** One harmless file first.
+
+1. **A text on live that was never sent:** a request file written by `writeAuthorityBatchV1(worktree, [request])` of `🔁️replica/🏛️authority/🟨️.mjs`, never by hand. Fields: version 1, path, sha256 (live's text), base (sum of the newest journal row), hlc and origin of that row, atMs. Answered only if live's file is exactly that sum and the hub's own register holds it as the head, otherwise "unregistered" and nothing happens. It should work for 12 of the 29 whose old text the hub had held back; for the others nobody knows. If "unregistered": a real change of the file by a landing sends it.
+2. **A deletion that was never sent:** 308 wait behind a brake ("more than 30 % of d"). Never `repo replica confirm`. Idea, inferred: lay the files back with exactly the text of their newest row (sends nothing), leave out a small portion, and the brake lets it go; then the next. Each portion well below 30 % of its top folder; first a handful outside `d`. About 130 of the 436 are not explained by this brake. Before each portion: has any Mac a newer text of its own of these files?
+3. **The updater of the sync** asks no hold and takes a program from `v1/bootstrap/code` that was built from exactly the native sources of its own checkout; the program of 21 December does the same. Nobody in our code writes `native/build.json`; the hub has none.
+4. **Six hours:** version 80 no longer has the release, 70 has it. No hold was open at 12:08.

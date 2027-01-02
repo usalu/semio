@@ -2,15 +2,21 @@
 """🧷️ Keeps a copy on the hub of every text of a Mac that no journal carries: new files, and changed files whose text no journal has. Reads over the mesh only (`listing`, `read`); nothing is written on a Mac and nothing is laid on live. A text goes to `~/.local/share/semio/own-texts-secured/<mac>/<sum>` with its path and time beside it, below 1 MiB. Only listed, never copied: larger files, names that look like a key, texts that hold one. Left out and counted: what live's rules ignore, `.cache`. Same questions as own-texts.py (fast-landings) and every-new-file.py (live-is-whole).
 A file counts as perhaps changed when its size is none a journal or live knows for that path, or when it was written more than ten minutes after the last put of that path and since <SINCE>, or since the last whole look. So an edit that keeps the size, made within ten minutes of an arrival, is not seen.
 Writes `own-texts-record/<mac>.tsv` (path, sum, time, bytes, state) and `own-texts-record/last.json`: for every Mac of the store when it was last looked at whole, how many files, and what is not secured and why.
-Usage: secure-unsent.py list <m01> <list.json> | look [<m01>…] (whole) | round [<m01>…] (only the folders with something written in the last two days, as the last look found them, and what is young below them) | every <hours> (a round at all Macs of the store each hour, between 1 and 6 at night the whole look once; a Mac that is not asked is said by name) | settle [<m01>…] (mark what was sent since) | conflicts (only the lists the Macs publish; also part of every round) | compare <files before> <files after> [lines] (what vanished or changed on a Mac between two whole looks, what of it the journals brought, what went back to an earlier text, and what nothing explains) | test. A whole look pauses while the small Macs wait longer than 250 ms for the store (200 ms when it looks at m10, m15 or m21, whose sync opens every journal in every pass), asks again every forty seconds, and ends after half an hour of that, saying how far it came. One Mac at a time."""
+Usage: secure-unsent.py list <m01> <list.json> | look [<m01>…] (whole) | round [<m01>…] (only the folders with something written in the last two days, as the last look found them, and what is young below them) | every <hours> (a round at all Macs of the store each hour, between 1 and 6 at night the whole look once; a Mac that is not asked is said by name) | settle [<m01>…] (mark what was sent since) | conflicts (only the lists the Macs publish; also part of every round) | compare <files before> <files after> [lines] (what vanished or changed on a Mac between two whole looks, what of it the journals brought, what went back to an earlier text, and what nothing explains) | test. A whole look pauses while the small Macs wait longer than 250 ms for the store (200 ms when it looks at m10 or m15, whose sync opens every journal in every pass; for m21 only while its sync is on), asks again every forty seconds, and ends after half an hour of that, saying how far it came. One Mac at a time."""
 import base64,collections,glob,gzip,hashlib,importlib.util,json,os,re,subprocess,sys,time
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/";LIVE="/Users/ueli/Documents/semio/";HOME=os.path.expanduser("~/.local/share/semio/own-texts-secured/");RECORD=os.path.expanduser("~/.local/share/semio/own-texts-record/")
-STORE="/Users/Shared/semio-store/v1/";MOST=1<<20;SLOW={"m10":.2,"m15":.2,"m21":.2};PATIENCE=45;SINCE=time.mktime((2026,12,29,0,0,0,0,0,-1));SLACK=600
+STORE="/Users/Shared/semio-store/v1/";MOST=1<<20;SLOW={"m10":.2,"m15":.2,"m21":.2};PATIENCE=45;ONCE={};SINCE=time.mktime((2026,12,29,0,0,0,0,0,-1));SLACK=600
 KEY=re.compile(r"(^|/)(\.env[^/]*|\.npmrc|\.netrc|id_rsa|id_ed25519|known_hosts)$|\.(pem|key|p12|pfx|kdbx)$|(credential|password|passwort|secret|token)s?[^/]*\.(json|txt|ya?ml|toml|ini)$",re.I);HELD=re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY|\bghp_[A-Za-z0-9]{30,}|\bgithub_pat_\w{30,}|\bsk-[A-Za-z0-9_-]{30,}|\bAKIA[0-9A-Z]{16}\b|\bxox[bp]-[\w-]{20,}")
 ANSWER=[0,0];LOOKED=[0];INDEX={};RAW={};EVERY={};CLOSED={};MUTE={};YOUNG=2*86400
 def helper(name):
     sys.dont_write_bytecode=True;s=importlib.util.spec_from_file_location(name[:-3].replace("-","_"),T+name);o=importlib.util.module_from_spec(s);s.loader.exec_module(o);return o
 def own():return helper("own-texts.py")
+def limit(m,root=STORE+"origins/"):
+    """🐌️ The seconds of store waiting at which a look at this Mac pauses: the stricter bound of `SLOW` only for a sync that runs. `ONCE` holds an exception allowed for one Mac: its bound and the time until which the look does not give up."""
+    if m in ONCE and time.time()<ONCE[m][1]:return ONCE[m][0]
+    try:off=json.load(open(f"{root}g1-{m}/activity.json")).get("stage")=="sync-paused"
+    except (OSError,ValueError):off=False
+    return .25 if off else SLOW.get(m,.25)
 def journals(root=STORE+"origins"):
     """📜️ Path to the sizes ever put and the time of the last put."""
     out={}
@@ -65,8 +71,8 @@ def walk(m,put,o,before,ask=listing,slow=answers,skip=ignored,only=None,seenfile
     cut=lambda d:d.startswith((".git/",".cache/")) or d in(".git",".cache") or "/.cache/" in d+"/" or "/node_modules/" in "/"+d+"/"
     young=(now or time.time())-YOUNG;hot=set();todo=sorted(d for d in (dirs if only is None else only) if not cut(d));seen=set(todo);deeper=set();found=[];raw={};every={};closed=set();mute=MUTE[m]=[];step=1000;files=folders=silent=late=0
     while todo or deeper:
-        late=late+1 if slow()>SLOW.get(m,.25) else 0
-        if late>=PATIENCE:return found,files,folders,silent,False,hot
+        late=late+1 if slow()>limit(m) else 0
+        if late>=PATIENCE and time.time()>=ONCE.get(m,(0,0))[1]:return found,files,folders,silent,False,hot
         if late:time.sleep(40 if ask is listing else 0);continue
         if not todo:
             x=sorted(d for d in deeper if not cut(d));deeper=set();i=skip(x);closed|=i;todo=[d for d in x if d not in i];continue
@@ -111,7 +117,7 @@ def keep(m,found,o,home=HOME,skip=ignored):
         elif n>MOST:rows.append((p,"",at,n,"NOT SECURED: larger than 1 MiB"+(", live has the same size" if os.path.isfile(LIVE+p) and os.path.getsize(LIVE+p)==n else "")))
         else:read.append((p,n,at,k))
     size={x[0]:x[1] for x in read};got=o.every(m,[x[0] for x in read],lambda p:size[p],o.ask) if read else {}
-    sums={p:s for p,s in (got or {}).items() if s and len(s)==64};sent=o.carried(set(sums.values()))
+    sums={p:s for p,s in (got or {}).items() if s and len(s)==64};sent=o.carried(set(sums.values()),where=o.paths_of(sums.items()))
     for p,n,at,k in read:
         s=sums.get(p)
         if s is None:rows.append((p,"",at,n,"gone meanwhile" if got is not None and p in got and got[p] is None else "NOT SECURED: "+str((got or {}).get(p,"no answer"))));continue
@@ -209,7 +215,7 @@ def settle(o,names,record=RECORD):
     for m in names:
         f=record+"g1-"+m+".tsv"
         if os.path.isfile(f):rows[m]=[l.rstrip("\n").split("\t") for l in open(f,encoding="utf8")]
-    sent=o.carried({c[1] for R in rows.values() for c in R if c[4].startswith("secured")});n={}
+    C={(c[0],c[1]) for R in rows.values() for c in R if c[4].startswith("secured")};sent=o.carried({x for _,x in C},where=o.paths_of(C));n={}
     for m,R in rows.items():
         n[m]=0
         for c in R:
@@ -242,6 +248,8 @@ def main(a):
     if a[0]=="settle":print(time.strftime("%T"),"sent since they were secured:",settle(o,a[1:] or sorted(os.path.basename(f)[3:6] for f in glob.glob(RECORD+"g1-m??.tsv"))),flush=True);return 0
     if a[0]=="list":
         m,found=a[1],[(p,n,t,"new") for t,n,p in json.load(open(a[2],encoding="utf8"))];print(time.strftime("%T"),m,dict(note(m,keep(m,found,o),{"look":"from a list: "+os.path.basename(a[2])},macs=o.macs.left_out())),flush=True);return 0
+    for x in [x for x in a if x.startswith("--once=")]:
+        m,bound,clock=x[7:].split(",");h,n=clock.split(":");d=time.localtime();ONCE[m]=(float(bound),time.mktime((d.tm_year,d.tm_mon,d.tm_mday,int(h),int(n),0,0,0,-1)));a.remove(x)
     if a[0] in("look","round"):
         put=journals()
         for m in a[1:] or o.macs.asked():
@@ -262,7 +270,7 @@ def test():
     import tempfile,types
     assert perhaps("a",5,9e9,{},None)=="new" and perhaps("a",5,0,{"a":[{5},100]},5) is None and perhaps("a",6,0,{"a":[{5},100]},5)=="changed" and perhaps("a",5,SINCE+1e6,{"a":[{5},SINCE]},5)=="changed" and perhaps("a",5,SINCE+100,{"a":[{5},SINCE]},5) is None and perhaps("a",7,0,{},7) is None
     with tempfile.TemporaryDirectory() as d:
-        h=lambda b:hashlib.sha256(b).hexdigest();X={"n/new.md":b"mine","n/sent.md":b"sent","n/.env":b"K=1","n/k.txt":b"ghp_"+b"a"*36,"n/big.bin":b"","n/gen/x.o":b"o"};o=types.SimpleNamespace(TEXTS={},S=d+"/",asked=[]);R=own();R.TEXTS.clear();o.sha=R.sha;o.carried=lambda s:{h(b"sent")}&set(s);o.ask=None
+        h=lambda b:hashlib.sha256(b).hexdigest();X={"n/new.md":b"mine","n/sent.md":b"sent","n/.env":b"K=1","n/k.txt":b"ghp_"+b"a"*36,"n/big.bin":b"","n/gen/x.o":b"o"};o=types.SimpleNamespace(TEXTS={},S=d+"/",asked=[]);R=own();R.TEXTS.clear();o.sha=R.sha;o.paths_of=R.paths_of;o.carried=lambda s,where:{h(b"sent")}&set(s)&set(where);o.ask=None
         def every(m,P,size,one):
             o.asked+=P
             for p in P:R.TEXTS[h(X[p])]=base64.b64encode(X[p])

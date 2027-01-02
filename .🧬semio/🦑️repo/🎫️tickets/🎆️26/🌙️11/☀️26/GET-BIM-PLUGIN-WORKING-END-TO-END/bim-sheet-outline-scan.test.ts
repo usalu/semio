@@ -1,0 +1,4 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+const gen=new URL("./🗑️generated/",import.meta.url),dir=new URL("bim-sheet-outline-scan-stage/",gen),sha=(v:Uint8Array)=>Bun.SHA256.hash(v,"hex");
+test("native scan stage is pinned and carries exact paid, stale and retirement cases",()=>{const reviewBytes=readFileSync(new URL("review.json",dir)),review=JSON.parse(reviewBytes.toString()),row=review.changes[0],source=readFileSync(new URL(row.after,dir));expect(review.baseReviewSha256).toBe("9b1f5bbd5b0c32e7c70e5a073ecca0784f178f1278fbbf1cc3ca2c632ea4af69");expect(sha(source)).toBe(row.after);const text=source.toString();for(const part of ["pub struct SheetOutlineScan", "pub enum SheetOutlineStep", "sheet_scan_rejects_stale_unpaid_and_out_of_order", "sheet_scan_skips_invalid_ids_and_retires_pages", "kind_holding(snapshot, id)", "action_addressable(id)", "self.index.cancel_page()", "self.index.cancel_cursor()"])expect(text).toContain(part)});

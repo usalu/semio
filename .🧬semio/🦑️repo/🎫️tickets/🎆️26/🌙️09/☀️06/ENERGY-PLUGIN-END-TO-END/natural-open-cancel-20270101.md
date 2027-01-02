@@ -1,0 +1,7 @@
+# Natural File Open cancellation inspection
+
+The Shell creates a document-transfer task after a file is selected. Its Tasks window renders an accessible progress bar and a Cancel button; the Shell task dispatcher aborts that transfer controller. Open forwards the signal to routing, the natural-source import and publication. The picked-file flow retains a returned provisional instance, checks the cancellation signal before commit and destroys it on cancellation. Existing publication coverage holds the provisional instance until the commit loan returns.
+
+The mounted `cancel-resolution` neutral case exercises a guest returning a provisional instance after cancellation: the prior revision remains authoritative, the instance is destroyed, the task and single-flight claim are released, and a subsequent Open succeeds. Ajv validates the case against its JSON schema. The focused repo test was submitted and is waiting on capacity; no pass is claimed yet.
+
+This is a controlled flow regression, not a live browser or real Energy parser witness. The Tasks window must be opened by the user. It does not prove that the window stays responsive while the Energy guest performs synchronous decoding, nor does it measure cancel latency or confirm stored revision durability in a real browser. The lower incremental-parser work and real browser witness remain necessary. No production files were modified in this slice.

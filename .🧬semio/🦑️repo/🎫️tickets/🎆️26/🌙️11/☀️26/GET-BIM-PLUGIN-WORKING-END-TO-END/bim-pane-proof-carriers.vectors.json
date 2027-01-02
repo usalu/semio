@@ -1,0 +1,47 @@
+[
+  {
+    "name": "silence",
+    "carrier": null,
+    "quiet": true
+  },
+  {
+    "name": "unchanged receipt with no patch",
+    "carrier": {
+      "tag": "unchanged",
+      "val": {
+        "revision": 8
+      }
+    },
+    "quiet": false
+  },
+  {
+    "name": "pending refresh",
+    "carrier": {
+      "tag": "pending",
+      "val": {
+        "refreshId": 9
+      }
+    },
+    "quiet": false
+  },
+  {
+    "name": "rejected refresh",
+    "carrier": {
+      "tag": "rejected",
+      "val": {
+        "refreshId": 9
+      }
+    },
+    "quiet": false
+  },
+  {
+    "name": "changed patch receipt",
+    "carrier": {
+      "tag": "refreshed",
+      "val": {
+        "revision": 9
+      }
+    },
+    "quiet": false
+  }
+]

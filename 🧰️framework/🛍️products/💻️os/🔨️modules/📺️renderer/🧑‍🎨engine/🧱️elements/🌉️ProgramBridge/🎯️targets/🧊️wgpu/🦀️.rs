@@ -77,7 +77,7 @@ pub use landed::{LandedReceipt, LandedReceiptBatch};
 #[path = "🌉️program-bridge-entry/🦀️.rs"]
 mod program_bridge_entry;
 #[cfg(target_arch = "wasm32")]
-pub use program_bridge_entry::{BrowserNaturalControl, BrowserNaturalRange};
+pub use program_bridge_entry::{BrowserNaturalControl, BrowserNaturalRange, BrowserNaturalFrontier, BrowserPreparedNaturalSave};
 #[cfg(not(target_arch = "wasm32"))]
 pub use program_bridge_entry::{
     inspect_native_staged_body, native_command_needs_custody, NativeOperationWitness,

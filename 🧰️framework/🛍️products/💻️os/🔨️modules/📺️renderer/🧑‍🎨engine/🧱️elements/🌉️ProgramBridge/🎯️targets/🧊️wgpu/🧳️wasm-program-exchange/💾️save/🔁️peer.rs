@@ -23,7 +23,7 @@ impl driver::NativeMediaPeer for SavePeer<'_> {
 pub async fn save_media(
     client: &KernelClient, owner: &AppDocumentIdentity, declaration: &super::NativeMediaDeclaration,
     selection: Option<&super::super::native_handle_doors::ProgramMediaPlaybackResource>, path: &std::path::Path,
-    cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
+    archive_member: Option<&str>, cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
 ) -> Result<driver::NativeSaveOutcome, ProgramFault> {
     use driver::NativeMediaPeer;
     let mut peer = SavePeer { client, instance: owner.app_instance_id };
@@ -33,6 +33,10 @@ pub async fn save_media(
     let format = driver::NativeMediaFormat { port: &declaration.port, kind: &declaration.format_kind,
         mime: &declaration.mime, media_type: declaration.media_type, reference: declaration.reference, variant: declaration.variant() };
     let duration = std::time::Duration::from_secs(120);
+    if archive_member.is_some() && (selection.is_some() || !declaration.reference || declaration.reference_only
+        || declaration.port != semio_framework::NATURAL_FILE_PORT_ID) {
+        return Err("ZIP Save requires a declared streamed natural file".into());
+    }
     if declaration.reference_only {
         if selection.is_some() { return Err("Save selection requires a byte output".into()); }
         let deadline = std::time::Instant::now().checked_add(duration).ok_or("invalid Save duration")?;
@@ -48,7 +52,11 @@ pub async fn save_media(
         revision: resource.revision, generation: resource.generation, variant: resource.variant,
         window_id: resource.window_id.as_deref(), window_config_generation: resource.window_config_generation,
     });
-    driver::save(&mut peer, owner, &format, selection.as_ref(), driver::SaveDestination::File(path), duration, cancelled, progress).await
+    let destination = match archive_member {
+        Some(member) => driver::SaveDestination::Zip { path, member },
+        None => driver::SaveDestination::File(path),
+    };
+    driver::save(&mut peer, owner, &format, selection.as_ref(), destination, duration, cancelled, progress).await
 }
 
 /// 🎧 Captures one selected playback export after its document authority is rechecked.

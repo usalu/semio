@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "duplicate",
+      "json": "{\"x\":true,\"x\":false}",
+      "oracleValid": true,
+      "error": "duplicate"
+    },
+    {
+      "name": "bad-unicode",
+      "json": "[\"\\uD80X\"]",
+      "oracleValid": false,
+      "error": "unicode"
+    },
+    {
+      "name": "unterminated",
+      "json": "[\"unterminated",
+      "oracleValid": false,
+      "error": "eof"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Checked replay for parametric run authority
+
+The journal folds canonical, size-bounded input before the detached tool factory can issue an execution ticket. The queue checks the replayed transition against its current entry. The grammar requires one initial queue or discard record and refuses appended resets, stale position, transitions without an existing binding, incomplete starts and noncanonical values. A continuation must request its new baseline before any other transition. The existing saved summary ignores damage for display and skips any late reset. Both readers limit plan allocation to 16 runs and three settings per run. A malformed target is no longer treated as a request to vary all entities.
+
+The independent SQLite state model and Ajv fixture cover expected first and later requests, continuation, binding, kept discard identity, stale indices, malformed shapes and both admission limits. The focused set passed 48 tests and 901 assertions in `20270101T115208349Z-3190-hentf8`. Native replay laws use the same schema-backed fixture and still need execution. The test-inclusive planning, Results and session source closures passed in `20270101T114914162Z-99493-o21cwl` before the small cost-basis follow-up.
+
+The checked replay result is one input to the detached factory. A mounted tool also needs original start or rebuild authority and paid window/config custody. [Window factory handoff](parametric-factory.md) · [Independent source review](parametric-checked-journal-review-1148.md)

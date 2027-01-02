@@ -42,7 +42,7 @@ pub use admission_and_claim::{
 #[path = "📄️typed-result/🦀️.rs"]
 mod typed_result_and_exchange;
 pub use typed_result_and_exchange::{
-    ExchangeOutcome, ExchangeSurfaceDocument, KernelOutcome, ResponseSlot, ResponseState, TypedOperationResultPage,
+    ExchangeOutcome, ExchangeSurfaceDocument, KernelOutcome, TypedOperationResultPage,
     TypedOperationResultToken, TYPED_OPERATION_RESULT_PAGE_BYTES,
 };
 

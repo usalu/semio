@@ -1,0 +1,18 @@
+{
+  "batchId": 17,
+  "editId": "group",
+  "ids": [
+    "exact-a",
+    "exact-b"
+  ],
+  "bytes": 9,
+  "messages": 2,
+  "stages": [
+    "Persisted",
+    {
+      "Applied": {
+        "outcome": "Accepted"
+      }
+    }
+  ]
+}

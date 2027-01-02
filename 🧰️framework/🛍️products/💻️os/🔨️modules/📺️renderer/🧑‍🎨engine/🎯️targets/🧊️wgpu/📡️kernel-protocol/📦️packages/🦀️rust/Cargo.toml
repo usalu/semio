@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-plugin-host/native-range-testkit"]
+testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-plugin-host/native-range-testkit", "semio-renderer-wgpu-host-plumbing/testkit"]
 
 [dependencies]
 semio-ui-contract-validation = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust" }

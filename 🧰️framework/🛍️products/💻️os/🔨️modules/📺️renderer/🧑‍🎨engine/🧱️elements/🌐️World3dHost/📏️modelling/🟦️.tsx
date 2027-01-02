@@ -1,7 +1,7 @@
 import type { WorldFloatBuffer, WorldIndexBuffer } from "../🔭️scene-schema/🟦️.ts";
 import { syncWorld3dSectionStencilPass, world3dSectionStencilPass } from "./section-source-stencil";
-import { world3dSectionInstancedOpacity, world3dSectionSourceOpacity } from "./section-uniform-opacity";
-import { World3dTranslucentSectionCaps } from "./section-translucent-caps";
+import { world3dSectionInstancedOpacity, world3dSectionSourceOpacity } from "./section-uniform-opacity.ts";
+import { world3dSharedSectionCapBlend, World3dTranslucentSectionCaps } from "./section-translucent-caps.ts";
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 // #region 🧲️Header
@@ -818,7 +818,8 @@ function world3dHasOtherTransparentObjects(object: Object3D, sources: ReadonlySe
   return object.children.some((child) => world3dHasOtherTransparentObjects(child, sources, overlay));
 }
 
-function world3dTranslucentSectionPlan(solids: readonly Mesh[], scene: Object3D, overlay: Object3D, onPending: () => void) {
+/** 🫥️ Plans the caps of translucent solids; a solid faded out completely joins the plan without a cap. */
+export function world3dTranslucentSectionPlan(solids: readonly Mesh[], scene: Object3D, overlay: Object3D, onPending: () => void) {
   const sources = new Set<Mesh>();
   const entries: { source: Mesh; opacity: number }[] = [];
   for (const source of solids) {
@@ -855,6 +856,7 @@ export function World3dSectionClip({ section, groupRef, capHex, outlineHex, exte
     return () => setEvents({ filter: previous });
   }, [get, groupRef, plane, setEvents]);
   const hasCap = Boolean(section.cap);
+  const capOpacity = section.cap?.opacity ?? 1;
   const caps = useMemo(() => hasCap ? { stencils: new World3dSectionCapStencils(renderPlane), translucent: new World3dTranslucentSectionCaps(renderPlane) } : null, [hasCap, renderPlane]);
   const capRef = useRef<Mesh | null>(null);
   const cameraVector = useMemo(() => new Vector3(), []);
@@ -903,8 +905,9 @@ export function World3dSectionClip({ section, groupRef, capHex, outlineHex, exte
     }
     const solids = sectionSolidMeshes(root, clippingPlanes);
     const cap = capRef.current;
-    const plan = cap ? world3dTranslucentSectionPlan(solids, scene, caps.translucent.group, invalidate) : undefined;
-    caps.stencils.syncParticipants(solids, plan?.sources);
+    const plan = cap && capOpacity > 0 ? world3dTranslucentSectionPlan(solids, scene, caps.translucent.group, invalidate) : undefined;
+    if (capOpacity > 0) caps.stencils.syncParticipants(solids, plan?.sources);
+    else caps.stencils.clear();
     if (cap) {
       cap.visible = caps.stencils.count > 0;
       if (plan) {
@@ -947,7 +950,7 @@ export function World3dSectionClip({ section, groupRef, capHex, outlineHex, exte
     <primitive object={caps.translucent.group} dispose={null} />
     <mesh ref={capRef} position={origin} quaternion={orientation} renderOrder={2} raycast={() => null} userData={{ world3dSectionExempt: true, world3dSectionCap: true }} onAfterRender={(renderer: { clearStencil: () => void }) => renderer.clearStencil()}>
       <planeGeometry args={[extent * 2, extent * 2]} />
-      <meshBasicMaterial color={capHex ?? "#808080"} side={DoubleSide} forceSinglePass stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
+      <meshBasicMaterial key={capOpacity === 1 ? "solid" : "blended"} color={capHex ?? "#808080"} {...world3dSharedSectionCapBlend(capOpacity)} side={DoubleSide} forceSinglePass stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
     </mesh>
     <lineSegments ref={outlineRef} frustumCulled={false} renderOrder={3} raycast={() => null} userData={{ world3dSectionExempt: true }}>
       <lineBasicMaterial color={outlineHex} />

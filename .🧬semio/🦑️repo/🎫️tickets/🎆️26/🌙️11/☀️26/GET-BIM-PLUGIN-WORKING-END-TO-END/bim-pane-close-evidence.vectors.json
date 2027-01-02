@@ -1,0 +1,37 @@
+[
+  {
+    "applied": true,
+    "control": true,
+    "census": true,
+    "current": true,
+    "ok": true
+  },
+  {
+    "applied": false,
+    "control": true,
+    "census": true,
+    "current": true,
+    "ok": false
+  },
+  {
+    "applied": true,
+    "control": false,
+    "census": true,
+    "current": true,
+    "ok": false
+  },
+  {
+    "applied": true,
+    "control": true,
+    "census": false,
+    "current": true,
+    "ok": false
+  },
+  {
+    "applied": true,
+    "control": true,
+    "census": true,
+    "current": false,
+    "ok": false
+  }
+]

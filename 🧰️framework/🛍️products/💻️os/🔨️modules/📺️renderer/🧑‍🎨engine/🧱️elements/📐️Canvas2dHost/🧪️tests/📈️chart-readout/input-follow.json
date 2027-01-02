@@ -1,0 +1,71 @@
+[
+  {
+    "event": "focus",
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "event": "key",
+    "key": "ArrowRight",
+    "expected": [
+      0,
+      1
+    ]
+  },
+  {
+    "event": "hover",
+    "pointer": 0,
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "event": "leave",
+    "expected": [
+      0,
+      1
+    ]
+  },
+  {
+    "event": "hover",
+    "pointer": 1,
+    "expected": [
+      1,
+      1
+    ]
+  },
+  {
+    "event": "key",
+    "key": "ArrowRight",
+    "expected": [
+      1,
+      2
+    ]
+  },
+  {
+    "event": "tap",
+    "pointer": 0,
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "event": "hover",
+    "pointer": 1,
+    "expected": [
+      1,
+      1
+    ]
+  },
+  {
+    "event": "leave",
+    "expected": [
+      0,
+      0
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "rows": [
+    [
+      "src/a",
+      "1",
+      "1",
+      "1",
+      false,
+      null
+    ],
+    [
+      "src/b",
+      "2",
+      "2",
+      "2",
+      true,
+      null
+    ],
+    [
+      "src/a",
+      "3",
+      "3",
+      "3",
+      false,
+      null
+    ],
+    [
+      ".cargo/config",
+      "4",
+      "4",
+      "4",
+      false,
+      null
+    ],
+    [
+      "src/b",
+      "5",
+      "5",
+      "5",
+      false,
+      null
+    ]
+  ],
+  "expected": [
+    "src/a",
+    "src/b",
+    ".cargo/config"
+  ]
+}

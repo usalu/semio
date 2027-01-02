@@ -1,0 +1,7 @@
+# Capacity service custody at 11:51
+
+Repository capacity showed nine live interactive-service grants: 38470, 38130, 26526, 40548, 31610, 26028, 25574, 31448 and 31952. Each is a Bun `dev mcp stdio os` process with a live repository launcher parent and Codex app-server 40295 as the next ancestor; each also has a live termination-reaper child. The grant reservation was 300 MB each except 40548 at 476 MB. These are point-in-time observations and do not establish that any service has lost its client.
+
+The official pure read-only `scanLeakedProcessesV1` with real observation ports returned 15 trees in run 20270101T115153201Z-2627-xvp9zl. It kept the eight newer service trees as owner-alive and 40548 as granted. The collector decision table also protects granted trees before permitting a capacity-stranded verdict. No signed fleet collection request was sent.
+
+The scan marked two other trees, 24325 and 53027, removable as capacity-stranded, about 122 MB and 127 MB resident respectively. They are old energy test-rust process trees, with capacity-waiting Cargo descendants 29015 and 55331 and ancestors ultimately reparented to launchd. Scheduler records still describe separate energy test jobs; the scan's capacity-stranded result does not prove that the originating session or user's work is abandoned. They are not established as this task's reclaimable work. No process, session, user work, grant, or service was changed or terminated.

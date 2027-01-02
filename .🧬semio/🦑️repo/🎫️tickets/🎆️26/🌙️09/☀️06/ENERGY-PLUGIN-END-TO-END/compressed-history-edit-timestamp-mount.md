@@ -1,0 +1,7 @@
+# Compressed edit identity-to-timestamp ownership
+
+The private retained compressed edit prefix now advances beyond the first identifier: after transferring its actual String, it funds the identity child's complete closure, opens the authenticated timestamp owner from that exact consumed frontier, drives its real native text field, transfers the timestamp and preserves the next payload position. Cancellation owns whichever child is present and closes it before parent metadata. The timestamp limit is supplied at prefix construction.
+
+The native compressed edit law now uses the same prefix owner for identity and timestamp, verifies both values and exact frontiers, and retains the earlier cancellation law. It is not compiled or run; no native queue was retried because the coordinator reports unchanged constrained capacity. Python zlib plus datetime independently verified the same complete fixture in run 20270101T050448503Z-1106-toorvh. Current Rust grammar passed run 20270101T051606557Z-25020-avtoep and test-inclusive source admission passed run 20270101T051606557Z-25019-i85mdo.
+
+This is an actual private parent-child integration inside the Deflate owner, not the public retained file or edit reader. It stops after the first timestamp; actor, remaining fields, arbitrary identity forms, malformed fault settlement and full runtime custody remain unproved. Compressed semantic admission remains refused. The door runtime is also intentionally gated because its paged state and solver/result integration are not complete or natively verified.

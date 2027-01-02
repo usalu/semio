@@ -1,0 +1,15 @@
+{
+  "accept": ".obj,.mtl",
+  "files": [
+    {
+      "name": "shape.obj",
+      "mime": "model/obj",
+      "contents": "abc"
+    },
+    {
+      "name": "shape.mtl",
+      "mime": "text/plain",
+      "contents": "xyz"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Worker action reservation boundary
+
+The staged standalone boundary binds an activation owner and a per-action owner, checks the receiver's exact mount and paint revision, and records the admitted action synchronously before returning. Receiver close synchronously revokes admission, then drains the admitted actions and the separately supplied typed custody barrier. A rejected or no-job action releases its hold; once a typed operation starts, only the constructor-supplied settlement function can release it. A failed settlement retains the hold and supports retry. Reopening the same window cannot admit an old paint. Other windows remain independent.
+
+The language-neutral vectors are compared with SQLite. The standalone tests passed 3 tests and 22 assertions in run 20270101T061227622Z-55812-o8yr6n. The test drives the staged receiver and simulated terminal/reply custody, not the complete Worker pipeline.
+
+This is a tested boundary, not a production source layer. Integration must supply the actual activation owner and immutable per-action owner, invoke reserve before any asynchronous dispatch, forward every started operation to the existing exact completion registry, and call noJob only after proving that no operation started. The receiver's paint must itself come from an authenticated Worker paint publication. The existing disabled capability and unavailable settlement callback remain unchanged. No live source was edited.

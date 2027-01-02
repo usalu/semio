@@ -1,0 +1,157 @@
+{
+  "cases": [
+    {
+      "name": "running",
+      "state": "Running",
+      "phase": "constructing",
+      "allow": true
+    },
+    {
+      "name": "paused",
+      "state": "Paused",
+      "phase": "done",
+      "allow": true
+    },
+    {
+      "name": "complete",
+      "state": "Complete",
+      "phase": "done",
+      "allow": true
+    },
+    {
+      "name": "starting",
+      "state": "Starting",
+      "phase": "constructing",
+      "allow": false
+    },
+    {
+      "name": "finalizing",
+      "state": "Finalizing",
+      "phase": "done",
+      "allow": false
+    },
+    {
+      "name": "aborting",
+      "state": "Aborting",
+      "phase": "done",
+      "allow": false
+    },
+    {
+      "name": "wrong-tool",
+      "state": "Running",
+      "phase": "done",
+      "tool": "fill-curve",
+      "allow": false
+    },
+    {
+      "name": "old-generation",
+      "state": "Running",
+      "phase": "done",
+      "payloadGeneration": 2,
+      "allow": false
+    },
+    {
+      "name": "different-run",
+      "state": "Running",
+      "phase": "done",
+      "payloadRun": 8,
+      "allow": false
+    },
+    {
+      "name": "old-revision",
+      "state": "Running",
+      "phase": "done",
+      "payloadRevision": 2,
+      "allow": false
+    },
+    {
+      "name": "wrong-head",
+      "state": "Running",
+      "phase": "done",
+      "expectedRevision": 2,
+      "allow": false
+    },
+    {
+      "name": "wrong-frame",
+      "state": "Running",
+      "phase": "done",
+      "frameRevision": 2,
+      "allow": false
+    },
+    {
+      "name": "incomplete",
+      "state": "Running",
+      "phase": "done",
+      "complete": false,
+      "allow": false
+    },
+    {
+      "name": "held-plan",
+      "state": "Running",
+      "phase": "done",
+      "provisional": true,
+      "allow": false
+    },
+    {
+      "name": "preparing",
+      "state": "Running",
+      "phase": "preparing",
+      "allow": false
+    },
+    {
+      "name": "warming",
+      "state": "Running",
+      "phase": "warming",
+      "allow": false
+    },
+    {
+      "name": "missing-linear",
+      "state": "Running",
+      "phase": "done",
+      "linear": false,
+      "allow": false
+    }
+  ],
+  "members": [
+    {
+      "name": "current-complete-result",
+      "allow": true
+    },
+    {
+      "name": "wrong-revision",
+      "sourceByte": 2,
+      "allow": false
+    },
+    {
+      "name": "short-revision",
+      "sourceLength": 31,
+      "allow": false
+    },
+    {
+      "name": "bad-byte",
+      "sourceByte": 257,
+      "allow": false
+    },
+    {
+      "name": "missing-provisional",
+      "provisional": null,
+      "allow": false
+    },
+    {
+      "name": "retained-is-not-actual",
+      "result": null,
+      "retainedLinear": {},
+      "allow": false
+    },
+    {
+      "name": "actual-must-be-object",
+      "result": [],
+      "allow": false
+    },
+    {
+      "name": "warming-is-not-actual",
+      "phase": "warming",
+      "allow": false
+    }
+  ]
+}

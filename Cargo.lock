@@ -20188,6 +20188,7 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-window-config-contract",
  "serde_json",
 ]
 
@@ -21113,6 +21114,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-actor",
  "semio-framework-async",
+ "semio-framework-async-macros",
  "semio-framework-job",
  "semio-framework-trace",
  "semio-framework-value",
@@ -26563,7 +26565,9 @@ dependencies = [
  "semio-framework",
  "semio-framework-async-macros",
  "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
  "semio-framework-tool-run",
  "semio-framework-trace",
  "semio-framework-value",
@@ -27606,8 +27610,10 @@ dependencies = [
 name = "semio-renderer-wgpu-host-plumbing"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-actor",
  "semio-framework-async",
+ "semio-framework-async-slots",
  "semio-framework-blob-folder",
  "semio-framework-job",
  "semio-framework-job-payload",
@@ -27615,6 +27621,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-os-infinite-world-scene",
+ "semio-os-kernel",
  "semio-os-services-native-io",
  "semio-plugin-guest-contract",
  "semio-renderer-wgpu-browser-output",
@@ -27624,6 +27631,7 @@ dependencies = [
  "semio-renderer-wgpu-native-archive",
  "semio-renderer-wgpu-render-snapshot",
  "semio-renderer-wgpu-surface-lane",
+ "semio-ui-contract",
  "semio-ui-render",
  "semio-ui-wgpu-input",
  "serde",
@@ -27891,9 +27899,11 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-slots",
  "semio-framework-job",
+ "semio-framework-value",
  "semio-renderer-wgpu-kernel-protocol",
  "semio-ui-contract",
  "semio-ui-contract-validation",
+ "serde_json",
 ]
 
 [[package]]
@@ -28109,6 +28119,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-actor",
  "semio-framework-async",
+ "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-job",
@@ -28146,6 +28157,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-deflate",
  "semio-framework-dsl-record",
  "semio-framework-job",
  "semio-framework-pack-json",

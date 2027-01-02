@@ -41,7 +41,7 @@ export async function projectLocalSiteStartupV1(sources:readonly Source[],artifa
   }
  }
  if(!rows.length)throw Error("Nonempty startup inventory required");
- return Object.freeze(rows);
+ return Object.freeze(rows.sort((left,right)=>Buffer.from(left.path).compare(Buffer.from(right.path))));
 }
 
 /** 🔐️ Verifies held startup output against the Vite artifact before release packing. */
@@ -51,10 +51,11 @@ export function verifyLocalSiteStartupV1(rows:readonly LocalSiteStartupRowV1[],a
  return rows.map(row=>row.path);
 }
 
-/** 📦️ Requires every witnessed startup file and core to remain in the release startup set. */
+/** 📦️ Requires every witnessed startup file and core to remain in the release startup set; a loader whose raw cores the release renames keeps its path, not its bytes. */
 export function verifyPublishedLocalSiteStartupV1(rows:readonly LocalSiteStartupRowV1[],cores:readonly Readonly<{path:string;bytes:number;sha256:string}>[],files:readonly ReleaseRow[]):void {
  const index=new Map(files.map(file=>[file.path,file]));
  if(!rows.length||index.size!==files.length)throw Error("Exact published startup inventory required");
- for(const row of rows){const file=index.get(path(row.path));if(!file||!file.start||file.bytes!==row.bytes||file.sha256!==row.sha256)throw Error("Published startup differs: "+row.path);}
+ const rewritten=new Set(cores.filter(core=>browserCoreName.test(core.path)).map(core=>core.path.replace(browserCoreName,".js")));
+ for(const row of rows){const file=index.get(path(row.path));if(!file||!file.start||!rewritten.has(row.path)&&(file.bytes!==row.bytes||file.sha256!==row.sha256))throw Error("Published startup differs: "+row.path);}
  for(const core of cores){const name=path(core.path), published=browserCoreName.test(name)?name.replace(/\.wasm$/u,"-"+core.sha256.slice(0,16)+".wasm.gz.bin"):name;const file=index.get(published);if(!file||!file.start||file.content?.bytes!==core.bytes||file.content?.sha256!==core.sha256)throw Error("Published startup core differs: "+name);}
 }

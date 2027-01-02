@@ -5,6 +5,7 @@ use super::*;
 impl ShardLoop {
     pub async fn new(runtime: Arc<GuestRuntimes>, transport: ShardTransports, identity_issuer:OriginalShardIdentityIssuer) -> Self {
         Self {
+            exact_close: None,
             fixed_native_range: Default::default(),
             identity_issuer,
             #[cfg(any(test, feature = "testkit"))]

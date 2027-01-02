@@ -7,7 +7,7 @@ use crate::expression::{finite, Expression, MAXIMUM_DEPTH};
 use crate::model::{PatternGraph, Rule};
 
 /// 🚨️ Whether a diagnostic stops a run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub enum Severity {
     Error,
@@ -15,7 +15,7 @@ pub enum Severity {
 }
 
 /// 🔖️ What is wrong.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 #[value(rename_all = "kebab-case")]
 pub enum DiagnosticCode {
     DuplicateId,
@@ -38,7 +38,7 @@ pub enum DiagnosticCode {
 }
 
 /// 📋️ One finding and the variable or id it concerns.
-#[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue)]
+#[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue, semio_framework_value_derive::RetireOwned)]
 pub struct Diagnostic {
     pub code: DiagnosticCode,
     #[value(default, skip_serializing_if = "Option::is_none")]

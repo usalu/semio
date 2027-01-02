@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "stage",
+          "prepared",
+          "job",
+          "commitAccepted",
+          "afterCommitPrepared",
+          "afterCommitJob",
+          "afterClose"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "pre-reply",
+              "post-reply"
+            ]
+          },
+          "commitAccepted": {
+            "type": "boolean"
+          },
+          "prepared": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "job": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "afterCommitPrepared": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "afterCommitJob": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "afterClose": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "oversized UTF-8 SVG keeps the original file",
+    "textBound": 6,
+    "files": [
+      {
+        "name": "large.svg",
+        "mime": "image/svg+xml",
+        "text": "<svg>\u00e4</svg>",
+        "materializes": false
+      }
+    ],
+    "steps": [
+      "import"
+    ]
+  },
+  {
+    "name": "UTF-8 BOM is excluded from inline markup",
+    "textBound": 6,
+    "files": [
+      {
+        "name": "bom.svg",
+        "mime": "image/svg+xml",
+        "text": "\ufeff<svg/>",
+        "materializes": true
+      }
+    ],
+    "steps": [
+      "paste"
+    ]
+  },
+  {
+    "name": "PNG expansion alone exceeds the inline budget",
+    "textBound": 8,
+    "files": [
+      {
+        "name": "one.png",
+        "mime": "image/png",
+        "bytes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "materializes": false
+      },
+      {
+        "name": "two.png",
+        "mime": "image/png",
+        "bytes": [
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "materializes": false
+      }
+    ],
+    "steps": [
+      "import",
+      "import"
+    ]
+  }
+]

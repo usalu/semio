@@ -54,7 +54,7 @@ function holdSourceRevision(core: ShellCoreAfterShellUriAndDocuments, session: A
 }
 
 /** 📮️ Runs an action through the hub-mounted browser actor and maps a rejection to a typed refusal. */
-export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq, inputOrigin, applied, refusalReasonForError, core, refuse, propagateFailure, operationLifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
+export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputWindowIsCurrent, inputSeq, inputOrigin, applied, refusalReasonForError, core, refuse, propagateFailure, operationLifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
   readonly directBrowserActor: ReturnType<ShellCoreAfterShellUriAndDocuments["directBrowserActorForSession"]>;
   readonly targetSession: ActiveSession;
   readonly dispatchViewState: NonNullable<ReturnType<typeof hostArmedViewContext>>;
@@ -62,6 +62,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
   readonly dispatchExtraInstances: readonly { readonly id: string; readonly windowKindId: string; }[];
   readonly dispatchWindowId: string | undefined;
   readonly expectedDocumentRevision?: string;
+  readonly inputWindowIsCurrent?: () => boolean;
   readonly inputSeq: number;
   readonly inputOrigin: InputOriginV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
@@ -81,6 +82,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
     const gesture = (action.args as Readonly<{ [GESTURE_WATCH_V1]?: GestureWatchV1 }> | null | undefined)?.[GESTURE_WATCH_V1];
     const observeGesture = gesture !== undefined && operationLifecycle !== undefined;
     for (let attempt = 0; ; attempt += 1) try {
+      if (inputWindowIsCurrent?.() === false) return refuse("owner-mismatch", "input window was replaced");
       const typedArgs = publishedPackArgs(action.args);
       const typedAction = typedArgs ? { ...action, args: typedArgs } : action;
       const result = await dispatchDirectBrowserActorCommand(
@@ -219,7 +221,7 @@ async function enterStaleLane(session: ActiveSession): Promise<() => void> {
 }
 
 /** 🎬️ Runs an action through the program handler, applies its history patch and host effects and settles the ledger entry. */
-export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, refusalReasonForError, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "sessionWorkRef" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "historyStore" | "refreshHistorySnapshot" | "applyHostEffects" | "observeLocalInteraction" | "awaitOperationSettle" | "uiTerminologyRef" | "uiLocale" | "dropForSealedInstance" | "dropForRetiredInstance"> & {
+export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputWindowIsCurrent, entry, actionOwner, lifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, refusalReasonForError, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "sessionWorkRef" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "historyStore" | "refreshHistorySnapshot" | "applyHostEffects" | "observeLocalInteraction" | "awaitOperationSettle" | "uiTerminologyRef" | "uiLocale" | "dropForSealedInstance" | "dropForRetiredInstance"> & {
   readonly targetSession: ActiveSession;
   readonly plugin: ShellCoreAfterShellUriAndDocuments["loadedPlugins"][number]["handle"];
   readonly dispatchViewState: NonNullable<ReturnType<typeof hostArmedViewContext>>;
@@ -227,6 +229,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   readonly dispatchExtraInstances: readonly { readonly id: string; readonly windowKindId: string; }[];
   readonly dispatchWindowId: string | undefined;
   readonly expectedDocumentRevision?: string;
+  readonly inputWindowIsCurrent?: () => boolean;
   readonly entry: ReturnType<ShellCoreAfterShellUriAndDocuments["inputLedgerRef"]["current"]["issue"]>;
   readonly actionOwner: ReturnType<ShellCoreAfterShellUriAndDocuments["captureEffectOwner"]>;
   readonly lifecycle: ActionDispatchLifecycleV1 | undefined;
@@ -287,6 +290,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         current: () => isCurrentEffectOwner(actionOwner),
         subscribe: listener => plugin.subscribeOperationCompletions(targetSession.instanceId, listener),
       });
+      if (inputWindowIsCurrent?.() === false) return refuse("owner-mismatch", "input window was replaced");
       const rowsBefore = historyRows();
       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       if (entry.provenance.origin === "user" && action.action !== "canvasPointerMove" && action.action !== "setCamera") atWork = busySignV1.begin();
@@ -318,7 +322,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         lifecycle?.started({ operationId: startedOperation.operationId, generation: startedOperation.generation, cancel });
       }
       applyHistoryPatch(response.historyPatch, false, { pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
-      applyLeftoverInteractionView(response.output, hostWindowId, targetSession);
+      if (inputWindowIsCurrent?.() !== false) applyLeftoverInteractionView(response.output, hostWindowId, targetSession);
       const rejectedNotice = historyOutputNoticeV1(response.output, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount);
       if (rejectedNotice !== null) core.showTransientNotice(rejectedNotice.text, rejectedNotice.kind, rejectedNotice.code);
       const ignoredRefusal = historySilentRefusalOfOutputV1(response.output);

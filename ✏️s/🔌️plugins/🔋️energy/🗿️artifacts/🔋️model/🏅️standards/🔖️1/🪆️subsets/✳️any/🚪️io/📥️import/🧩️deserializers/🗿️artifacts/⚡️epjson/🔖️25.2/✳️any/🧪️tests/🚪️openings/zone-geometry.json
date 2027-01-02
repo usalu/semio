@@ -1,0 +1,347 @@
+{
+  "epjson": {
+    "Building": {
+      "Gains geometry": {}
+    },
+    "Zone": {
+      "Base": {},
+      "Base_Space": {
+        "volume": 42
+      },
+      "Commons": {
+        "volume": 15
+      }
+    },
+    "Space": {
+      "Base office": {
+        "zone_name": "Base"
+      },
+      "Annex room": {
+        "zone_name": "Base_Space",
+        "floor_area": 11
+      },
+      "Commons A": {
+        "zone_name": "Commons"
+      },
+      "Commons B": {
+        "zone_name": "Commons"
+      }
+    },
+    "ZoneList": {
+      "Selected zones": {
+        "zones": [
+          {
+            "zone_name": "Base"
+          },
+          {
+            "zone_name": "Commons"
+          }
+        ]
+      }
+    },
+    "Material:NoMass": {
+      "Simple Board": {
+        "thermal_resistance": 0.1
+      }
+    },
+    "Construction": {
+      "Envelope": {
+        "outside_layer": "Simple Board"
+      }
+    },
+    "BuildingSurface:Detailed": {
+      "Floor": {
+        "surface_type": "Floor",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          }
+        ]
+      },
+      "Roof": {
+        "surface_type": "Roof",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          }
+        ]
+      },
+      "South": {
+        "surface_type": "Wall",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          }
+        ]
+      },
+      "North": {
+        "surface_type": "Wall",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          }
+        ]
+      },
+      "West": {
+        "surface_type": "Wall",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          }
+        ]
+      },
+      "East": {
+        "surface_type": "Wall",
+        "construction_name": "Envelope",
+        "zone_name": "Base",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 3,
+            "vertex_z_coordinate": 2
+          },
+          {
+            "vertex_x_coordinate": 4,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 2
+          }
+        ]
+      }
+    },
+    "Schedule:Constant": {
+      "On": {
+        "hourly_value": 1
+      },
+      "Activity": {
+        "hourly_value": 100
+      },
+      "Heat": {
+        "hourly_value": 20
+      },
+      "Cool": {
+        "hourly_value": 26
+      }
+    },
+    "People": {
+      "Office count": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Base office",
+        "number_of_people_schedule_name": "On",
+        "activity_level_schedule_name": "Activity",
+        "number_of_people_calculation_method": "People",
+        "number_of_people": 3,
+        "sensible_heat_fraction": 0.6
+      },
+      "Additional density": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Base",
+        "number_of_people_schedule_name": "On",
+        "activity_level_schedule_name": "Activity",
+        "number_of_people_calculation_method": "People/Area",
+        "people_per_floor_area": 0.1,
+        "sensible_heat_fraction": 0.6
+      }
+    },
+    "Lights": {
+      "Alias total": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "bAsE_sPaCe",
+        "schedule_name": "On",
+        "design_level_calculation_method": "LightingLevel",
+        "lighting_level": 120
+      },
+      "Missing floor": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Commons",
+        "schedule_name": "On",
+        "design_level_calculation_method": "LightingLevel",
+        "lighting_level": 40
+      }
+    },
+    "ElectricEquipment": {
+      "People plugs": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Selected zones",
+        "schedule_name": "On",
+        "design_level_calculation_method": "Watts/Person",
+        "watts_per_person": 8
+      }
+    },
+    "ThermostatSetpoint:DualSetpoint": {
+      "DUAL": {
+        "heating_setpoint_temperature_schedule_name": "Heat",
+        "cooling_setpoint_temperature_schedule_name": "Cool"
+      },
+      "dual": {
+        "heating_setpoint_temperature_schedule_name": "Unknown",
+        "cooling_setpoint_temperature_schedule_name": "Unknown"
+      }
+    },
+    "ZoneControl:Thermostat": {
+      "Control": {
+        "zone_or_zonelist_name": "bAsE_sPaCe",
+        "control_1_name": "DuAl"
+      }
+    },
+    "ZoneHVAC:IdealLoadsAirSystem": {
+      "SYSTEM": {
+        "heating_limit": "LimitCapacity",
+        "maximum_sensible_heating_capacity": 3400
+      },
+      "system": {
+        "heating_limit": "LimitCapacity",
+        "maximum_sensible_heating_capacity": 1900
+      }
+    },
+    "ZoneHVAC:EquipmentList": {
+      "LIST": {
+        "equipment": [
+          {
+            "zone_equipment_object_type": "ZoneHVAC:IdealLoadsAirSystem",
+            "zone_equipment_name": "sYsTeM"
+          }
+        ]
+      },
+      "list": {
+        "equipment": [
+          {
+            "zone_equipment_object_type": "ZoneHVAC:IdealLoadsAirSystem",
+            "zone_equipment_name": "Unknown"
+          }
+        ]
+      }
+    },
+    "ZoneHVAC:EquipmentConnections": {
+      "Connections": {
+        "zone_name": "Base",
+        "zone_conditioning_equipment_list_name": "LiSt"
+      }
+    }
+  },
+  "expected": {
+    "zoneVolumes": {
+      "Base": 24,
+      "Base_Space": 42,
+      "Commons": 15
+    },
+    "spaceAreas": {
+      "Base office": 12,
+      "Annex room": 11,
+      "Commons A": 0,
+      "Commons B": 0
+    },
+    "peopleDensity": {
+      "Base": 0.35
+    },
+    "lightingByZone": {
+      "Base": 10
+    },
+    "equipmentByZone": {
+      "Base": 2.8,
+      "Commons": 0
+    },
+    "thermostatZone": "Base",
+    "idealLoadsZone": "Base",
+    "heatingCapacityW": 3400
+  }
+}

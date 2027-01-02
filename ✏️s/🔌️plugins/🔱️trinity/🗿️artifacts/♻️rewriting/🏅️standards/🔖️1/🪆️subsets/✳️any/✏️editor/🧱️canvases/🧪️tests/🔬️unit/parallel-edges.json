@@ -1,0 +1,26 @@
+{
+  "nodes": [
+    "a",
+    "b"
+  ],
+  "cases": [
+    {
+      "connections": 451,
+      "shown": 451,
+      "en": null,
+      "de": null
+    },
+    {
+      "connections": 8186,
+      "shown": 8186,
+      "en": null,
+      "de": null
+    },
+    {
+      "connections": 8187,
+      "shown": 8186,
+      "en": "8186 of 8187 connections are shown.",
+      "de": "8186 von 8187 Verbindungen sind sichtbar."
+    }
+  ]
+}

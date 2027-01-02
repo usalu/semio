@@ -1,0 +1,90 @@
+[
+  {
+    "id": "rooted-status",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": true
+  },
+  {
+    "id": "wrong-root-role",
+    "rootRole": "group",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "wrong-root-key",
+    "rootRole": "form",
+    "rootKey": "foreign-form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "nested-status",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": false,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "unreserved-key",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551614",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "ordinary-extension",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "ifc.selectedName",
+    "children": 0,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "interactive-children",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 1,
+    "bindings": 0,
+    "hidden": false
+  },
+  {
+    "id": "interactive-bindings",
+    "rootRole": "form",
+    "rootKey": "stage.form",
+    "direct": true,
+    "key": "stage.control.18446744073709551615",
+    "extension": "framework.stagedFormStatus",
+    "children": 0,
+    "bindings": 1,
+    "hidden": false
+  }
+]

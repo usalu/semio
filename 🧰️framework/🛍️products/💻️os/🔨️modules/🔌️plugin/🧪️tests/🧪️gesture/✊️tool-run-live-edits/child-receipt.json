@@ -1,0 +1,49 @@
+{
+  "value": 47,
+  "declinedTurns": 3,
+  "cases": [
+    {
+      "name": "idle has no parent",
+      "parent": false,
+      "steps": [
+        "accept"
+      ],
+      "receipts": 0,
+      "pending": false
+    },
+    {
+      "name": "retry acknowledges once",
+      "parent": true,
+      "steps": [
+        "decline",
+        "decline",
+        "accept",
+        "accept"
+      ],
+      "receipts": 1,
+      "pending": false
+    },
+    {
+      "name": "cancel after published retains receipt",
+      "parent": true,
+      "steps": [
+        "decline",
+        "cancel",
+        "accept"
+      ],
+      "receipts": 1,
+      "pending": false
+    },
+    {
+      "name": "declining owner keeps custody",
+      "parent": true,
+      "steps": [
+        "decline",
+        "decline",
+        "cancel"
+      ],
+      "receipts": 0,
+      "pending": true
+    }
+  ]
+}

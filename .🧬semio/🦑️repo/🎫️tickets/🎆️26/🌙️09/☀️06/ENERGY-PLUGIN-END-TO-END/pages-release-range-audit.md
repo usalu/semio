@@ -1,0 +1,7 @@
+# Release cache byte ranges
+
+Read-only source review. The live Play worker `🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🗄️browser-storage/storage-worker.ts` lines 179–210 uses only the URL-derived release key when looking up a GET and returns a complete cached response unchanged at line 201. It does not inspect `Range` or `If-Range`. On a cold cache, a range request is forwarded and a 206 is not stored; on a warm cache, the identical request returns the cached 200 full body. This creates cache-dependent behavior and can defeat a caller seeking a small portion of an asset. The response is a valid HTTP fallback in general; a caller must check status, so do not claim corruption without caller evidence.
+
+A small independent test can extend the real generated-worker harness `acceptance/release-cache-stream.test.ts`: seed a 200 full body, then issue `Range: bytes=1-2`, count origin calls, and check the agreed 206/content-range/body semantics, plus unsatisfiable and If-Range cases. If offline ranges are not a supported product requirement, bypassing cache for ranges provides ordinary online origin behavior but does not support offline partial requests. Establish actual release asset range demand before prioritizing this over candidate work; no current product range caller or browser reproduction was established in this audit.
+
+At the check, `repo claim who` reported both the production worker and test path unclaimed. No code or browser/build was run.

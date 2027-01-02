@@ -1,0 +1,219 @@
+{
+  "rounds": [
+    {
+      "before": 0,
+      "after": 1
+    },
+    {
+      "before": 4294967294,
+      "after": 4294967295
+    },
+    {
+      "before": 4294967295,
+      "after": null
+    }
+  ],
+  "plans": [
+    {
+      "runs": 1,
+      "axes": 0,
+      "admitted": true
+    },
+    {
+      "runs": 16,
+      "axes": 3,
+      "admitted": true
+    },
+    {
+      "runs": 17,
+      "axes": 3,
+      "admitted": false
+    },
+    {
+      "runs": 1,
+      "axes": 4,
+      "admitted": false
+    }
+  ],
+  "shapes": [
+    {
+      "name": "baseline alone",
+      "rowSizes": [
+        0
+      ],
+      "error": null
+    },
+    {
+      "name": "baseline then variants",
+      "rowSizes": [
+        0,
+        1,
+        3
+      ],
+      "error": null
+    },
+    {
+      "name": "absent baseline row",
+      "rowSizes": [],
+      "error": "Empty"
+    },
+    {
+      "name": "settings on the baseline",
+      "rowSizes": [
+        1
+      ],
+      "error": "InvalidPlan"
+    },
+    {
+      "name": "empty variant row",
+      "rowSizes": [
+        0,
+        0
+      ],
+      "error": "InvalidPlan"
+    }
+  ],
+  "variantSettings": [
+    {
+      "name": "bounded signed building rotation",
+      "settings": [
+        {
+          "parameter": "northAxis",
+          "target": null,
+          "value": -360
+        }
+      ],
+      "admitted": true
+    },
+    {
+      "name": "late variant would rotate a target",
+      "settings": [
+        {
+          "parameter": "northAxis",
+          "target": 77,
+          "value": 15
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "material property requires a target",
+      "settings": [
+        {
+          "parameter": "materialThickness",
+          "target": null,
+          "value": 0.2
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "material change with a target",
+      "settings": [
+        {
+          "parameter": "materialThickness",
+          "target": 77,
+          "value": 0.2
+        }
+      ],
+      "admitted": true
+    },
+    {
+      "name": "value outside the accepted range",
+      "settings": [
+        {
+          "parameter": "windowShgc",
+          "target": null,
+          "value": 1.01
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "two settings address the same entity",
+      "settings": [
+        {
+          "parameter": "lightingPower",
+          "target": 12,
+          "value": 40
+        },
+        {
+          "parameter": "lightingPower",
+          "target": 12,
+          "value": 50
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "global setting overlaps named target",
+      "settings": [
+        {
+          "parameter": "lightingPower",
+          "target": null,
+          "value": 40
+        },
+        {
+          "parameter": "lightingPower",
+          "target": 12,
+          "value": 50
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "named target overlaps global setting",
+      "settings": [
+        {
+          "parameter": "lightingPower",
+          "target": 12,
+          "value": 40
+        },
+        {
+          "parameter": "lightingPower",
+          "target": null,
+          "value": 50
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "separate targeted settings",
+      "settings": [
+        {
+          "parameter": "lightingPower",
+          "target": 12,
+          "value": 40
+        },
+        {
+          "parameter": "lightingPower",
+          "target": 13,
+          "value": 50
+        }
+      ],
+      "admitted": true
+    },
+    {
+      "name": "zero is excluded for conductive material",
+      "settings": [
+        {
+          "parameter": "materialConductivity",
+          "target": 77,
+          "value": 0
+        }
+      ],
+      "admitted": false
+    },
+    {
+      "name": "authored zero air exchange",
+      "settings": [
+        {
+          "parameter": "infiltrationRate",
+          "target": null,
+          "value": 0
+        }
+      ],
+      "admitted": true
+    }
+  ]
+}

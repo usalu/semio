@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maximum",
+    "nowMs",
+    "initial",
+    "arrival",
+    "latest",
+    "complete",
+    "target"
+  ],
+  "properties": {
+    "maximum": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nowMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "initial": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    },
+    "arrival": {
+      "$ref": "#/$defs/row"
+    },
+    "latest": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "complete": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}$"
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "event"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "id",
+            "kind",
+            "agent",
+            "path",
+            "atMs"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "kind": {
+              "enum": [
+                "claimed",
+                "released",
+                "fixed"
+              ]
+            },
+            "agent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "atMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

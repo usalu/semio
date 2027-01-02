@@ -3,7 +3,7 @@ import {mountedImageStorageOperationsV1} from "../../../🔌️backends/🍎️m
 import {resumePersistentNativeFundedChildV1,requirePersistentNativeFundedRetirementCompletionV1,finishPersistentNativeFundedChildV1} from "../🟦️.ts";
 
 test("mounted funded continuation routes only to its private owner",()=>{
- expect(mountedImageStorageOperationsV1.resumeFundedChildRetirement).toBe(resumePersistentNativeFundedChildV1);
- expect(mountedImageStorageOperationsV1.requireFundedChildRetirementCompletion).toBe(requirePersistentNativeFundedRetirementCompletionV1);
- expect(mountedImageStorageOperationsV1.finishFundedChildRetirement).toBe(finishPersistentNativeFundedChildV1);
+ expect(mountedImageStorageOperationsV1.resumeFundedChild).toBe(resumePersistentNativeFundedChildV1);
+ expect(mountedImageStorageOperationsV1.requireFundedRetirementCompletion).toBe(requirePersistentNativeFundedRetirementCompletionV1);
+ expect(mountedImageStorageOperationsV1.finishFundedChild).toBe(finishPersistentNativeFundedChildV1);
 });

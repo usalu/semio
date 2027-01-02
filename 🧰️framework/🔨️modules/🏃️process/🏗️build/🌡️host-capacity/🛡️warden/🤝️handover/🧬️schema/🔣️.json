@@ -1,6 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$defs": {
+    "SuccessorDiagnostic": {
+      "const": {
+        "stages": ["claim", "offer", "arm", "settlement"],
+        "reasons": ["invalid-claim", "owner-birth", "owner-parent", "owner-lock", "source-changed", "arm-refused", "arm-delivery", "cancelled", "deadline", "observation-failed"]
+      }
+    },
     "Ready": {
       "type": "object",
       "additionalProperties": false,

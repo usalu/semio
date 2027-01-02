@@ -1,0 +1,26 @@
+[
+  {
+    "window": "window",
+    "pane": "framework.window.mesh",
+    "lane": "framework.scene.world3d.instances",
+    "matches": true
+  },
+  {
+    "window": "other",
+    "pane": "framework.window.mesh",
+    "lane": "framework.scene.world3d.instances",
+    "matches": false
+  },
+  {
+    "window": "window",
+    "pane": "other",
+    "lane": "framework.scene.world3d.instances",
+    "matches": false
+  },
+  {
+    "window": "window",
+    "pane": "framework.window.mesh",
+    "lane": "framework.scene.world3d.meshes",
+    "matches": false
+  }
+]

@@ -1,0 +1,5 @@
+# Exact worker neutral fixture restoration
+
+The four missing fixtures under `🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/` were authored from the live `🟦️.test.ts` contract and production validator: `preview-identity.json`, `ordered-sources.json`, `worker-liveness.json`, `sphere-preview.json`. These are newly derived test data, not claimed copies of missing published bytes. Existing TypeScript tests and production source were not edited.
+
+The fixtures exercise persistent nonzero labels and source roles, two ordered cutters with invalid source/feature rows, two bounded liveness cases, and a sphere rim with distinct face roles and seam flags. The independent Ajv schema checks remain in the original suite. The first attempted Bun invocation lacked the required `./` path prefix and was refused without running tests. Corrected registered light Bun run `20270101T055430566Z-35153-kboj0d` passed 21 tests and 93 assertions. This validates the authored fixture against current worker behavior; it does not prove a real native geometry operation or the full renderer release.

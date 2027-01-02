@@ -10,14 +10,35 @@ use crate::model::{Domain, Edge, Effect, Match, Mode, Node, Port, PortDirection,
 use crate::search::{ignores, edge_property, Binding, Link, Program, Reuse, Search, SearchEnd};
 
 /// 🔂️ One committed step: the applied matches and their effects in order.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::RetireOwned)]
 pub struct Step {
     pub matches: Vec<Match>,
     pub effects: Vec<Effect>,
 }
 
+/// 🔗️ One preview-owned step shared without exposing its raw Arc.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SharedStep(Arc<Step>);
+
+impl SharedStep {
+    pub fn new(step: Step) -> Self { Self(Arc::new(step)) }
+}
+
+impl std::ops::Deref for SharedStep {
+    type Target = Step;
+    fn deref(&self) -> &Step { &self.0 }
+}
+
+impl semio_framework_value::retirement::RetireOwned for SharedStep {
+    type RetirementCursor = semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<Step>;
+    fn retirement_seed(self) -> Self::RetirementCursor { semio_framework_value::retirement::arc_custody::ArcLeaseRetirement::lease(self.0) }
+    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
+    fn retirement_cold_bytes(&self) -> Option<usize> { None }
+    fn controlled_retirement_supported() -> bool { <Step as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported() }
+}
+
 /// 🏆️ Why a run ended.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
 pub enum Outcome {
     Converged,
     /// 🎉️ The strategy's `times` steps were made.

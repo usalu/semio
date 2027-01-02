@@ -1,0 +1,25 @@
+{
+  "connection": {
+    "name": "an old database connection cannot authorize a write to its replacement",
+    "first": "old base",
+    "replacement": "current base",
+    "version": 1,
+    "expectedStatus": 409
+  },
+  "sync": {
+    "name": "a synchronous database open failure does not poison subsequent opens",
+    "firstStatus": 500
+  },
+  "temporary": [
+    {
+      "name": "a blocked database releases all waiters and closes its late connection",
+      "event": "blocked",
+      "expectedStatus": 503
+    },
+    {
+      "name": "a stalled database releases all waiters and closes its late connection",
+      "event": "deadline",
+      "expectedStatus": 503
+    }
+  ]
+}

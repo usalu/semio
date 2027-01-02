@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mount paint presentation challenge",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "scope",
+    "clientInstanceId",
+    "verifiedSurfaceId",
+    "activationGeneration",
+    "instanceId",
+    "receipt",
+    "mount",
+    "surface",
+    "revision",
+    "challenge"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "browser-actor-mount-paint-challenge",
+        "browser-actor-mount-paint-challenge-ack",
+        "browser-actor-mount-paint-challenge-confirmed"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spaceId",
+        "documentId"
+      ],
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "verifiedSurfaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "activationGeneration": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "maxLength": 20
+    },
+    "instanceId": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "receipt": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "mount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "sequence",
+        "type",
+        "windowId",
+        "kind",
+        "incarnation"
+      ],
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "type": {
+          "const": "mount"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "incarnation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "surface": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "challenge": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "maxLength": 16
+    }
+  }
+}

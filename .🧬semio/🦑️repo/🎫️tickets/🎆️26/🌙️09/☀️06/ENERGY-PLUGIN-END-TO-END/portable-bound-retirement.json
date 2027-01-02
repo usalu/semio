@@ -1,0 +1,37 @@
+[
+  {
+    "case": "normal hidden source",
+    "phase": null,
+    "expected": [
+      "keep",
+      "capture",
+      "destroy",
+      "finish",
+      "release"
+    ]
+  },
+  {
+    "case": "cancel during live capture",
+    "phase": "capture",
+    "expected": [
+      "keep",
+      "capture",
+      "reported",
+      "destroy",
+      "cancelled",
+      "finish",
+      "release"
+    ]
+  },
+  {
+    "case": "cancel after work during retirement",
+    "phase": "destroy",
+    "expected": [
+      "keep",
+      "capture",
+      "destroy",
+      "finish",
+      "release"
+    ]
+  }
+]

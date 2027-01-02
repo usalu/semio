@@ -1,0 +1,44 @@
+[
+  {
+    "name": "same-tab delayed draft",
+    "seed": "initial",
+    "firstClient": "tab-a",
+    "newerClient": "tab-a",
+    "refreshAfterNewer": false,
+    "delayed": "old page payload",
+    "newer": "new page payload",
+    "expectedStatuses": [
+      200,
+      409
+    ],
+    "expected": "new page payload"
+  },
+  {
+    "name": "another tab saves before a refreshed stale draft",
+    "seed": "initial",
+    "firstClient": "tab-a",
+    "newerClient": "tab-b",
+    "refreshAfterNewer": true,
+    "delayed": "old page payload",
+    "newer": "other page payload",
+    "expectedStatuses": [
+      200,
+      409
+    ],
+    "expected": "other page payload"
+  },
+  {
+    "name": "two first saves for a new document",
+    "seed": null,
+    "firstClient": "tab-a",
+    "newerClient": "tab-a",
+    "refreshAfterNewer": false,
+    "delayed": "old initial payload",
+    "newer": "new initial payload",
+    "expectedStatuses": [
+      200,
+      409
+    ],
+    "expected": "new initial payload"
+  }
+]

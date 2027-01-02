@@ -8,7 +8,7 @@ use semio_plugin::{BuiltNode, HasChildren, Locale, UiAssemblyResult};
 
 #[path = "board.rs"]
 mod board;
-pub use board::{board_physical_handle_ids, board_handle_id, board_handle_parts, board_scene, board_wildcard_handle_id, board_record_page, editable_board_record_page, uncropped_board_scene, uncropped_editable_board_scene, BoardRecordPage};
+pub use board::{board_physical_handle_ids, board_handle_id, board_handle_parts, board_scene, board_scene_from_snapshot, board_record_page_with_snapshot, board_record_page_with_selection, PreparedBoardSnapshot, BoardPageSelection, board_wildcard_handle_id, board_record_page, editable_board_record_page, uncropped_board_scene, uncropped_editable_board_scene, BoardRecordPage};
 
 pub const WINDOW_LEFT: &str = "trinity-rewriting-view-left";
 pub const WINDOW_RIGHT: &str = "trinity-rewriting-view-right";
@@ -166,12 +166,14 @@ pub fn render(state: &RewritingSnapshot, side: RuleSide, view_state: &semio_plug
             return publish_board(surface, scene, name, None, view_state, surface);
         }
     }
-    let mut page = board_record_page(view, requested);
+    let (mut page, snapshot) = board::board_record_page_with_snapshot(view, requested, false);
     let notice = board_visibility_notice(locale, page.view.nodes.len(), total_nodes, page.view.edges.len(), total_edges);
     let camera = if page.pages > 1 { viewer_page_camera(&page.view) } else { r#"{"x":0,"y":0,"zoom":1}"#.into() };
-    let Some(mut scene) = board_scene(std::mem::take(&mut page.view), camera, false) else {
+    drop(std::mem::take(&mut page.view));
+    let Some(snapshot) = snapshot else {
         return board_payload_notice(surface, locale);
     };
+    let mut scene = board::board_scene_from_snapshot(snapshot, camera);
     scene.browse = true;
     if requested > page.index { if let Some(generation) = requested_viewer_page_generation(view_state, surface) { scene.page_resolution = Some(semio_ui_scene::BoardPageResolution { requested: requested as u32, resolved: page.index as u32, generation }); } }
     let board = publish_board(surface, scene, name, notice.as_deref(), view_state, surface)?;

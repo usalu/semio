@@ -13,9 +13,13 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 // #region Board2dHost
 /** 💡️ Wires the suggestion menu, hover and the buffered board event flush. */
 export function useBoardSuggestionsAndEvents(core: BoardCore1) {
-  const { appliedGuestSelectionRef, setContextMenu, setSnapshotRefused, setSnapshotPending, bootSyncedRef, boardStatusRef, boardSelectionPendingRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, containerRef, contextMenu, hoverActiveRef, dispatch, dispatchSettled, dispatchBoardDocument, dispatchSuggestion, mapSuggestionMenu, node, onPeerGestureEndedRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, scene, sceneRef, sessionEpoch, sessionRef, rememberGuestSelection, setLocalSelectionJson, selectionRef, setSuggestionFocus, suggestionCheckingPlacementLabel, suggestionNoPlacementLabel, windowInstanceId } = core;
+  const { appliedGuestSelectionRef, setContextMenu, setSnapshotRefused, setSnapshotPending, bootSyncedRef, boardStatusRef, boardSelectionPendingRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, contextMenu, hoverActiveRef, dispatch, dispatchSettled, dispatchBoardDocument, dispatchSuggestion, mapSuggestionMenu, node, onPeerGestureEndedRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, scene, sceneRef, sessionEpoch, sessionRef, rememberGuestSelection, setLocalSelectionJson, selectionRef, setSuggestionFocus, suggestionCheckingPlacementLabel, suggestionNoPlacementLabel, windowInstanceId } = core;
   const pageWindow = useTreeWindowContext();
   const acceptedSnapshotRef = useRef<{ session: Board2dWasmSession; snapshotJson: string; selectionAction?: string } | null>(null);
+  const hasAcceptedSnapshot = useCallback(() => {
+    const accepted = acceptedSnapshotRef.current;
+    return accepted !== null && accepted.session === sessionRef.current && boardStatusRef.current.snapshotParsed === true;
+  }, [boardStatusRef, sessionRef]);
   const acknowledgePage = useCallback((applied: Board2dScene) => {
     const page = applied.pageResolution;
     if (!windowInstanceId || !page || !Number.isInteger(page.requested) || !Number.isInteger(page.resolved) || !Number.isInteger(page.generation) || page.generation <= 0 || page.generation > 0xffff_ffff || page.requested < 0 || page.requested > 0xffff_ffff || page.resolved < 0 || page.resolved >= page.requested) return;
@@ -208,6 +212,7 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
   const recordSnapshotVerdict = useCallback(
     (applied: Board2dScene, parsed: boolean): void => {
       if (parsed) setSnapshotProjection(applied.snapshotJson);
+      else setContextMenu(null);
       setSnapshotRefused(!parsed);
       boardStatusRef.current.snapshotParsed = parsed;
       boardStatusRef.current.snapshotChars = applied.snapshotJson.length;
@@ -216,12 +221,13 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
       containerRef.current?.setAttribute("data-board-snapshot-parsed", String(parsed));
       publishBoardVitals();
     },
-    [publishBoardVitals, setSnapshotProjection],
+    [publishBoardVitals, setContextMenu, setSnapshotProjection],
   );
 
   const acceptedCameraRef = useRef<{session:Board2dWasmSession;cameraJson:string}|null>(null);
   const snapshotFrameRef = useRef<number | null>(null);
   const heldGestureSnapshotRef = useRef<{ session: Board2dWasmSession; scene: Board2dScene } | null>(null);
+  const retryFocusRef = useRef<{ scene: Board2dScene; trigger: HTMLElement } | null>(null);
   const cancelSnapshotFrame = useCallback(() => {
     if (snapshotFrameRef.current !== null) cancelAnimationFrame(snapshotFrameRef.current);
     snapshotFrameRef.current = null;
@@ -230,6 +236,7 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
     cancelSnapshotFrame();
     pendingSnapshotSceneRef.current = null;
     heldGestureSnapshotRef.current = null;
+    retryFocusRef.current = null;
     setSnapshotPending(false);
   }, [cancelSnapshotFrame, setSnapshotPending]);
   useEffect(() => () => cancelSnapshotFrame(), [cancelSnapshotFrame]);
@@ -244,6 +251,8 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
         if (sessionRef.current !== session || pendingSnapshotSceneRef.current !== pendingScene) return;
         if (session.defersDescriptorSyncFromJs?.() || cameraInteractionActiveRef.current || boardPeerOwnsGesture(peerScope, node.controllerId, node.surfaceId)) return;
         pendingSnapshotSceneRef.current = null;
+        const retryFocus = retryFocusRef.current;
+        retryFocusRef.current = null;
         const currentScene = sceneRef.current?.snapshotJson === pendingScene.snapshotJson ? sceneRef.current : pendingScene;
         pendingSelectionJsonRef.current = null;
         applyToSession(session, (s) => {
@@ -264,7 +273,10 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
             applyBoard2dHighlightedIds(s, currentScene);
           }
           recordSnapshotVerdict(currentScene, parsed);
-          if (parsed && sessionRef.current === s) acknowledgePage(currentScene);
+          if (parsed && sessionRef.current === s) {
+            acknowledgePage(currentScene);
+            if (retryFocus?.scene === pendingScene && retryFocus.trigger.ownerDocument.activeElement === retryFocus.trigger) canvasRef.current?.focus({ preventScroll: true });
+          }
         });
         if (!bootSyncedRef.current) {
           bootSyncedRef.current = true;
@@ -281,6 +293,16 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
     },
     [peerScope, node.controllerId, node.surfaceId, recordSnapshotVerdict, cancelSnapshotFrame, setSnapshotPending, syncGuestHover, rememberGuestSelection, syncBoardStyle, acknowledgePage],
   );
+
+  const retrySnapshot = useCallback((trigger: HTMLElement) => {
+    const session = sessionRef.current;
+    const requested = sceneRef.current;
+    if (!session || !requested || boardStatusRef.current.snapshotParsed !== false || pendingSnapshotSceneRef.current) return;
+    retryFocusRef.current = { scene: requested, trigger };
+    pendingSnapshotSceneRef.current = requested;
+    setSnapshotPending(true);
+    applyPendingSnapshotIfReady(session);
+  }, [applyPendingSnapshotIfReady, setSnapshotPending]);
 
   const holdGestureSnapshot = useCallback((session: Board2dWasmSession) => {
     const pending = pendingSnapshotSceneRef.current;
@@ -397,7 +419,7 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
     [],
   );
   //#endregion BoardEventFlush
-  return { acceptedGlyphCatalogsJson, boardVitals, granularityByIdRef, setSnapshotProjection, syncBoardStyle, applyPendingSelectionIfReady, applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, beginCameraInteraction, closeSuggestionMenu, dispatchBoardEventRows, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, interactionDomainId, syncGuestHover, recordSnapshotVerdict, settleGestureEnd, suggestionMenu, suggestionMenuOwnsThisWindow, suggestionPopupOwnsThisWindow, suggestionRows };
+  return { hasAcceptedSnapshot, retrySnapshot, acceptedGlyphCatalogsJson, boardVitals, granularityByIdRef, setSnapshotProjection, syncBoardStyle, applyPendingSelectionIfReady, applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, beginCameraInteraction, closeSuggestionMenu, dispatchBoardEventRows, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, interactionDomainId, syncGuestHover, recordSnapshotVerdict, settleGestureEnd, suggestionMenu, suggestionMenuOwnsThisWindow, suggestionPopupOwnsThisWindow, suggestionRows };
 }
 
 export type BoardCore2 = BoardCore1 & ReturnType<typeof useBoardSuggestionsAndEvents>;

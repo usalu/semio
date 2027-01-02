@@ -45,6 +45,7 @@ pub enum SnapSource {
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OptionSource {
     Snapshot { pointer: String },
+    KeptArtifact { coordinate: String },
 }
 
 /// 📈️ How a slider or dial maps its travel onto the value range.

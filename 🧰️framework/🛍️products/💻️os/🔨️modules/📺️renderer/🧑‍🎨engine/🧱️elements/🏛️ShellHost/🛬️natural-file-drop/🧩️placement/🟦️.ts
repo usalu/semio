@@ -5,6 +5,7 @@ export const DROPPED_MARKUP_BYTES_V1 = 1_048_576;
 export const DROPPED_GAP_V1 = 16;
 const SVG_MEDIA_TYPE = "image/svg+xml";
 const WRAPPABLE_MEDIA_TYPE = "image/png";
+const UTF8_BOM_BYTES = 3;
 
 export type DroppedPointV1 = Readonly<{ x: number; y: number }>;
 export type DroppedSizeV1 = Readonly<{ width: number; height: number }>;
@@ -41,12 +42,17 @@ export async function planDroppedFilesV1(files: readonly File[], point: DroppedP
   let bytes = 0;
   for (const file of files) {
     const svg = markup && (file.type === SVG_MEDIA_TYPE || (file.type === "" && file.name.toLowerCase().endsWith(".svg")));
+    const availableText = textBound - bytes;
+    const availableRasterMarkup = Math.min(availableText, DROPPED_MARKUP_BYTES_V1 - bytes);
     let text: string | undefined;
-    if (svg && file.size <= textBound - bytes + 3) text = await file.text();
-    else if (markup && files.length > 1 && file.type === WRAPPABLE_MEDIA_TYPE && file.size <= DROPPED_MARKUP_BYTES_V1) text = await wrappedRaster(file, await measure(file));
-    if (text !== undefined && (svg || bytes + byteLength(text) <= DROPPED_MARKUP_BYTES_V1) && bytes + byteLength(text) <= textBound) {
+    if (svg && file.size <= availableText + UTF8_BOM_BYTES) text = await file.text();
+    else if (markup && files.length > 1 && file.type === WRAPPABLE_MEDIA_TYPE && 4 * Math.ceil(file.size / 3) <= availableRasterMarkup) {
+      text = await wrappedRaster(file, await measure(file));
+    }
+    const size = text === undefined ? 0 : byteLength(text);
+    if (text !== undefined && size <= (svg ? availableText : availableRasterMarkup)) {
       shared.push(text);
-      bytes += byteLength(text);
+      bytes += size;
     } else single.push(file);
   }
   const steps: DroppedPlacementStepV1[] = [];

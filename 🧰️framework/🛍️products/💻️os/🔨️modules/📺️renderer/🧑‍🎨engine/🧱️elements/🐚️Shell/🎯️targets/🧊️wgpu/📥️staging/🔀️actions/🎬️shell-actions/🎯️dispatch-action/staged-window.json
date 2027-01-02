@@ -1,0 +1,56 @@
+[
+  {
+    "id": "exact",
+    "window": "inspector",
+    "args": {
+      "windowId": "inspector",
+      "entityId": "41"
+    },
+    "admitted": true
+  },
+  {
+    "id": "draft-null",
+    "window": "inspector",
+    "args": {
+      "windowId": "inspector",
+      "entityId": "41",
+      "name": null
+    },
+    "admitted": true
+  },
+  {
+    "id": "foreign",
+    "window": "inspector",
+    "args": {
+      "windowId": "other",
+      "entityId": "41"
+    },
+    "admitted": false
+  },
+  {
+    "id": "missing",
+    "window": "inspector",
+    "args": {
+      "entityId": "41"
+    },
+    "admitted": false
+  },
+  {
+    "id": "wrong-type",
+    "window": "inspector",
+    "args": {
+      "windowId": true,
+      "entityId": "41"
+    },
+    "admitted": false
+  },
+  {
+    "id": "empty",
+    "window": "",
+    "args": {
+      "windowId": "",
+      "entityId": "41"
+    },
+    "admitted": false
+  }
+]

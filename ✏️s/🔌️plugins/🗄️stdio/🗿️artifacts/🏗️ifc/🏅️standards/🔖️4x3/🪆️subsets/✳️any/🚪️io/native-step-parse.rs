@@ -19,13 +19,19 @@ struct Frame {
     mode: u8,
 }
 #[derive(Default, RetireOwned)]
+struct GrammarFrontier {
+    lexer: Lexer,
+    list: usize,
+    look: Option<Token>,
+}
+#[derive(Default, RetireOwned)]
 pub(super) struct Receiving {
+    grammar: GrammarFrontier,
     pub snapshot: Option<IfcSnapshot>,
     pub error_text: String,
     pub(super) header_offsets: [usize; 3],
     lists: Vec<List>,
     frames: Vec<Frame>,
-    finished: Option<Frame>,
     pending: Option<IfcValue>,
     args: Vec<IfcValue>,
     entity: Option<IfcEntity>,
@@ -142,19 +148,16 @@ struct Parser<'a, 'b, 'c, 'd, 'e, 'f> {
     source: &'a dyn StepSource,
     state: &'b mut Receiving,
     port: &'c mut Port<'d, 'e, 'f>,
-    lexer: Lexer,
-    list: usize,
-    look: Option<Token>,
     table: Option<&'a super::NativeStepListTable>,
 }
 impl Parser<'_, '_, '_, '_, '_, '_> {
     fn next(&mut self) -> Result<Token, ValueError> {
-        match self.look.take() {
+        match self.state.grammar.look.take() {
             Some(t) => {
                 self.port.at(t.start.offset);
                 Ok(t)
             }
-            None => self.lexer.token(self.source, self.port),
+            None => self.state.grammar.lexer.token(self.source, self.port),
         }
     }
     fn expected(&mut self, kind: u8) -> Result<Token, ValueError> {
@@ -181,17 +184,17 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
         self.port.at(t.start.offset);
         let entry = match self.table {
             Some(table) => {
-                let extent = table.parser_extent(self.list, self.port)?;
+                let extent = table.parser_extent(self.state.grammar.list, self.port)?;
                 if extent.opening != t.start.offset { return Err(invalid("STEP list table differs from grammar")); }
                 List { items: extent.items, words: extent.keywords }
             },
-            None => self.state.lists.get(self.list).copied().ok_or_else(|| invalid("STEP list census differs from grammar"))?,
+            None => self.state.lists.get(self.state.grammar.list).copied().ok_or_else(|| invalid("STEP list census differs from grammar"))?,
         };
-        self.port.effect(size_of::<usize>(), || self.list += 1)?;
+        self.port.effect(size_of::<usize>(), || self.state.grammar.list += 1)?;
         Ok(entry)
     }
     fn text(&mut self, token: Token) -> Result<(), ValueError> {
-        self.lexer.decode(self.source, token, &mut self.state.text, self.port)
+        self.state.grammar.lexer.decode(self.source, token, &mut self.state.text, self.port)
     }
     fn frame(&mut self, typed: bool) -> Result<(), ValueError> {
         let entry = self.open()?;
@@ -208,93 +211,99 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
     }
     fn list(&mut self) -> Result<(), ValueError> {
         self.frame(false)?;
-        loop {
-            if self.state.pending.is_some() {
-                let frame = self.state.frames.last_mut().unwrap();
-                if frame.items.len() == frame.items.capacity() {
-                    return Err(invalid("STEP argument count differs from its admitted list"));
-                }
-                self.port.effect(size_of::<IfcValue>(), || {
-                    frame.items.push(self.state.pending.take().unwrap());
-                    frame.mode = 1;
-                })?;
+        while !self.advance_list()? {}
+        Ok(())
+    }
+
+    /// 🪆️ Advances one admitted argument transition and reports when the outer list closes.
+    fn advance_list(&mut self) -> Result<bool, ValueError> {
+        if self.state.pending.is_some() {
+            let frame = self.state.frames.last_mut().unwrap();
+            if frame.items.len() == frame.items.capacity() {
+                return Err(invalid("STEP argument count differs from its admitted list"));
             }
-            let t = self.next()?;
-            let mode = self.state.frames.last().unwrap().mode;
-            if t.kind == b')' {
-                if mode == 2 {
-                    return Err(invalid("STEP list ends after a comma"));
-                }
-                self.port.effect(size_of::<Frame>(), || self.state.finished = self.state.frames.pop())?;
-                self.port.effect(size_of::<IfcValue>(), || {
-                    let frame = self.state.finished.as_mut().unwrap();
-                    self.state.pending = Some(match frame.name.take() {
-                        Some(name) => IfcValue::TypedValue(IfcTypedValue { name, items: take(&mut frame.items) }),
-                        None => IfcValue::Aggregate(take(&mut frame.items)),
-                    });
-                    self.state.finished = None;
-                })?;
-                if self.state.frames.is_empty() {
-                    self.port.effect(size_of::<Vec<IfcValue>>(), || {
-                        let Some(IfcValue::Aggregate(items)) = self.state.pending.take() else { unreachable!() };
-                        self.state.args = items;
-                    })?;
-                    return Ok(());
-                }
-                continue;
-            }
-            if mode == 1 {
-                if t.kind != b',' {
-                    return Err(invalid("STEP arguments require comma separators"));
-                }
-                self.port.effect(1, || self.state.frames.last_mut().unwrap().mode = 2)?;
-                continue;
-            }
-            match t.kind {
-                b'(' => {
-                    self.look = Some(t);
-                    self.frame(false)?;
-                }
-                b'K' => {
-                    if !t.name {
-                        return Err(invalid("invalid STEP typed value name"));
-                    }
-                    self.text(t)?;
-                    self.frame(true)?;
-                }
-                b'$' | b'*' => self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(if t.kind == b'$' { IfcValue::Unset } else { IfcValue::Derived }))?,
-                b'R' => {
-                    if t.id == 0 {
-                        return Err(invalid("STEP references must be positive"));
-                    }
-                    if self.state.refs.len() == self.state.refs.capacity() {
-                        return Err(invalid("STEP reference census differs from grammar"));
-                    }
-                    self.port.effect(size_of::<(u64, usize)>(), || self.state.refs.push((t.id, t.start.offset)))?;
-                    self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Reference(t.id)))?;
-                }
-                b'S' | b'B' | b'E' => {
-                    self.text(t)?;
-                    self.port.effect(size_of::<IfcValue>(), || {
-                        self.state.pending = Some(match t.kind {
-                            b'S' => IfcValue::String(take(&mut self.state.text)),
-                            b'B' => IfcValue::Binary(take(&mut self.state.text)),
-                            _ => IfcValue::Enum(take(&mut self.state.text)),
-                        })
-                    })?;
-                }
-                b'N' => {
-                    if t.real {
-                        let number = self.lexer.real_number(self.source, t, &mut self.state.text, self.port)?;
-                        self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Real(number)))?;
-                    } else {
-                        let number = self.port.effect(size_of::<i64>(), || t.integer())?.ok_or_else(|| invalid("STEP integer exceeds signed64"))?;
-                        self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Integer(number)))?;
-                    }
-                }
-                _ => return Err(invalid("STEP argument requires a value")),
-            }
+            self.port.effect(size_of::<IfcValue>(), || {
+                frame.items.push(self.state.pending.take().unwrap());
+                frame.mode = 1;
+            })?;
         }
+        let t = self.next()?;
+        let mode = self.state.frames.last().unwrap().mode;
+        if t.kind == b')' {
+            if mode == 2 {
+                return Err(invalid("STEP list ends after a comma"));
+            }
+            let outer = self.state.frames.len() == 1;
+            let output_bytes = if outer { size_of::<Vec<IfcValue>>() } else { size_of::<IfcValue>() };
+            self.port.effect(size_of::<Frame>() + output_bytes, || {
+                let Frame { name, items, .. } = self.state.frames.pop().unwrap();
+                if outer {
+                    debug_assert!(name.is_none());
+                    self.state.args = items;
+                } else {
+                    self.state.pending = Some(match name {
+                        Some(name) => IfcValue::TypedValue(IfcTypedValue { name, items }),
+                        None => IfcValue::Aggregate(items),
+                    });
+                }
+            })?;
+            return Ok(outer);
+        }
+        if mode == 1 {
+            if t.kind != b',' {
+                return Err(invalid("STEP arguments require comma separators"));
+            }
+            self.port.effect(1, || self.state.frames.last_mut().unwrap().mode = 2)?;
+            return Ok(false);
+        }
+        match t.kind {
+            b'(' => {
+                self.state.grammar.look = Some(t);
+                self.frame(false)?;
+            }
+            b'K' => {
+                if !t.name {
+                    return Err(invalid("invalid STEP typed value name"));
+                }
+                self.text(t)?;
+                self.frame(true)?;
+            }
+            b'$' | b'*' => self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(if t.kind == b'$' { IfcValue::Unset } else { IfcValue::Derived }))?,
+            b'R' => {
+                if t.id == 0 {
+                    return Err(invalid("STEP references must be positive"));
+                }
+                if self.state.refs.len() == self.state.refs.capacity() {
+                    return Err(invalid("STEP reference census differs from grammar"));
+                }
+                self.port.effect(size_of::<(u64, usize)>() + size_of::<IfcValue>(), || {
+                    self.state.refs.push((t.id, t.start.offset));
+                    self.state.pending = Some(IfcValue::Reference(t.id));
+                })?;
+            }
+            b'S' | b'B' | b'E' => {
+                self.text(t)?;
+                self.port.effect(size_of::<IfcValue>(), || {
+                    self.state.pending = Some(match t.kind {
+                        b'S' => IfcValue::String(take(&mut self.state.text)),
+                        b'B' => IfcValue::Binary(take(&mut self.state.text)),
+                        _ => IfcValue::Enum(take(&mut self.state.text)),
+                    })
+                })?;
+            }
+            b'N' => {
+                if t.real {
+                    let number = self.state.grammar.lexer.real_number(self.source, t, &mut self.state.text, self.port)?;
+                    self.port.effect(size_of::<IfcValue>(), || self.state.pending = Some(IfcValue::Real(number)))?;
+                } else {
+                    self.port.effect(size_of::<i64>() + size_of::<IfcValue>(), || {
+                        t.integer().map(|number| self.state.pending = Some(IfcValue::Integer(number)))
+                    })?.ok_or_else(|| invalid("STEP integer exceeds signed64"))?;
+                }
+            }
+            _ => return Err(invalid("STEP argument requires a value")),
+        }
+        Ok(false)
     }
     fn header(&mut self, index: usize, word: &str) -> Result<(), ValueError> {
         let token = self.next()?;
@@ -313,6 +322,20 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
         self.port.effect(size_of::<Vec<IfcValue>>(), || *destination = take(&mut self.state.args))?;
         Ok(())
     }
+    /// 🚪️ Receives the next DATA record or consumes the section terminator.
+    fn advance_data(&mut self) -> Result<bool, ValueError> {
+        let token = self.next()?;
+        if token.is("ENDSEC") {
+            self.expected(b';')?;
+            return Ok(true);
+        }
+        if token.kind != b'R' {
+            return Err(invalid("STEP DATA requires an instance or ENDSEC"));
+        }
+        self.entity(token)?;
+        Ok(false)
+    }
+
     fn entity(&mut self, token: Token) -> Result<(), ValueError> {
         if token.id == 0 {
             return Err(invalid("STEP instance identifiers must be positive"));
@@ -325,7 +348,7 @@ impl Parser<'_, '_, '_, '_, '_, '_> {
         self.port.effect(size_of::<IfcEntity>(), || self.state.entity = Some(IfcEntity { id: token.id, name: String::new(), args: Vec::new(), complex: Vec::new() }))?;
         let t = self.next()?;
         if t.kind == b'(' {
-            self.look = Some(t);
+            self.state.grammar.look = Some(t);
             let entry = self.open()?;
             self.port.vector(entry.words.saturating_sub(1), &mut self.state.entity.as_mut().unwrap().complex)?;
             if entry.words == 0 {
@@ -426,13 +449,15 @@ pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut
     port.text("stdio.ifc".len(), &mut graph.schema)?;
     port.effect("stdio.ifc".len(), || graph.schema.push_str("stdio.ifc"))?;
     port.vector(entities, &mut graph.entities)?;
-    let lexer = after_header.map_or_else(Lexer::default, Lexer::after_command);
-    let mut parser = Parser { source, state, port, lexer, list: 0, look: None, table: table.map(|(table, _)| table) };
+    if let Some(offset) = after_header {
+        port.effect(size_of::<Lexer>(), || state.grammar.lexer = Lexer::after_command(offset))?;
+    }
+    let mut parser = Parser { source, state, port, table: table.map(|(table, _)| table) };
     if after_header.is_none() {
         for command in super::exchange_start::OPENING_COMMANDS { parser.command(command)?; }
     }
     if description_checked {
-        parser.list = 2;
+        parser.port.effect(size_of::<usize>(), || parser.state.grammar.list = 2)?;
     } else {
         parser.header(0, "FILE_DESCRIPTION")?;
     }
@@ -441,22 +466,12 @@ pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut
     header(&parser.state.snapshot.as_ref().unwrap().header, &parser.state.header_offsets, description_checked, parser.port)?;
     parser.command("ENDSEC")?;
     parser.command("DATA")?;
-    loop {
-        let token = parser.next()?;
-        if token.is("ENDSEC") {
-            parser.expected(b';')?;
-            break;
-        }
-        if token.kind != b'R' {
-            return Err(invalid("STEP DATA requires an instance or ENDSEC"));
-        }
-        parser.entity(token)?;
-    }
+    while !parser.advance_data()? {}
     parser.command("END-ISO-10303-21")?;
     if parser.next()?.kind != 0 {
         return Err(invalid("unexpected source after STEP exchange structure"));
     }
-    if parser.list != table.map_or(parser.state.lists.len(), |(_, count)| count) {
+    if parser.state.grammar.list != table.map_or(parser.state.lists.len(), |(_, count)| count) {
         return Err(invalid("STEP list census was not consumed"));
     }
     while !parser.state.identity_frontier.complete() {
@@ -464,3 +479,7 @@ pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "native-step-grammar-tests.rs"]
+mod tests;

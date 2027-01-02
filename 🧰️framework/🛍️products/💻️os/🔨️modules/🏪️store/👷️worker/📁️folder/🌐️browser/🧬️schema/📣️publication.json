@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "generation",
+      "accepted",
+      "state",
+      "calls"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "generation": {
+        "enum": [
+          "exact",
+          "other"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "state": {
+        "enum": [
+          "pending",
+          "published"
+        ]
+      },
+      "calls": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

@@ -32,17 +32,20 @@ use semio_ui_contract::*;
 use crate::docs_instance_root::MediaExportPreparation;
 
 /// 🔒️ Compares actor-owned publication authority against the live committed stores.
-pub(crate) fn media_export_commit_is_live<A: ArtifactApp>(stores: &InstanceStores<A>, active: &ActiveMediaExport) -> bool {
-    if active.handle.parent_document_id != stores.store.envelope().id { return false; }
-    let window_id = active.commit_window_id.as_deref();
-    let live_window = match (active.commit.window, window_id) {
+pub(crate) fn media_export_witness_is_live<A: ArtifactApp>(stores: &InstanceStores<A>, document_id: &str, witness: &semio_plugin_decl_media::MediaExportCommitWitness, window_id: Option<&str>) -> bool {
+    if document_id != stores.store.envelope().id { return false; }
+    let live_window = match (witness.window.as_ref(), window_id) {
         (None, None) => None,
         (Some(stamp), Some(id)) => stores.window_config_store.borrow(stamp.kind, id).map(|window| (window.window_id, MediaExportWindowStamp {
             kind: window.window_kind_id, generation: window.generation, revision: window.revision, authority: window.authority,
         })),
         _ => return false,
     };
-    active.commit.matches(stores.store.content_revision_now(), stores.store.generation_now(), window_id, live_window)
+    witness.matches(stores.store.content_revision_now(), stores.store.generation_now(), window_id, live_window)
+}
+
+pub(crate) fn media_export_commit_is_live<A: ArtifactApp>(stores: &InstanceStores<A>, active: &ActiveMediaExport) -> bool {
+    media_export_witness_is_live(stores, &active.handle.parent_document_id, &active.commit, active.commit_window_id.as_deref())
 }
 
 

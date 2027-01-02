@@ -1,0 +1,29 @@
+{
+  "scenario": "import",
+  "checks": [
+    "en: space-targeted wall-only infiltration warns that it was skipped",
+    "en: negative infiltration warns that it was skipped",
+    "en: supported geometry still opens with the airflow warning",
+    "en: model keeps exactly the supported wall and exterior-area airflows",
+    "en: inspector authors the wall-only basis",
+    "en: undo restores the all-exterior airflow basis",
+    "en: redo restores the wall-only airflow basis",
+    "en: wall airflow field retains the rate with its localized units",
+    "en: wall airflow field supports small adjustments",
+    "en: undo restores the prior wall airflow rate",
+    "en: redo restores the precise wall airflow rate",
+    "en: native JSON saves the authored wall-only airflow and precise rate",
+    "de: space-targeted wall-only infiltration warns that it was skipped",
+    "de: negative infiltration warns that it was skipped",
+    "de: supported geometry still opens with the airflow warning",
+    "de: model keeps exactly the supported wall and exterior-area airflows",
+    "de: inspector authors the wall-only basis",
+    "de: undo restores the all-exterior airflow basis",
+    "de: redo restores the wall-only airflow basis",
+    "de: wall airflow field retains the rate with its localized units",
+    "de: wall airflow field supports small adjustments",
+    "de: undo restores the prior wall airflow rate",
+    "de: redo restores the precise wall airflow rate",
+    "de: native JSON saves the authored wall-only airflow and precise rate"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "name": "bytes",
+      "bytes": 2,
+      "messages": 1,
+      "retainedBytes": 3,
+      "retainedMessages": 1
+    },
+    {
+      "name": "messages",
+      "bytes": 3,
+      "messages": 0,
+      "retainedBytes": 3,
+      "retainedMessages": 1
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# BIM Pages service-worker startup deadline
+
+January 1, 2027, 13:05 UTC
+
+The [startup source](site/page-start.js) uses one four-second budget for registration, readiness, acquisition of control and release identification. If an already controlling worker confirms all of the current immutable trees, app startup can proceed while registration is pending. A silent worker can no longer consume successive full deadlines. Timeout and successful completion both remove the controller-change listener, close the release-identification port and cancel any outstanding deadline timer. Existing one-reload and document-retention behavior remains covered by the emitted HTML tests.
+
+The [language-neutral scenarios](site/page-start-deadline.cases.json) cover a stalled registration, a silent controlling worker, a missing controller, a verified controller and a verified controller with pending background registration. The [test harness](site/page-start-warmup.test.ts) uses JSDOM, native EventTarget and a controlled clock. Runs `20270101T130331561Z-88674-g8bl9n` and `20270101T130433635Z-89863-bg34q0` reproduced the failures before implementation. The joined suite `20270101T130453741Z-90226-1mh2fr` passed 100 tests and 692 assertions across 16 files, including the real compact finisher rehearsal, sealed startup packaging identity, the 145-path review and progression to Pages.
+
+The startup file hashes to `1621199b33b84c270a513572d487004444b09aa15fe0e9c8ccbcf2899d1708b1`. Its dynamic packaged startup producer pin is `2ba3c486aee734098ed8c3ce3bee513004106de66e583f5c146e8ce4432102d2`, which is bound by the packager before and after the finisher. The selected combined source review remains `06776a145f4f1e88c29806ead102f4a5f954554510b58010bd0958666a600d2a` with its [replacement follower](bim-spawned-guard-release-follow-1300.md) live.
+
+The repaired native predecessor completed the FEM bridge and entered Cargo lock workspace 3 of 9, FEM 2D. Latest audit observed an actual swap/memory admission wait, no collector-eligible orphans and no zombies. The prior check found the Pages checkout clean. Production-native proof, sealed site package, mounted browser acceptance and the Pages installation remain outstanding. [Live capacity audit](bim-live-capacity-relief-audit.md)

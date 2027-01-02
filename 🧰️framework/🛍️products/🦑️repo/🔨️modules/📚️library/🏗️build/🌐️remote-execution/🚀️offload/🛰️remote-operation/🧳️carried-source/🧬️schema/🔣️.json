@@ -82,7 +82,7 @@
         {"name": "suites", "kind": "token", "flag": "--suites", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}(,[A-Za-z0-9][A-Za-z0-9_-]{0,99}){0,15}$"},
         {"name": "filter", "kind": "token", "flag": "--filter", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:]{0,199}(,[A-Za-z0-9_][A-Za-z0-9_:]{0,199}){0,31}$", "characters": 6431},
         {"name": "output", "kind": "output", "flag": "--output"},
-        {"name": "artifactTool", "kind": "choice", "flag": "--artifact-tool", "values": ["plugin-describe"]},
+        {"name": "artifactTool", "kind": "choice", "flag": "--artifact-tool", "values": ["plugin-describe", "component-pack", "engine-bind"]},
         {"name": "workspace", "kind": "paths", "min": 1, "max": 1}
       ]
     }

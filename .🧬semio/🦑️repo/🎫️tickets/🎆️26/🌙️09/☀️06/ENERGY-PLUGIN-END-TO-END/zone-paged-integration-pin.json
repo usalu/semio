@@ -1,0 +1,13 @@
+{
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🦀️.rs": "6a843b87ff765e5de545af590c66a0844048bd7f333eac5715b331cf9e8fc165",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧾️records-and-precomputed-model/🦀️.rs": "755ac4328554502e827f4cb87b7757c6b562db63a01d8b2712c266ff22fca458",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs": "3ae91073115974751ff9e3ef596668b7027c68f4231fa4f67acbe95e68a329b4",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/📦️packages/🦀️rust/Cargo.toml": "c78b26f9144ce538f2aacfeb10f0aaa6f84f8615ba6d1a3f4e93a99cafd38415",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs": "e5dd7a48d4bdd8d5064ebd71356cd119dcbe8c38f399febb0d403710719ffdf7",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🏃️run/🦀️.rs": "af2dc3183c5e3360a8182ea68ce7c9c3a6e6079367e0975729e4b110649dc54e",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔚️close/🦀️.rs": "ca5ecb78030d4e7102c06001a62454f1de3257d63af0dfa5fba60e0f977cb32d",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧭️zone-preparation/🦀️.rs": "5b4042d65b15924be0e107d82e00601de15538c274a6a43e8d8b6e4eb671b5ae",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🦀️.rs": "f1eded2bfb14b3cfa81e75898b8ae6057a39547fd0ab016897a6e49bdf107390",
+  "✏️s/🔌️plugins/🔋️energy/Cargo.lock": "b031ae9f9649edde6b9ed173b8cca790ab6d0a5e55f0f1caa83de90b5399883d",
+  "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🧪️tests/🔬️unit/🦀️.rs": "a3a4e8bdbd397c63ccfd512e127258980191d1cb40f1e9ba3e3c9b6256cc3f47"
+}

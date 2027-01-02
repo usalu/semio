@@ -1,0 +1,5 @@
+# Current interchange preimage recheck — 2027-01-01
+
+The previous managed ventilation IO generator fails exact preimage at the epJSON importer (run 20270101T064909694Z-5199-gnfqo3). The current importer has no ventilation object handling; the current encoder still emits epjson.mechanical-ventilation-unsupported. Do not mount the stale draft or remove the refusal based on the previous independent schema/fan oracle: no actual native codec output or full thermal equivalence was established.
+
+The alternative shading-area rebase generator also refuses current custody: exact SHA mismatch actual 2375c55d5fea3bf15f09b8e5f354dde36f9caed6ff6e0cd72c3930aa387567f7 vs expected 3a89e1482179e9fe37d9432e52e5fe78a226d6c68f6508161579673ff3a4c10d (run 20270101T064935335Z-8000-dog13k). Earlier EnergyPlus geometric measurements remain independent references, not proof of current native codec. No interchange production file was changed and no compiler was started. Rebase exact owners and re-establish source/fixture pins and independent actual output before any refusal is relaxed.

@@ -1,0 +1,6 @@
+{
+  "initial": "geometry-a",
+  "changed": "geometry-b",
+  "screen": [330, 250],
+  "worldAfterCamera": [25, 5]
+}

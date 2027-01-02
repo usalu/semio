@@ -1,0 +1,8 @@
+[
+  {"selected":"r09","successor":null,"requested":"r09","expected":"selected"},
+  {"selected":"r09","successor":"successor","requested":"r09","expected":"selected"},
+  {"selected":"r09","successor":"successor","requested":"successor","expected":"successor"},
+  {"selected":null,"successor":"successor","requested":"successor","expected":"successor"},
+  {"selected":"r09","successor":null,"requested":"unknown","expected":null},
+  {"selected":"r09","successor":"partial","requested":"successor","expected":null}
+]

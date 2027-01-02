@@ -1,0 +1,20 @@
+[
+  ["plan","begin",null,true],
+  ["plan","mount",1,true],
+  ["plan","begin",null,false],
+  ["plan","begin",1,true],
+  ["section","mount",1,true],
+  ["plan","mount",3,false],
+  ["plan","retire",2,false],
+  ["plan","advance",1,true],
+  ["plan","retire",1,true],
+  ["plan","retire",1,true],
+  ["plan","advance",1,false],
+  ["plan","begin",null,false],
+  ["plan","mount",1,false],
+  ["plan","mount",3,true],
+  ["plan","advance",1,false],
+  ["plan","retire",1,false],
+  ["plan","advance",3,true],
+  ["section","advance",1,true]
+]

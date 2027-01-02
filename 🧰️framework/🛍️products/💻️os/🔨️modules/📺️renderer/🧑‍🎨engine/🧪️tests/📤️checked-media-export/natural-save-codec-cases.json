@@ -1,0 +1,51 @@
+{
+  "format": {
+    "formatKind": "s.stdio.ifc@4x3",
+    "mediaType": "application/x-ifc",
+    "binary": false,
+    "extension": ".ifc"
+  },
+  "filename": "building.ifc",
+  "port": "artifact:native",
+  "cases": [
+    {
+      "id": "exact-text-codec",
+      "eligible": true
+    },
+    {
+      "id": "exact-binary-codec",
+      "binary": true,
+      "eligible": true
+    },
+    {
+      "id": "wrong-port",
+      "port": "ifc:preview",
+      "eligible": false
+    },
+    {
+      "id": "wrong-mime",
+      "mediaType": "application/octet-stream",
+      "eligible": false
+    },
+    {
+      "id": "wrong-format",
+      "formatKind": "s.stdio.ifc@4",
+      "eligible": false
+    },
+    {
+      "id": "wrong-direction",
+      "direction": "in",
+      "eligible": false
+    },
+    {
+      "id": "missing-command",
+      "missing": true,
+      "eligible": false
+    },
+    {
+      "id": "mismatched-filename-extension",
+      "filename": "model.ifcxml",
+      "eligible": false
+    }
+  ]
+}

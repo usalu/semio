@@ -1,0 +1,75 @@
+{
+  "zones": 128,
+  "facesPerZone": 2,
+  "expectedSurfaceVisits": 256,
+  "previousSurfaceVisits": 33024,
+  "cornerLimit": 4096,
+  "order": [
+    {
+      "zone": 9,
+      "surface": 51,
+      "corners": 3
+    },
+    {
+      "zone": 2,
+      "surface": 42,
+      "corners": 4
+    },
+    {
+      "zone": 9,
+      "surface": 44,
+      "corners": 3
+    },
+    {
+      "zone": 8,
+      "surface": 46,
+      "corners": 4095
+    },
+    {
+      "zone": 8,
+      "surface": 47,
+      "corners": 1
+    },
+    {
+      "zone": 5,
+      "surface": 48,
+      "corners": 4096
+    },
+    {
+      "zone": 5,
+      "surface": 49,
+      "corners": 1
+    }
+  ],
+  "expected": [
+    {
+      "zone": 2,
+      "surfaces": "42",
+      "corners": 4
+    },
+    {
+      "zone": 8,
+      "surfaces": "46,47",
+      "corners": 4096
+    },
+    {
+      "zone": 9,
+      "surfaces": "51,44",
+      "corners": 6
+    }
+  ],
+  "visibility": [
+    {
+      "x": 0,
+      "hidden": false
+    },
+    {
+      "x": 2,
+      "hidden": false
+    },
+    {
+      "x": 200,
+      "hidden": true
+    }
+  ]
+}

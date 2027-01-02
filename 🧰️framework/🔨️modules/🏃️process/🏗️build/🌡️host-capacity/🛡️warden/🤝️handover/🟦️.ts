@@ -27,8 +27,10 @@ export type WardenOfferV1=ReturnType<typeof createWardenOfferV1>;
 /** 🧷️ Keeps readiness and arming tied to the same live private channel, lock and source. */
 export function createWardenOfferV1(port:WardenOfferPortV1,owner:WardenOwnerV1,code:string,deadline:number){
  let phase:"waiting"|"ready"|"sending"|"sent"|"failed"="waiting",delivered=false,armed=false;
- const markArmed=()=>{if(phase==="sending"&&delivered&&armed)phase="sent";};
+ const settlement=new AbortController();
+ const markArmed=()=>{if(phase==="sending"&&delivered&&armed){phase="sent";settlement.abort();}};
  return {
+  armedSignal:settlement.signal,
   receive(value:unknown,now=0){
    const expected={pid:port.pid,parent:owner.pid,start:owner.start,code,live:port.live(),now,deadline};
    if(phase==="waiting"&&acceptEvidence(value,expected,"ready")){phase="ready";return true;}
@@ -48,12 +50,21 @@ export function createWardenOfferV1(port:WardenOfferPortV1,owner:WardenOwnerV1,c
  };
 }
 
+type BirthProof=number|Readonly<{startMs:number;bootAtMs:number;exiting:boolean}>;
+type BirthRead=BirthProof|"gone"|"unknown";
+const liveBirth=(birth:BirthRead):birth is BirthProof=>typeof birth==="number"||typeof birth==="object"&&!birth.exiting;
+const sameBirth=(held:BirthProof,seen:BirthRead):boolean=>typeof held==="number"?held===seen:
+ typeof seen==="object"&&held.startMs===seen.startMs&&held.bootAtMs===seen.bootAtMs;
+
+type SuccessorStage=(typeof wire.SuccessorDiagnostic.const.stages)[number];
+type SuccessorRefusal=(typeof wire.SuccessorDiagnostic.const.reasons)[number];
 type SuccessorPort=Readonly<{
- pid:number;now:()=>number;parent:()=>number;startOf:(pid:number)=>string;birth:(pid:number)=>number|"gone"|"unknown";
+ pid:number;now:()=>number;parent:()=>number;startOf:(pid:number)=>string;birth:(pid:number)=>BirthRead;
  lock:()=>WardenOwnerV1|null|undefined;source:()=>string;
  waitArm:(ready:Evidence&Readonly<{kind:string}>,signal:AbortSignal)=>Promise<unknown>;
  sendArmed:(armed:Evidence&Readonly<{kind:string}>)=>boolean;
  sleep:(ms:number,signal:AbortSignal)=>Promise<void>;
+ reportRefusal?:(stage:SuccessorStage,reason:SuccessorRefusal)=>void;
 }>;
 
 /** 📬️ Adapts the inherited private Bun IPC connection to the successor handshake. */
@@ -74,30 +85,49 @@ export function wardenSuccessorChannelV1():Pick<SuccessorPort,"waitArm"|"sendArm
 
 /** 🔐️ Waits outside the lock until the private parent arms this exact candidate and has actually gone. */
 export async function awaitWardenSuccessorV1(input:string,maximumWait:number,ports:SuccessorPort,stop:AbortSignal):Promise<string|undefined>{
- if(input.length>512||stop.aborted)return;
+ let stage:SuccessorStage="claim";
+ let deadlineSignal:AbortSignal|undefined;
+ const refuse=(reason:SuccessorRefusal):undefined=>{try{ports.reportRefusal?.(stage,reason);}catch{}return undefined;};
+ const interrupted=():SuccessorRefusal=>stop.aborted?"cancelled":"deadline";
+ if(stop.aborted)return refuse("cancelled");
+ if(input.length>512)return refuse("invalid-claim");
  try{
-  const value:unknown=JSON.parse(input),now=ports.now();
+  let value:unknown;try{value=JSON.parse(input);}catch{return refuse("invalid-claim");}
+  const now=ports.now();
   if(!shaped(value,"code,deadline,parent,start")||!pid(value.parent)||!start(value.start)||
      typeof value.code!=="string"||!codePattern.test(value.code)||typeof value.deadline!=="number"||
-     !Number.isSafeInteger(value.deadline)||value.deadline<=now||value.deadline>now+maximumWait)return;
+     !Number.isSafeInteger(value.deadline)||value.deadline<=now||value.deadline>now+maximumWait)return refuse("invalid-claim");
   const claim=value as Claim,birth=ports.birth(claim.parent);
-  if(typeof birth!=="number")return;
-  const signal=AbortSignal.any([stop,AbortSignal.timeout(claim.deadline-now)]);
+  if(!liveBirth(birth))return refuse("owner-birth");
+  const signal=deadlineSignal=AbortSignal.any([stop,AbortSignal.timeout(claim.deadline-now)]);
   const active=()=>!signal.aborted&&ports.now()<claim.deadline;
-  const sameLock=()=>{const held=ports.lock();return held?.pid===claim.parent&&held.start===claim.start;};
-  const owned=()=>active()&&ports.parent()===claim.parent&&ports.birth(claim.parent)===birth&&ports.startOf(claim.parent)===claim.start&&sameLock()&&ports.source()===claim.code;
-  if(!owned())return;
+  const ownerRefusal=():SuccessorRefusal|undefined=>{
+   if(!active())return interrupted();
+   if(ports.parent()!==claim.parent)return "owner-parent";
+   const seen=ports.birth(claim.parent);
+   if(!liveBirth(seen)||!sameBirth(birth,seen)||ports.startOf(claim.parent)!==claim.start)return "owner-birth";
+   const held=ports.lock();
+   if(held?.pid!==claim.parent||held.start!==claim.start)return "owner-lock";
+   return ports.source()===claim.code?undefined:"source-changed";
+  };
+  stage="offer";
+  const opening=ownerRefusal();if(opening!==undefined)return refuse(opening);
   const evidence={pid:ports.pid,parent:claim.parent,start:claim.start,code:claim.code};
+  stage="arm";
   const request=await ports.waitArm({kind:kind("ready"),...evidence},signal);
+  if(!active())return refuse(interrupted());
   if(!shaped(request,"code,kind,parent,pid,start")||request.kind!==armKind||
-     request.pid!==evidence.pid||request.parent!==evidence.parent||request.start!==evidence.start||request.code!==evidence.code||
-     !owned()||!ports.sendArmed({kind:kind("armed"),...evidence}))return;
+     request.pid!==evidence.pid||request.parent!==evidence.parent||request.start!==evidence.start||request.code!==evidence.code)return refuse("arm-refused");
+  const armed=ownerRefusal();if(armed!==undefined)return refuse(armed);
+  if(!ports.sendArmed({kind:kind("armed"),...evidence}))return refuse("arm-delivery");
+  stage="settlement";
   while(active()){
    const holder=ports.lock(),current=ports.birth(claim.parent);
-   if(holder===undefined&&current==="gone")return ports.source()===claim.code?claim.code:undefined;
-   if(holder===null||holder!==undefined&&(holder.pid!==claim.parent||holder.start!==claim.start)||
-      typeof current==="number"&&current!==birth||current==="unknown")return;
+   if(holder===undefined&&current==="gone")return ports.source()===claim.code?claim.code:refuse("source-changed");
+   if(holder===null||holder!==undefined&&(holder.pid!==claim.parent||holder.start!==claim.start))return refuse("owner-lock");
+   if(current!=="gone"&&!sameBirth(birth,current))return refuse("owner-birth");
    await ports.sleep(100,signal);
   }
- }catch{}
+  return refuse(interrupted());
+ }catch{return refuse(stop.aborted||deadlineSignal?.aborted?interrupted():"observation-failed");}
 }

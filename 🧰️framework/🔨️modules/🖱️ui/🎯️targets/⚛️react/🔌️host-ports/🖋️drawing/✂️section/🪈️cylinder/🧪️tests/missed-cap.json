@@ -1,0 +1,7 @@
+{
+  "name": "tangent-side cap beyond the coarse cylinder mesh",
+  "radialSegments": 8,
+  "distance": 0.98,
+  "angle": 0.39269908169872414,
+  "expectedArea": 1.5919798993705936
+}

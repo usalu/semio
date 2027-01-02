@@ -1,0 +1,25 @@
+[
+  {
+    "doors": [],
+    "refusal": null
+  },
+  {
+    "doors": [
+      41
+    ],
+    "refusal": {
+      "rule": "doorThermalUnsupported",
+      "entity": 41
+    }
+  },
+  {
+    "doors": [
+      93,
+      17
+    ],
+    "refusal": {
+      "rule": "doorThermalUnsupported",
+      "entity": 93
+    }
+  }
+]

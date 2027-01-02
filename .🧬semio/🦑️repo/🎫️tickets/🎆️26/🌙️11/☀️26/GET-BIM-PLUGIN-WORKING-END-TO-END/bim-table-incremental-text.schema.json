@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Incremental schedule text measurement vectors",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "text",
+      "capacity",
+      "lines"
+    ],
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "capacity": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "lines": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "additionalProperties": false
+  }
+}

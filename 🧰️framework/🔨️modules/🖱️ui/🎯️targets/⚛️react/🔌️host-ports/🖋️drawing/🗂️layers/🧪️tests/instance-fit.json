@@ -1,0 +1,26 @@
+{
+  "size": [
+    4,
+    2,
+    1
+  ],
+  "parentRotation": 0.7853981633974483,
+  "instances": [
+    {
+      "rotation": -0.7853981633974483,
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "rotation": -0.7853981633974483,
+      "translation": [
+        5,
+        0,
+        0
+      ]
+    }
+  ]
+}

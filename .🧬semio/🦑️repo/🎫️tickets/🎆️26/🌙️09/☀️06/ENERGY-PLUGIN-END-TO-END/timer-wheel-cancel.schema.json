@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cycles",
+    "farDeadline",
+    "timers"
+  ],
+  "properties": {
+    "cycles": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "farDeadline": {
+      "type": "integer",
+      "minimum": 100
+    },
+    "timers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "deadline",
+          "cancel"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deadline": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancel": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

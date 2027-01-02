@@ -1,0 +1,20 @@
+{
+  "window": {
+    "id": "inspector-2",
+    "windowKindId": "inspector"
+  },
+  "seed": {
+    "entityId": "16"
+  },
+  "arguments": {
+    "entityId": "16",
+    "nameParts": [
+      "North ",
+      "界",
+      "🙂"
+    ],
+    "windowId": "inspector-2"
+  },
+  "originalName": "Demo Wall",
+  "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}

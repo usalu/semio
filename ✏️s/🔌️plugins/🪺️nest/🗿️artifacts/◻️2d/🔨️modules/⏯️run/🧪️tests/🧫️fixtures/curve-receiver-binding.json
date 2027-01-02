@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "id": "same",
+      "owner": 7,
+      "offered": 7,
+      "turn": 7,
+      "allowed": true
+    },
+    {
+      "id": "foreign-offer",
+      "owner": 7,
+      "offered": 8,
+      "turn": 8,
+      "allowed": false
+    },
+    {
+      "id": "foreign-turn",
+      "owner": 7,
+      "offered": 7,
+      "turn": 8,
+      "allowed": false
+    },
+    {
+      "id": "different-all",
+      "owner": 7,
+      "offered": 8,
+      "turn": 9,
+      "allowed": false
+    }
+  ],
+  "closeModes": [
+    {
+      "mode": "none",
+      "route": "receive"
+    },
+    {
+      "mode": "receive",
+      "route": "receive"
+    },
+    {
+      "mode": "recover",
+      "route": "recover"
+    },
+    {
+      "mode": "recorded",
+      "route": "refuse"
+    }
+  ]
+}

@@ -83,6 +83,15 @@ test("memory: the warden state first, then the gate sample, then the operating s
  expect(run("memory",{})).toEqual({});
 });
 
+test("the published state of a running warden reaches the history, a stale one leaves a gap", () => {
+ const directory=scratch("published"),folder=join(directory,"warden"),sources=(at:number)=>hostMetricsSourcesV1({volumes:()=>[],directory,now:()=>at});
+ mkdirSync(folder,{recursive:true});
+ writeFileSync(join(folder,"state.json"),JSON.stringify({version:1,atMs:BASE,pid:4242,mode:"enforce",code:"c0de",host:{totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:6848,swapOutMegabytesPerSecond:0,compressedMegabytes:7000,pressure:"warn",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:50000},level:"guard",hold:true,guardMegabytes:3276,dangerMegabytes:2048,resumeMegabytes:4096,swapRoomMegabytes:1000,headroomMegabytes:null,headroomGuardMegabytes:0,headroomDangerMegabytes:0,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:1,tickMillisecondsP95:2,cpuBasisPoints:1,residentMegabytes:60}}));
+ expect(sources(BASE+1000).warden!()?.level).toBe("guard");
+ expect(sources(BASE-5).warden!()?.level).toBe("guard");
+ expect(sources(BASE+24*3600*1000).warden!()).toBeNull();
+});
+
 test("warden and process tree: level number, guarded processes, compilation tasks are the unit, cargo and stage kinds", () => {
  expect(run("warden",full)).toEqual({"warden.level":1,"warden.subjects.count":10,"warden.subjects.memory":4000*MEGABYTE,"warden.headroom":9000*MEGABYTE,"warden.cancelled":4});
  expect(run("process-tree",full)).toEqual({"process.repo.count":10,"process.repo.memory":4000*MEGABYTE,"build.tasks.running":10});

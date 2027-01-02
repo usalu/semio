@@ -1,0 +1,33 @@
+[
+  {
+    "id": "late-success",
+    "oldInstance": 32,
+    "newInstance": 71,
+    "late": "success",
+    "destroySucceeds": true,
+    "expectedRetired": [
+      32
+    ],
+    "expectedReports": 0
+  },
+  {
+    "id": "late-refusal",
+    "oldInstance": 33,
+    "newInstance": 72,
+    "late": "refusal",
+    "destroySucceeds": true,
+    "expectedRetired": [],
+    "expectedReports": 0
+  },
+  {
+    "id": "retirement-fails",
+    "oldInstance": 34,
+    "newInstance": 73,
+    "late": "success",
+    "destroySucceeds": false,
+    "expectedRetired": [
+      34
+    ],
+    "expectedReports": 1
+  }
+]

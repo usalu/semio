@@ -1,0 +1,7 @@
+# Captured weather station transient
+
+The simulation window transient has a typed `captured_station: Option<CapturedStation>`, holding a fixed 32-byte document revision and a typed `StationSummary`. The conversion from `WeatherSummary` moves the location string and keeps 12 monthly values in a fixed array. The existing `station: String` remains the linked-artifact route.
+
+The preview uses a captured summary only when a captured file matches the selected link and its stored revision equals the rendered canonical revision. A selected capture suppresses the linked-artifact summary; without a matching summary, the existing bounded station-name preview remains available. Tests specify both locales, matching, absent and stale revision, a different selected link, and a conflicting linked result. A separate native test specifies that conversion transfers the location allocation.
+
+The neutral JSON schema and vector were checked by AJV, including short-revision and wrong-month-count negative cases. `repo tools exec --light bun -- test` on the simulation unit-test directory passed 2 tests (run 20270101T082650969Z-33027-id3rgj). The native tests and source limits were not run: machine capacity was unavailable; the formatter and limits waiting requests were cancelled before work began. The paid scan-to-transient publication is owned by the coordinating worker and is not proven by this slice.

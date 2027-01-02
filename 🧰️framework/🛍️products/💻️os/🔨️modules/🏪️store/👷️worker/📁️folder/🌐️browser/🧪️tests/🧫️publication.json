@@ -1,0 +1,30 @@
+[
+  {
+    "name": "exact acknowledged",
+    "generation": "exact",
+    "accepted": true,
+    "state": "published",
+    "calls": 1
+  },
+  {
+    "name": "exact refused",
+    "generation": "exact",
+    "accepted": false,
+    "state": "pending",
+    "calls": 1
+  },
+  {
+    "name": "other acknowledged",
+    "generation": "other",
+    "accepted": true,
+    "state": "pending",
+    "calls": 0
+  },
+  {
+    "name": "other refused",
+    "generation": "other",
+    "accepted": false,
+    "state": "pending",
+    "calls": 0
+  }
+]

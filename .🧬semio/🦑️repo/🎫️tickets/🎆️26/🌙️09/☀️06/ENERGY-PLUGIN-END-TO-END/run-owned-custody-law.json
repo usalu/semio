@@ -1,0 +1,10 @@
+{
+  "retainedSteps": 3,
+  "lifecycle": [
+    "run-owned",
+    "run-owned",
+    "run-owned",
+    "retired"
+  ],
+  "ownership": "one-boxed-run"
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Browser mount transition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session",
+    "sequence",
+    "type",
+    "windowId",
+    "kind",
+    "incarnation"
+  ],
+  "properties": {
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "type": {
+      "enum": [
+        "mount",
+        "close"
+      ]
+    },
+    "windowId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "incarnation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  }
+}

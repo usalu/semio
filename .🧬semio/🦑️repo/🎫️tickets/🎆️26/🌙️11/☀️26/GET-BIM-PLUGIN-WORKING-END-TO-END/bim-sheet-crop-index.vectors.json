@@ -1,0 +1,88 @@
+{
+  "shapes": [
+    {
+      "id": "right-end",
+      "scale": 100,
+      "x0": 10,
+      "y0": 6,
+      "x1": 20,
+      "y1": 9
+    },
+    {
+      "id": "left-crossing",
+      "scale": 100,
+      "x0": -5,
+      "y0": 2,
+      "x1": 2,
+      "y1": 4
+    },
+    {
+      "id": "other-scale",
+      "scale": 200,
+      "x0": 1,
+      "y0": 1,
+      "x1": 3,
+      "y1": 3
+    },
+    {
+      "id": "circle-bounds",
+      "scale": 100,
+      "x0": 2,
+      "y0": -1,
+      "x1": 6,
+      "y1": 2
+    },
+    {
+      "id": "remote",
+      "scale": 100,
+      "x0": 25,
+      "y0": 15,
+      "x1": 36,
+      "y1": 25
+    }
+  ],
+  "crops": [
+    {
+      "name": "stable ordered edge and curve",
+      "scale": 100,
+      "bounds": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "expected": [
+        "right-end",
+        "left-crossing",
+        "circle-bounds"
+      ]
+    },
+    {
+      "name": "shared drawing second crop",
+      "scale": 100,
+      "bounds": [
+        18,
+        7,
+        27,
+        17
+      ],
+      "expected": [
+        "right-end",
+        "remote"
+      ]
+    },
+    {
+      "name": "exact scale only",
+      "scale": 200,
+      "bounds": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "expected": [
+        "other-scale"
+      ]
+    }
+  ]
+}

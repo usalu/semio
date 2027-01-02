@@ -1,7 +1,7 @@
-import {readLandCheckoutRecordV1,landCheckoutGoneV1,landCheckoutIdentityV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
+import {readLandCheckoutRecordV1,landCheckoutGoneV1,landCheckoutIdentityV1,landCheckoutRecordPathV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {existsSync,readFileSync} from "node:fs";
-import{closeSync,constants,lstatSync,openSync,readSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
+import{closeSync,constants,lstatSync,openSync,readSync,readdirSync,readlinkSync,renameSync,rmSync,statSync}from"node:fs";
 import{open}from"node:fs/promises";
 import{homedir}from"node:os";
 import{basename,dirname,join,resolve}from"node:path";
@@ -19,7 +19,7 @@ export type OrphanStateRootVerdictV1=Readonly<{action:"remove"|"keep";reason:Orp
 export type OrphanStateRootConsumersV1=Readonly<{links:number|null;pointers:number|null;leases:number|null}>;
 /** 🧟️ The decision table, first matching row wins: the state root this process works in stays, an unreadable process table keeps it, a process that mentions its path keeps it, an unreadable consumer place keeps it, a link, a pointer or a lease that names it keeps it, a write younger than the declared age keeps it, otherwise it is stale. Pure.
  * @see ./🧪️tests/🟦️.ts */
-export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boolean;referenced:boolean;links:number|null;pointers:number|null;leases:number|null;ageMs:number}>):OrphanStateRootVerdictV1{
+export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boolean;referenced:boolean;links:number|null;pointers:number|null;leases:number|null;ageMs:number;minimumAgeMilliseconds?:number}>):OrphanStateRootVerdictV1{
  const keep=(reason:OrphanStateRootReasonV1):OrphanStateRootVerdictV1=>({action:"keep",reason});
  if(facts.own)return keep("own");
  if(!facts.table)return keep("table-unknown");
@@ -28,7 +28,7 @@ export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boole
  if(facts.links>0)return keep("linked");
  if(facts.pointers>0)return keep("pointed");
  if(facts.leases>0)return keep("leased");
- if(facts.ageMs<P.minimumAgeMilliseconds)return keep("young");
+ if(facts.ageMs<(facts.minimumAgeMilliseconds??P.minimumAgeMilliseconds))return keep("young");
  return{action:"remove",reason:"stale"};
 }
 
@@ -57,8 +57,8 @@ export function newestWriteV1(root:string,budget:number=P.entryBudget,depth:numb
 }
 
 export type OrphanStateRootPortsV1=Readonly<{
- bases():readonly Readonly<{base:string;pattern:string;depth:number|null;proof?:boolean}>[];
- proof?(root:string):OrphanStateRootProofV1;
+ bases():readonly Readonly<{base:string;pattern:string;depth:number|null;proof?:boolean;minimumAgeMilliseconds?:number}>[];
+ proof?(root:string,base:string):OrphanStateRootProofV1;
  bytes?(root:string):number|undefined;
  roots(base:string):readonly string[];
  commands():Promise<readonly string[]|null>;
@@ -89,6 +89,27 @@ function parentVolumeV1(path:string):number|undefined{
  }
 }
 
+/** 🕳️ Whether nothing stands at a path: only the answer "does not exist" counts. A path that may not be read, a disk that does not answer or any other error says nothing and is never absence. */
+function absentV1(path:string):boolean{
+ try{statSync(path);return false;}catch(error){return missing(error);}
+}
+
+/** 🪪️ Whether another folder beside a vanished checkout is that checkout under a new name (the same device and inode); `true` also when the place cannot be read, since nobody can tell then. */
+function renamedBesideV1(record:Readonly<{root:string;dev:number;ino:number}>):boolean{
+ const parent=dirname(record.root);
+ try{return readdirSync(parent,{withFileTypes:true}).some(entry=>entry.isDirectory()&&(()=>{const row=statSync(join(parent,entry.name));return Number(row.dev)===record.dev&&Number(row.ino)===record.ino;})());}catch(error){return!missing(error);}
+}
+
+/** 🪪️ Reads the proof of a state directory (`<state base>/<hash of the checkout path>`), whose name cannot be turned back into a path: the record beside it names its checkout. It is gone only when nothing stands at that path any more, no folder beside it is the same checkout under a new name, and the volume it stood on is the one there now; a new checkout at the same path uses the same directory, so it is present. Without a record nothing is proven.
+ * @see ../../🚉️land/🏷️checkout/🟦️.ts */
+export function machineStateRootProofV1(root:string):OrphanStateRootProofV1{
+ const record=readLandCheckoutRecordV1(root);
+ if(record===null||checkoutMayBeUnmountedV1(record.root,homedir()))return"unproven";
+ if(landCheckoutIdentityV1(record.root)!==null)return"present";
+ if(!absentV1(record.root)||parentVolumeV1(record.root)!==record.dev)return"unproven";
+ return renamedBesideV1(record)?"present":"gone";
+}
+
 /** 🪪️ Reads the proof of a retired lane store: its top entries may only be checkout folders (`<4 hex>`), their records (`<4 hex>.checkout`), the chosen folder `o` of the same shape and the usual markers; every checkout folder needs a record beside it or lane receipts inside it, and every record and receipt must name a checkout that is gone. Gone is never the same as not mounted: a checkout that may only be unconnected proves nothing, a record needs the volume it was made on where the checkout or its nearest existing parent stands, and a receipt needs such a parent to be a folder.
  * @see ../🏗️build/🚉️land/🏷️checkout/🟦️.ts */
 export function orphanStateRootProofV1(root:string):OrphanStateRootProofV1{
@@ -104,7 +125,7 @@ export function orphanStateRootProofV1(root:string):OrphanStateRootProofV1{
     if(record===null)return false;
     const identity=landCheckoutIdentityV1(record.root);records++;
     if(!landCheckoutGoneV1(record,identity)){present=true;return true;}
-    return!checkoutMayBeUnmountedV1(record.root,homedir())&&(identity?.dev??parentVolumeV1(record.root))===record.dev;
+    return!checkoutMayBeUnmountedV1(record.root,homedir())&&(identity!==null||absentV1(record.root))&&(identity?.dev??parentVolumeV1(record.root))===record.dev;
    }
    if(!entry.isDirectory()||!checkout.test(entry.name))return false;
    const lanes=join(folder,entry.name,shape.laneDirectory);let receipts:string[]=[];
@@ -113,7 +134,7 @@ export function orphanStateRootProofV1(root:string):OrphanStateRootProofV1{
     const live=(JSON.parse(readFileSync(join(lanes,name),"utf8")) as {liveRoot?:unknown}).liveRoot;
     if(typeof live!=="string"||live==="")return false;
     records++;
-    if(existsSync(live))present=true;else if(checkoutMayBeUnmountedV1(live,homedir())||parentVolumeV1(live)===undefined)return false;
+    if(existsSync(live))present=true;else if(!absentV1(live)||checkoutMayBeUnmountedV1(live,homedir())||parentVolumeV1(live)===undefined)return false;
    }
    return receipts.length>0||names.has(entry.name+shape.recordSuffix);
   });
@@ -127,7 +148,7 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
  const rows:OrphanStateRootRowV1[]=[];
  const commands=await ports.commands();
  let taken=0;
- for(const{base,pattern:source,depth,proof}of ports.bases()){
+ for(const{base,pattern:source,depth,proof,minimumAgeMilliseconds}of ports.bases()){
  const pattern=new RegExp(source,"u");
  if(!options.dryRun)for(const leftover of ports.trash(base,P.trashPrefix,P.trashMinutes)){options.signal?.throwIfAborted();try{await ports.purge(leftover);}catch(error){options.signal?.throwIfAborted();rows.push({root:leftover,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}}
  for(const name of ports.roots(base)){
@@ -135,9 +156,9 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
   if(!pattern.test(name))continue;
   const root=join(base,name),prefix=root+"/";
   const consumers=ports.consumers(root),referenced=(commands??[]).some(line=>line.includes(root)),inventory={referenced,...consumers};
-  const verdict=orphanStateRootVerdictV1({own:ports.own()===root||ports.own()?.startsWith(prefix)===true,table:commands!==null,referenced,...consumers,ageMs:ports.now()-ports.newestWrite(root,depth)});
+  const verdict=orphanStateRootVerdictV1({own:ports.own()===root||ports.own()?.startsWith(prefix)===true,table:commands!==null,referenced,...consumers,ageMs:ports.now()-ports.newestWrite(root,depth),minimumAgeMilliseconds});
   if(verdict.action==="keep"){rows.push({root,result:"kept",reason:verdict.reason,inventory});continue;}
-  const proven=proof?ports.proof?.(root)??"unproven":"gone";
+  const proven=proof?ports.proof?.(root,base)??"unproven":"gone";
   if(proven!=="gone"){rows.push({root,result:"kept",reason:proven==="present"?"checkout-present":"unproven",inventory,bytes:ports.bytes?.(root),ageDays:Math.max(0,Math.floor((ports.now()-ports.newestWrite(root,depth))/86400000))});continue;}
   if(taken>=P.maximumRoots){rows.push({root,result:"kept",reason:"limit"});continue;}
   taken++;
@@ -235,8 +256,8 @@ const read=(program:string,args:readonly string[],signal?:AbortSignal):Promise<s
 /** 🧟️ The machine as the sweep asks it: the state base below the home directory and the process table by `ps`. */
 export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal;own?:string;home?:string;checkout?:string;capacity?:string}>={}):OrphanStateRootPortsV1{
  return Object.freeze({
-  bases:()=>{const home=options.home??homedir();return P.bases.map(row=>({base:row.name==="state"?join(home,PROTECTION.stateFolder):place(row.path,{home}),pattern:row.pattern,depth:row.depth,proof:row.proof}));},
-  proof:orphanStateRootProofV1,
+  bases:()=>{const home=options.home??homedir();return P.bases.map(row=>({base:row.name==="state"?join(home,PROTECTION.stateFolder):place(row.path,{home}),pattern:row.pattern,depth:row.depth,proof:row.proof,...row.minimumAgeMilliseconds===undefined?{}:{minimumAgeMilliseconds:row.minimumAgeMilliseconds}}));},
+  proof:(root,base)=>base===join(options.home??homedir(),PROTECTION.stateFolder)?machineStateRootProofV1(root):orphanStateRootProofV1(root),
   bytes:root=>treeBytesV1(root,P.entryBudget),
   roots:base=>{try{return readdirSync(base);}catch{return[];}},
   commands:async()=>{const out=await read("ps",["-axww","-o","command="],options.signal);return out===null?null:out.split("\n");},
@@ -245,7 +266,7 @@ export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal
   return{links:linksIntoV1(root,P.consumers.linkDirectories.map(row=>place(row,places))),pointers:pointersToV1(root,home,now),leases:leasesNamingV1(root,P.consumers.leaseDirectories.map(row=>place(row,places)),now)};
  },
   newestWrite:(root,depth)=>newestWriteV1(root,P.entryBudget,depth),
-  remove:async root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);try{await removeOrphanStateTreeV1(trash,options.signal);}catch(error){throw Object.assign(Error(`Orphan retirement incomplete: ${String(error)}`,{cause:error}),{orphanPath:trash});}},
+  remove:async root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);rmSync(landCheckoutRecordPathV1(root),{force:true});try{await removeOrphanStateTreeV1(trash,options.signal);}catch(error){throw Object.assign(Error(`Orphan retirement incomplete: ${String(error)}`,{cause:error}),{orphanPath:trash});}},
   trash:(base,prefix,minutes)=>{try{return readdirSync(base).filter(name=>{if(!name.startsWith(prefix))return false;const stamp=name.slice(name.lastIndexOf("-")+1),row=lstatSync(join(base,name));return /^\d+$/u.test(stamp)&&row.isDirectory()&&!row.isSymbolicLink()&&Date.now()-Number(stamp)>=minutes*60000;}).map(name=>join(base,name));}catch{return[];}},
   purge:path=>removeOrphanStateTreeV1(path,options.signal),
   own:()=>options.own,

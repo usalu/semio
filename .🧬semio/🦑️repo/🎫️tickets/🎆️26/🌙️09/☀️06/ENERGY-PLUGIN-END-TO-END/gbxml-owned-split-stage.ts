@@ -1,0 +1,8 @@
+import{readFileSync}from"node:fs";import{createHash}from"node:crypto";import{build as base}from"./gbxml-owned-stage";
+const path="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🚪️openings/🦀️.rs";
+const pin=JSON.parse(readFileSync(new URL("./gbxml-owned-split-pin.json",import.meta.url),"utf8")) as string;const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
+export function build(){const m=base(),before=readFileSync(path,"utf8");if(hash(before)!==pin)throw Error("integration preimage changed");const marker="#[test]\nfn gbxml_keeps_an_original_concave_opening_through_snapshot_capture()";const i=m[1].before.indexOf(marker);if(i<0)throw Error("original law missing");const original=m[1].before.slice(i).trimEnd();if(m[1].after.split(original).length!==2)throw Error("law anchor drift");m[1].after=m[1].after.replace(original,"");
+let moved=original.replace("Vec<Point>","Vec<[f64; 3]>").replaceAll("close(","close_value(").replace("let imported = deserialize_bytes(","let imported = semio_s_artifact_energy_model_import::gbxml::deserialize_bytes(");
+const helpers="\nfn number(value: &Value, key: &str) -> f64 { value.get(key).and_then(Value::as_f64).unwrap_or_else(|| panic!(\"{key} is missing\")) }\nfn close_value(actual: f64, expected: f64, what: &str) { assert!((actual - expected).abs() <= 1e-5 * expected.abs().max(1.0), \"{what}: {actual} != {expected}\"); }\n\n";
+m.push({path,before,after:before+helpers+moved+"\n"});return m;}
+if(import.meta.main)console.log(JSON.stringify(build().map(x=>({path:x.path,before:hash(x.before),after:hash(x.after)})),null,2));

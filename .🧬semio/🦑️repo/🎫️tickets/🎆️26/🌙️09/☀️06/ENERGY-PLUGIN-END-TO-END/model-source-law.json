@@ -1,0 +1,19 @@
+{
+  "sourceIds": [
+    31,
+    30
+  ],
+  "canonicalIds": [
+    30,
+    31
+  ],
+  "cancelCuts": [
+    0,
+    1,
+    3,
+    7,
+    16,
+    64
+  ],
+  "zeroItemDenied": true
+}

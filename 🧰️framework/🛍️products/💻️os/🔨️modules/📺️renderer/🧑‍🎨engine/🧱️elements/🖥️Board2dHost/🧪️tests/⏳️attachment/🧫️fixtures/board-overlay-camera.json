@@ -1,0 +1,11 @@
+{
+  "world": [
+    20,
+    30
+  ],
+  "screenX": {
+    "initial": 420.0,
+    "localPan": 415.0,
+    "accepted": 413.0
+  }
+}

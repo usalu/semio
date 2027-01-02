@@ -1,0 +1,33 @@
+{
+  "files": [
+    {
+      "path": "entry.mjs",
+      "text": "import manager from \"./manager.cjs\";\nexport async function runCapturedBuildSourceV1() { console.log(JSON.stringify(manager)); }\n",
+      "imports": {
+        "./manager.cjs": "manager.cjs"
+      }
+    },
+    {
+      "path": "manager.cjs",
+      "text": "const config = require(\"./config.json\");\nmodule.exports = { manager: config.manager, lock: require(\"./lock.cjs\") };\n",
+      "imports": {
+        "./config.json": "config.json",
+        "./lock.cjs": "lock.cjs"
+      }
+    },
+    {
+      "path": "config.json",
+      "text": "{\"manager\":\"bun\"}\n",
+      "imports": {}
+    },
+    {
+      "path": "lock.cjs",
+      "text": "module.exports = \"bun.lock\";\n",
+      "imports": {}
+    }
+  ],
+  "expected": {
+    "manager": "bun",
+    "lock": "bun.lock"
+  }
+}

@@ -259,12 +259,25 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         let output=self.segmented_downloads.get(operation_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"download chunk receiving has no exact output"))?;
         if !output.owns_media_export_loan(handle){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"download chunk receiving requires its exact handle").into())}
         if self.media_closures.get(operation_id).is_some_and(|active| active.download_completion.awaits_original_poll()) {
-            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "download chunks require acknowledged media export completion").into());
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "download chunks require acknowledged media export completion").into());
         }
         if !*terminal{if !output.chunks.take_chunk_original(receiver,terminal,cx)?{return Ok(false)}return Ok(receiver.is_some())}
         if !output.terminal_is_empty(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"download EOF retains unread original chunks").into())}
         let grant=cx.retained_grant();let bytes=size_of::<semio_plugin_decl_media::ArtifactDownloadOutput>()+size_of::<semio_plugin_document_media::media_export::MediaDownloadRetirement>();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
         if !self.segmented_closures.can_insert(operation_id){return Ok(false)}let output=self.segmented_downloads.remove(operation_id).expect("checked exact original download");self.segmented_closures.insert_admitted(operation_id,semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+    }
+
+    /// 🔎️ Borrows the exact unretired terminal lineage only while its original actor frontier remains live.
+    pub fn terminal_media_export_eligible<'a>(&'a self,stores:&semio_plugin_instance_stores::stores_components::InstanceStores<A>,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<&'a semio_plugin_decl_media::ArtifactMediaExportLineage>,semio_framework_job::OriginalTurnFailure>{
+        cx.original_source_parent()?;
+        if cx.should_yield()||cx.is_cancelled(){return Ok(None)}
+        let operation=handle.operation_id.0;
+        let Some(source)=self.snapshot_retirements.get(operation)else{return Ok(None)};
+        source.validate(cx)?;
+        let Some(output)=self.segmented_closures.get(operation).and_then(|owner|owner.unopened_media_output(handle))else{return Ok(None)};
+        let Some(lineage)=output.media_export_lineage.as_ref()else{return Ok(None)};
+        if !crate::docs_render::media_export_witness_is_live(stores,handle.parent_document_id,&lineage.witness,lineage.window_id.as_deref()){return Ok(None)}
+        Ok(Some(lineage))
     }
 
     /// 🛑️ Transfers one exact action download to the existing bounded retirement lane.

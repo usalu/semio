@@ -1,0 +1,9 @@
+{
+  "largeRows": 19999,
+  "copy": 17000,
+  "distance": 5.0,
+  "peerCopy": 2,
+  "peerDistance": 9.0,
+  "wireLimit": 258048,
+  "curveIdentity": "curve-v1:12ff0ff0958193c88ac76228685e9bbde5e4504a8a3ccbd800eb28ca51f8ab78"
+}

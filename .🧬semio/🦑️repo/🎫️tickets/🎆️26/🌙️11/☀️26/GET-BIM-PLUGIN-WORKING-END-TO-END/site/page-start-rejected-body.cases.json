@@ -1,0 +1,14 @@
+[
+  {
+    "name": "404 asks to refresh while the retained branch is open",
+    "status": 404,
+    "refreshes": 1,
+    "loads": 0
+  },
+  {
+    "name": "503 lets the user retry while the retained branch is open",
+    "status": 503,
+    "refreshes": 0,
+    "loads": 1
+  }
+]

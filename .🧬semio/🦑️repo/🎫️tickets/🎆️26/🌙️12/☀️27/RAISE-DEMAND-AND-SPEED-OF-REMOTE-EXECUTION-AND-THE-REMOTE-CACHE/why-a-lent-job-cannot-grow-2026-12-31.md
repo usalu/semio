@@ -42,3 +42,22 @@ The TypeScript side (`🌱️growth-worker/🟦️.ts`, `independentEnvironment`
 - All four libraries compile: `semio-framework-capacity-ledger`, `semio-framework-repo-cargo-growth`, `semio-framework-capacity-growth-client`, `semio-framework-repo-cargo-broker`.
 - Unit tests of the ledger do not compile: `revise_waiter` (`🎫️gate/🧪️tests/🦀️.rs:711-717`) exists neither in the frozen source nor on live. Not from the stage.
 - Unit tests of the growth crate do not compile: "type annotations needed" in `🌱️growth/🔐️pending/🧪️tests/🦀️.rs:88, 108, 109` (`released.parse().unwrap()` against several `PartialEq` of `usize`). `growth-native-baseline` (the same source without the stage, g1-m07, 01:15) shows exactly the same errors, so they are not from the stage. The mend is `parse::<usize>()`. Both test files have to be mended before the stage's own tests can run.
+
+## The native stage is through its tests, 2 January 2027, 02:50
+
+`a-lent-unit-can-grow-natively-stage`, 433e7ca30268793c281bc114b3ca487b854115ee8bc5994f70bca65b57aebe51, 12 files. Both old test files are mended: the ledger test now uses `set_waiter_unreachable_since`, which had taken the place of `revise_waiter`; the growth test says `parse::<usize>()`.
+
+**Library tests of the four crates on g1-m10, with the stage and without it, from the same copy of live:**
+
+| | Green | Red |
+|---|---|---|
+| with the stage | 123 | 25 |
+| without it | 121 | the same 25 |
+
+- The two more are the stage's own tests in the growth crate: a launch books beside its grant unless the row cannot be borrowed; the worker gets no such parent and its plain booking is attested. The corpus of borrowable parents is green too.
+- Of the 25, 20 are refused by the fence (own sockets, process table): not run. One more (`growth_port_requires_the_exact_owned_wrapper_birth`) fails on "the current Cargo process"; whether the fence does it is not known.
+- Four are old and not ours: `the_embedded_admission_subset_equals_the_full_schema`, `the_growth_policy_and_texts_equal_the_admission_schema` (`toleranceBasisPoints` missing in the native schema), `the_host_facts_follow_the_capacity_policy` (floor 1,638 MB in the program, 1,536 in the test), `cold_bootstrap_and_lost_telemetry_follow_the_publication_sequence`.
+
+**Not run:** the TypeScript test (waits in the light line), the whole program with the stage, a real lent job that grows. The fault itself was seen again on 2 January at 01:27: 24 requests to grow, 24 times `Ledger(InvalidData)`.
+
+**Arrival:** no record and no format changes, so files and program may come in either order. The root lock on live lacks five lines of others; a build with `--locked` needs those first.

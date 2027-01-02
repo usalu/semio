@@ -1,0 +1,30 @@
+[
+  {
+    "name": "the emitted startup shows preparation before a slow worker registers",
+    "languages": [
+      "de-CH"
+    ],
+    "expected": [
+      [
+        "de",
+        "BIM-Editor wird vorbereitet…"
+      ]
+    ]
+  },
+  {
+    "name": "startup preparation has both labels when the browser language is unsupported",
+    "languages": [
+      "fr"
+    ],
+    "expected": [
+      [
+        "en",
+        "Preparing the BIM editor…"
+      ],
+      [
+        "de",
+        "BIM-Editor wird vorbereitet…"
+      ]
+    ]
+  }
+]

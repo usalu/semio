@@ -52,7 +52,7 @@ pub async fn select_native_paths(request: NativeFileDialogRequest) -> Vec<std::p
         }
         NativeFileDialogRequest::Save { filename, extensions } => {
             let dialog = AsyncFileDialog::new().set_file_name(filename);
-            let dialog = if extensions.is_empty() { dialog } else { dialog.add_filter("export", &extensions) };
+            let dialog = extensions.iter().fold(dialog, |dialog, extension| dialog.add_filter(&extension.to_ascii_uppercase(), &[extension.as_str()]));
             dialog.save_file().await.into_iter().map(|file| file.path().to_path_buf()).collect()
         }
         NativeFileDialogRequest::Folder => AsyncFileDialog::new().pick_folder().await.into_iter().map(|folder| folder.path().to_path_buf()).collect(),

@@ -1,0 +1,22 @@
+{
+  "operationId": "404",
+  "generation": "2",
+  "actions": [
+    {
+      "action": "read",
+      "length": 0
+    },
+    {
+      "action": "acknowledge",
+      "length": 1
+    },
+    {
+      "action": "close",
+      "length": 0
+    },
+    {
+      "action": "cancel",
+      "length": 0
+    }
+  ]
+}

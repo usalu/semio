@@ -136,6 +136,8 @@ pub struct ShellDocumentOpening {
     pub native_media_source: Option<NativeMediaNoticeOwner>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_file_window: Option<(String, String, semio_renderer_wgpu_program_bridge::NativeWindowWitness)>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_file_origin: Option<std::sync::Arc<dyn Fn() -> bool + Send + Sync>>,
     pub started_at_ms: f64,
     pub plugin_id: String,
     pub app_id: String,
@@ -153,7 +155,7 @@ pub struct ShellDocumentOpening {
 impl ShellDocumentOpening {
     /// 🚪️ An open whose first detached step is `pending`, in `phase`.
     pub fn new(label: String, phase: ShellDocumentOpenPhase, plugin_id: String, app_id: String, document: Option<ShellDocumentOpenTarget>, pending: Option<ShellDetached<Result<ShellDocumentOpenAnswer, semio_renderer_wgpu_program_bridge::ProgramFault>>>) -> Self {
-        Self { label, phase, cancel_requested: false, kept: false, #[cfg(not(target_arch = "wasm32"))] native_kept: None, #[cfg(not(target_arch = "wasm32"))] native_media_source: None, #[cfg(not(target_arch = "wasm32"))] native_file_window: None, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
+        Self { label, phase, cancel_requested: false, kept: false, #[cfg(not(target_arch = "wasm32"))] native_kept: None, #[cfg(not(target_arch = "wasm32"))] native_media_source: None, #[cfg(not(target_arch = "wasm32"))] native_file_window: None, #[cfg(not(target_arch = "wasm32"))] native_file_origin: None, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
             native_transfer_progress: std::sync::Arc::default(), observed_native_transfer_progress: 0 }
     }
 

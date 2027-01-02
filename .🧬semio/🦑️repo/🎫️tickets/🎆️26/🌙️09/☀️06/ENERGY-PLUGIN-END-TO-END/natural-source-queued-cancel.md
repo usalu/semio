@@ -1,0 +1,7 @@
+# Cancel an Energy file while its command is queued
+
+The browser paged file path now carries its abort signal through command ingress. A canceled waiting turn leaves the actor's bounded mailbox immediately, with its exact abort reason. Removing that turn frees its slot without reordering adjacent commands. An active command remains under its existing cancellation and publication handling. The browser also receives a terminal rejection when a queued command is evicted by the existing priority rule, which closes its waiter and removes its abort listener.
+
+The original queue reproduced the waiting-cancellation failure in `20270101T074404332Z-67544-rab3je`. All four current tests passed in `20270101T074601839Z-80152-b0f9bh`: exact queue removal with ordered survivors, active-turn ownership, eviction settlement, and retirement of a fresh file instance before the existing command releases the lane. The test runner used the existing test bodies and an independent SQLite query corroborated their neutral queue fixture in `20270101T074617841Z-81713-v32sxa`. The two pre-admission regressions continued to pass in `20270101T074535295Z-77398-urxacf` and the App channel 29 source check passed in `20270101T074617843Z-81714-gq6a4x`.
+
+Full renderer and candidate-browser coverage remain pending. This change addresses waiting for the browser command lane. It does not execute or prove cancellation inside Energy's native parser.

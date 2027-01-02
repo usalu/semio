@@ -94,6 +94,8 @@ All Macs belong to one person, and the fleet settles held files itself. So:
 - "Ask the repo team" and every other request to a person goes from the texts.
 - `change-sets` designs who settles and where it is recorded. Contract, cases and texts change once those fields are known; until then the stage is not for landing.
 
+- 2 January, 10:14, g1-m10: the contract stage compiles without error (09:16, 25 s) and its 5 tests are green, among them all 47 cases from memory and from files. This holds for the record as first designed (`waiting.json`, `joined.json`), not for `settled.json` below.
+
 ### Fields designed by `change-sets`, 2 January, 02:08 (not fixed, not built; do not compile against them yet)
 
 A fourth record `.cache/f/settled.json`; the other three stay. Rules: `who-decides-without-a-person.md`.

@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/set-linear-group-geometry/schema.json",
+  "title": "SetLinearGroupGeometry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "axis",
+    "expectedGroup",
+    "runs"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "StartX",
+        "StartY",
+        "EndX",
+        "EndY"
+      ]
+    },
+    "expectedGroup": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/definitions/Run"
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "definitions": {
+    "Run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "firstCopy",
+        "count",
+        "value"
+      ],
+      "properties": {
+        "firstCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

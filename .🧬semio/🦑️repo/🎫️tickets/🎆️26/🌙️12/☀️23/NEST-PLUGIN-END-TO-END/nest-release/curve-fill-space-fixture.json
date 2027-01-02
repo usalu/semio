@@ -1,0 +1,35 @@
+{
+  "curveLength": 1400,
+  "gap": 10,
+  "anchors": {
+    "long-rail#0": 100,
+    "short-rail#1": 750
+  },
+  "rows": [
+    {
+      "id": "long-rail#0",
+      "length": 200,
+      "distance": 100
+    },
+    {
+      "id": "long-rail#1",
+      "length": 200,
+      "distance": 310
+    },
+    {
+      "id": "short-rail#0",
+      "length": 100,
+      "distance": 470
+    },
+    {
+      "id": "short-rail#1",
+      "length": 100,
+      "distance": 750
+    },
+    {
+      "id": "short-rail#2",
+      "length": 100,
+      "distance": 860
+    }
+  ]
+}

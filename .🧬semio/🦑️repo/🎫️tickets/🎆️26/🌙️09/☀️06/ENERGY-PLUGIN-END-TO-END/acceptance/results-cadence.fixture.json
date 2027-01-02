@@ -1,0 +1,30 @@
+{
+  "title": "Cadence witness",
+  "zone": "Zone",
+  "hours": 48,
+  "variable": "Zone Mean Air Temperature",
+  "registrations": [
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "Zone",
+      "reporting_frequency": "Hourly"
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "Zone",
+      "reporting_frequency": "Daily"
+    }
+  ],
+  "options": [
+    "Air temperature [°C] · Hourly",
+    "Air temperature [°C] · Daily"
+  ],
+  "csvHeaders": [
+    "Zone (#1): Air temperature [°C] · Hourly",
+    "Zone (#1): Air temperature [°C] · Daily"
+  ],
+  "points": [
+    48,
+    2
+  ]
+}

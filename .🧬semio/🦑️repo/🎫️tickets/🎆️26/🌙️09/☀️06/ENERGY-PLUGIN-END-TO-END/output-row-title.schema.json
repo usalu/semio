@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "key",
+    "cases"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "key": {
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "en",
+          "de"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "Timestep",
+              "Hourly",
+              "Daily",
+              "Monthly",
+              "RunPeriod"
+            ]
+          },
+          "en": {
+            "type": "string"
+          },
+          "de": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

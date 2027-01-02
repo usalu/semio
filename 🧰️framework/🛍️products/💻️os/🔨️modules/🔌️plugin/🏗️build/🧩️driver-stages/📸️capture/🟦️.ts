@@ -117,3 +117,12 @@ export async function prepareComponentOwnersV1(repoRoot: string, plan: NativeBui
     for (const row of cargo) await prepareCargoWorkspaceInvocation(storage,repoRoot,["build","--manifest-path",row.manifest,...row.arguments],repoRoot,bounded,phase.leaseControl);
   });
 }
+
+/** 🌱️ Runs the normal selected owner preparations before a caller captures a source image. */
+export async function prepareComponentCutCandidatesV1(repoRoot: string, pluginIds: ReadonlySet<string>, invocation: ScriptInvocation, control: CompilerAdmissionControl): Promise<void> {
+  requireIssuedResourceControlInvocationV1(control,invocation);
+  const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;
+  if(!sameCallerCheckoutV1(authority.original,repoRoot)||!pluginIds.size)throw Error("Actual selected component preparation required");
+  const plan=componentPassPlanV1(repoRoot,pluginIds,mode),environment=buildModeEnvironment(mode);
+  await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control,componentDescriptorCargoOwnersV1(repoRoot,mode,true));
+}

@@ -1,0 +1,7 @@
+# Document query turn ownership
+
+In the 268-path source review b2397d72b86ae9ea5bc2d7dfe4409cc968b61ba93e24939c5436f853d3f8cbb1, the actual document-query entry enqueued a Worker turn but failed to pass its handle to the query poll and reconciliation. The existing provider therefore rejected the query as foreign when enabled. The isolated successor a3aacc7e07f016305b8d63b06e13719f2a7fda2ae072c75f61ba63540ff71773 forwards that exact issued handle only when the current child has the existing pane drain provider. The disabled provider keeps the previous undefined handle. Existing client, document, child, activation and surface-revision checks remain authoritative.
+
+Test-first run 20270101T105008928Z-27962-jpzqph reproduced the real lane's foreign-turn refusal. Run 20270101T105130085Z-29501-eo1rxw passed 12 tests and 111 assertions across document-query and range-turn suites. Fixtures execute the actual staged query service, actual Worker poll and turn lanes, actual turn owner and hooks, and actual pane drain; the guest child, roster callback and patch reconciliation are controlled. A delayed poll kept an actual pane fence pending until its idle completion. Changed document ownership and cancellation poisoned the actual pending fence. SQLite independently checked admission vectors.
+
+The full provider's roster/receiver binding, real guest effects and patches, native lifecycle terminal, and the complete producer census remain open. This query does not certify mount close or enable a capability. No native build, live source or release selection was changed.

@@ -39,12 +39,12 @@ export function resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWi
   const captured = action.targetProgram;
   if (captured !== undefined) {
     const ownsWindow = (id: string) => !windowProgramGoneV1(id, spawnedIdsRef.current) && spawnedIdOfWindowInstanceV1(id, spawnedIdsRef.current) === captured.spawnedId;
-    const shortcutWindowId = action.shortcutWindow?.id ?? undefined;
-    const foreign = shortcutWindowId !== undefined && !ownsWindow(shortcutWindowId);
+    const issuedWindowId = action.shortcutWindow ? action.shortcutWindow.id : action.commandAddress ? null : action.provenance?.windowId;
+    const foreign = issuedWindowId != null && !ownsWindow(issuedWindowId);
     const toolWindow = !action.shortcutWindow && !action.commandAddress && action.action === SET_ACTIVE_TOOL_ACTION_ID
       ? inputActionWindowV1(action, activeWindowIdRef.current)
       : null;
-    const hostWindowId = shortcutWindowId ?? (toolWindow !== null && ownsWindow(toolWindow) ? toolWindow : undefined);
+    const hostWindowId = issuedWindowId ?? (toolWindow !== null && ownsWindow(toolWindow) ? toolWindow : undefined);
     const matches = (entry: { pluginId: string; instanceId: number; appId: string }) => entry.pluginId === captured.pluginId && entry.instanceId === captured.instanceId && entry.appId === captured.appId;
     if (captured.spawnedId === null) {
       const targetMissing = foreign || !matches({ pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id }) || session.app.controllerId !== action.controllerId;

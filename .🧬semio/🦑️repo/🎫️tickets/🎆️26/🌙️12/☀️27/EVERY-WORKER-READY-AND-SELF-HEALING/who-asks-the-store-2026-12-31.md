@@ -72,3 +72,7 @@ Calls are file system calls to the store per second on one worker. With 4 to 5 q
 ## Proof, if wanted (needs the password on the hub, so the user)
 
 `sudo tcpdump -i any -s 300 -c 40000 -w ~/store-questions.pcap port 2049` for a few seconds. Each question names its file by number, the hub can turn numbers into paths. The file holds pieces of file contents: keep it on the hub, delete it after.
+
+## 2 January 2027, 06:35: the store answers in 220 ms again
+- **Measured:** 220 ms as the median over five small Macs (m07 220, m10 264, m14 212, m16 274, m18 191). At 04:41 a whole look at g1-m15 took 5 minutes; from 06:13 on it stood still at its limit of 200 ms. The hub's load was 44.
+- **Named by the coordinating session as the cause, not measured by me:** change-sets' memory trial reads on the hub's disk until about 7:25. If it is still slow after that, another cause has to be looked for.

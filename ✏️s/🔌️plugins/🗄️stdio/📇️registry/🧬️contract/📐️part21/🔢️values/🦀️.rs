@@ -39,8 +39,13 @@ impl Part21Decimal {
         Self::parse(&normalized).expect("finite f64 has valid STEP decimal form")
     }
 
+    /// 🧮️ Converts the logical decimal directly without materializing scale padding.
     pub fn to_f64(&self) -> Option<f64> {
-        self.to_string().parse().ok()
+        if !self.coefficient.bytes().all(|byte| byte.is_ascii_digit()) { return None; }
+        let sign = if self.negative { "-" } else { "" };
+        let coefficient = if self.coefficient.is_empty() { "0" } else { &self.coefficient };
+        let exponent = i64::from(self.exponent.unwrap_or(0)) - i64::from(self.scale);
+        format!("{sign}{coefficient}e{exponent}").parse().ok()
     }
 }
 

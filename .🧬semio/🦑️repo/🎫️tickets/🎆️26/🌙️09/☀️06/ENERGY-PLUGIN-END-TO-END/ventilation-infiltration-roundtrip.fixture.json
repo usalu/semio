@@ -1,0 +1,50 @@
+{
+  "cases": [
+    "650",
+    "950"
+  ],
+  "method": "ScheduledAch",
+  "source": {
+    "designFlowAch": 0.5,
+    "dischargeCoefficient": 0.65,
+    "stackHeightM": 2.7,
+    "coefficients": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "decoded": {
+    "designFlowAch": 0.5,
+    "dischargeCoefficient": 1.0,
+    "stackHeightM": 0.0,
+    "coefficients": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "equalFields": [
+    "designFlowAch"
+  ],
+  "lostFields": [
+    "dischargeCoefficient",
+    "stackHeightM",
+    "coefficients"
+  ],
+  "counterexample": {
+    "schedule": 1,
+    "volumeM3": 129.6,
+    "deltaT": 0,
+    "windMps": 0,
+    "flowCoefficient": 0.05,
+    "stackCoefficient": 0.089,
+    "windCoefficient": 0.156,
+    "shelter": 0.64,
+    "exponent": 0.67,
+    "nativeFlowM3s": 0.018,
+    "energyPlusFlowM3s": 0
+  }
+}

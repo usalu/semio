@@ -19,7 +19,7 @@ static SELECTORS: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🔣
 static LOCAL: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../../../../🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json"))["definitions"]["LocalOnlyPolicy"]["const"].clone());
 static LOCAL_NAMES: LazyLock<Vec<String>> = LazyLock::new(|| strings(&LOCAL["names"]).map(|name| name.replace('\u{fe0f}', "")).collect());
 static FOLD: LazyLock<HashMap<char, String>> = LazyLock::new(|| {
-    parse(include_str!("../../../../🤝️shared-worktree/🚧️boundary/🔤️fold/🔣️.json"))["map"].as_array().unwrap().iter().map(|row| {
+    parse(include_str!("../../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json"))["map"].as_array().unwrap().iter().map(|row| {
         (char::from_u32(row[0].as_u64().unwrap() as u32).unwrap(), row[1].as_str().unwrap().to_owned())
     }).collect()
 });

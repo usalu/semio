@@ -13,5 +13,19 @@
   ],
   "foreignBytes": "local unowned bytes",
   "partialBytes": 71,
-  "exitAfterAsset": 77
+  "exitAfterAsset": 77,
+  "releases": [
+    {
+      "id": "prior",
+      "chunk": "ifc-chunk-JOURNAL0.js",
+      "app": "export const model = 'Prior journal site asset body preserved until the publication commits';\n",
+      "wall": "Journal test wall in the prior tree\n"
+    },
+    {
+      "id": "next",
+      "chunk": "ifc-chunk-JOURNAL1.js",
+      "app": "export const model = 'Next journal site asset body admitted after the publication commits';\n",
+      "wall": "Journal test wall in the next tree\n"
+    }
+  ]
 }

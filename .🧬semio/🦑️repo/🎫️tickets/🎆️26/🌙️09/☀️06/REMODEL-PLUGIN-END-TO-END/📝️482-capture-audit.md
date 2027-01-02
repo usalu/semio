@@ -1,0 +1,7 @@
+# Release 482 source receipt
+
+The managed release captured `/Users/ueli/.l/3f08/c/634664623cb8` with digest `634664623cb880ff57b1d36f0d82013d000c925b9812a15313c36217026f44bb`. Frozen Remodel workspace membership, runtime package edges, declared integration targets and three lockfiles passed the independent closure check. The capture contains the typed-operations source split and the two dev-only dependencies in its child-turn manifest. It also contains the explicit receiving-closure type and the earlier frozen mesh, editor and lock repairs.
+
+A supplemental scan resolved 13,514 of 13,518 explicit Rust module declarations across the framework, OS, Remodel and stdio roots. It flagged four paths in those broader directories. WebP and the infinite-board normal host are absent from both frozen Remodel package lockfiles and present in Fixture Sweep's lockfile. The WGPU OS host has a native Winit route. None of those findings alone establishes selected compiler reachability in the optimized Remodel candidate. The board and WGPU paths were recovered on the live source after this freeze from two matching peer copies. The WebP peer files differ, and the local parent differs from all three peer parents. The separate WAV source finding is under read-only investigation.
+
+Release 482 admitted the 2,048 MB reservation and started the native descriptor stage. The optimized Wasm core, served browser journeys and Pages installation are pending.

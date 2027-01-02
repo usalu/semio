@@ -1,0 +1,13 @@
+[
+  {
+    "frame": "invalid JSON",
+    "text": []
+  },
+  {
+    "frame": "{\"edges\":[null,{\"id\":\"bad\",\"text\":\"invalid\",\"x\":\"zero\",\"y\":2},{\"id\":\"same\",\"text\":\"‹safe›\",\"x\":4,\"y\":6},{\"id\":\"same\",\"text\":\"duplicate\",\"x\":4,\"y\":6}],\"handles\":[{\"id\":\"same\",\"text\":\"<script>\",\"x\":8,\"y\":10}]}",
+    "text": [
+      "‹safe›",
+      "<script>"
+    ]
+  }
+]

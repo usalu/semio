@@ -1,0 +1,61 @@
+{
+  "schema": "semio.bim.ifc-storey-placement-vectors/v1",
+  "cases": [
+    {
+      "name": "ground",
+      "explicit": null,
+      "placement": 0,
+      "placementValid": true,
+      "expected": 0,
+      "reason": null
+    },
+    {
+      "name": "upper",
+      "explicit": null,
+      "placement": 3.2,
+      "placementValid": true,
+      "expected": 3.2,
+      "reason": null
+    },
+    {
+      "name": "explicit wins even when placement invalid",
+      "explicit": 7,
+      "placement": 3.2,
+      "placementValid": false,
+      "expected": 7,
+      "reason": null
+    },
+    {
+      "name": "cyclic placement",
+      "explicit": null,
+      "placement": 3.2,
+      "placementValid": false,
+      "expected": null,
+      "reason": "invalid-ifc-placement"
+    },
+    {
+      "name": "missing placement",
+      "explicit": null,
+      "placement": null,
+      "placementValid": false,
+      "expected": null,
+      "reason": "invalid-ifc-placement"
+    },
+    {
+      "name": "tilted placement",
+      "explicit": null,
+      "placement": 3.2,
+      "placementValid": false,
+      "expected": null,
+      "reason": "invalid-ifc-placement"
+    },
+    {
+      "name": "malformed explicit",
+      "explicit": "invalid",
+      "placement": 3.2,
+      "placementValid": true,
+      "expected": null,
+      "reason": "invalid-storey-elevation"
+    }
+  ]
+}

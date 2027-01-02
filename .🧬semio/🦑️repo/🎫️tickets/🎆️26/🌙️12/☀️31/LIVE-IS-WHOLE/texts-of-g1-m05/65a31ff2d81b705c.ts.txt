@@ -1,0 +1,43 @@
+import { expect, test } from "bun:test";
+import Decimal from "decimal.js";
+import Ajv from "ajv";
+import variants from "./variants.json";
+import dialogUnits from "./dialog-units.json";
+import dialogUnitsSchema from "../../../🧮️arg-schema/🔢️number-facets/dialog-units.schema.json";
+import schema from "../../../🧮️arg-schema/🔢️number-facets/variants.schema.json";
+import presentationSchema from "../../../🧮️arg-schema/🔢️number-facets/presentation.schema.json";
+import { actionArgNumberFacetsForUnitSystem, selectActionArgNumberPresentation } from "../../../../🖱️ui/🧬️contract/🎛️action-arg-facets/🟦️.ts";
+
+test("selects valid unit variants", () => {
+  const ajv = new Ajv({ strict: false });
+  ajv.addSchema(presentationSchema, "presentation.schema.json");
+  expect(ajv.compile(schema)(variants)).toBe(true);
+  const def = { id: "x", label: "X", schema: { kind: "number" as const, integer: false }, required: true, numberPresentations: variants };
+  const roundTrip = JSON.parse(JSON.stringify(def));
+  expect(roundTrip.numberPresentations).toEqual(variants);
+  for (const system of ["si", "mm", "us"] as const) {
+    const selected = selectActionArgNumberPresentation(roundTrip, system);
+    expect(selected).toEqual(variants[system]);
+    expect(new Decimal(0.3048).mul(selected!.displayFactor).toNumber()).toBeCloseTo(system === "si" ? 0.3048 : system === "mm" ? 304.8 : 1, 12);
+  }
+  expect(selectActionArgNumberPresentation({ ...def, numberPresentations: { si: { displayUnit: "", displayFactor: 1 } } }, "si")).toBeUndefined();
+  expect(selectActionArgNumberPresentation({ ...def, numberPresentations: { mm: { displayUnit: "mm", displayFactor: 0 } } }, "mm")).toBeUndefined();
+  expect(selectActionArgNumberPresentation(def, "unknown")).toBeUndefined();
+  expect(selectActionArgNumberPresentation({ ...def, schema: { kind: "boolean" } }, "si")).toBeUndefined();
+  const bounded = { ...def, schema: { ...def.schema, min: 0.3048 } };
+  expect(actionArgNumberFacetsForUnitSystem(bounded, "en", "mm")?.limits.min?.refusal).toBe("Must be at least 304.8 mm");
+  expect(actionArgNumberFacetsForUnitSystem({ ...bounded, numberPresentations: undefined }, "en", "mm")?.displayFactor).toBeUndefined();
+});
+
+test("dialog unit fixtures round-trip stored values through the declared presentation", () => {
+  expect(new Ajv({ strict: false }).compile(dialogUnitsSchema)(dialogUnits)).toBe(true);
+  const def = { id: "length", label: "Length", schema: { kind: "number" as const, integer: false, min: 0.3048 }, required: true, numberPresentations: variants };
+  for (const row of dialogUnits) {
+    const facets = actionArgNumberFacetsForUnitSystem(def, "en", row.system)!;
+    expect(facets.displayUnit).toBe(row.symbol);
+    const shown = new Decimal(row.stored).mul(facets.displayFactor!);
+    expect(shown.toNumber()).toBeCloseTo(row.shown, 12);
+    expect(shown.div(facets.displayFactor!).toNumber()).toBeCloseTo(row.stored, 12);
+    expect(facets.limits.min?.value).toBe(row.stored);
+  }
+});

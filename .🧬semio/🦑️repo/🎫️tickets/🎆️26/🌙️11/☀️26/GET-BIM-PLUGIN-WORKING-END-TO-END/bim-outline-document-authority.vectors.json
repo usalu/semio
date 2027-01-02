@@ -1,0 +1,21 @@
+{
+  "surface": "plan",
+  "view": "storey:wing@north",
+  "revisionTail": 170,
+  "generation": "000000000000000a",
+  "epoch": "000000000000000100000000000000020000000000000003",
+  "cases": [
+    { "name": "current opaque view id", "expected": true },
+    { "name": "different committed revision at the last byte", "revisionTail": 171, "expected": false },
+    { "name": "same content at a later document generation", "generation": "000000000000000b", "expected": false },
+    { "name": "different kind at the same document frontier", "surface": "section", "expected": false },
+    { "name": "different visible preview epoch", "epoch": "000000000000000100000000000000020000000000000004", "expected": false },
+    { "name": "no revision authority", "encoding": "omit-revision", "expected": false },
+    { "name": "wrong generation width", "encoding": "short-generation", "expected": false },
+    { "name": "noncanonical revision case", "encoding": "uppercase-revision", "expected": false },
+    { "name": "legacy anchor has no document generation", "encoding": "no-generation", "expected": false },
+    { "name": "malformed address without view separator", "encoding": "no-view-separator", "expected": false },
+    { "name": "exact high unsigned generation", "generation": "ffffffffffffffff", "currentGeneration": "ffffffffffffffff", "expected": true },
+    { "name": "full unsigned generation differs at the last digit", "generation": "fffffffffffffffe", "currentGeneration": "ffffffffffffffff", "expected": false }
+  ]
+}

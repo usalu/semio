@@ -1,0 +1,48 @@
+{
+  "schema": "semio.actor.pane-refresh-input/v1",
+  "tag": "pane-refresh",
+  "exactFields": {
+    "event": [
+      "tag",
+      "val"
+    ],
+    "val": [
+      "request",
+      "window"
+    ],
+    "request": [
+      "lifetime",
+      "transitionSequence",
+      "paneEpoch",
+      "refreshId",
+      "windowId",
+      "windowKindId"
+    ],
+    "lifetime": [
+      "activationGeneration",
+      "instanceId",
+      "guestLifetime"
+    ],
+    "window": [
+      "surface",
+      "bodyKey",
+      "viewState"
+    ],
+    "surface": [
+      "instance",
+      "surface"
+    ]
+  },
+  "bounds": {
+    "unsignedWordMaximum": "18446744073709551615",
+    "browserCounterMaximum": 9007199254740991,
+    "windowIdUtf8MaximumBytes": 256,
+    "bodyKeyUtf8MaximumBytes": 1024,
+    "viewStateMaximumBytes": 1242240
+  },
+  "identity": [
+    "request.paneEpoch=request.transitionSequence",
+    "request.lifetime.instanceId=window.surface.instance",
+    "request.windowId=window.surface.surface"
+  ]
+}

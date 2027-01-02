@@ -17,6 +17,7 @@
   header { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 1.125rem; font-weight: 650; margin: 0; }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: .25rem; }
+  fieldset[hidden] { display: none; }
   button { font: inherit; color: var(--quiet); background: none; border: 0; min-width: 2.75rem; min-height: 2.75rem; border-radius: .25rem; cursor: pointer; }
   button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: .35em; }
   main { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-content: center; }
@@ -36,7 +37,7 @@
 <body>
 <header>
   <h1>semio GIS</h1>
-  <fieldset aria-label="Language / Sprache">
+  <fieldset id="landing-language" hidden aria-label="Language / Sprache">
     <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
     <button type="button" data-language="de" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
   </fieldset>
@@ -85,6 +86,7 @@
     } catch {}
     show(node.dataset.language);
   });
+  document.getElementById("landing-language").hidden = false;
 </script>
 </body>
 </html>

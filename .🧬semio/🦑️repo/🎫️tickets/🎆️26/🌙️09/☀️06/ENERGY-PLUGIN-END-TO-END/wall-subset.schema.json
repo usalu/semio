@@ -1,0 +1,130 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "target",
+      "membersResolved",
+      "scheduleExact",
+      "rate",
+      "coefficients",
+      "zones",
+      "decision",
+      "expected",
+      "identityExact"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "target": {
+        "enum": [
+          "Zone",
+          "ZoneList",
+          "Space",
+          "SpaceList"
+        ]
+      },
+      "membersResolved": {
+        "type": "boolean"
+      },
+      "scheduleExact": {
+        "type": "boolean"
+      },
+      "rate": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "coefficients": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number"
+        }
+      },
+      "zones": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "surfaces"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "surfaces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "boundary",
+                  "gross",
+                  "opening",
+                  "complete"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "Wall",
+                      "Roof",
+                      "Floor",
+                      "Ceiling"
+                    ]
+                  },
+                  "boundary": {
+                    "enum": [
+                      "Outdoors",
+                      "Ground",
+                      "Surface",
+                      "Adiabatic",
+                      "OtherSideConditionsModel",
+                      "Unknown"
+                    ]
+                  },
+                  "gross": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "opening": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "decision": {
+        "enum": [
+          "support",
+          "notice"
+        ]
+      },
+      "expected": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "identityExact": {
+        "type": "boolean"
+      }
+    }
+  }
+}

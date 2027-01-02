@@ -37,6 +37,7 @@ ui_contract = { path = "../../../../../../../../../../../../🔨️modules/🖱�
 semio-ui-declaration = { path = "../../../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework-deflate = { path = "../../../../../../../../../../../../🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
 semio-renderer-wgpu-kernel-pool = { path = "../../../../../../../🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust" }
 semio-renderer-wgpu-kernel-protocol = { path = "../../../../../../../🎯️targets/🧊️wgpu/📡️kernel-protocol/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }

@@ -1,0 +1,7 @@
+# Installed BEM predecessor browser verification
+
+The installed Pages predecessor rendered actual Energy example geometry in the three installed browser engines in `20270101T063654527Z-21610-sbexiz`. Observed times to the visible frame were 4,716 ms for Chromium 156.0.8078.4, 12,121 ms for Firefox 157.0 and 6,512 ms for WebKit 27.2. These are one cold navigation per engine on this host. The offline exercise passed in `20270101T063159163Z-88779-x7zq3e`: warm reload skipped redundant downloads, an evicted asset was reacquired and an offline edit survived reload.
+
+Firefox had earlier rendered in 15,169 ms, after which profile removal failed. The generated synthetic home contained a system-created Documents directory with a delete-deny ACL. The browser test harness now creates the empty Documents and Downloads directories before launch and awaits bounded cleanup for late writes. It also reports visible status and request count when readiness times out. All five retry laws and 10 assertions passed in `20270101T063445963Z-7182-oz413j`. An earlier matrix repetition timed out waiting for Firefox readiness in `20270101T063453274Z-7915-sqx2le`; the final matrix passed. The verified retired output belonged to the test and was removed in `20270101T063606812Z-16093-bo5tcr`.
+
+This was a read-only check of the installed predecessor, with browser cache and edits in isolated profiles. It supplies no proof for the current unbuilt release candidate, the 60 acceptance scenarios, or the predecessor-to-candidate transition.

@@ -1,0 +1,8 @@
+instance,run,generation,revision,publication,accepted
+1,1,0,1,7,true
+2,1,0,1,7,false
+1,2,0,1,7,false
+1,1,1,1,7,false
+1,1,0,2,7,false
+1,1,0,1,8,false
+1,1,0,1,,false

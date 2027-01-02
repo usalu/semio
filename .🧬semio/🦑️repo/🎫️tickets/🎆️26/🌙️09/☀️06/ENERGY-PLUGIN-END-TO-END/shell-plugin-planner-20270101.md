@@ -1,0 +1,7 @@
+# Shell plugin planning source ownership
+
+The existing Shell plugin crate now owns pure lifecycle and roster planning. Shell action dispatch still owns its stateful browser and native calls, the background Hub lifecycle task and the original selection enum. The only cross-crate addition is the internal planner surface needed by the existing dispatch and Hub methods. Manifests, locks and the existing fixture paths were preserved.
+
+Twenty-four native laws and all 21 fixture references moved with the planner. Its SQLite recursive-closure and Ajv fixture suite passed 25 assertions in `20270101T151049739Z-51116-wz9q2n`. The placement law failed before the new owner was mounted. Rust grammar and exact source overlay checks passed in `20270101T151018095Z-48021-w1l3wu`, which mounted three files. The recipient’s live test closure passed in `20270101T151049742Z-51115-zgzawl` at 187,186 bytes and 2,530 active lines.
+
+Shell-actions loses 38,464 source bytes, 191 wasm active lines, 289 native production active lines and 616 native test active lines. Its remaining closures are wasm 383,368 bytes and 4,187 lines, native production 402,918 and 5,099, and native test 407,378 and 5,239. Its remaining stateful dispatcher split is still required. Native compilation and execution remain pending. [Initial dependency audit](wgpu-shell-actions-split-proof.md) [Planner audit](shell-plugin-planner-extraction-1507.md)

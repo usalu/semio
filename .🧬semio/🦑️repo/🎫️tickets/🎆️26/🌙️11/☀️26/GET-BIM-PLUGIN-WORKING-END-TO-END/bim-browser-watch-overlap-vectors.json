@@ -1,0 +1,26 @@
+[
+  {
+    "name": "both-live",
+    "oldAbort": false,
+    "nextAbort": false,
+    "expected": 2
+  },
+  {
+    "name": "old-closed",
+    "oldAbort": true,
+    "nextAbort": false,
+    "expected": 1
+  },
+  {
+    "name": "next-closed",
+    "oldAbort": false,
+    "nextAbort": true,
+    "expected": 1
+  },
+  {
+    "name": "both-closed",
+    "oldAbort": true,
+    "nextAbort": true,
+    "expected": 0
+  }
+]

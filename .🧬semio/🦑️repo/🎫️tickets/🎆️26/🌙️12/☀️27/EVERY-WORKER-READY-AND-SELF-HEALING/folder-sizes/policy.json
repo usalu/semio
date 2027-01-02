@@ -1,0 +1,5 @@
+{"version":1,"depth":3,"files":20,"deadlineMilliseconds":300000,"maximumRows":4000,"minimumRowBytes":104857600,
+"firstHome":[".rb"],
+"closedHome":["Desktop","Documents","Downloads","Library","Movies","Music","Pictures","Public","Applications",".Trash",".ssh",".gnupg",".aws",".kube",".password-store"],
+"openLibrary":["Caches","Developer","Android","pnpm","Logs"],
+"closedNames":["^com\\.apple\\."]}

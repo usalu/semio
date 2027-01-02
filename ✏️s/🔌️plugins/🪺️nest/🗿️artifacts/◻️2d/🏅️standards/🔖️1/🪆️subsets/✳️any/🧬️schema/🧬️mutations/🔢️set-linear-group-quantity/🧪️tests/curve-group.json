@@ -1,0 +1,29 @@
+{
+  "partId": "beam",
+  "axis": "EndX",
+  "replacement": 5.0,
+  "rows": [
+    {
+      "id": "beam",
+      "copy": 0,
+      "value": 1.0
+    },
+    {
+      "id": "beam",
+      "copy": 1,
+      "value": 1.0
+    },
+    {
+      "id": "other",
+      "copy": 0,
+      "value": 9.0
+    },
+    {
+      "id": "beam",
+      "copy": 3,
+      "value": 3.0
+    }
+  ],
+  "largeRows": 19999,
+  "wireLimit": 258048
+}

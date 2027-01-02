@@ -5,7 +5,7 @@ import { computeAccessibleName, getRole } from "dom-accessibility-api";
 import { createWorldMeshLoading } from "../🟦️.ts";
 import { WorldMeshAsset, WorldMeshLoadingContext, WorldMeshLoadingPane } from "../🟦️.tsx";
 import fixture from "./🔣️resume.json";
-import { createWorldMeshOpeningV1, WorldMeshOpeningHandoverV1 } from "../🛫️opening/🟦️.ts";
+import { createWorldMeshOpeningV1, useWorldMeshOpeningV1, WorldMeshOpeningHandoverV1 } from "../🛫️opening/🟦️.ts";
 import openingFixture from "../../🧪️tests/🧫️fixtures/🛫️mesh-opening.json";
 
 afterEach(cleanup);
@@ -202,4 +202,52 @@ it.each(openingFixture.failureLabels)("offers retry for a mesh failure before th
     expect(view.container.querySelector("[data-failed-meshes='0']")).not.toBeNull();
     expect(view.container.querySelector("[data-pending-meshes='0']")).not.toBeNull();
   } finally { act(() => opening.release()); }
+});
+
+it("keeps a paused retained mesh available to resume after the canvas leaves", async () => {
+  const { next } = openingFixture.detachment;
+  const loading = createWorldMeshLoading();
+  const url = next;
+  const owned = new Set<object>();
+  let transfers = 0;
+  let active: { ready: PromiseWithResolvers<void>; owners: Set<object> } | undefined;
+  function openSource() {
+    if (!active) { transfers++; active = { ready: Promise.withResolvers<void>(), owners: owned }; }
+    const token = {};
+    owned.add(token);
+    const held = active;
+    return {
+      ready: held.ready.promise,
+      release() {
+        held.owners.delete(token);
+        if (held.owners.size === 0 && active === held) active = undefined;
+      },
+    };
+  }
+  const reset = () => {};
+  const urls = [url];
+  function World({ mounted }: { readonly mounted: boolean }) {
+    const handover = useWorldMeshOpeningV1(urls, loading, openSource, reset);
+    return <WorldMeshLoadingContext.Provider value={loading}>
+      <WorldMeshLoadingPane loading={loading} locale="en" />
+      {mounted && <>
+        <WorldMeshAsset url={url} resetCache={reset} openSource={openSource} canCancelSource={() => true}><div data-testid="mesh-ready" /></WorldMeshAsset>
+        <WorldMeshOpeningHandoverV1 onMounted={handover} />
+      </>}
+    </WorldMeshLoadingContext.Provider>;
+  }
+  const view = render(<World mounted={false} />);
+  expect(transfers).toBe(1);
+  view.rerender(<World mounted />);
+  expect(transfers).toBe(1);
+  fireEvent.click(view.getByRole("button", { name: "Cancel mesh loading" }));
+  expect(owned.size).toBe(0);
+  await act(async () => view.rerender(<World mounted={false} />));
+  expect(loading.sourcePaused(url)).toBe(true);
+  expect(transfers).toBe(1);
+  fireEvent.click(view.getByRole("button", { name: "Resume mesh loading" }));
+  expect(transfers).toBe(2);
+  expect(owned.size).toBe(1);
+  await act(async () => view.unmount());
+  expect(owned.size).toBe(0);
 });

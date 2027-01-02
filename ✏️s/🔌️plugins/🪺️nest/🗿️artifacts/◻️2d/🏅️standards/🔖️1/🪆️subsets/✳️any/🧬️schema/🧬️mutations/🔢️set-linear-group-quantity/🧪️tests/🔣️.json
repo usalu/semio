@@ -1,0 +1,17 @@
+{
+  "wireLimit": 258048,
+  "largeRows": 19999,
+  "growth": 20000,
+  "partId": "beam",
+  "newGroup": "linear-1",
+  "newGroupLength": 100,
+  "pinDistance": 5.0,
+  "cases": [
+    "large-growth",
+    "large-shrink",
+    "undo-redo",
+    "pinned-preserved",
+    "concurrent-pin-conflict",
+    "unrelated-row-preserved"
+  ]
+}

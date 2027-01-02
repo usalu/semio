@@ -1,0 +1,813 @@
+{
+  "queue": "ffffffffffffffff",
+  "round": 4294967295,
+  "attempts": 4294967295,
+  "end": 0,
+  "base": "3434343434343434343434343434343434343434343434343434343434343434",
+  "entries": [
+    {
+      "settings": [],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "running",
+        "run": "ffffffffffffffff",
+        "completed": "000000000000002a",
+        "total": "ffffffffffffffff",
+        "failure": 0,
+        "values": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "basis": null
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 1,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 2,
+          "target": 4,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 3,
+          "target": 5,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "waiting",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "basis": null
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 2,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 3,
+          "target": 7,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 4,
+          "target": 8,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "waiting",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "basis": null
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 3,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 4,
+          "target": 10,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 5,
+          "target": 11,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "failed",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 2,
+        "values": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "basis": null
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 4,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 5,
+          "target": 13,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 6,
+          "target": 14,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "cancelled",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "basis": null
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 5,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 6,
+          "target": 16,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 7,
+          "target": 17,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 6,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 7,
+          "target": 19,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 0,
+          "target": 20,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 7,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 0,
+          "target": 22,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 1,
+          "target": 23,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 0,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 1,
+          "target": 25,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 2,
+          "target": 26,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 1,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 2,
+          "target": 28,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 3,
+          "target": 29,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 2,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 3,
+          "target": 31,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 4,
+          "target": 32,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 3,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 4,
+          "target": 34,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 5,
+          "target": 35,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 4,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 5,
+          "target": 37,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 6,
+          "target": 38,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 5,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 6,
+          "target": 40,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 7,
+          "target": 41,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 6,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 7,
+          "target": 43,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 0,
+          "target": 44,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "abababababababababababababababababababababababababababababababab",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    },
+    {
+      "settings": [
+        {
+          "parameter": 7,
+          "target": null,
+          "bits": "8000000000000000"
+        },
+        {
+          "parameter": 0,
+          "target": 46,
+          "bits": "7fefffffffffffff"
+        },
+        {
+          "parameter": 1,
+          "target": 47,
+          "bits": "0000000000000001"
+        }
+      ],
+      "computed": "1212121212121212121212121212121212121212121212121212121212121212",
+      "status": {
+        "kind": "done",
+        "run": "0000000000000000",
+        "completed": "0000000000000000",
+        "total": null,
+        "failure": 0,
+        "values": [
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000",
+          "7fefffffffffffff",
+          "0000000000000001",
+          "8000000000000000"
+        ],
+        "basis": {
+          "currency": "e282ac61616161616161616161616161",
+          "rates": [
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null,
+            "3ff0000000000000",
+            null
+          ]
+        }
+      }
+    }
+  ]
+}

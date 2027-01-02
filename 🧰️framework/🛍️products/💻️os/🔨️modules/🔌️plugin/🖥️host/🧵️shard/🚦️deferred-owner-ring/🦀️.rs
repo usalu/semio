@@ -141,6 +141,7 @@ pub struct CancelCursor {
 pub enum DeferredAuthority {
     Register { actor: ActorId },
     Unregister { actor: ActorId },
+    UnregisterExact { actor: ActorId, registration: u64, close_generation: u64 },
     Event { actor: u64, event: Option<Event> },
     JobStep { actor: u64, turn: JobTurn },
     JobReplay { actor: u64, turn: JobTurn, request: JobReplayRequest, worker_count: u16, worker_slot: u16 },

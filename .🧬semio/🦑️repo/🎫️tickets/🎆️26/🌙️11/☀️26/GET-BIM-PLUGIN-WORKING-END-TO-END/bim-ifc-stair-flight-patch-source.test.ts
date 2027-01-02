@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {join,resolve} from "node:path";
+import {parsePatch,applyPatch} from "diff";
+import Parser from "web-tree-sitter";
+const t=import.meta.dirname,g=join(t,"🗑️generated"),stage=join(g,"bim-ifc-stair-flight-patch"),sha=(x:Uint8Array|string)=>Bun.SHA256.hash(x,"hex");
+const d=await readFile(join(stage,"patch-stage.json"));assert.equal(sha(d),"d48c2ad5a29b85f1fff7cb10f513612712d9c5c918c5a5eaf4ad77c3a414bc32");const desc=JSON.parse(d.toString());assert.equal(desc.baseReviewSha256,"8a41813b90fc1fa91f487f732f407e871632ad31ae21addb0ab97b98c53aa6d0");
+const patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),desc.patchSha256);const sections=parsePatch(patch.toString());assert.equal(sections.length,2);
+const receipt=JSON.parse((await readFile(join(g,"bim-candidate-source-1625.json"))).toString()),inputs=[await readFile(join(receipt.root,desc.files[0].path)),await readFile(join(g,"sheet-objects",desc.files[1].pre))];
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));
+const out=inputs.map((input,n)=>{assert.equal(sha(input),desc.files[n].pre);const result=applyPatch(input.toString(),sections[n]);assert.equal(typeof result,"string");assert.equal(sha(result as string),desc.files[n].post);const tree=parser.parse(result as string);assert.ok(tree&&!tree.rootNode.hasError());return result as string;});
+assert.ok(out[0].includes('recorded.is_none() && i.doc.index.parts.get(&instance.id)'));assert.ok(out[0].includes('take(2).count() > 1'));assert.ok(out[0].includes('recorded.map(|stair| Stair'));assert.ok(out[1].includes('"unsupported-multi-flight-stair"'));
+assert.equal(sha(await readFile(join(t,"ifc-two-flight-stair.ifc"))),"e9eeca7ac276ebf5f9f4167c95a956290da211fc57ed9306cece7b546a467144");
+for(const [recorded,parts,skip] of [[false,0,false],[false,1,false],[false,2,true],[false,3,true],[true,2,false]] as const)assert.equal(!recorded&&parts>1,skip);
+console.log("Pinned stair guard, two Rust parses and authored/single/multiple-flight decision vectors verified");

@@ -1,0 +1,1 @@
+{"cases":[{"container":"a","copy":0,"obstacle":"x@1/obstacle:y"},{"container":"a@0/obstacle:x","copy":1,"obstacle":"y"}],"oldCollision":"container:a@0/obstacle:x@1/obstacle:y"}

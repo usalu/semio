@@ -3,6 +3,13 @@
 use super::*;
 
 impl ShardLoop {
+    /// 🔗 Installs the executor-owned native close lane before admitting exact closes.
+    pub fn attach_exact_close_lane(&mut self, lane: ExactCloseLane) -> bool {
+        if self.exact_close.is_some() { return false; }
+        self.exact_close = Some(lane);
+        true
+    }
+
     pub(crate) fn ledger_owner(&self) -> usize {
         self.replay_seeds.as_ptr() as usize
     }
@@ -458,7 +465,7 @@ impl ShardLoop {
             }
         };
         let target = match &frame {
-            ShardFrame::Grant { actor, .. } | ShardFrame::MeshReceived{actor,..} | ShardFrame::RangeReceived{actor,..} | ShardFrame::Unregister { actor } => Some(*actor),
+            ShardFrame::Grant { actor, .. } | ShardFrame::MeshReceived{actor,..} | ShardFrame::RangeReceived{actor,..} | ShardFrame::Unregister { actor } | ShardFrame::UnregisterExact { actor, .. } => Some(*actor),
             ShardFrame::Envelope(envelope) => Some(envelope.to),
             ShardFrame::Register { .. } => None,
         };
@@ -480,6 +487,12 @@ impl ShardLoop {
         match frame {
             ShardFrame::Register { actor } => self.enqueue_authority(semio_framework_actor::Lane::Maintenance, DeferredAuthority::Register { actor }, bytes.len()).map_err(FrameAdmissionError::Fault)?,
             ShardFrame::Unregister { actor } => self.enqueue_authority(semio_framework_actor::Lane::Maintenance, DeferredAuthority::Unregister { actor }, bytes.len()).map_err(FrameAdmissionError::Fault)?,
+            ShardFrame::UnregisterExact { actor, registration, close_generation } => {
+                if !self.exact_close.as_ref().is_some_and(|lane|lane.admit(actor,registration,close_generation)) {
+                    return Err(self.retain_terminal_frame(bytes, PluginHostError::Plugin("exact close admission is unavailable".into())));
+                }
+                self.enqueue_authority(semio_framework_actor::Lane::Maintenance, DeferredAuthority::UnregisterExact { actor, registration, close_generation }, bytes.len()).map_err(FrameAdmissionError::Fault)?;
+            }
             ShardFrame::Grant { actor, budget, retained, retained_policy,work_fuel,deadline_us,envelopes } => {
                 if envelopes.len()!=1 {return Err(self.retain_terminal_frame(bytes,PluginHostError::native_io(IssuedShardTurn::refusal("one Kernel input admits exactly one original export envelope"))))}
                 let issued = match IssuedShardTurn::new(budget, retained, retained_policy,work_fuel,deadline_us,envelopes.len()) {
@@ -519,7 +532,7 @@ impl ShardLoop {
             ShardFrame::Envelope(envelope) => std::slice::from_ref(envelope),
             ShardFrame::MeshReceived{..}=>return Ok(()),
             ShardFrame::RangeReceived{..}=>return Ok(()),
-            ShardFrame::Register { .. } | ShardFrame::Unregister { .. } => return self.pending_background.can_admit(1, raw_bytes),
+            ShardFrame::Register { .. } | ShardFrame::Unregister { .. } | ShardFrame::UnregisterExact { .. } => return self.pending_background.can_admit(1, raw_bytes),
         };
         let mut interactive_items = 0usize;
         let mut interactive_bytes = 0usize;
@@ -543,6 +556,11 @@ impl ShardLoop {
         let envelopes: &[Envelope] = match frame {
             ShardFrame::Grant { envelopes, .. } => envelopes,
             ShardFrame::Envelope(envelope) => std::slice::from_ref(envelope),
+            ShardFrame::UnregisterExact { actor, registration, close_generation } => {
+                let expected=self.current_allocation(actor.0).map(|allocation|allocation.registration());
+                if *registration==0 || *close_generation==0 || expected.is_none_or(|value|value.get()!=*registration) || !self.exact_close.as_ref().is_some_and(|lane|lane.matches(*actor,*registration,*close_generation)) { return Err(PluginHostError::Plugin("exact unregister allocation or generation is invalid".into())); }
+                return Ok(());
+            }
             ShardFrame::Register { .. } | ShardFrame::Unregister { .. } | ShardFrame::MeshReceived{..} | ShardFrame::RangeReceived{..} => return Ok(()),
         };
         for envelope in envelopes {

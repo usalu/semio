@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join,resolve } from "node:path";
+import { parsePatch,applyPatch } from "diff";
+import { Matrix4,Vector3 } from "three";
+import Parser from "web-tree-sitter";
+const ticket=import.meta.dirname,generated=join(ticket,"🗑️generated"),stage=join(generated,"bim-ifc-roof-body-patch"),sha=(b:Uint8Array|string)=>Bun.SHA256.hash(b,"hex");
+const d=await readFile(join(stage,"patch-stage.json"));assert.equal(sha(d),"8df562551c21c5fc27488524f78891258c9eead2ae91f63527c8518df02a8535");const descriptor=JSON.parse(d.toString());assert.equal(descriptor.baseReviewSha256,"7d9cbf037cdf63f94fdb3565643780afb44dfb88dcbdc7778854d11736973f1c");
+const patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),descriptor.patchSha256);const sections=parsePatch(patch.toString());assert.equal(sections.length,3);
+const receipt=JSON.parse((await readFile(join(generated,"bim-candidate-source-1625.json"))).toString()),roof=await readFile(join(receipt.root,descriptor.files[0].path)),plan=await readFile(join(receipt.root,descriptor.files[1].path));
+let notes=(await readFile(join(generated,"bim-ifc-world-placement-stage","95f5cae4e616b4ea10cf8a5528b19c097166db74958c20b6e3799db52595a86d"))).toString();
+for(const name of ["bim-ifc-wall-body-patch","bim-ifc-beam-body-patch","bim-ifc-opening-body-patch"]){const p=await readFile(join(generated,name,"input.patch"));const next=applyPatch(notes,parsePatch(p.toString())[1]);assert.equal(typeof next,"string");notes=next as string;}
+const inputs=[roof.toString(),plan.toString(),notes];await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));
+const outputs=inputs.map((input,n)=>{assert.equal(sha(input),descriptor.files[n].pre);const out=applyPatch(input,sections[n]);assert.equal(typeof out,"string");assert.equal(sha(out as string),descriptor.files[n].post);const tree=parser.parse(out as string);assert.ok(tree&&!tree.rootNode.hasError(),"Rust syntax");return out as string});
+const [source,planSource,noteSource]=outputs;
+for(const token of ["checked_in_building(placement, storey)","body.profile_frame.transformed_by(&solid)","!holes.is_empty()","base_offset: base - top_elevation","level.top_elevation","unsupported-roof-body","from_json_str::<Roof>"])assert.ok(source.includes(token),token);
+assert.ok(planSource.includes("let base = cx.own.top_elevation + roof.base_offset"));assert.ok(noteSource.includes("unsupported-roof-body"));
+const fixture=await readFile(join(ticket,"ifc-flat-roof.ifc"));assert.equal(sha(fixture),"bbf5a17b9971fc9e193017221ec9567115c1667b2e3b3700e8370dd0bb0d596a");
+const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-9,JSON.stringify({a,b}));
+const frame=new Matrix4().makeTranslation(0,0,3),start=new Vector3(0,0,0).applyMatrix4(frame),end=new Vector3(0,0,.2).applyMatrix4(frame);
+const base=Math.min(start.z,end.z),top=Math.max(start.z,end.z),storeyTop=3,offset=base-storeyTop;
+near(base,3);near(top,3.2);near(offset,0);assert.ok(storeyTop+offset>=1.2);assert.ok(!(0+offset>=1.2));
+const down=new Vector3(0,0,-.2).applyMatrix4(frame);near(Math.min(start.z,down.z),2.8);
+const rotated=new Matrix4().makeTranslation(5,1,3).multiply(new Matrix4().makeRotationZ(Math.PI/2)),corner=new Vector3(2,1,0).applyMatrix4(rotated);near(corner.x,4);near(corner.y,3);near(corner.z,3);
+console.log("Pinned roof patch, three Rust parses and IFC/Plan frame geometry verified");

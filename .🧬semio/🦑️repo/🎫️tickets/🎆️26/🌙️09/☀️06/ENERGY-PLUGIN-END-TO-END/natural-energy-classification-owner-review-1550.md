@@ -1,0 +1,7 @@
+# Energy classification receipt owner review, 15:50
+
+`EnergyClassificationOutcome::format` refuses to lend a value when `receiving_refusal` exists and only exposes a successful inner value. The staged law retires each outcome before later turns, uses the paid staged Source and checks foreign/cancel paths. Classifier cursor reads one root entry per funded turn. `OriginalReceivingRefusal` does derive Default, so its staged test construction is not a type error on that ground. These observations do not replace execution of the actual receipt settlement and physical retirement laws.
+
+Concrete mount dependency requirement: current `🧬️schema/📸️snapshot/🧬️original/🌉️bridge/📦️packages/🦀️rust/Cargo.toml` directly declares only framework value/native decoding owners. The staged owner imports `semio-framework-job`, `semio-framework-job-native-decode`, and `semio-framework-pack-json-output-receiving` directly; native law additionally imports pack-json, job-testing-caller and serde_json. The coordinated cut must declare exact production and test edges and reconcile the relevant workspace locks; transitive dependencies do not satisfy direct Rust imports. Confirm paths and any cycles before mount.
+
+No definite source-level receipt accounting, lifetime or visibility failure was established in this bounded review. Native type checking and the foreign Source, short grant, cancellation, receipt-refusal and full physical close law remain unexecuted. No source was changed.

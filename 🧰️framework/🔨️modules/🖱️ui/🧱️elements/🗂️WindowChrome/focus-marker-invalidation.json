@@ -1,0 +1,21 @@
+{
+  "initial": "-1",
+  "writes": [
+    {
+      "tabIndex": "-1",
+      "pending": false
+    },
+    {
+      "tabIndex": "0",
+      "pending": true
+    },
+    {
+      "tabIndex": "0",
+      "pending": false
+    },
+    {
+      "tabIndex": null,
+      "pending": true
+    }
+  ]
+}

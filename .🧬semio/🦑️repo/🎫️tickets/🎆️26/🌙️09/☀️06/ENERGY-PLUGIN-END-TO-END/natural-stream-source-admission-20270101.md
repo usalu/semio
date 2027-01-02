@@ -1,0 +1,5 @@
+# Streamed file source admission
+
+An already admitted decoder now accepts only a retry with empty input slots. A fresh request requires exactly one original byte or paged owner. A paged slot whose original has already been taken is refused, including when a separate byte owner is present. The guard checks these states before constructing the stream or consuming either input. It preserves the same working admission and cancellation paths for supported inputs.
+
+The native declaration source was installed by its exact path owner in `20270101T151831165Z-97534-97e5m4`. Its native law was installed next under the test claim in `20270101T151852357Z-99526-jn7xa4`. The two steps resolved a stale claim transfer while keeping both files under their respective claims. The independent Ajv and SQLite suite passed 16 assertions across 10 ownership states and the mounted integration guard in `20270101T151858699Z-314-kzfhfw`. Direct test-inclusive source admission passed in `20270101T151858700Z-313-rzj95s` at 58,950 bytes and 1,002 active lines. Native compilation and execution remain pending.

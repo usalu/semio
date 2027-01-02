@@ -75,3 +75,44 @@ fn wire_producer_retained_turn()->RetainedTurnInput{let value:serde_json::Value=
         }
     }
 
+
+
+/// 🧭 Observing close readiness never issues or changes an actor Source.
+#[semio_framework_async_macros::async_test]
+async fn close_readiness_reports_the_real_scheduler_frontier_without_issuing() {
+    use crate::OriginalActorCloseReadiness as R;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("close-readiness.json")).unwrap();
+    let mut observed = Vec::new();
+    let mut kernel = crate::Kernel::new(crate::ShardKind::Native, 2, 0, 1).await;
+    let label = |value| match value { R::Missing => "missing", R::Ready => "ready", R::Mailbox => "mailbox", R::Issued => "issued", R::Continuation => "continuation", R::RefusedReturn => "refused", R::Inactive => "inactive", R::NoAuthority => "no-authority" };
+    observed.push(label(kernel.original_actor_close_readiness(crate::ActorId(0))));
+    let input = receiving_input();
+    let actor = receiving_actor(&mut kernel, input).await;
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    assert_eq!(kernel.retained_turn(actor), Some(input));
+    assert!(kernel.issued_original_input(actor).is_none());
+    receiving_submit(&mut kernel, actor, 1).await;
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    let first = kernel.tick(1).await.run.pop().unwrap();
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    kernel.complete(actor, &receiving_result(*first.original_input(), Default::default()), 2).await.unwrap();
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    receiving_submit(&mut kernel, actor, 2).await;
+    let next = kernel.tick(3).await.run.pop().unwrap();
+    let returned = crate::retained_turn::OriginalActorGuestReturn { input: *next.original_input(), spent: Default::default(), work_units_spent: 0, claimed_remaining: None, claimed_remaining_fuel: None };
+    kernel.receive_original_call(actor, returned, true).unwrap();
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    kernel.scheduler.set_active(actor, false).await;
+    observed.push(label(kernel.original_actor_close_readiness(actor)));
+    let other = receiving_actor(&mut kernel, input).await;
+    receiving_submit(&mut kernel, other, 3).await;
+    let issued = kernel.tick(4).await.run.pop().unwrap();
+    let foreign = RetainedTurnInput { epoch: issued.original_input().epoch + 1, ..*issued.original_input() };
+    assert!(kernel.complete(other, &receiving_result(foreign, Default::default()), 5).await.is_err());
+    observed.push(label(kernel.original_actor_close_readiness(other)));
+    let exhausted = RetainedTurnInput { work: crate::OriginalActorTurnWork { fuel: 0, ..input.work }, ..input };
+    let without_fuel = receiving_actor(&mut kernel, exhausted).await;
+    observed.push(label(kernel.original_actor_close_readiness(without_fuel)));
+    let expected: Vec<String> = serde_json::from_value(fixture["states"].clone()).unwrap();
+    assert_eq!(observed, expected);
+}

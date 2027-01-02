@@ -1,0 +1,55 @@
+{
+  "surface": "nest-layout",
+  "controller": "nest-editor",
+  "zoom": 0.5,
+  "before": [
+    {
+      "id": "nest-hover-geometry",
+      "role": "meta",
+      "hoverGeometry": "work-1"
+    },
+    {
+      "id": "copy:square#0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 30
+    }
+  ],
+  "after": [
+    {
+      "id": "nest-hover-geometry",
+      "role": "meta",
+      "hoverGeometry": "work-2"
+    },
+    {
+      "id": "copy:square#0",
+      "kind": "rectangle",
+      "x": 10,
+      "y": 5,
+      "width": 30,
+      "height": 30
+    }
+  ],
+  "down": {
+    "screen": [
+      57.5,
+      57.5
+    ],
+    "world": [
+      15,
+      15
+    ]
+  },
+  "up": {
+    "screen": [
+      87.5,
+      62.5
+    ],
+    "world": [
+      75,
+      25
+    ]
+  }
+}

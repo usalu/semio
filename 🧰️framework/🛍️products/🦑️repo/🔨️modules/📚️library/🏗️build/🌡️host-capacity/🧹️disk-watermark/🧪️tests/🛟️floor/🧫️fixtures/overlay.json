@@ -1,0 +1,70 @@
+[
+  {
+    "name": "both backings present",
+    "home": "/h",
+    "backing": {
+      "/h/.lv.sparseimage": {
+        "size": 137438953472,
+        "blocks": 115343360
+      },
+      "/h/.lv.asif": {
+        "size": 274877906944,
+        "blocks": 199229440
+      }
+    },
+    "free": {
+      "/h/.lv": 8589934592
+    },
+    "expected": [
+      {
+        "id": "overlay",
+        "capacityBytes": 137438953472,
+        "freeBytes": 8589934592,
+        "allocatedBytes": 59055800320
+      }
+    ]
+  },
+  {
+    "name": "only retired backing remains",
+    "home": "/h",
+    "backing": {
+      "/h/.lv.asif": {
+        "size": 274877906944,
+        "blocks": 199229440
+      }
+    },
+    "free": {
+      "/h/.lv": 8589934592
+    },
+    "expected": []
+  },
+  {
+    "name": "unmounted overlay leaves CAS",
+    "home": "/h",
+    "backing": {
+      "/h/.lv.sparseimage": {
+        "size": 137438953472,
+        "blocks": 115343360
+      },
+      "/h/.lv.asif": {
+        "size": 274877906944,
+        "blocks": 199229440
+      },
+      "/h/.cache/semio/cas.sparsebundle": {
+        "size": 68719476736,
+        "blocks": 8388608
+      }
+    },
+    "free": {
+      "/h/.cache/semio/cas": 5368709120
+    },
+    "expected": [
+      {
+        "id": "cas",
+        "capacityBytes": 68719476736,
+        "freeBytes": 5368709120,
+        "allocatedBytes": 4294967296
+      }
+    ]
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "required": [
+    "method",
+    "magnitude",
+    "geometry",
+    "schedule",
+    "deltaT",
+    "windMps",
+    "coefficients",
+    "wallExpected",
+    "allExteriorExpected"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "method": {
+      "const": "Flow/ExteriorWallArea"
+    },
+    "magnitude": {
+      "type": "number",
+      "minimum": 0
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "volumeM3",
+        "floorAreaM2",
+        "exteriorAreaM2",
+        "exteriorWallAreaM2"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "volumeM3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "floorAreaM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exteriorAreaM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exteriorWallAreaM2": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "schedule": {
+      "type": "number"
+    },
+    "deltaT": {
+      "type": "number"
+    },
+    "windMps": {
+      "type": "number"
+    },
+    "coefficients": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "wallExpected": {
+      "type": "number"
+    },
+    "allExteriorExpected": {
+      "type": "number"
+    }
+  }
+}

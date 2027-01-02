@@ -61,6 +61,7 @@ use semio_plugin_operation::ToolCancellationLease;
 use semio_framework_job::InteractiveJobCloseStep;
 
 pub use semio_plugin_decl_tool_records::ToolOwnerWitness;
+pub use semio_plugin_decl_projection::{CapturedJsonSession, CapturedPayloadJsonSource, JsonError, JsonMemberProjection, JsonPaidSessionStep, JsonReadLimits};
 pub use semio_plugin_decl_projection::{ProjectionPayloadTransfer, ProjectionCaptureProducer, ProjectionCaptureBirth, ProjectionCaptureReady, ProjectionCaptureMailbox, ProjectionMailboxPageStep, PROJECTION_CAPTURE_TOOL_ID, PROJECTION_CAPTURE_TOOL_SCHEMA, PROJECTION_CAPTURE_TOOL_CONTRACT};
 
 #[path = "🧾️bounded-proof-and-factory-registry/🦀️.rs"]

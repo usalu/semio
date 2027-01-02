@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "units": "metres",
+  "storeyElevation": 3,
+  "slabs": [
+    {
+      "guid": "0000000000000000000011",
+      "name": "Downward slab",
+      "bounds": [
+        [
+          3,
+          5
+        ],
+        [
+          -1.4,
+          -0.4
+        ],
+        [
+          3,
+          3.2
+        ]
+      ],
+      "ifcTypeGuid": "0000000000000000000020",
+      "ifcTypeName": "Ordinary slab type"
+    },
+    {
+      "guid": "0000000000000000000012",
+      "name": "Upward slab",
+      "bounds": [
+        [
+          -3.65,
+          -2.85
+        ],
+        [
+          5.05,
+          7.45
+        ],
+        [
+          3.15,
+          3.4
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "placements": [
+    [
+      "beam",
+      0,
+      4.5
+    ],
+    [
+      "beam",
+      1,
+      9
+    ]
+  ],
+  "unplaced": [
+    [
+      "beam",
+      0
+    ],
+    [
+      "beam",
+      2
+    ]
+  ],
+  "copies": [
+    [
+      "beam",
+      0,
+      false,
+      "4.5 mm",
+      "4.5 mm",
+      "box"
+    ],
+    [
+      "beam",
+      1,
+      true,
+      "9.0 mm · pinned",
+      "9.0 mm · fixiert",
+      "pin"
+    ],
+    [
+      "beam",
+      2,
+      false,
+      "Unplaced",
+      "Nicht platziert",
+      "box"
+    ],
+    [
+      "beam",
+      3,
+      true,
+      "Waiting · pinned",
+      "Wartend · fixiert",
+      "pin"
+    ],
+    [
+      "beam#0",
+      1,
+      false,
+      "Waiting",
+      "Wartend",
+      "box"
+    ]
+  ]
+}

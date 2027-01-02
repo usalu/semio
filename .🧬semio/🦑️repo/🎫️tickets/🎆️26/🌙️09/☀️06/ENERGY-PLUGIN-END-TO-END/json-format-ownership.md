@@ -1,0 +1,7 @@
+# Energy JSON format ownership
+
+The file-open router now distinguishes an unrelated JSON object from an invalid Energy model. A matching native `energy.model` schema selects the native reader. A recognizable epJSON Building group selects the EnergyPlus reader only when no explicit schema is present. A schema-less JSON object without that group now takes the existing bilingual foreign-format refusal route. An explicit foreign schema takes precedence over a similarly named Building member.
+
+The shared fixture adds an unrelated object, a foreign schema with Building, and a Building member of the wrong type. The existing native test checks the direct import and streaming notice for each case. The real browser scenario now includes the unrelated object and verifies the localized text and that the previous model remains visible. It dismisses any old notice with the same code before opening the fixture.
+
+Eight independent SQLite ownership cases passed in `20270101T073636482Z-21793-amgy87`. The current browser scenario inventory passed 188 assertions in `20270101T073619287Z-20093-fd6ddz`. The final Rust predicate parsed in `20270101T073715738Z-26026-br9esc`; browser TypeScript syntax passed in `20270101T073619175Z-20091-dy6eni`. The release landmarks matched App channel 29 in `20270101T073651392Z-23470-rp825q`. The detached ventilation source check still passed, with its importer library at 3,800 active lines. Native execution and the real browser scenario remain pending.

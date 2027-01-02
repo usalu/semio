@@ -1,0 +1,1 @@
+[{"name":"moving under and away from stationary pointer","pointer":[320,240],"frames":[{"x0":-50,"x1":50,"expected":"wall"},{"x0":100,"x1":200,"expected":null},{"x0":-50,"x1":50,"expected":"wall"}]}]

@@ -2,6 +2,10 @@
 
 use super::*;
 
+/// 🧭 A read-only observation of whether an actor input is quiescent for a future close owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OriginalActorCloseReadiness { Missing, Inactive, RefusedReturn, Issued, Continuation, Mailbox, NoAuthority, Ready }
+
 //#region 🏛️Kernel
 impl Kernel {
     pub async fn new(shard_kind: ShardKind, shard_count: u16, exclusive_reserve: u16, grants_per_tick: u32) -> Self {
@@ -73,6 +77,18 @@ impl Kernel {
 
     pub fn retained_turn_loan(&self,actor:ActorId)->Option<OriginalActorTurnLoan>{self.scheduler.actors.get(&actor).map(|entry|entry.loan)}
     pub fn original_call_work_received(&self,actor:ActorId)->Option<u128>{self.scheduler.actors.get(&actor).map(|entry|entry.actual_received_work)}
+
+    /// 🔎 Observes necessary close preconditions without issuing or authorizing actor input.
+    pub fn original_actor_close_readiness(&self, actor: ActorId) -> OriginalActorCloseReadiness {
+        let Some(entry) = self.scheduler.actors.get(&actor) else { return OriginalActorCloseReadiness::Missing };
+        if !entry.active { return OriginalActorCloseReadiness::Inactive; }
+        if entry.refused_return.is_some() { return OriginalActorCloseReadiness::RefusedReturn; }
+        if entry.issued.is_some() { return OriginalActorCloseReadiness::Issued; }
+        if entry.continuation { return OriginalActorCloseReadiness::Continuation; }
+        if !entry.mailbox.is_empty() { return OriginalActorCloseReadiness::Mailbox; }
+        if entry.retained.validate().is_err() || entry.loan.validate_for(entry.retained).is_err() || entry.loan.retained_policy.maximum_items == 0 || entry.loan.retained_policy.maximum_depth == 0 || entry.loan.work_fuel == 0 || entry.retained.grant.maximum_items == 0 || entry.retained.grant.maximum_depth == 0 || (entry.returned && entry.retained.epoch.checked_add(1).is_none()) { return OriginalActorCloseReadiness::NoAuthority; }
+        OriginalActorCloseReadiness::Ready
+    }
 
     /// 🎫️ Borrows the scheduler's still-issued input without returning its turn.
     pub fn issued_original_input(&self, actor: ActorId) -> Option<RetainedTurnInput> {

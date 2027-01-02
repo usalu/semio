@@ -1,0 +1,63 @@
+{
+  "description": "Stand-in accounting counterexamples, capacities in allocated payload bytes, not measured system allocator overhead",
+  "rows": [
+    {
+      "name": "empty-small-buffer",
+      "kind": "vector",
+      "rows": 0,
+      "payloadBytes": 64,
+      "copyBytes": 24,
+      "depth": 1
+    },
+    {
+      "name": "empty-large-buffer",
+      "kind": "vector",
+      "rows": 0,
+      "payloadBytes": 1048576,
+      "copyBytes": 24,
+      "depth": 1
+    },
+    {
+      "name": "one-short-id",
+      "kind": "string",
+      "rows": 1,
+      "payloadBytes": 8,
+      "copyBytes": 24,
+      "depth": 1
+    },
+    {
+      "name": "one-long-id",
+      "kind": "string",
+      "rows": 1,
+      "payloadBytes": 65536,
+      "copyBytes": 24,
+      "depth": 1
+    }
+  ],
+  "grants": [
+    {
+      "releaseBytes": 63,
+      "copyBytes": 24,
+      "depth": 1,
+      "admitSmall": false
+    },
+    {
+      "releaseBytes": 64,
+      "copyBytes": 23,
+      "depth": 1,
+      "admitSmall": false
+    },
+    {
+      "releaseBytes": 64,
+      "copyBytes": 24,
+      "depth": 0,
+      "admitSmall": false
+    },
+    {
+      "releaseBytes": 64,
+      "copyBytes": 24,
+      "depth": 1,
+      "admitSmall": true
+    }
+  ]
+}

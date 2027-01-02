@@ -1,0 +1,5 @@
+# Bounded repeating timer catch-up
+
+The existing host WheelCore repeat path increments one period at a time until its expiry exceeds now. A long pause and a short period therefore take work proportional to missed periods in one bounded driver turn, and checked or release-mode overflow can panic or loop. The schema-backed [cases](host-timer-repeat.json) and independent SQLite plus slow-step comparison establish the exact constant-work next deadline where representable, including one trillion missed periods and u64 boundary cases. The neutral check passed 19,920 assertions (20270101T133856271Z-28871-snuhcz).
+
+No production fix is mounted. When no later u64 deadline exists, silently dropping the repeater would hide its termination. Current TimerFired and the driver's completion payload carry no terminal/exhaustion result. A complete correction must agree on an observable terminal outcome, preserve quota and heap ownership, and update the producer and consumers together. The neutral law alone does not establish that API. The two native source paths remain unchanged in this slice.

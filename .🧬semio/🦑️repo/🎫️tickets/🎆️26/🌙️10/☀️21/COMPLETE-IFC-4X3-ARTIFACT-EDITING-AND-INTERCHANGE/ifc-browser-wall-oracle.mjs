@@ -8,8 +8,9 @@ import { Box3, Ray, Vector3 } from "three";
 
 const [scenarioFile, download, packageRoot, name] = process.argv.slice(2);
 const scenario = JSON.parse(await readFile(scenarioFile, "utf8"));
-const wallId = scenario.wall.entityId;
-const editedName = name ?? scenario.wall.editedName;
+const fixtureWall = scenario.wall ?? scenario;
+const wallId = fixtureWall.entityId;
+const editedName = name ?? fixtureWall.editedName;
 const { IfcAPI, REAL } = createRequire(resolve(packageRoot, "package.json"))("web-ifc");
 const api = new IfcAPI();
 await api.Init();
@@ -38,7 +39,7 @@ try {
   const expected = records(original);
   const wall = expected.find(([id]) => id === wallId);
   assert.ok(wall);
-  assert.equal(wall[1].arguments[2].value, scenario.wall.originalName);
+  assert.equal(wall[1].arguments[2].value, fixtureWall.originalName);
   wall[1].arguments[2].value = editedName;
   assert.deepEqual(records(edited), expected);
 

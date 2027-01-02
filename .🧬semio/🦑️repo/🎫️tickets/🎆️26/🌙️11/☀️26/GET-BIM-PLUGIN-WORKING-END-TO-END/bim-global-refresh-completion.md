@@ -1,0 +1,7 @@
+# Disabled original global refresh completion record
+
+The unselected overlay `🗑️generated/bim-global-refresh-completion-stage/review.json` has SHA-256 `3d570eb24b5f95d893a78585587cdf918f79fe6459ec68ea526b3f9dd7408480`; its source object is `8e082d954249cf9e4ce4d3d86a75ac871f55665a6639910665f1bac2218fee06`. It applies after the refresh version overlay.
+
+Behind a separate hard-false flag, the original refresh records source and registry addresses and version when its source is actually admitted under the funded step. It follows each funded registry mutation, records the global projection installation and original source return, and invalidates on cancellation, foreign version drift, occupied return, or close. Its private predicate requires completed, non-scoped refresh, both milestones, the same source address and registry/version. Empty admission and partial work cannot satisfy it. There is no lifetime or witness issuer, no event decoder change, and no new retained Arc.
+
+This is an experimental inspection seam, not durable authority: bare addresses do not retain allocations and permit ABA after source return or registry replacement. Before ever enabling or exporting it, the scheduler must retain the exact Arc with funded retirement, pin or bind the registry allocation, authenticate/revalidate the live lifecycle key, and audit every mutation for version invalidation. Native execution, grant-accounting and actual cancellation/interleaving tests remain required; source parsing and the SQLite vector model do not establish those properties.

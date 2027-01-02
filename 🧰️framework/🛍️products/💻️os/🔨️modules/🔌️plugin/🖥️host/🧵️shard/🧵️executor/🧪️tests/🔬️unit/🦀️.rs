@@ -610,3 +610,64 @@ async fn occupied_terminal_overflow_rejects_plus_one_and_plus_two_before_mutatio
 }
 
 include!("📏️range.rs");
+
+
+/// 🎫 A refused exact close keeps its original frame and reserved result in one executor owner.
+#[semio_framework_async_macros::async_test]
+async fn exact_close_refusal_retains_the_original_request_and_reservation() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🔬️unit/💰️grant-budget-frames-and-budget-bridge/exact-close.json")).unwrap();
+    let actor = ActorId(fixture["actor"].as_u64().unwrap());
+    let generation = fixture["closeGeneration"].as_u64().unwrap();
+    let pool = test_pool();
+    let runtime = Arc::new(GuestRuntimes::Mock(Arc::new(MockGuestRuntime::new().await)));
+    let executor = ShardExecutor::new(Arc::clone(&pool), runtime, Vec::new(), OutcomeSink::new(), semio_plugin_host_shard::test_identity_issuer()).await;
+    let reservation = executor.reserve_exact_close(actor, 1, generation).expect("reserved slot");
+    let frame = encode_frame(semio_plugin_host_shard::ShardFrame::UnregisterExact { actor, registration: 1, close_generation: generation }).await;
+    let expected = frame.clone();
+    let mut attempt = match executor.prepare_exact_close(reservation, frame) {
+        Ok(attempt) => attempt,
+        Err(_) => panic!("exact close preparation"),
+    };
+    executor.close_ingress(IngressCloseReason::Closing);
+    assert!(!attempt.try_submit());
+    assert_eq!(attempt.refusal(), Some(IngressCloseReason::Closing));
+    assert_eq!(attempt.frame.as_deref(), Some(expected.as_slice()));
+    assert!(!attempt.reservation.try_cancel());
+    assert!(executor.reserve_exact_close(actor, 1, generation + 1).is_none());
+    assert!(!attempt.try_submit());
+    assert_eq!(attempt.frame.as_deref(), Some(expected.as_slice()));
+    let returned = attempt.try_cancel_refused().expect("settled original frame");
+    assert_eq!(returned, expected);
+    assert!(attempt.try_cancel_refused().is_none());
+    assert!(!attempt.try_submit());
+    assert!(!attempt.belongs_to(&executor, actor, 1, generation));
+    assert!(executor.reserve_exact_close(actor, 1, generation + 1).is_some());
+}
+
+
+/// 🧭 Identical numeric close keys do not transfer between executor owners.
+#[semio_framework_async_macros::async_test]
+async fn exact_close_owner_rejects_an_identical_foreign_executor() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🔬️unit/💰️grant-budget-frames-and-budget-bridge/exact-close.json")).unwrap();
+    let actor = ActorId(fixture["actor"].as_u64().unwrap());
+    let generation = fixture["closeGeneration"].as_u64().unwrap();
+    let pool = test_pool();
+    let runtime = Arc::new(GuestRuntimes::Mock(Arc::new(MockGuestRuntime::new().await)));
+    let first = ShardExecutor::new(Arc::clone(&pool), Arc::clone(&runtime), Vec::new(), OutcomeSink::new(), semio_plugin_host_shard::test_identity_issuer()).await;
+    let second = ShardExecutor::new(Arc::clone(&pool), runtime, Vec::new(), OutcomeSink::new(), semio_plugin_host_shard::test_identity_issuer()).await;
+    let reservation = first.reserve_exact_close(actor, 1, generation).expect("first reservation");
+    let frame = encode_frame(semio_plugin_host_shard::ShardFrame::UnregisterExact { actor, registration: 1, close_generation: generation }).await;
+    let attempt = match first.prepare_exact_close(reservation, frame) { Ok(attempt) => attempt, Err(_) => panic!("exact close preparation") };
+    let foreign_reservation = second.reserve_exact_close(actor, 1, generation).expect("second reservation");
+    let foreign_frame = encode_frame(semio_plugin_host_shard::ShardFrame::UnregisterExact { actor, registration: 1, close_generation: generation }).await;
+    let foreign = match second.prepare_exact_close(foreign_reservation, foreign_frame) { Ok(attempt) => attempt, Err(_) => panic!("foreign close preparation") };
+    assert!(foreign.belongs_to(&second, actor, 1, generation));
+    assert!(!foreign.belongs_to(&first, actor, 1, generation));
+    for row in fixture["ownerCases"].as_array().unwrap() {
+        let executor = if row["sameExecutor"].as_bool().unwrap() { &first } else { &second };
+        let observed_actor = if row["sameActor"].as_bool().unwrap() { actor } else { ActorId(actor.0 + 1) };
+        let registration = if row["sameRegistration"].as_bool().unwrap() { 1 } else { 2 };
+        let observed_generation = if row["sameGeneration"].as_bool().unwrap() { generation } else { generation + 1 };
+        assert_eq!(attempt.belongs_to(executor, observed_actor, registration, observed_generation), row["expected"].as_bool().unwrap());
+    }
+}

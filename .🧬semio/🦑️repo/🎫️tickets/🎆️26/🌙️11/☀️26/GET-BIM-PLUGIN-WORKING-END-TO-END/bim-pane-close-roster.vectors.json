@@ -1,0 +1,26 @@
+[
+  {
+    "exact": true,
+    "prior": true,
+    "otherPending": false,
+    "ok": true
+  },
+  {
+    "exact": false,
+    "prior": true,
+    "otherPending": false,
+    "ok": false
+  },
+  {
+    "exact": true,
+    "prior": false,
+    "otherPending": false,
+    "ok": false
+  },
+  {
+    "exact": true,
+    "prior": true,
+    "otherPending": true,
+    "ok": false
+  }
+]

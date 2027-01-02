@@ -19,11 +19,32 @@ const NATURAL_FORMAT_KIND: &str = "s.stdio.ifc@4x3";
 const NATURAL_MIME_TYPE: &str = "application/x-ifc";
 const INVALID_UTF8: &str = "file-import.ifc4x3.invalid-utf8";
 
+#[path = "natural-source.rs"]
+mod natural_source;
+#[path = "natural-paged-utf8.rs"]
+mod natural_paged_utf8;
+#[path = "natural-paged-record.rs"]
+mod natural_paged_record;
+#[path = "natural-paged-lexer.rs"]
+mod natural_paged_lexer;
+#[path = "natural-paged-opening.rs"]
+mod natural_paged_opening;
+#[path = "natural-paged-description.rs"]
+mod natural_paged_description;
+
+fn invalid_ifc_natural_utf8() -> semio_plugin::MediaError {
+    semio_plugin::MediaError::Payload("artifact:native".into(), INVALID_UTF8.into())
+}
+
+fn decode_ifc_natural_text(text: &str, live: &mut dyn FnMut() -> bool) -> Result<IfcSnapshot, semio_plugin::MediaError> {
+    crate::io::parse_ifc4x3_step_controlled(text, &mut |_| live())
+        .map_err(|error| semio_plugin::MediaError::Payload("artifact:native".into(), error.to_string()))
+}
+
 fn decode_ifc_natural_file(bytes: &[u8], live: &mut dyn FnMut() -> bool) -> Result<IfcSnapshot, semio_plugin::MediaError> {
-    let refuse = |detail: String| semio_plugin::MediaError::Payload("artifact:native".into(), detail);
-    if !live() { return Err(refuse("IFC Open cancelled".into())); }
-    let text = std::str::from_utf8(bytes).map_err(|_| refuse(INVALID_UTF8.into()))?;
-    crate::io::parse_ifc4x3_step_controlled(text, &mut |_| live()).map_err(|error| refuse(error.to_string()))
+    if !live() { return Err(semio_plugin::MediaError::Payload("artifact:native".into(), "IFC Open cancelled".into())); }
+    let text = std::str::from_utf8(bytes).map_err(|_| invalid_ifc_natural_utf8())?;
+    decode_ifc_natural_text(text, live)
 }
 
 
@@ -150,7 +171,7 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
     }
 
     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        semio_plugin::admit_cancellable_buffered_natural_decode(bytes, contract, decode_ifc_natural_file, receiving, cx)
+        natural_source::admit(bytes, contract, receiving, cx)
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -246,7 +267,7 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
             return inspector::render_with_subtype_and_details(doc, _interaction, view_state, IFC4X3_CONTROLLER, crate::validation::metadata::is_subtype, &mut selected_details, cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         if body_key == MeshWindowKit::KIND_ID {
-            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc.snapshot, cx, _interaction, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc, cx, _interaction, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into)
     }

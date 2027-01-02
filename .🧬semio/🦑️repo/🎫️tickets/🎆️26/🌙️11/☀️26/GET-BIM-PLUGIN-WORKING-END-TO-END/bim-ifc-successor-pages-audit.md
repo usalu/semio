@@ -1,0 +1,7 @@
+# Corrected IFC successor and Pages handoff audit
+
+The successor requires the exact predecessor and reviewed source layers, verifies or collects the candidate build and package, runs the three scoped proofs, publishes the scope checkpoint, then produces the shared Pages evidence. Promotion checks mounted DXF and, for the IFC source, re-verifies the scope checkpoint before rehearsal and again before installation. The incumbent scope checkpoint is reused only after verification.
+
+A concrete gap existed in scope re-verification: the captured manifest was internally hashed but was not compared with the authored browser suite or scenario files. A substituted self-consistent manifest could therefore be accepted. The checkpoint verifier now independently derives the standard suite identity and the exact scenario file lists and physical file hashes used for column, slab and Section, and requires the complete recorded manifest to match. The production Pages promotion uses this same verifier, without an injectable bypass in its default path. Authored suite changes after a run now fail closed and require fresh scopes.
+
+The new negative test demonstrated the gap before the fix and rejects a byte-consistent substituted Section script hash after it. The scope and successor handoff suites passed 13 tests. This was a source and unit-level audit: no native build, mounted browser proof, visual review or Pages publication was launched.

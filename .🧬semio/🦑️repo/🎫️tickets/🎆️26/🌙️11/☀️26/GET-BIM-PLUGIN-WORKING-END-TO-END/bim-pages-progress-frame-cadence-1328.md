@@ -1,0 +1,11 @@
+# BIM Pages startup progress performance
+
+January 1, 2027, 13:28 UTC
+
+The [startup loader](site/page-start.js) now updates its transferred-byte estimate in constant time per chunk and batches DOM progress updates by animation frame. It reuses the number formatter for each active language. The loader keeps one inactivity timer per transfer and measures elapsed time from the last read on a monotonic clock. A retry retains completed assets and resets incomplete byte estimates. Transition to editor startup cancels the queued progress frame and publishes the completed count.
+
+The [burst case](site/page-start-progress-burst.cases.json) uses 128 chunks. Its first 64 chunks had caused 64 progress writes before the next animation frame. The revised path makes one write on that frame, one final write and one underlying inactivity timer allocation for that transfer. The [controlled stream tests](site/page-start-warmup.test.ts) also advance the clock through an active transfer and confirm cancellation only after the actual inactivity interval, then retry successfully. Red runs `20270101T132639348Z-14660-uu2vq5` and `20270101T132741650Z-15833-8qisgi` reproduced the previous behavior and the unwired clock. The final suite `20270101T132808825Z-16318-s8sklo` passed 104 tests and 607 assertions across 10 files, including the compact finisher and its authored package identity. Actual browser startup timing on the release candidate is pending.
+
+The startup file hashes to `51583e446ed05f3461da1fc6eee39b11b33a71791b895f6aef1724c7ff9facf3`. The bound package producer hashes to `31c9b572e181a7290b20aa28565725a16a75973ab4017dd434a5a4a0b8c3379d`. The existing native run and follower were verified live in `20270101T132829297Z-16749-5lfmnn`, with the native lock continuation and watch leases retained by PID 1006. The predecessor was still awaiting capacity at FEM 2D workspace 3 of 9. The [fleet check](bim-fleet-continuation-readiness-audit.md) established no admitted worker with the local frozen-source custody. The Pages checkout remained clean in `20270101T132829295Z-16750-ha5v23`.
+
+The isolated [primary CAS switch adapter](bim-primary-cas-switch-adapter.md) separately established the positive retirement callback acquisition path. Late producer and recovery ownership still require integration.

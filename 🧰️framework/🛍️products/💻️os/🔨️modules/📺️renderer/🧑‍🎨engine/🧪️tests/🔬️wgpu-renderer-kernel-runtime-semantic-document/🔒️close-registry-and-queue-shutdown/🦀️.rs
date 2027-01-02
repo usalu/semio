@@ -377,3 +377,23 @@ fn canceled_unbound_temporary_creation_releases_its_wake() {
     assert!(queue.try_next().is_none());
     assert!(pool.shutdown().is_ok());
 }
+
+#[test]
+fn prepared_close_disarm_retains_authority_on_contention_and_releases_without_closing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("prepared-close.fixture.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let generation = fixture["generation"].as_u64().unwrap();
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let queue = Arc::new(KernelRequestQueue::default());
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    let preparation = semio_renderer_wgpu_kernel_protocol::KernelClosePreparation::reserve(queue.clone(), pool.clone(), registry.clone(), generation).unwrap();
+    let close = preparation.bind(instance).unwrap_or_else(|_| panic!("temporary close slot"));
+    let held = registry.slots.lock().unwrap();
+    let close = match close.disarm() { Err(close) => close, Ok(()) => panic!("contended registry must retain close authority") };
+    drop(held);
+    assert!(registry.contains(instance, generation));
+    assert!(close.disarm().is_ok());
+    assert!(!registry.contains(instance, generation));
+    assert!(queue.try_next().is_none());
+    assert!(pool.shutdown().is_ok());
+}

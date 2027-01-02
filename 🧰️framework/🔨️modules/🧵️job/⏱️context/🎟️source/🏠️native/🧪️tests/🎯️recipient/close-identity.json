@@ -1,9 +1,10 @@
 {
+  "contract": "semio.original-native-recipient-close/v1",
   "targeted": true,
   "untargeted": true,
+  "differentRecipientRefused": true,
   "unfundedAbandonmentYields": true,
   "abandonedReservationCannotReplay": true,
   "protectedSiblingBorrowRefused": true,
-  "differentRecipientRefused": true,
   "closeRefundCannotReplay": true
 }

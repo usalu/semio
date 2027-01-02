@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/set-linear-pins/schema.json",
+  "title": "SetLinearPins",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "changes"
+  ],
+  "properties": {
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/definitions/PinChange"
+      }
+    },
+    "expectedCurve": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "definitions": {
+    "Point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "$ref": "#/definitions/Point"
+        },
+        "end": {
+          "$ref": "#/definitions/Point"
+        },
+        "pinnedDistance": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "PinChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected"
+      ],
+      "properties": {
+        "expected": {
+          "$ref": "#/definitions/LinearElement"
+        },
+        "replacement": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -252,11 +252,11 @@ impl Default for Strategy {
     }
 }
 
-/// 🗂️ Sorted node bindings with an owned, priceable contiguous backing.
+/// 🗂️ Sorted node or edge bindings with an owned, priceable contiguous backing.
 #[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
-pub struct NodeBindings { entries: Vec<(String, String)> }
+pub struct ElementBindings { entries: Vec<(String, String)> }
 
-impl NodeBindings {
+impl ElementBindings {
     pub fn len(&self) -> usize { self.entries.len() }
     pub fn is_empty(&self) -> bool { self.entries.is_empty() }
     pub fn capacity(&self) -> usize { self.entries.capacity() }
@@ -271,12 +271,20 @@ impl NodeBindings {
     }
 }
 
-impl std::ops::Index<&str> for NodeBindings {
-    type Output = String;
-    fn index(&self, key: &str) -> &Self::Output { self.get(key).expect("node binding is absent") }
+fn element_binding_refs(entry: &(String, String)) -> (&String, &String) { (&entry.0, &entry.1) }
+
+impl<'a> IntoIterator for &'a ElementBindings {
+    type Item = (&'a String, &'a String);
+    type IntoIter = std::iter::Map<std::slice::Iter<'a, (String, String)>, fn(&'a (String, String)) -> (&'a String, &'a String)>;
+    fn into_iter(self) -> Self::IntoIter { self.entries.iter().map(element_binding_refs as fn(&'a (String, String)) -> (&'a String, &'a String)) }
 }
 
-impl FromIterator<(String, String)> for NodeBindings {
+impl std::ops::Index<&str> for ElementBindings {
+    type Output = String;
+    fn index(&self, key: &str) -> &Self::Output { self.get(key).expect("element binding is absent") }
+}
+
+impl FromIterator<(String, String)> for ElementBindings {
     fn from_iter<T: IntoIterator<Item = (String, String)>>(values: T) -> Self {
         let mut entries: Vec<_> = values.into_iter().collect();
         entries.sort_by(|left, right| left.0.cmp(&right.0));
@@ -319,10 +327,10 @@ impl FromIterator<((String, String), String)> for PortBindings {
 }
 
 /// 🎯️ Images of the left side variables, and the port ids bound to `any` ports by node variable and port name.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value_derive::RetireOwned)]
 pub struct Match {
-    pub nodes: NodeBindings,
-    pub edges: BTreeMap<String, String>,
+    pub nodes: ElementBindings,
+    pub edges: ElementBindings,
     pub ports: PortBindings,
 }
 
@@ -346,14 +354,14 @@ struct MatchForm {
 impl ToValue for Match {
     fn to_value(&self) -> DslValue {
         let ports = self.ports.iter().map(|((var, port), id)| PortBinding { var: var.clone(), port: port.clone(), id: id.clone() }).collect();
-        MatchForm { nodes: self.nodes.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), edges: self.edges.clone(), ports }.to_value()
+        MatchForm { nodes: self.nodes.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), edges: self.edges.iter().map(|(key, value)| (key.clone(), value.clone())).collect(), ports }.to_value()
     }
 }
 
 impl FromValue for Match {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
         let form = MatchForm::from_value(value)?;
-        Ok(Self { nodes: form.nodes.into_iter().collect(), edges: form.edges, ports: form.ports.into_iter().map(|binding| ((binding.var, binding.port), binding.id)).collect() })
+        Ok(Self { nodes: form.nodes.into_iter().collect(), edges: form.edges.into_iter().collect(), ports: form.ports.into_iter().map(|binding| ((binding.var, binding.port), binding.id)).collect() })
     }
 }
 

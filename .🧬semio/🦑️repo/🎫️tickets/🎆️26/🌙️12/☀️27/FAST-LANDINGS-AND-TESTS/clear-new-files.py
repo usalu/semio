@@ -2,7 +2,7 @@
 """⚡️ clear-new-files.py <stage>=<full sum>… | test: the last look for stages of nothing but NEW files, several at once and side by side, for the minutes in which something is shut for everybody. The same questions as clear-for-landing.sh, asked once for all stages together: sums; every file new, none on live, none deleted, none in two of the stages; own texts on any Mac (only on those that are off, secured); nobody exposed; the nine still off; locks a manifest needs; the landing hold; the landing tool's own dry run. What falls away, and why: over whose text (there is none), receivers and the packed commands (no changed file asks for anything), would-promote (nothing new is loaded before a text names it). One stop holds them all. Lifts the holds as the last step.
 @see clear-for-landing.sh"""
 import concurrent.futures as cf,hashlib,json,os,re,shutil,subprocess,sys,time
-T=os.path.dirname(os.path.abspath(__file__));S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");J="new-files-joint-CHECK-ONLY-stage";RUNNING=("01","07","10","14","15","16","18","21")
+T=os.path.dirname(os.path.abspath(__file__));S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");J="new-files-joint-CHECK-ONLY-stage";sys.path.insert(0,T);import macs;RUNNING=tuple(sorted(m[1:] for m in macs.must()-set(macs.OFF)))
 GONE=os.path.dirname(os.path.dirname(T))+"/☀️31/LIVE-IS-WHOLE/deleted-on-30-december.txt"
 plain=lambda p:p.strip().replace("\ufe0f","")
 gone=lambda f=GONE:{plain(l) for l in open(f,encoding="utf8") if l.strip()}
@@ -32,6 +32,7 @@ def main(words):
         for p in b:os.makedirs(os.path.dirname(S+J+"/tree/"+p),exist_ok=True);shutil.copyfile(S+n+"/tree/"+p,S+J+"/tree/"+p)
     json.dump({"version":1,"id":J[:-6],"lane":"agent","title":"joint of "+", ".join(want),"after":[],"deletes":[],"bases":{p:None for b,_ in stages.values() for p in b},**({"landingFlags":flags} if (flags:=[f for n in stages for f in json.load(open(S+n+"/stage.json",encoding="utf8")).get("landingFlags",[])]) and len(stages)==1 else {})},open(S+J+"/stage.json","w",encoding="utf8"),ensure_ascii=False)
     expose=os.path.dirname(T)+"/LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/exposed-before-a-landing.py"
+    os.environ["EXPOSED_ONLY"]=run("macs.py","to-ask",J)[1].strip()
     with cf.ThreadPoolExecutor(5) as e:
         a={k:e.submit(run,*w) for k,w in {"own":("own-texts.py",J),"exposed":(expose,J),"off":("still-off.py",),"locks":("locks-of-a-manifest.py",J),"dry":("land-dry.py",J)}.items()};r={k:v.result() for k,v in a.items()}
     if r["exposed"][0] and not re.search(r"^(?:EXPOSED|NEW FILE BY TWO)",r["exposed"][1],re.M):r["exposed"]=run(expose,J)
@@ -50,7 +51,10 @@ def main(words):
     print("dry run of the landing tool:",r["dry"][1].strip().split("\n")[-1][:160]);stop+=["the landing tool would stop: "+" / ".join(l for l in r["dry"][1].split("\n") if l.startswith("STOP"))[:300]] if r["dry"][0] else []
     try:stop+=["landings are held until "+h] if (h:=open(S+"hold-landings-until").read().strip()) and h>time.strftime("%Y-%m-%d %H:%M") else []
     except OSError:pass
+    while time.time()<float(os.environ.get("LIFT_NOT_BEFORE") or 0):time.sleep(1)
     if problems(stages,lambda p:os.path.lexists(L+p)) or any(run("stage-sum.py",n)[1].split(" ")[0]!=s for n,s in want.items()):stop.append("something changed meanwhile")
+    for n in want:
+        c,t=run("approved.py",n);print(t.strip()[:160]);stop+=["the sum of "+n+" is not entered in the coordinating session's approved.txt"] if c else []
     for n in want if not stop else ():
         said=str(json.load(open(S+n+"/stage.json",encoding="utf8")).get("approvedBy") or "");c,t=run("who-stands-for-it.py",n) if said and not said.startswith("standing yes") else run("who-stands-for-it.py","approve",n,"standing yes: new files that live names, unchanged from their author; last look "+time.strftime("%Y-%m-%d %H:%M"));print(t.strip()[:400]);stop+=[n+": it is not said who laid it"] if c else []
     if stop:print(*["STILL HELD: "+s for s in stop],sep="\n");return 1

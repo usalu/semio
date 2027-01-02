@@ -1,0 +1,15 @@
+# Placed separation published source coherence
+
+Read-only 2027-01-01. Point-in-time claim list showed no matching solid-cut/separation claim, but its result omitted staleness details, so this is not proof no holder exists. No source was changed.
+
+At `20270101T063751404Z-27824-wz50j1`, live placed root `🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🟦️.ts` SHA-256 `0fd0cbe64b95831035b5d76c0eae1acf592ae79a8948e17af77d33b01b45f2f0`, 50,608 bytes, imports `proveAssemblySeparation` and `proveSeparatedAssemblyParts` at line 25 and uses them at 766 and 787. Live `separation.ts` SHA `1340072640bd026d126361d129d982c0870da935942948781c733c6322caf4b0`, 4,603 bytes, exports only `proveStandaloneSeparation`. The current import is a real unresolved named export.
+
+Bounded advertised-head journal search `20270101T063757204Z-28417-k5xai4` found a later g1-m16 `separation.ts` put HLC `1798785374910-000000-g1-m16`, base exactly the live `134007...`, SHA `1afb7f9fd31f3cb3efa4e51d08d80abdb887f9f5f70464be1f80e28eec49e2d2`, 19,453 bytes, segment 27 and advertised head `1798785384544-000000-g1-m16`. Its content-addressed blob was independently hashed in `20270101T063810230Z-30035-6zydv3` and exports both needed functions as well as the standalone function. It adds `../../assembly-corroboration/🟦️.ts`, which is locally absent.
+
+That exact dependency also has an advertised g1-m16 put, HLC `1798785341245-000000-g1-m16`, SHA `624d82b6ec2b93a137a92b37dd9de671c3d50ea8502fa799313595bf4075c827`, 8,772 bytes, same segment; blob bytes and hash were independently verified in `20270101T063830557Z-32254-wd5xyj`. Its six relative imports resolve after lexical normalization (`20270101T063839328Z-33139-7ko6hz`). The two journal records have no shared set ID and existence/signature does not prove complete semantic compatibility or transitive test fixtures.
+
+The current placed root hash is itself an advertised g1-m21 put HLC `1798784683577`, base `a23309262d7607ae1cb6e12f63f44e5d627e21d9e40ab61532bd896d2a4d15f7`, set `1798784556770-000000-g1-m21` of three. Later advertised root puts also exist, latest in this bounded search SHA `a388ce2071155e631a1a88d4cb21749743f6dda891d3efd444d143455a13bc12`, HLC `1798785167353`, base `a43f7bb5dbe28836bd73a154a2a720454413a45865f493b0c3bb29e6b0c55875`. Do not replace root or claim coherence based only on timestamps. Coordinate the real writer, verify current claim state and incoming baselines, then apply only an authorized complete compatible batch and run real component/assembly tests. No unpublished peer bytes were used.
+
+## Fixture follow-up
+
+After the coordinator restored the two source blobs, current placed test references `cutStockTotalVolume` and `hollowStock` absent from local `compound-cutter.json`. Advertised-head search `20270101T063923671Z-38111-jiw9kd` found no exact published compound fixture or guessed assembly test/fixture path back to 1798430000000. A separate path-prefix journal scan `20270101T063940505Z-40150-95pll7` found no advertised `assembly-corroboration` test or fixture record in that same eligible history. These are bounded negatives; no fixture was edited.

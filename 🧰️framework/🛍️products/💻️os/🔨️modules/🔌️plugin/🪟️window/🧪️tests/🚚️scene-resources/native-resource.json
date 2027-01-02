@@ -1,0 +1,22 @@
+[
+  {
+    "window": "pane-ü",
+    "pane": "framework.window.mesh",
+    "lane": "framework.scene.world3d.instances",
+    "ordinal": 0,
+    "source": "[{\"meshId\":\"ifc-5-2\"}]",
+    "owner": "79e51020a96d1edd",
+    "digest": "6390b6d79bb26e5c",
+    "bytes": 22
+  },
+  {
+    "window": "pane-ü",
+    "pane": "framework.window.mesh",
+    "lane": "framework.scene.world3d.instances",
+    "ordinal": 0,
+    "source": "[{\"meshId\":\"ü/🏠\"}]",
+    "owner": "79e51020a96d1edd",
+    "digest": "d2cbf53f60bd8605",
+    "bytes": 22
+  }
+]

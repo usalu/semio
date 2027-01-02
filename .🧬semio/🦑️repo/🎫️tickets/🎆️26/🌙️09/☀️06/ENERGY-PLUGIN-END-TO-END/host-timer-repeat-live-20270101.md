@@ -1,0 +1,7 @@
+# Bounded service timer repeat cadence
+
+The mounted service wheel computes the next recurrence directly from elapsed time and the repeat interval. A pause of a trillion milliseconds with a one-millisecond period now takes the same catch-up work as an on-time wake. The timer fires once per poll and preserves the original cadence. The heap entry can represent a deadline beyond the clock's u64 range, so that timer keeps its exact identity and quota until explicitly disarmed, alongside any reachable timers. The duplicate expiry field was removed from the entry. The driver's idle deadline also uses bounded addition.
+
+The neutral recurrence, arbitrary cancellation and independent SQLite laws passed 4 tests and 296,481 assertions in `20270101T135538211Z-48484-lfi0xv`. The real services source passed in `20270101T135538215Z-48486-uecipu` at 3,265 production lines and 3,331 with tests. The companion test closure passed at 1,755 lines. The authored native law includes a trillion missed periods, both clock-end cases, a concurrently reachable timer and explicit disarm. The native compiler and tests remain pending.
+
+The OS-module call-site trace in `20270101T135639859Z-49660-9kcj44` found the service driver enabled in component tests. The native effect executor has its own sleeping delivery loop with different event bytes. This independent wheel change does not change that delivery path, provide its acknowledgement or cancellation, or mount parametric orchestration. [Exact timer receipt contract](timer-receipt.md)

@@ -1,0 +1,13 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {Database} from "bun:sqlite";
+import Parser from "web-tree-sitter";
+import vectors from "./bim-pane-mounted-roster-preflight.vectors.json";
+test("pinned owner cursor fails closed on stale roster and foreign key",async()=>{
+ const dir=new URL("./🗑️generated/bim-pane-mounted-roster-preflight-stage/",import.meta.url),raw=readFileSync(new URL("review.json",dir));expect(Bun.SHA256.hash(raw,"hex")).toBe("349f985134319994b0bbeb6aa1c8cca3082f3ad549418a9121c9596e85e82462");const row=JSON.parse(raw.toString()).changes[0],bytes=readFileSync(new URL(row.after,dir));expect(Bun.SHA256.hash(bytes,"hex")).toBe(row.after);let s=bytes.toString();await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm")));let tree=parser.parse(s);expect(tree?.rootNode.hasError()).toBe(false);tree?.delete();
+ for(const x of ["const PANE_POLL_OWNER_SEAM_ENABLED:bool=false;","pin:std::marker::PhantomPinned","self:std::pin::Pin<&mut Self>","if live!=fact.owner","if current!=fact.owner","std::sync::Arc::as_ptr(&cell) as usize!=fact.owner.allocation","this.scope_cursor.step(contexts,id,view.locale)","contexts.borrow_window_lease(lease)","row.window_kind_id.as_bytes()[this.scope_byte]!=kind[this.scope_byte]","if cx.is_cancelled(){this.scope_failed=true","this.held=None;this.scope_failed=true"])expect(s).toContain(x);
+ const a=s.indexOf("fn mounted_preflight"),b=s.indexOf("impl PluginExchangeOutput",a),f=s.slice(a,b);expect(f.indexOf("cx.consume_retained(progress)?")).toBeLessThan(f.indexOf("this.scope_cursor.step"));expect(f).not.toContain("request.expected_kind");
+ const parent=new URL("./🗑️generated/bim-pane-disabled-boundary-source-early-successor/",import.meta.url),review=JSON.parse(readFileSync(new URL("review.json",parent),"utf8")),lease=review.changes.find((row:{path:string})=>row.path.endsWith("🪟️surfaces/lease.rs"));const l=readFileSync(new URL(lease.after,parent),"utf8");expect(l).toContain("self.version!=contexts.version");expect(l).toContain("self.window!=window.as_ptr()as usize");expect(l).toContain("self.actual.replace(self.row).is_some()");expect(l).toContain("self.mounted.replace(self.row).is_some()");
+});
+test("roster oracle denies stale, foreign and unmounted inputs",()=>{using db=new Database(":memory:");const q=db.query("SELECT (?1 AND ?2 AND ?3 AND ?4 AND ?5) AS ok");for(const [name,...args] of vectors as [string,...number[]][])expect((q.get(...args.slice(0,5)) as {ok:number}).ok,name).toBe(args[5]);});

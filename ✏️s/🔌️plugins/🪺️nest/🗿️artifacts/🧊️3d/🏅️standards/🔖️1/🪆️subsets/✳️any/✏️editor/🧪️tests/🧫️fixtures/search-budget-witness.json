@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "field": "workLimit",
+      "current": 10,
+      "expected": "10",
+      "value": "4",
+      "accepted": true
+    },
+    {
+      "field": "workLimit",
+      "current": 8,
+      "expected": "10",
+      "value": "4",
+      "accepted": false
+    },
+    {
+      "field": "workLimit",
+      "current": null,
+      "expected": "",
+      "value": "100",
+      "accepted": true
+    },
+    {
+      "field": "workLimit",
+      "current": 8,
+      "expected": "",
+      "value": "8",
+      "accepted": false
+    },
+    {
+      "field": "stallRounds",
+      "current": 20,
+      "expected": "20",
+      "value": "30",
+      "accepted": true
+    },
+    {
+      "field": "stallRounds",
+      "current": 22,
+      "expected": "20",
+      "value": "30",
+      "accepted": false
+    },
+    {
+      "field": "searchLanes",
+      "current": 4,
+      "expected": "4",
+      "value": "6",
+      "accepted": true
+    },
+    {
+      "field": "searchLanes",
+      "current": 5,
+      "expected": "4",
+      "value": "6",
+      "accepted": false
+    },
+    {
+      "field": "workLimit",
+      "current": 10,
+      "expected": "10",
+      "value": "",
+      "accepted": true
+    },
+    {
+      "field": "workLimit",
+      "current": 8,
+      "expected": "10",
+      "value": "8",
+      "accepted": false
+    }
+  ]
+}

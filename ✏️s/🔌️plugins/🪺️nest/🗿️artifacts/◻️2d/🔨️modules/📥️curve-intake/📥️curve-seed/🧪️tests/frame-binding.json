@@ -1,0 +1,38 @@
+[
+  {
+    "run": 13,
+    "publication": 0,
+    "owner": 1,
+    "expectedRun": 13,
+    "expectedPublication": 0,
+    "expectedOwner": 1,
+    "accept": true
+  },
+  {
+    "run": 13,
+    "publication": 0,
+    "owner": 1,
+    "expectedRun": 13,
+    "expectedPublication": 0,
+    "expectedOwner": 2,
+    "accept": false
+  },
+  {
+    "run": 13,
+    "publication": 0,
+    "owner": 1,
+    "expectedRun": 13,
+    "expectedPublication": 1,
+    "expectedOwner": 1,
+    "accept": false
+  },
+  {
+    "run": 13,
+    "publication": 0,
+    "owner": 1,
+    "expectedRun": 14,
+    "expectedPublication": 0,
+    "expectedOwner": 1,
+    "accept": false
+  }
+]

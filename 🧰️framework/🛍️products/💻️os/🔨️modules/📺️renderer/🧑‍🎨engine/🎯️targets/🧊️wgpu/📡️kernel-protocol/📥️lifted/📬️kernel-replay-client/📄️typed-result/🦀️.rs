@@ -184,36 +184,4 @@ pub enum KernelOutcome {
 }
 //#endregion
 
-//#region 🔖️KernelFuture — the leaf `Future` every `ProgramBridgeEntry` async method awaits
-#[derive(Default)]
-pub struct ResponseState {
-    pub result: Option<KernelOutcome>,
-    pub waker: Option<Waker>,
-}
-
-#[derive(Default)]
-pub struct ResponseSlot {
-    pub state: Mutex<ResponseState>,
-    pub abandoned: std::sync::atomic::AtomicBool,
-}
-
-impl ResponseSlot {
-    /// 🛑️ Whether the requester dropped its future before an outcome reached it — the explicit cancel of
-    /// a request whose owner follows it with progress and a cancel (a document open's create request).
-    pub fn abandoned(&self) -> bool {
-        self.abandoned.load(std::sync::atomic::Ordering::Acquire)
-    }
-
-    pub fn deliver(&self, outcome: KernelOutcome) {
-        let waker = {
-            let mut state = self.state.lock().expect("response slot lock");
-            state.result = Some(outcome);
-            state.waker.take()
-        };
-        if let Some(waker) = waker {
-            waker.wake();
-        }
-    }
-}
-//#endregion 🔖️KernelFuture — the leaf `Future` every `ProgramBridgeEntry` async method awaits
 //#endregion 🎠️KernelRuntime

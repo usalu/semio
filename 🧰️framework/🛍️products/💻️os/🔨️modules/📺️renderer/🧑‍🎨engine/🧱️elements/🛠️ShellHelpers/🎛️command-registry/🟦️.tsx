@@ -496,6 +496,9 @@ const COMMAND_CATEGORY_ICON = shellTabIcon("wrench");
  * `Tree` reverses top-level `sections` for `direction="up"` (bottom anchors), threaded here via `flowFromAnchor`/
  * `FlowProvider`/`useFlow` down from the hosting `Panel`, not any manual reversal in this function.
  */
+type CommandExecutionAlternativeV1 = Readonly<{ id: string; label: string; args: Record<string, unknown> }>;
+type CommandExecutionAlternativesV1 = (entry: ResolvedCommand) => readonly CommandExecutionAlternativeV1[];
+
 export function buildCommandCategoryTree(
   commands: readonly ResolvedCommand[],
   expandedCommandId: string | null,
@@ -506,6 +509,7 @@ export function buildCommandCategoryTree(
   onResetArgs: (commandId: string) => void,
   unavailableReason?: (entry: ResolvedCommand) => string | undefined,
   ownerKey?: string,
+  alternativeExecutions?: CommandExecutionAlternativesV1,
 ): TreePanelConfig {
   const argCarryingCommands = commands.filter((entry) => actionRequiresStagedForm(entry.definition));
   const autoExpandedSingleton = argCarryingCommands.length === 1 ? argCarryingCommands[0] : undefined;
@@ -565,21 +569,29 @@ export function buildCommandCategoryTree(
       id: "command.category.list",
       label: sections.length > 0 ? shellLabel("ui.command.others") : undefined,
       defaultOpen: true,
-      items: listCommands.map((entry): TreeDataItem => {
+      items: listCommands.flatMap((entry): TreeDataItem[] => {
         const argCarrying = actionRequiresStagedForm(entry.definition);
         const entryKey = commandAddressKey(entry.address);
         const elementKey = commandFormElementIdsV1(commandAddressKey(entry.address)).elementKey;
         const icon = entry.definition.iconId ? <Icon icon={entry.definition.iconId as IconName} size="small" /> : undefined;
         const unavailable = argCarrying ? undefined : unavailableReason?.(entry);
-        if (unavailable !== undefined) return { id: `command.${elementKey}`, label: <span aria-disabled="true" title={unavailable} aria-description={unavailable}>{entry.definition.label}<span className="sr-only"> {unavailable}</span></span>, icon, className: "pointer-events-none opacity-50" };
-        if (!argCarrying) return { id: `command.${elementKey}`, label: entry.definition.label, description: entry.definition.describedAs, icon, onClick: () => onExecute(entry) };
-        return {
+        if (!argCarrying) {
+          const buildRow = (id: string, label: string, description?: string, executeArgs?: Record<string, unknown>): TreeDataItem => {
+            if (unavailable !== undefined) return { id, label: <span aria-disabled="true" title={unavailable} aria-description={unavailable}>{label}<span className="sr-only"> {unavailable}</span></span>, icon, className: "pointer-events-none opacity-50" };
+            return { id, label, description, icon, onClick: () => executeArgs === undefined ? onExecute(entry) : onExecute(entry, executeArgs) };
+          };
+          return [
+            buildRow(`command.${elementKey}`, entry.definition.label, entry.definition.describedAs),
+            ...(alternativeExecutions?.(entry) ?? []).map(alternative => buildRow(`command.${elementKey}.alternative.${alternative.id}`, alternative.label, undefined, alternative.args)),
+          ];
+        }
+        return [{
           id: `command.${elementKey}`,
           label: ellipsisLabelV1(entry.definition.label),
           description: entry.definition.describedAs,
           icon: <Icon icon={expandedCommandId === entryKey ? "chevron-down" : "chevron-up"} size="small" />,
           onClick: () => onToggleExpanded(expandedCommandId === entryKey ? null : entryKey),
-        };
+        }];
       }),
     });
   }
@@ -605,6 +617,7 @@ export function buildCommandCategoryTabs(
   dispatch: (action: ShellAction) => void,
   unavailableReason?: (entry: ResolvedCommand) => string | undefined,
   ownerKey?: string,
+  alternativeExecutions?: CommandExecutionAlternativesV1,
 ): PanelTabNode[] {
   return categories.map((category) => {
     const categoryCommands = resolvedCommands.filter((entry) => entry.definition.inPalette && entry.definition.category === category.id);
@@ -624,6 +637,7 @@ export function buildCommandCategoryTabs(
             (commandId) => dispatch({ type: "RESET_COMMAND_ARGS", commandId }),
             unavailableReason,
             ownerKey,
+            alternativeExecutions,
           ),
       },
     });

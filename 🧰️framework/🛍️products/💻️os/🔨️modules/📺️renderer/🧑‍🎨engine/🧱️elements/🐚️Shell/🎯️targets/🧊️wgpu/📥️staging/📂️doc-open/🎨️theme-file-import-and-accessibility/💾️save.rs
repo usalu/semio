@@ -43,12 +43,22 @@ impl OpeningState {
     ) -> bool {
         let filename = declaration.filename().to_owned();
         let extension = declaration.extension().unwrap_or("dat").to_owned();
+        let mut extensions = vec![extension];
+        if natural_save {
+            let aliases: Vec<_> = semio_os_io::native_single_file_zip_extensions(&extensions).map(str::to_owned).collect();
+            extensions.extend(aliases);
+        }
         let playback_window = selection.as_ref().map(|selection| selection.window_id.clone());
-        self.start_native_save(program, app, instance, (filename, extension), natural_save, playback_window, natural_window, move |program, owner, path, cancel, progress, window| async move {
+        self.start_native_save(program, app, instance, (filename, extensions), natural_save, playback_window, natural_window, move |program, owner, path, cancel, progress, window| async move {
             let cancelled = || native_save_cancelled(&cancel, window.as_ref());
             let progress = |done| progress.store(done, Ordering::Release);
             if let Some(selection) = selection {
                 program.save_selected_native_media(&owner, &declaration, &selection, &path, cancelled, progress).await
+            } else if natural_save {
+                match natural_zip_member(&path, &declaration).map_err(ProgramFault::from)? {
+                    Some(member) => program.save_native_media_zip(&owner, &declaration, &path, &member, cancelled, progress).await,
+                    None => program.save_native_media(&owner, &declaration, &path, cancelled, progress).await,
+                }
             } else {
                 program.save_native_media(&owner, &declaration, &path, cancelled, progress).await
             }
@@ -59,7 +69,7 @@ impl OpeningState {
     pub fn start_effect_media_save(&mut self, program: ProgramBridgeEntry, app: String, instance: u32, file: String, data: String, encoding: Option<String>) -> bool {
         let Some(name) = std::path::Path::new(&file).file_name().and_then(|name| name.to_str()).filter(|name| *name == file && !name.is_empty()) else { return false };
         let extension = std::path::Path::new(name).extension().and_then(|value| value.to_str()).unwrap_or("dat").to_owned();
-        self.start_native_save(program, app, instance, (file, extension), false, None, None, move |program, owner, path, cancel, progress, _window| async move {
+        self.start_native_save(program, app, instance, (file, vec![extension]), false, None, None, move |program, owner, path, cancel, progress, _window| async move {
             if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
             let bytes = semio_framework::kernel::media_export_bytes(&data, encoding.as_deref()).map_err(|error| error.to_string())?;
             let Some(prepared) = stage_effect_bytes(&path, &bytes, &cancel, &progress)? else { return Ok(NativeSaveOutcome::Cancelled) };
@@ -78,14 +88,14 @@ impl OpeningState {
     /// 📦️ Saves the exact document and its retained byte files under the same cancellable shell transfer.
     pub fn start_archive_save(&mut self, program: ProgramBridgeEntry, app: String, instance: u32) -> bool {
         let owner_app = app.clone();
-        self.start_native_save(program, app, instance, ("document.semio-archive".into(), "semio-archive".into()), false, None, None,
+        self.start_native_save(program, app, instance, ("document.semio-archive".into(), vec!["semio-archive".into()]), false, None, None,
             move |program, owner, path, cancel, progress, _window| async move {
                 save_portable_document(program, owner_app, owner, path, cancel, progress).await.map_err(ProgramFault::from)
             })
     }
 
     fn start_native_save<F, Work>(
-        &mut self, program: ProgramBridgeEntry, app: String, instance: u32, (file, extension): (String, String), natural_save: bool, playback_window: Option<Option<String>>, natural_window: Option<(String, String, NativeWindowWitness)>, save: F,
+        &mut self, program: ProgramBridgeEntry, app: String, instance: u32, (file, extensions): (String, Vec<String>), natural_save: bool, playback_window: Option<Option<String>>, natural_window: Option<(String, String, NativeWindowWitness)>, save: F,
     ) -> bool
     where
         F: FnOnce(ProgramBridgeEntry, protocol::AppDocumentIdentity, PathBuf, CancelToken, Arc<AtomicU64>, Option<NativeWindowWitness>) -> Work + Send + 'static,
@@ -107,7 +117,7 @@ impl OpeningState {
             let owner = program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
             if owner.parent_document_id.is_none() { return Err("save.requires-attached-document".into()); }
             if native_save_cancelled(&worker_cancel, worker_window.as_ref()) { return Ok(NativeSaveOutcome::Cancelled); }
-            let request = ui_host::NativeFileDialogRequest::save(&filename, [extension]);
+            let request = ui_host::NativeFileDialogRequest::save(&filename, extensions);
             let Some(path) = ui_host::select_native_paths(request).await.into_iter().next() else {
                 return Ok(NativeSaveOutcome::Cancelled);
             };
@@ -167,6 +177,26 @@ impl OpeningState {
     }
 }
 
+
+fn natural_zip_member(path: &std::path::Path, declaration: &NativeMediaDeclaration) -> Result<Option<String>, String> {
+    let name = path.file_name().and_then(|name| name.to_str()).ok_or("save.invalid-file-name")?;
+    let suffix = path.extension().and_then(|suffix| suffix.to_str()).ok_or("save.invalid-file-extension")?;
+    if declaration.extension().is_some_and(|original| original.eq_ignore_ascii_case(suffix)) { return Ok(None); }
+    let transport = semio_os_io::registered_native_picked_file_probe(name).and_then(|probe| probe.zip_transport()).ok_or("save.unsupported-file-extension")?;
+    if !declaration.open_extensions().iter().any(|extension| extension.eq_ignore_ascii_case(transport.member_suffix.trim_start_matches('.'))) {
+        return Err("save.unsupported-file-extension".into());
+    }
+    let stem = path.file_stem().and_then(|stem| stem.to_str()).filter(|stem| !stem.is_empty()).ok_or("save.invalid-file-name")?;
+    let member = if stem.to_ascii_lowercase().ends_with(&transport.member_suffix.to_ascii_lowercase()) { stem.to_owned() } else { format!("{stem}{}", transport.member_suffix) };
+    if !native_zip_root_name_valid(&member) { return Err("save.invalid-file-name".into()); }
+    Ok(Some(member))
+}
+
+fn native_zip_root_name_valid(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 256 && name.encode_utf16().take(256).count() <= 255
+        && !name.starts_with(char::from_u32(0xfeff).expect("valid BOM scalar"))
+        && !name.chars().any(|ch| ch.is_control() || "/\\:*?\"<>|".contains(ch))
+}
 
 fn native_save_cancelled(cancel: &CancelToken, window: Option<&NativeWindowWitness>) -> bool {
     cancel.is_cancelled_now() || window.is_some_and(|witness| !witness.is_live())
@@ -240,6 +270,16 @@ async fn save_portable_document(
 #[cfg(test)]
 mod effect_save_tests {
     use super::*;
+
+    #[test]
+    fn zip_root_name_matches_import_portable_restrictions() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-ifczip-root.json")).unwrap();
+        for row in fixture.as_array().unwrap() {
+            let name = row["name"].as_str().unwrap();
+            assert_eq!(native_zip_root_name_valid(name), row["accepted"].as_bool().unwrap(), "{name}");
+        }
+    }
+
 
     #[test]
     fn natural_save_follows_exact_pane_mount_and_retirement() {

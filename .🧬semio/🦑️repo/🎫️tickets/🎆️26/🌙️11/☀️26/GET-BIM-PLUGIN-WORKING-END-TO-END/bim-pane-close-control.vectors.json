@@ -1,0 +1,37 @@
+[
+  {
+    "pending": true,
+    "drained": true,
+    "exact": true,
+    "unused": true,
+    "ok": true
+  },
+  {
+    "pending": false,
+    "drained": true,
+    "exact": true,
+    "unused": true,
+    "ok": false
+  },
+  {
+    "pending": true,
+    "drained": false,
+    "exact": true,
+    "unused": true,
+    "ok": false
+  },
+  {
+    "pending": true,
+    "drained": true,
+    "exact": false,
+    "unused": true,
+    "ok": false
+  },
+  {
+    "pending": true,
+    "drained": true,
+    "exact": true,
+    "unused": false,
+    "ok": false
+  }
+]

@@ -118,6 +118,15 @@ export const completeBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=asy
   const {withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🌿️storage/🟦️.ts");checkResourceLeaseControl(phase);await withGrowableJavascriptDependencyStorageV1(root,original,phase,(store,control)=>installUnlessReadyV1(store,control,recheck,()=>prepareJavascriptDependencies("sync",root,store,control,{kind:"all"})).then(()=>undefined),{ready:recheck});checkResourceLeaseControl(phase);
 };
 
+/** 🎟️ Puts the memory booking of the operation `dependencies` around an installer: it is asked for only here, when material must really be synchronised, and before the installer opens the dependency store, so an install that waits for memory holds nothing a build needs. Inside a command that already holds a booking it runs under that one and never waits for it.
+ * @see ../🌡️host-capacity/🟦️.ts `buildCapacityDeferredV1` */
+export const bookedBuildEnvironmentInstallerV1=(install:BuildEnvironmentInstallerV1,ports:Partial<Parameters<typeof import("../🌡️host-capacity/🟦️.ts").withBuildCapacityV1>[3]>={},environment:NodeJS.ProcessEnv=process.env):BuildEnvironmentInstallerV1=>async(root,original,phase,recheck)=>{
+  const {withBuildCapacityV1,requireRanHereV1}=await import("../🌡️host-capacity/🟦️.ts");
+  requireRanHereV1(await withBuildCapacityV1(["dependencies","ensure"],environment,()=>install(root,original,phase,recheck),{control:phase,admitDeferred:true,cwd:root,repositoryRoot:root,...ports}));
+};
+
+/** 🎟️ The installer of `dependencies ensure`: the whole locked installation under its memory booking. */
+export const capacityBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=bookedBuildEnvironmentInstallerV1(completeBuildEnvironmentInstallerV1);
 
 /** 🪞️ The checkout whose machine state (dependency store, receipts, `node_modules` bindings) the parser bootstrap binds: the original live checkout, which a snapshot lane process reaches as `originalRoot` of its capabilities. The sources are the snapshot's by value, the state is never the snapshot's; a `requested` root that is neither the issued workspace nor its original is refused.
  * @see ../📸️snapshot/🪞️lane-root/🟦️.ts */

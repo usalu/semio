@@ -572,9 +572,28 @@ pub fn parse_part21(text: &str) -> Result<Part21Document, Part21Error> {parse_pa
 /// 💬️ Observe actual comment ranges in the original UTF-8 source while tokenizing the same strict exchange.
 pub fn parse_part21_with_comments(text:&str,observer:&mut dyn FnMut(usize,usize))->Result<Part21Document,Part21Error>{parse_part21_inner(text,Some(observer))}
 
+/// ⏱️ Parses a complete exchange while checking cancellation at bounded byte frontiers.
+pub fn parse_part21_controlled(text:&str,control:&mut dyn FnMut(usize)->bool)->Result<Part21Document,ControlledPart21Error>{
+    let mut lex=Lexer::start(text,Some(control));
+    let result=read_document(&mut lex);
+    lex.controlled_result(result)
+}
+
+/// 💬️ Parses a complete exchange with controlled original comment observation.
+pub fn parse_part21_with_comments_controlled<'a>(text:&str,observer:&'a mut dyn FnMut(usize,usize),control:&'a mut dyn FnMut(usize)->bool)->Result<Part21Document,ControlledPart21Error>{
+    let mut lex=Lexer::start(text,Some(control));
+    lex.comment_observer=Some(observer);
+    let result=read_document(&mut lex);
+    lex.controlled_result(result)
+}
+
 fn parse_part21_inner(text:&str,observer:Option<&mut dyn FnMut(usize,usize)>)->Result<Part21Document,Part21Error>{
     let mut lex = Lexer::new(text);
     lex.comment_observer=observer;
+    read_document(&mut lex)
+}
+
+fn read_document(lex:&mut Lexer<'_,'_>)->Result<Part21Document,Part21Error>{
     let (header, _) = lex.read_header()?;
     lex.expect_literal("DATA")?;lex.expect_literal(";")?;
     let mut instances=Vec::new();
@@ -584,3 +603,7 @@ fn parse_part21_inner(text:&str,observer:Option<&mut dyn FnMut(usize,usize)>)->R
     Ok(Part21Document{header,instances})
 }
 //#endregion 🔖️Parse
+
+#[cfg(test)]
+#[path = "controlled-full-tests.rs"]
+mod controlled_full_tests;

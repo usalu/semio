@@ -1,0 +1,26 @@
+[
+  {
+    "id": "early",
+    "order": "before-birth",
+    "bind": false,
+    "live": false
+  },
+  {
+    "id": "inline-after-bind",
+    "order": "after-bind",
+    "bind": true,
+    "live": false
+  },
+  {
+    "id": "pending",
+    "order": "pending",
+    "bind": true,
+    "live": true
+  },
+  {
+    "id": "foreign",
+    "order": "foreign",
+    "bind": true,
+    "live": true
+  }
+]

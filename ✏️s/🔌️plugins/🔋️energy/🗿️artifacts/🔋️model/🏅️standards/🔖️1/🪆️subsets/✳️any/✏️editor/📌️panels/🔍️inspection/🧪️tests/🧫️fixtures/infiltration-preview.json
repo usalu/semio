@@ -1,0 +1,129 @@
+{
+  "zone": 1,
+  "volumeM3": 48,
+  "rate": 0.00025,
+  "surfaces": [
+    {
+      "zone": 1,
+      "class": "ExteriorWall",
+      "boundary": "OutdoorAir",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "zone": 1,
+      "class": "Roof",
+      "boundary": "OutdoorAir",
+      "vertices": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          4,
+          0,
+          3
+        ],
+        [
+          4,
+          5,
+          3
+        ],
+        [
+          0,
+          5,
+          3
+        ]
+      ]
+    },
+    {
+      "zone": 1,
+      "class": "ExteriorWall",
+      "boundary": "Ground",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "zone": 2,
+      "class": "ExteriorWall",
+      "boundary": "OutdoorAir",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "method": "PerExteriorWallArea",
+      "areaM2": 12,
+      "flowM3H": 10.8,
+      "ach": 0.225
+    },
+    {
+      "method": "PerExteriorArea",
+      "areaM2": 32,
+      "flowM3H": 28.8,
+      "ach": 0.6
+    }
+  ]
+}

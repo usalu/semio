@@ -1,0 +1,58 @@
+[
+  {
+    "activation": 17,
+    "instance": 3,
+    "guest": 11,
+    "sequence": 19,
+    "revision": 29,
+    "accepted": true
+  },
+  {
+    "activation": 18,
+    "instance": 3,
+    "guest": 11,
+    "sequence": 19,
+    "revision": 29,
+    "accepted": false
+  },
+  {
+    "activation": 17,
+    "instance": 4,
+    "guest": 11,
+    "sequence": 19,
+    "revision": 29,
+    "accepted": false
+  },
+  {
+    "activation": 17,
+    "instance": 3,
+    "guest": 12,
+    "sequence": 19,
+    "revision": 29,
+    "accepted": false
+  },
+  {
+    "activation": 17,
+    "instance": 3,
+    "guest": 11,
+    "sequence": 20,
+    "revision": 29,
+    "accepted": false
+  },
+  {
+    "activation": 17,
+    "instance": 3,
+    "guest": 11,
+    "sequence": 19,
+    "revision": 30,
+    "accepted": false
+  },
+  {
+    "activation": 17,
+    "instance": 3,
+    "guest": 11,
+    "sequence": 19,
+    "revision": 0,
+    "accepted": false
+  }
+]

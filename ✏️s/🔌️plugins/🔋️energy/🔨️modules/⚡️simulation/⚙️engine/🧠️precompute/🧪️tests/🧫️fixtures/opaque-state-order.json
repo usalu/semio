@@ -1,0 +1,18 @@
+{
+  "surfaces": [
+    30
+  ],
+  "doors": [
+    29
+  ],
+  "order": [
+    {
+      "id": 29,
+      "kind": "door"
+    },
+    {
+      "id": 30,
+      "kind": "surface"
+    }
+  ]
+}

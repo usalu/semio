@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "identity",
+    "proofs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bim-ifc-extended-scope-evidence/v1"
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourcePin",
+        "candidatePin",
+        "buildPin",
+        "reviewPin",
+        "runtime"
+      ],
+      "properties": {
+        "sourcePin": {
+          "$ref": "#/definitions/digest"
+        },
+        "candidatePin": {
+          "$ref": "#/definitions/digest"
+        },
+        "buildPin": {
+          "$ref": "#/definitions/digest"
+        },
+        "reviewPin": {
+          "const": "e1ddfa8d1a5740ccc66a3ebd2437a55089093d1b40042385fa5674b613417eb5"
+        },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceCut",
+            "componentSha256",
+            "releaseSha256"
+          ],
+          "properties": {
+            "sourceCut": {
+              "$ref": "#/definitions/digest"
+            },
+            "componentSha256": {
+              "$ref": "#/definitions/digest"
+            },
+            "releaseSha256": {
+              "$ref": "#/definitions/digest"
+            }
+          }
+        }
+      }
+    },
+    "proofs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original",
+        "lturn",
+        "storey"
+      ],
+      "properties": {
+        "original": {
+          "$ref": "#/definitions/pointer"
+        },
+        "lturn": {
+          "$ref": "#/definitions/pointer"
+        },
+        "storey": {
+          "$ref": "#/definitions/pointer"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "pointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "pin"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pin": {
+          "$ref": "#/definitions/digest"
+        }
+      }
+    }
+  }
+}

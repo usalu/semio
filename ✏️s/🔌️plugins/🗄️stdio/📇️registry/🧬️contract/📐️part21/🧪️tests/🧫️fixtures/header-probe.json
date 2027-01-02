@@ -1,0 +1,106 @@
+{
+  "headerProbeBytes": 262144,
+  "valueDepth": 64,
+  "cases": [
+    {
+      "id": "ifc4x3",
+      "prelude": "",
+      "pad": 0,
+      "depth": 1,
+      "description": "ViewDefinition [Alignment]",
+      "schema": "(('IFC4X3_ADD2'))",
+      "expected": "IFC4X3_ADD2",
+      "accept": true
+    },
+    {
+      "id": "ignored-schema-lookalikes",
+      "prelude": "/* FILE_SCHEMA(('IFC2X3')); */",
+      "pad": 0,
+      "depth": 1,
+      "description": "FILE_SCHEMA((''IFC4X3_ADD2''));",
+      "schema": "(('IFC4'))",
+      "expected": "IFC4",
+      "accept": true
+    },
+    {
+      "id": "ifc2x3-after-short-sniff",
+      "prelude": "",
+      "pad": 5300,
+      "depth": 1,
+      "description": "IFC editions",
+      "schema": "(('IFC2X3'))",
+      "expected": "IFC2X3",
+      "accept": true
+    },
+    {
+      "id": "multiple-physical-schemas",
+      "prelude": "",
+      "pad": 0,
+      "depth": 1,
+      "description": "multi",
+      "schema": "(('IFC4','IFC2X3'))",
+      "expected": null,
+      "accept": true
+    },
+    {
+      "id": "unsupported-schema-remains-exact",
+      "prelude": "",
+      "pad": 0,
+      "depth": 1,
+      "description": "other",
+      "schema": "(('AP242'))",
+      "expected": "AP242",
+      "accept": true
+    },
+    {
+      "id": "wrong-shape",
+      "prelude": "",
+      "pad": 0,
+      "depth": 1,
+      "description": "non-list",
+      "schema": "('IFC4')",
+      "expected": null,
+      "accept": true
+    },
+    {
+      "id": "missing-identifier",
+      "prelude": "",
+      "pad": 0,
+      "depth": 1,
+      "description": "empty",
+      "schema": "((''))",
+      "expected": null,
+      "accept": true
+    },
+    {
+      "id": "maximum-value-nesting",
+      "prelude": "",
+      "pad": 0,
+      "depth": 64,
+      "description": "nested",
+      "schema": "(('IFC4'))",
+      "expected": "IFC4",
+      "accept": true
+    },
+    {
+      "id": "too-deep",
+      "prelude": "",
+      "pad": 0,
+      "depth": 65,
+      "description": "nested",
+      "schema": "(('IFC4'))",
+      "expected": null,
+      "accept": false
+    },
+    {
+      "id": "oversized-header",
+      "prelude": "",
+      "pad": 262144,
+      "depth": 1,
+      "description": "large",
+      "schema": "(('IFC4'))",
+      "expected": null,
+      "accept": false
+    }
+  ]
+}

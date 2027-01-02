@@ -44,7 +44,7 @@ impl DocumentState {
 
     /// 🧭 Captures the program identity alongside the window's optional mount witness.
     pub fn dialog_origin(session: &ActiveSession, window: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogWindowOrigin>) -> semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin {
-        semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin { owner: (session.plugin_id.clone(), session.instance_id), app_id: session.app.id.clone(), window }
+        semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin { owner: (session.plugin_id.clone(), session.instance_id), app_id: session.app.id.clone(), window, kept_artifact: None }
     }
 
     /// 🎫 Resolves an origin only while its exact program session remains live.

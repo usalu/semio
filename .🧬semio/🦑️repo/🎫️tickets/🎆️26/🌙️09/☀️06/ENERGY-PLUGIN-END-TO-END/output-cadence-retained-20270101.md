@@ -1,0 +1,9 @@
+# Funded reporting cadence identity
+
+The detached slice changes both generated retained paths to require the authored reporting frequency. The paid cursor preserves its chunked string comparison. It reads the stored cadence only after both strings match and through a separately quoted scalar step. A different cadence resumes the ranked search. An exact match rejects an add or removes the selected row. The insert inverse carries that cadence to Remove, and the remove inverse carries the original cadence and original rank to Add.
+
+The fixture proves coexistence of Hourly and Daily for the same name and key, rejection of an exact duplicate, removal of only the requested second row, and refusal when the requested cadence is absent. Existing wide UTF-8 comparison, rejected-grant, and cancellation tests remain wired. The compact cancellation sweep adds steps around the new scalar comparison. Diagnostic occurrences remain grouped by name and key.
+
+The exact four-source patch SHA-256 is `d242756c2eea9085316fe7f172fc67e34ed1403dcddf393912b0a5d309608f33` from `20270101T111714449Z-60004-07cdt7`. The no-fuzz reconstruction and independent Ajv and SQLite checks, Rust syntax, and both test-inclusive source boundaries passed in `20270101T111832455Z-61303-3t75gd` with three tests and 47 assertions. The native singleton source closure reads 179,470 bytes. The derive closure reads 218,947 bytes.
+
+No production paths have been edited in this slice. Mount with the schema/reference and row-patch/catalogue slices only after checking all preimages and the combined source closure, then execute the already authored native effect and collision laws. This stage alone cannot change the shipped output authoring behavior. [Reference slice](output-frequency-reference.md) [Full mutation audit](output-frequency-identity-end-to-end-audit.md)

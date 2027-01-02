@@ -1,0 +1,26 @@
+{
+  "schema": "semio.nest2d.staged-stock-history/v1",
+  "stockId": "sheet",
+  "fromQuantity": 2,
+  "toQuantity": 1,
+  "moveToRemovedStock": {
+    "partId": "washer",
+    "copy": 1
+  },
+  "removedKeys": [
+    {
+      "partId": "bracket",
+      "copy": 2
+    },
+    {
+      "partId": "washer",
+      "copy": 1
+    }
+  ],
+  "removedPinned": {
+    "partId": "bracket",
+    "copy": 2
+  },
+  "expectedForwardCount": 3,
+  "expectedEditCount": 1
+}

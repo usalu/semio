@@ -437,7 +437,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             #[cfg(not(target_arch = "wasm32"))]
             Ok(ShellDocumentOpenAnswer::NativeFile(imported)) => {
                 let mount_retired = opening.native_file_window.as_ref().is_some_and(|(_, _, witness)| !witness.is_live());
-                if opening.cancel_requested || mount_retired || imported.is_none() {
+                let origin_retired = opening.native_file_origin.as_ref().is_some_and(|is_live| !is_live());
+                if opening.cancel_requested || mount_retired || origin_retired || imported.is_none() {
                     opening.phase = ShellDocumentOpenPhase::Cancelled;
                     self.opening.document_opening = Some(opening);
                 } else {
@@ -451,7 +452,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                             return true;
                         }
                     }
-                    let opened = self.as_actions().finish_native_open(imported, opening.native_file_window.as_ref().map(|(_, _, witness)| witness), opening.cancel.as_ref()).await;
+                    let opened = self.as_actions().finish_native_open(imported, opening.native_file_window.as_ref().map(|(_, _, witness)| witness), opening.cancel.as_ref(), opening.native_file_origin.as_deref()).await;
                     if let Err(error) = opened {
                         self.opening.document_opening = Some(opening);
                         self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);

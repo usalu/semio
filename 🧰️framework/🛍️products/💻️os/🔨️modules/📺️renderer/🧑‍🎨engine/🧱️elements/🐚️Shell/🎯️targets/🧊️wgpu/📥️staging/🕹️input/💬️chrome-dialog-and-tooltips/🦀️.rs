@@ -93,6 +93,9 @@ impl ShellInputState {
                 }
                 None
             }
+            (KeyAction::Enter, Some((index, _, _))) if request.fields[*index].id == semio_renderer_wgpu_shell_chrome_state::SHELL_KEPT_ARTIFACT_QUERY_ID => {
+                request.choices.iter().position(|choice| choice.choice.id == "shell.keptArtifact.search").and_then(|index| take(request, ChromeDialogStop::Choice(index)))
+            }
             (KeyAction::Enter, _) => take(request, stop),
             (KeyAction::Space(_), Some((index, ChromeDialogFieldKind::Toggle, _))) => {
                 request.flip(*index);

@@ -1,0 +1,31 @@
+package semio:framework@1.0.0;
+
+/// 🪟 A dedicated render observation for a committed pane epoch.
+interface pane-render-proof {
+  use instance-lifetime.{lifetime, ui-patch-receipt};
+  use types.{revision};
+  use ui.{surface-ref};
+
+  record pane-refresh-request {
+    lifetime: lifetime,
+    transition-sequence: u64,
+    pane-epoch: u64,
+    refresh-id: u64,
+    window-id: string,
+    window-kind-id: string,
+  }
+
+  record pane-render-receipt {
+    request: pane-refresh-request,
+    surface: surface-ref,
+    revision: revision,
+    patch-receipt: ui-patch-receipt,
+  }
+
+  variant pane-render-outcome {
+    refreshed(pane-render-receipt),
+    unchanged(pane-render-receipt),
+    pending(pane-refresh-request),
+    rejected(pane-refresh-request),
+  }
+}

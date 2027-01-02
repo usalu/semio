@@ -197,6 +197,13 @@ impl ShardLoop {
                     self.unregister(actor).await;
                     return Ok(1);
                 }
+                DeferredAuthority::UnregisterExact { actor, registration, close_generation } => {
+                    let lane = self.exact_close.as_ref().cloned().ok_or_else(|| PluginHostError::Plugin("exact close lane is absent".into()))?;
+                    if !lane.start(actor, registration, close_generation) { return Err(PluginHostError::Plugin("exact close reservation is unavailable".into())); }
+                    self.unregister(actor).await;
+                    if !lane.complete(actor, registration, close_generation) { return Err(PluginHostError::Plugin("exact close result remains uncommitted".into())); }
+                    return Ok(1);
+                }
                 DeferredAuthority::JobStep { actor, turn } => {
                     while self.replay_seeds.iter().flatten().any(|seed| seed.actor == actor && seed.job == turn.job && !matches!(seed.phase, ReplaySeedPhase::Retained)) {
                         if !self.drive_replay_seed().await? {

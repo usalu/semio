@@ -1,0 +1,17 @@
+import {mkdir,readFile,writeFile} from "node:fs/promises";import {join} from "node:path";
+const gen=join(import.meta.dirname,"🗑️generated"),sha=(v:string|Uint8Array)=>Bun.SHA256.hash(v,"hex"),parent=await readFile(join(gen,"bim-primary-cas-switch-adapter-stage/review.json"));if(sha(parent)!=="b18a586b3cd06241bd931ad42028c6ca436bafc1f2929497b39cb1a196c41ddc")throw Error("parent changed");const base=JSON.parse(await readFile(join(gen,"bim-candidate-source-1625.json"),"utf8"));const path="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🕹️shell-store/🟦️.ts",before=await readFile(join(base.root,path),"utf8");if(sha(before)!=="cc8c363ffc7eaef40572211ce8773bcca1db6ad6daa7b8b95c530d2d6f95f2e8")throw Error("source changed");const once=(text:string,needle:string,repl:string)=>{const i=text.indexOf(needle);if(i<0||i!==text.lastIndexOf(needle))throw Error("anchor changed");return text.slice(0,i)+repl+text.slice(i+needle.length)};
+let source=once(before,'  let reducing = false;\n  const dispatch = (action: ShellAction) => {','  let reducing = false;\n  let committingSession = false;\n  let sessionRevision = 0;\n  let sessionRevisionExhausted = false;\n  const dispatch = (action: ShellAction) => {');source=once(source,'        state = next;\n        for (const listener of [...listeners]) listener();','        if (next.pluginRuntime.session !== state.pluginRuntime.session) {\n          if (sessionRevision === Number.MAX_SAFE_INTEGER) sessionRevisionExhausted = true;\n          else sessionRevision += 1;\n        }\n        state = next;\n        for (const listener of [...listeners]) listener();');source=once(source,'  return { getSnapshot, subscribe, dispatch, ref: { get current() { return state; } } };',`  const commitSession = (expected: ShellState["pluginRuntime"]["session"], replacement: ShellState["pluginRuntime"]["session"], ref: { current: ShellState["pluginRuntime"]["session"] }) => {
+    if (reducing || committingSession) return { kind: "busy" as const };
+    if (sessionRevisionExhausted || state.pluginRuntime.session !== expected || ref.current !== expected) return { kind: "stale" as const };
+    if (replacement === expected) return { kind: "unchanged" as const };
+    const prior = sessionRevision;
+    committingSession = true;
+    try { dispatch({ type: "SET_SESSION", value: current => current === expected ? replacement : current }); }
+    catch { return { kind: "uncertain" as const }; }
+    finally { committingSession = false; }
+    if (sessionRevisionExhausted || sessionRevision !== prior + 1 || state.pluginRuntime.session !== replacement) return { kind: "superseded" as const };
+    if (ref.current !== expected) return { kind: "ref-drift" as const };
+    const revision = sessionRevision;
+    return { kind: "committed" as const, receipt: { current: () => !sessionRevisionExhausted && sessionRevision === revision && state.pluginRuntime.session === replacement } };
+  };
+  return { getSnapshot, subscribe, dispatch, commitSession, ref: { get current() { return state; } } };`);new Bun.Transpiler({loader:"ts"}).transformSync(source);const out=join(gen,"bim-shell-store-session-commit-stage");await mkdir(out,{recursive:true});const after=sha(source);await writeFile(join(out,after),source);const manifest=JSON.stringify({schema:"semio.bim.source-layer-review/v1",baseReviewSha256:sha(parent),changes:[{path,before:sha(before),after,source:"object",stage:"host"}]});await writeFile(join(out,"review.json"),manifest);console.log(sha(manifest));

@@ -857,6 +857,9 @@ export async function requireJavascriptDependencyCanonicalPreservingBindingV1(bi
  });
 }
 
+/** 🔁️ Runs a failed synchronization again only for its own retryable refusal, never for one that also failed to settle its owners. */
+export function retryableDependencySyncErrorV1(error:unknown,state:Parameters<typeof retryableSyncFailureV1>[1]):boolean{return !(error instanceof AggregateError)&&retryableSyncFailureV1(artifactRelativeRefusalV1(error),state);}
+
 /** 🧳 Applies only an exact current Source descriptor transition; no Native writer is projected. */
 export async function publishJavascriptDependencyPreservingSourceDescriptorV1(binding:Readonly<{sourceDirectory:string;targetDirectory:string}>,previous:Readonly<{sourceDirectory:string;kind:"missing"|"link"|"file"|"directory";stamp:string|null;target:string|null}>,source:Awaited<ReturnType<typeof readJavascriptDependencyPreservationSourceV1>>,facts:Readonly<{sourceSha256:string;generation:string;readySha256:string;inputSha256:string;recipeSha256:string;fundingSha256:string}>,checkpoint:()=>void,beforeMutation:()=>void=()=>{}){
  const path=binding.sourceDirectory,name=basename(path),stamp=(identity:ArtifactReadFileIdentityV1|null)=>identity?javascriptDependencyStampV1(identity):null;
@@ -1270,7 +1273,7 @@ async function runJavascriptDependencyStoreProducerV1(workspace:string,store:Rep
  for(;;attempts++){
   try{await attempt();break;}
   catch(error){
-   if(!retryableSyncFailureV1(artifactRelativeRefusalV1(error),{aborted:control.signal.aborted,unresolved:retryState.unresolved,attempt:attempts}))throw error;
+   if(!retryableDependencySyncErrorV1(error,{aborted:control.signal.aborted,unresolved:retryState.unresolved,attempt:attempts}))throw error;
    await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency sync retrying over the delta "+JSON.stringify({version:1,purpose:"current-store-dependency-sync-retry",attempt:attempts+1,message:String((error as Error)?.message??error).slice(0,300),descriptor:error instanceof ArtifactRelativePathChangedErrorV1?{role:error.role,leaf:error.leaf}:undefined})+"\n",control);
    retryState.unresolved=false;
   }

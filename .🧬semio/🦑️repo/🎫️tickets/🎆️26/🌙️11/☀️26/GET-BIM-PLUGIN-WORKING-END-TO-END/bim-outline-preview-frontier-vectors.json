@@ -1,0 +1,157 @@
+{
+  "schema": "outline-preview-frontier/v1",
+  "cases": [
+    {
+      "name": "first-page",
+      "shown": [
+        1,
+        0,
+        0
+      ],
+      "captured": [
+        1,
+        0,
+        0
+      ],
+      "live": [
+        1,
+        0,
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "name": "preview-changes-before-capture",
+      "shown": [
+        1,
+        0,
+        0
+      ],
+      "captured": [
+        1,
+        0,
+        1
+      ],
+      "live": [
+        1,
+        0,
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "name": "preview-a-b-a-before-dispatch",
+      "shown": [
+        1,
+        0,
+        0
+      ],
+      "captured": [
+        1,
+        0,
+        2
+      ],
+      "live": [
+        1,
+        0,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "preview-changes-after-capture",
+      "shown": [
+        1,
+        0,
+        1
+      ],
+      "captured": [
+        1,
+        0,
+        1
+      ],
+      "live": [
+        1,
+        0,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "preview-a-b-a-after-capture",
+      "shown": [
+        1,
+        0,
+        0
+      ],
+      "captured": [
+        1,
+        0,
+        0
+      ],
+      "live": [
+        1,
+        0,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unpublished-preview",
+      "shown": [
+        1,
+        0,
+        1
+      ],
+      "captured": [
+        1,
+        0,
+        1
+      ],
+      "live": [
+        1,
+        0,
+        1
+      ],
+      "accepted": true
+    },
+    {
+      "name": "other-window-published-preview-global-refusal",
+      "shown": [
+        1,
+        0,
+        1
+      ],
+      "captured": [
+        1,
+        0,
+        1
+      ],
+      "live": [
+        1,
+        0,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "same-id-remount-known-gap",
+      "shown": [
+        1,
+        0,
+        1
+      ],
+      "captured": [
+        1,
+        0,
+        1
+      ],
+      "live": [
+        1,
+        0,
+        1
+      ],
+      "accepted": true
+    }
+  ]
+}

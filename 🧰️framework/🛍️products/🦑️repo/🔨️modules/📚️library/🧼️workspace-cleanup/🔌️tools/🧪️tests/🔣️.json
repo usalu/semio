@@ -1,0 +1,25 @@
+{
+  "prefix": [
+    "-c",
+    "core.fsmonitor=false",
+    "ls-files",
+    "-z"
+  ],
+  "cases": [
+    {
+      "name": "tracked paths",
+      "arguments": [
+        "--cached"
+      ]
+    },
+    {
+      "name": "ignored directories",
+      "arguments": [
+        "--others",
+        "-i",
+        "--exclude-standard",
+        "--directory"
+      ]
+    }
+  ]
+}

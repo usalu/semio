@@ -110,7 +110,7 @@ fn replay_updates_ports_and_replaces_recreated_records() {
     let ports = vec![Port { id: "in".into(), direction: PortDirection::In, ..Default::default() }, Port { id: "both".into(), direction: PortDirection::Undirected, ..Default::default() }];
     let node = Node { id: "x".into(), name: "new".into(), ..Default::default() };
     let edge = Edge { id: "e".into(), ..Default::default() };
-    let steps = [std::sync::Arc::new(Step { matches: vec![], effects: vec![Effect::DeleteNode("x".into()), Effect::CreateNode(node), Effect::SetPorts { node: "x".into(), ports }, Effect::DeleteEdge("e".into()), Effect::CreateEdge(edge)] })];
+    let steps = [SharedStep::new(Step { matches: vec![], effects: vec![Effect::DeleteNode("x".into()), Effect::CreateNode(node), Effect::SetPorts { node: "x".into(), ports }, Effect::DeleteEdge("e".into()), Effect::CreateEdge(edge)] })];
     let nodes = vec![NodeGraphNodeRecord { id: "x".into(), ..Default::default() }];
     let edges = vec![edge_record("e", ("x", None), ("x", None))];
     let (nodes, edges, _, _) = replay(nodes, edges, &steps, Locale::En);
@@ -146,7 +146,7 @@ fn property_changes_match_neutral_fixture_and_follow_the_scrubbed_prefix() {
         let id = row["id"].as_str().unwrap().to_owned();
         let target = if row["target"] == "node" { Target::Node(id) } else { Target::Edge(id) };
         let effect = Effect::SetProperty { target, property: row["property"].as_str().unwrap().into(), value: row.get("value").map(value) };
-        std::sync::Arc::new(Step { matches: vec![], effects: vec![effect] })
+        SharedStep::new(Step { matches: vec![], effects: vec![effect] })
     }).collect();
     for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
         for count in 0..=steps.len() {
@@ -161,7 +161,7 @@ fn property_changes_match_neutral_fixture_and_follow_the_scrubbed_prefix() {
 fn property_summaries_are_bounded_without_serializing_containers() {
     use semio_s_trinity_port_graph_rewriting::Value;
     let effect = Effect::SetProperty { target: Target::Node("n".repeat(10000)), property: "p".repeat(10000), value: Some(Value::String("v".repeat(100000))) };
-    let steps = [std::sync::Arc::new(Step { matches: vec![], effects: vec![effect; 20] })];
+    let steps = [SharedStep::new(Step { matches: vec![], effects: vec![effect; 20] })];
     let (_, _, _, summaries) = replay(vec![], vec![], &steps, Locale::En);
     assert_eq!(summaries.len(), 9);
     assert!(summaries.iter().all(|line| line.chars().count() < 250));
@@ -173,7 +173,7 @@ fn edge_property_summary_keeps_both_long_endpoint_labels() {
     use semio_s_trinity_port_graph_rewriting::Value;
     let nodes = vec![NodeGraphNodeRecord { id: "a".into(), label: Some("A".repeat(100)), ..Default::default() }, NodeGraphNodeRecord { id: "b".into(), label: Some("B".repeat(100)), ..Default::default() }];
     let edges = vec![edge_record("e", ("a", None), ("b", None))];
-    let steps = [std::sync::Arc::new(Step { matches: vec![], effects: vec![Effect::SetProperty { target: Target::Edge("e".into()), property: "p".into(), value: Some(Value::Bool(true)) }] })];
+    let steps = [SharedStep::new(Step { matches: vec![], effects: vec![Effect::SetProperty { target: Target::Edge("e".into()), property: "p".into(), value: Some(Value::Bool(true)) }] })];
     let (_, _, _, summaries) = replay(nodes, edges, &steps, Locale::En);
     assert!(summaries[0].contains(" → BBB"), "{}", summaries[0]);
 }
@@ -193,7 +193,7 @@ fn replay_keeps_the_label_of_a_recreated_edge() {
     let mut original = edge_record(id, ("x", None), ("y", None));
     original.label = Some(label.into());
     let replacement = Edge { id: id.into(), label: label.into(), origin: Some(id.into()), ..Default::default() };
-    let steps = [std::sync::Arc::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(id.into()), Effect::CreateEdge(replacement)] })];
+    let steps = [SharedStep::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(id.into()), Effect::CreateEdge(replacement)] })];
     let (_, edges, _, _) = replay(vec![], vec![original], &steps, Locale::En);
     assert_eq!(edges[0].label.as_deref(), Some(label));
 }

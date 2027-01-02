@@ -1,0 +1,13 @@
+{
+  "states": [
+    "missing",
+    "ready",
+    "mailbox",
+    "issued",
+    "ready",
+    "continuation",
+    "inactive",
+    "refused",
+    "no-authority"
+  ]
+}

@@ -1,0 +1,11 @@
+# Native lifecycle ordering and terminal boundary
+
+The selected source is the 257-path review `🗑️generated/bim-pane-disabled-boundary-source-early-successor/review.json` SHA-256 `bbe4ba8dcbe6ca66e41ac9a080b0dce5151bd6bc4788ff2adae13afc1b72e668`. No source overlay is added.
+
+The Worker call graph is WorkerPaneLifecycleOwner.transition → ReservationSession.capturePaneLifecycleOwner → bindPaneLifecyclePoll → serialized ReservationPollLanes.invokePoll → reactor.poll. The captured Worker owner checks the exact child, lifetime object, activation, current pending mount transition and its session/incarnation/window/kind. PaneLifecycleSettlement owns per-window successor state, requires an exact terminal echo, and drains before marking done. Its lifecycle poll gate and result gate are false.
+
+The native WIT bridge separately rejects PanePollLifecycle before kernel lifting, its conversion arm is unreachable, and the turn-result mapping emits no lifecycle outcome. NativeCloseKey identifies the currently live actor lifetime and its cell allocation; neither it nor the WIT event contains an unforgeable proof that the Worker-owned pending transition is current, ordered and bound to that exact child. The mounted-roster preflight candidate proves only the currently mounted native roster. It cannot substitute for that missing Worker-to-native authority and cannot prove a retirement after the roster disappears.
+
+The mount agent reports an unconnected terminal boundary at `c9e236c…` and an in-progress Worker census bound to child/lifetime, mount/close transition and opaque control proof. It is not a full native-key census, does not cover every publication producer, and emits no guest terminal. The contract in `bim-pane-lifecycle-order-contract.json` is a proposed independently testable boundary, not a claim that the bridge implements it: the native side needs a non-forgeable same-child transition witness with owned retry/predecessor state, and applied needs exact native fence plus same-owner publication census settlement. Fenced alone cannot resolve the Worker transition. Current disabled guards remain unchanged.
+
+Source-bound tests assert those actual gates and Worker checks; SQLite vectors test the proposed ordered predecessor rules. They do not execute the WIT transport or native scheduler.

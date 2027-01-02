@@ -1,0 +1,7 @@
+# Keep concurrent Pages edits outside the release transaction
+
+The stager now checks both the incoming image and the current destination after the pre-replacement checkpoint. It checks every installed file and promoted tree again after the final checkpoint and validation before it records a commit. Rollback rechecks original custody before restoring a file or moving a promoted tree. If another writer has changed either path, recovery preserves the foreign bytes and keeps the prepared journal for later recovery.
+
+The old implementation overwrote an edit injected immediately before replacement. Edits injected before commit escaped into a committed journal and were then detected by recovery, which refused the release. All three isolated cases reproduced in `20270101T160259007Z-50858-9gxuyt`. The updated stager preserves the three edits and leaves a prepared journal. The same fixture also exercises file and tree edits during rollback with the mounted guard. The transaction, payload and Results check set passed 17 tests and 89 assertions in `20270101T160430995Z-52727-qxoiwu`.
+
+The isolated transaction crash and destination lease suite passed `20270101T160402858Z-52079-visxa8`. The actual staging command passed the isolated candidate, committed retry, forged receipt, retention, payload and JSDOM coverage in `20270101T160430995Z-52728-hgs0gd`. The Pages checkout and the still-queued product build were untouched by these tests. [Independent review](pages-identity-review-1601.md)

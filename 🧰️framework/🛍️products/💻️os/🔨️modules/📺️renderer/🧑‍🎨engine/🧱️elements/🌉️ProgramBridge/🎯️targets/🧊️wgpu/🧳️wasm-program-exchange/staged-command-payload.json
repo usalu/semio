@@ -1,0 +1,27 @@
+{
+  "plugin": "ifc",
+  "app": "editor",
+  "mode": "edit",
+  "windowKind": "model",
+  "window": "ifc-window",
+  "action": "setProperty",
+  "revision": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "scalarCases": [
+    [
+      "unsigned",
+      "7"
+    ],
+    [
+      "signed",
+      "-3"
+    ],
+    [
+      "signedZero",
+      "8000000000000000"
+    ],
+    [
+      "unsignedMax",
+      "18446744073709551615"
+    ]
+  ]
+}

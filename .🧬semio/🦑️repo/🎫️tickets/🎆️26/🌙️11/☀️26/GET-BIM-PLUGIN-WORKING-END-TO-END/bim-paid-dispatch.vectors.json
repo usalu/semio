@@ -1,0 +1,17 @@
+{
+  "schema": "semio.bim.schedule-dispatch-lane/v1",
+  "cases": [
+    {
+      "id": "attach-after-cancel",
+      "ack": "attach",
+      "oldWindow": "first",
+      "newWindow": "second"
+    },
+    {
+      "id": "retry-after-cancel",
+      "ack": "retry",
+      "oldWindow": "first",
+      "newWindow": "second"
+    }
+  ]
+}

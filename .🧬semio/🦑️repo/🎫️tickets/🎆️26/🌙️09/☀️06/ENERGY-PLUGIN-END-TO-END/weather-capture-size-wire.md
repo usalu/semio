@@ -1,0 +1,7 @@
+# Portable weather capture size wire
+
+The shell’s receipt carries the persisted Pack byte length as a JavaScript number. Encoding that value directly produced the Pack F64 tag, while Energy’s paged capture reads a Pack unsigned integer. The mounted Open and Bind route now checks that the length is a positive safe integer and encodes it with the existing unsigned Pack constructor. A fractional receipt faults before the declared action is invoked.
+
+The exact picked-file route reproduced both failures in `20270101T080214752Z-80995-edascl`. All 23 Open and Bind tests passed after the repair in `20270101T080232986Z-82809-3qpukx`. The neutral fixture compares the complete encoded action against the unsigned Pack bytes, and the same vector records the old floating-point encoding. Noble independently matches the fixture’s producer digest. SQLite independently reproduced all five open-and-bind outcomes, and mounted and staged TypeScript parsed in `20270101T080232986Z-82811-acc696`.
+
+The Energy native law consumes the exact JS-generated accepted and rejected byte vectors. Its Rust syntax passed. Compilation and native execution await the managed capacity queue. The production source-cut contract was green in `20270101T080232986Z-82810-iwlzet`. See [native route audit](portable-weather-native-wire-audit.md) and [browser archive integration](weather-bound-capture.md). The browser-library shell file remained claimed by another worker. A candidate has not been through the picker scenario.

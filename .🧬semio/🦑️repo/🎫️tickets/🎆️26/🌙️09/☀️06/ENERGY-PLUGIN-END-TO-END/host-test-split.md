@@ -1,0 +1,9 @@
+# Actor-host public executor test ownership
+
+Six existing ColdFutureExecutor laws now live in the explicit actor-host integration target `cold-future-public`. They cover ready spawn, self-wake, parking and wake, cancellation before first poll, slot reuse and generation, and idempotent detach. Assertions were retained. The slot-reuse law discovers saturation using the public spawn API instead of a private capacity constant; the other work-driving calls use the public run_until_deadline with the same eight millisecond bound as the former cfg(test) helper. The cfg(test)-only spawn_with_id law and all private arena, bounded retirement and ReactorExecutor laws remain in the original unit owner.
+
+Exact source pins and the source-level test-name/assertion preservation and Rust grammar check passed before mount in 20270101T121929873Z-36244-fnzj2p. The manifest declares a distinct test target without new dependencies. The three claimed source files were mounted together in 20270101T121949531Z-36630-z89upd.
+
+Post-mount live source admission passed in 20270101T122000636Z-36820-cwaqjd: actor-host test-inclusive root 3975 / 4000 active lines, 222979 / 262144 bytes. The new integration target passed separately in 20270101T122000636Z-36819-s2p0q2 at 155 active lines and 6752 bytes. The target and unit tests have not been compiled or run natively; no compiler job was started.
+
+The separate timer outbound seam was rebased onto the mounted split. Its own public integration test moved to the existing request-registry target, with exact new pins. Source checks pass for the detached timer stage at 3992 / 4000 actor-host test-inclusive lines and 374 / 4000 request-registry target lines (20270101T122051661Z-37664-fhcfrb and 20270101T122109266Z-38022-wq2bpa); neutral fixtures and Rust grammar pass in 20270101T122051662Z-37663-gfxtwo. The seam remains detached: host arm acknowledgment and cancellation ownership are still missing as explained in timer-owner.md.

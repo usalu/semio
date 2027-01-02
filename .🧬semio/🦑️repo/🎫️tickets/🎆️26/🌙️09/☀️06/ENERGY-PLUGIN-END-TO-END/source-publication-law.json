@@ -1,0 +1,12 @@
+{
+  "phases": [
+    "publication",
+    "publicationFinish",
+    "ready"
+  ],
+  "cancelCuts": [
+    0,
+    1
+  ],
+  "work": 1
+}

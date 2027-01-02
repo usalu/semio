@@ -1,0 +1,34 @@
+[
+  {
+    "input": "",
+    "expected": ""
+  },
+  {
+    "input": "simple",
+    "expected": "simple"
+  },
+  {
+    "input": "O'Brien\\path",
+    "expected": "O''Brien\\X2\\005C\\X0\\path"
+  },
+  {
+    "input": "éΩ",
+    "expected": "\\X2\\00E903A9\\X0\\"
+  },
+  {
+    "input": "é😀Ω",
+    "expected": "\\X4\\000000E90001F600000003A9\\X0\\"
+  },
+  {
+    "input": "é\\😀",
+    "expected": "\\X2\\00E9\\X0\\\\X2\\005C\\X0\\\\X4\\0001F600\\X0\\"
+  },
+  {
+    "input": "A\nB",
+    "expected": "A\\X2\\000A\\X0\\B"
+  },
+  {
+    "input": "é'😀",
+    "expected": "\\X2\\00E9\\X0\\''\\X4\\0001F600\\X0\\"
+  }
+]

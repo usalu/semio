@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {join,resolve} from "node:path";
+import {parsePatch,applyPatch} from "diff";
+import Parser from "web-tree-sitter";
+const t=import.meta.dirname,g=join(t,"🗑️generated"),stage=join(g,"bim-ifc-storey-placement-native-tests"),sha=(x:Uint8Array|string)=>Bun.SHA256.hash(x,"hex");
+const dBytes=await readFile(join(stage,"patch-stage.json"));assert.equal(sha(dBytes),"1eaa1423fb08c565de85630b3dee77e5f36a86c0e16377901c803135b70c5d5e");const d=JSON.parse(dBytes.toString());
+assert.equal(d.baseReviewSha256,"9b1f5bbd5b0c32e7c70e5a073ecca0784f178f1278fbbf1cc3ca2c632ea4af69");assert.equal(d.requiresPatchSha256,"e58b538236cf6ea93e2db1b3c20b41d18d24003a4b79fc16a353ee73ee5a36c5");assert.equal(d.files.length,4);
+const patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),d.patchSha256);const sections=parsePatch(patch.toString());assert.equal(sections.length,4);
+const receipt=JSON.parse(await readFile(join(g,"bim-candidate-source-1625.json"),"utf8"));const pre=await readFile(join(receipt.root,d.files[0].path));assert.equal(sha(pre),d.files[0].pre);
+const outputs=d.files.map((file:any,n:number)=>{const result=applyPatch(n===0?pre.toString():"",sections[n]);assert.equal(typeof result,"string");assert.equal(sha(result as string),file.post);return result as string;});
+for(const [n,name] of [[1,"ifc-storey-placement-no-elevation.ifc"],[2,"ifc-storey-placement-rotated.ifc"],[3,"ifc-storey-placement-rotated-mm.ifc"]] as const)assert.equal(outputs[n],await readFile(join(t,name),"utf8"));
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));const tree=parser.parse(outputs[0]);assert.ok(tree&&!tree.rootNode.hasError());
+for(const token of ['include_bytes!("st-p.ifc")','include_bytes!("st-y.ifc")','include_bytes!("st-mm.ifc")',"import_document(Schema::Ifc4","storey_placement_preserves_explicit_elevation_and_product_frame","storey_placement_rejects_missing_cyclic_and_tilted_frames","storey_placement_rejects_unrepresentable_datum_and_malformed_explicit_value"])assert.ok(outputs[0].includes(token),token);
+for(const file of d.files)assert.ok(Buffer.byteLength(join(receipt.root,file.path))<=256,file.path);
+console.log("Pinned storey real-entry Rust tests, fixture bytes, paths and syntax verified");

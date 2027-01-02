@@ -1,0 +1,6 @@
+[
+  {"transparent": true, "opacity": 0, "cap": false},
+  {"transparent": true, "opacity": 0.5, "cap": true},
+  {"transparent": true, "opacity": 1, "cap": true},
+  {"transparent": false, "opacity": 0, "cap": true}
+]

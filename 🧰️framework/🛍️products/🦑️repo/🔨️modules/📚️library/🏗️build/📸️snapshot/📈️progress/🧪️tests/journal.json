@@ -1,49 +1,73 @@
 {
   "lines": [
-    "[\"a\",\"one\",null,\"1\"]",
-    "[\"a\",\"two\",\"hash\",\"2\"]",
-    "[\"a\",\"wrong hash type\",42,\"18\"]",
-    "[\"missing-time\",\"p\",null]",
-    "[\"numeric-time\",\"p\",null,4]",
-    "[\"surplus\",\"p\",null,\"5\",false]",
-    "[\"nul\\u0000\",\"p\",null,\"5\"]",
-    "garbage",
-    "[\"../escape\",\"bad\",null,\"3\"]",
-    "[\"dir/./bad\",\"bad\",null,\"3\"]",
-    "[\"dir//bad\",\"bad\",null,\"3\"]",
-    "[\"nested/🧬\",\"unicode\",null,\"4\"]",
-    "[\"unfinished\""
+    "[\"src/first\",\"0600:a\",null,\"offset:1\"]",
+    "[\"src/nested/🟦.rs\",\"0700:b\",\"h2\",\"offset:2\"]",
+    "[\"../escape\",\"bad\",\"ignored\",\"offset:3\"]",
+    "[\"src//empty\",\"bad\",null,\"offset:4\"]",
+    "[\"src\\\\..\\\\escape\",\"bad\",null,\"offset:8\"]",
+    "[\"C:drive-relative\",\"bad\",null,\"offset:9\"]",
+    "[\"src/first\",\"0600:c\",\"h3\",\"offset:5\"]",
+    "{bad JSON",
+    "",
+    "[\"café\", \"0600:d\", null, \"offset:6\"]"
   ],
   "expected": [
     [
-      "a",
+      "src/first",
       [
-        "two",
-        "hash"
+        "0600:c",
+        "h3"
       ],
-      "2"
+      "offset:5"
     ],
     [
-      "nested/🧬",
+      "src/nested/🟦.rs",
       [
-        "unicode",
+        "0700:b",
+        "h2"
+      ],
+      "offset:2"
+    ],
+    [
+      "café",
+      [
+        "0600:d",
         null
       ],
-      "4"
+      "offset:6"
     ]
   ],
   "streamed": [
     [
-      "a",
-      "1"
+      "src/first",
+      "offset:1"
     ],
     [
-      "a",
-      "2"
+      "src/nested/🟦.rs",
+      "offset:2"
     ],
     [
-      "nested/🧬",
-      "4"
+      "src/first",
+      "offset:5"
+    ],
+    [
+      "café",
+      "offset:6"
     ]
-  ]
+  ],
+  "reopened": {
+    "prior": [
+      "src/old",
+      "print-old",
+      null,
+      "18"
+    ],
+    "torn": "[\"src/incomplete\",",
+    "next": [
+      "src/new",
+      "print-new",
+      "verified",
+      "19"
+    ]
+  }
 }

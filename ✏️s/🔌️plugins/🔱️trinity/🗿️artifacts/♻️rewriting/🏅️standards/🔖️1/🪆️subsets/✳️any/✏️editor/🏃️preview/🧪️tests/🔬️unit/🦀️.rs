@@ -265,8 +265,8 @@ fn a_result_too_long_for_one_edit_is_applied_up_to_the_last_step_that_fits() {
     assert!(leaves.len() <= APPLY_LEAVES && graph_leaves(&base, &steps[..count + 1]).len() > APPLY_LEAVES);
     assert_eq!(leaves.len(), graph_leaves(&base, &steps[..count]).len());
     assert_eq!(fitting_steps(&base, &steps[..3]).0, 3);
-    let keep = Arc::new(Step { matches: vec![], effects: vec![Effect::Rename { node: "n000000".into(), name: "kept".into() }] });
-    let too_large = Arc::new(Step { matches: vec![], effects: vec![
+    let keep = SharedStep::new(Step { matches: vec![], effects: vec![Effect::Rename { node: "n000000".into(), name: "kept".into() }] });
+    let too_large = SharedStep::new(Step { matches: vec![], effects: vec![
         Effect::Rename { node: "n000000".into(), name: "excluded".into() },
         Effect::SetPorts { node: "n000000".into(), ports: (0..APPLY_LEAVES).map(|id| Port {
             id: id.to_string(), kind: String::new(), direction: PortDirection::Undirected, properties: Default::default(),

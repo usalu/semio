@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "phase": "queued", "before": [] },
+    { "phase": "reading", "before": [] },
+    { "phase": "loading", "before": ["first"] }
+  ],
+  "fresh": ["first", "second"]
+}

@@ -1,0 +1,12 @@
+{
+  "baseCases": [
+    "650",
+    "950"
+  ],
+  "addedRecord": "ZoneInfiltration:FlowCoefficient, Extra Infiltration, Zone, Schedule 7, 0.05, 0.089, 0.67, 0.156, 0.64;",
+  "objectKind": "ZoneInfiltration:FlowCoefficient",
+  "currentGuardRejects": false,
+  "dictionaryRecognizes": false,
+  "expectedNotice": "idf.object.unknown-type",
+  "desiredTypedOutcome": "Unrepresentable"
+}

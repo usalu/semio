@@ -1,0 +1,65 @@
+import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import Decimal from "decimal.js";
+import type { ActionArgDef } from "@semio-tech/framework-manifest";
+import { effectiveActionArgs, resolveActionArgNumberPresentation, stageActionArgValue, unresolvedActionArgReasons, validActionArgNumberChoiceBindings } from "@semio-tech/framework";
+import schema from "../variants-by.schema.json";
+import variants from "../variants.schema.json";
+import presentation from "../presentation.schema.json";
+import fixture from "../🧫️fixtures/variants-by.json";
+
+const choice: ActionArgDef = {
+  id: "dof", label: "Degree of freedom", required: true,
+  schema: { kind: "string", options: ["tx", "ty", "rz"].map(value => ({ value, label: value })) },
+};
+const value: ActionArgDef = { id: "value", label: "Magnitude", required: true, schema: { kind: "number", integer: false }, numberPresentationsBy: fixture.binding };
+
+test("the neutral discriminator fixture passes the independent schema validator", () => {
+  const ajv = new Ajv();
+  ajv.addSchema(presentation, "presentation.schema.json");
+  ajv.addSchema(variants, "variants.schema.json");
+  const check = ajv.compile(schema);
+  expect(check(fixture.binding)).toBe(true);
+  expect(check({ ...fixture.binding, argument: "" })).toBe(false);
+  expect(check({ ...fixture.binding, cases: [] })).toBe(false);
+  expect(check({ ...fixture.binding, alternatives: [{ id: "force", presentations: { si: fixture.binding.alternatives[0].presentations.si } }] })).toBe(false);
+});
+
+test("resolves only the selected quantity and agrees with a decimal round trip", () => {
+  for (const row of fixture.rows) {
+    const args = row.choice === null ? {} : { dof: row.choice };
+    const selected = resolveActionArgNumberPresentation(value, row.system, args);
+    if (row.alternative === null) {
+      expect(selected).toBeUndefined();
+      continue;
+    }
+    expect(selected?.alternative).toBe(row.alternative);
+    expect(selected?.presentation.displayUnit).toBe(row.unit);
+    const factor = selected!.presentation.displayFactor;
+    const shown = row.shown!;
+    expect(Math.abs(new Decimal(shown).div(factor).toNumber() - shown / factor)).toBeLessThan(1e-10);
+  }
+  expect(resolveActionArgNumberPresentation(value, "si", Object.create({ dof: "tx" }))).toBeUndefined();
+});
+
+test("rejects ambiguous declarations and requires complete sibling choices", () => {
+  expect(validActionArgNumberChoiceBindings([choice, value])).toBe(true);
+  expect(validActionArgNumberChoiceBindings([value])).toBe(false);
+  expect(validActionArgNumberChoiceBindings([choice, { ...value, id: "dof" }])).toBe(false);
+  expect(validActionArgNumberChoiceBindings([choice, { ...value, numberPresentations: fixture.binding.alternatives[0].presentations }])).toBe(false);
+  expect(validActionArgNumberChoiceBindings([choice, { ...value, numberPresentationsBy: { ...fixture.binding, cases: [{ choice: "tx", alternative: "force" }] } }])).toBe(false);
+  expect(validActionArgNumberChoiceBindings([choice, { ...value, numberPresentationsBy: { ...fixture.binding, cases: fixture.binding.cases.map(row => row.choice === "rz" ? { ...row, alternative: "missing" } : row) } }])).toBe(false);
+});
+
+test("changing the physical dimension clears staged and seeded values atomically", () => {
+  for (const row of fixture.transitions) {
+    const seed = { dof: row.from, value: 8 };
+    const next = stageActionArgValue([choice, value], {}, seed, "dof", row.to);
+    const effective = effectiveActionArgs([choice, value], next, seed);
+    expect(effective.dof).toBe(row.to);
+    expect(effective.value).toBe(row.keepsValue ? 8 : undefined);
+    expect(unresolvedActionArgReasons([choice, value], effective).value).toBe(row.keepsValue ? undefined : "missing");
+  }
+  expect(unresolvedActionArgReasons([choice, value], { dof: "unknown", value: 8 }).value).toBe("invalidNumber");
+  expect(unresolvedActionArgReasons([choice, { ...value, required: false }], { dof: "unknown" }).value).toBeUndefined();
+});

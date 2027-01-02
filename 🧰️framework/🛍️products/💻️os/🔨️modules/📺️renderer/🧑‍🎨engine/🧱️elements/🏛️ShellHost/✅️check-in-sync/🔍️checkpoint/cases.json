@@ -1,0 +1,32 @@
+[
+  {
+    "id": "success",
+    "outcome": "success",
+    "result": "verified"
+  },
+  {
+    "id": "foreign-document",
+    "outcome": "foreign",
+    "result": "unavailable"
+  },
+  {
+    "id": "failure",
+    "outcome": "failure",
+    "result": "unavailable"
+  },
+  {
+    "id": "cancel",
+    "outcome": "cancel",
+    "result": "idle"
+  },
+  {
+    "id": "retire",
+    "outcome": "retire",
+    "result": "checking"
+  },
+  {
+    "id": "unrelated-data",
+    "outcome": "extra",
+    "result": "verified"
+  }
+]

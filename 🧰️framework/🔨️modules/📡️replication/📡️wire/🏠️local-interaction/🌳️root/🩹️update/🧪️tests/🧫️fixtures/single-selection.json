@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "before": {
+    "selection": {
+      "ifc": {
+        "granularity": "entity",
+        "ids": [
+          "ifc-18446744073709551615"
+        ],
+        "anchorId": "ifc-18446744073709551615"
+      }
+    },
+    "activeMode": {
+      "ifc": "single"
+    },
+    "activeGranularity": {
+      "ifc": "entity"
+    }
+  },
+  "patch": {
+    "selection": {
+      "granularity": "entity",
+      "ids": [
+        "ifc-18446744073709551615"
+      ]
+    },
+    "activeMode": "single",
+    "activeGranularity": "entity"
+  },
+  "checks": [
+    {
+      "domain": "ifc",
+      "granularity": "entity",
+      "id": "ifc-18446744073709551615",
+      "expected": true
+    },
+    {
+      "domain": "IFC",
+      "granularity": "entity",
+      "id": "ifc-18446744073709551615",
+      "expected": false
+    },
+    {
+      "domain": "ifc",
+      "granularity": "product",
+      "id": "ifc-18446744073709551615",
+      "expected": false
+    },
+    {
+      "domain": "ifc",
+      "granularity": "entity",
+      "id": "ifc-9007199254740993",
+      "expected": false
+    }
+  ],
+  "anchorMissing": {
+    "selection": {
+      "granularity": "entity",
+      "ids": [
+        "ifc-18446744073709551615"
+      ]
+    },
+    "activeMode": "single",
+    "activeGranularity": "entity"
+  },
+  "baselineMissing": {
+    "selection": {
+      "ifc": {
+        "granularity": "entity",
+        "ids": [
+          "ifc-18446744073709551615"
+        ]
+      }
+    },
+    "activeMode": {
+      "ifc": "single"
+    },
+    "activeGranularity": {
+      "ifc": "entity"
+    }
+  },
+  "patchRestored": {
+    "selection": {
+      "granularity": "entity",
+      "ids": [
+        "ifc-18446744073709551615"
+      ],
+      "anchorId": "ifc-18446744073709551615"
+    },
+    "activeMode": "single",
+    "activeGranularity": "entity"
+  }
+}

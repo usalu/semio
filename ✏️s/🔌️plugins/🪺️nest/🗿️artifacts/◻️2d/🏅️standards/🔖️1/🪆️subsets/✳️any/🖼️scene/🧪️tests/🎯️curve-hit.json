@@ -1,0 +1,19 @@
+{
+  "curve": [[0, 0], [100, 0], [100, 100]],
+  "parts": [["beam", 0, [0, 0], [4, 0]], ["beam", 1, [0, 0], [4, 0]]],
+  "placements": [["beam", 1, [10, 0], 1.5707963267948966], ["beam", 0, [10, 0], 0], ["stale", 0, [20, 10], 0]],
+  "cases": [
+    [[10, 2], 0.1, true, "linear:copy:beam#1"],
+    [[12, 0], 0.1, true, "linear:copy:beam#0"],
+    [[10, 0], 0, true, "linear:copy:beam#1"],
+    [[20, 10], 0.1, true, null],
+    [[100.1, 35], 0.2, true, "linear:target"],
+    [[50, 0], 0, false, "linear:target"],
+    [[10, 2], 0.1, false, null],
+    [[10, 0], -1, true, null]
+  ],
+  "projectionCases": [
+    {"curve": [[0, 0], [1e200, 0]], "point": [5e199, 3], "error": 3, "distance": 5e199},
+    {"curve": [[-1.6e308, 0], [-8e307, 0], [-1e307, 0]], "point": [2e307, 0], "error": 3e307, "distance": 1.5e308}
+  ]
+}

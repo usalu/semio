@@ -1,0 +1,10 @@
+tried	mac	answer	last record	what it means
+2027-01-02 08:20:09	g1-m04	refused: Permission denied (publickey)	2026-12-24 11:53:34	it runs, but does not accept the hub's key
+2027-01-02 08:20:11	g1-m09	not in the roster	none	never joined the mesh, no road to it
+2027-01-02 08:20:17	g1-m13	host is down	2026-12-25 19:18:36	switched off or not in the network
+2027-01-02 08:20:18	g1-m19	not in the roster	2026-12-08 20:52:45	not in the mesh, no road to it
+2027-01-02 08:20:00	g1-m05	ANSWERS: 44.7 GiB free, sync switch off (deliberate), no sync program runs	2026-12-31 22:51:30	secured from now on
+2027-01-02 10:20:43	g1-m04	deck@192.168.178.75: Permission denied (publickey).		
+2027-01-02 10:20:46	g1-m09	not in the roster / nicht im Verzeichnis		
+2027-01-02 10:20:55	g1-m13	ssh: connect to host 192.168.178.140 port 22977: Host is down		
+2027-01-02 10:20:56	g1-m19	not in the roster / nicht im Verzeichnis		

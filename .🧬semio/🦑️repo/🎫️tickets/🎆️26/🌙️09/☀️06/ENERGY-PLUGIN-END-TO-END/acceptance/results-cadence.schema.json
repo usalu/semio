@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "zone",
+    "hours",
+    "variable",
+    "registrations",
+    "options",
+    "csvHeaders",
+    "points"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "zone": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hours": {
+      "const": 48
+    },
+    "variable": {
+      "type": "string",
+      "minLength": 1
+    },
+    "registrations": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "key",
+          "reporting_frequency"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "reporting_frequency": {
+            "enum": [
+              "Hourly",
+              "Daily"
+            ]
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string"
+      }
+    },
+    "csvHeaders": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string"
+      }
+    },
+    "points": {
+      "const": [
+        48,
+        2
+      ]
+    }
+  }
+}

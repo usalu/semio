@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "short-work",
+      "work": 2,
+      "needWork": 3,
+      "capacity": 8,
+      "needCapacity": 4,
+      "expect": "yield"
+    },
+    {
+      "name": "short-capacity",
+      "work": 3,
+      "needWork": 3,
+      "capacity": 3,
+      "needCapacity": 4,
+      "expect": "yield"
+    },
+    {
+      "name": "funded",
+      "work": 3,
+      "needWork": 3,
+      "capacity": 8,
+      "needCapacity": 4,
+      "expect": "advance"
+    }
+  ]
+}

@@ -29,6 +29,9 @@ async function caseFiles({ candidatePin, runtimePin } = {}) {
   const grid = "synthetic report fixture";
   await writeFile(join(root, "grid.glb"), grid);
   const marker = { version: 1, candidateReceiptSha256: pin, coreSha256: core, auditSha256: await put(join(root, "site-audit.json"), audit), gridSha256: hash(grid), browserJourneys: {} };
+  const photoDropPath = join(root, "browser-photo-drop", "results.json");
+  const photoDrop = { base: fixture.origin, results: [{ id: "photos-drop-fixture", status: "pass" }] };
+  marker.photoDropSha256 = await put(photoDropPath, photoDrop);
   const largeGrid = "synthetic large grid";
   await writeFile(join(root, "large-grid.glb"), largeGrid);
   marker.largeGridSha256 = hash(largeGrid);
@@ -93,7 +96,7 @@ async function caseFiles({ candidatePin, runtimePin } = {}) {
   const focused = {
     fresh: {...common,mode:"sample gallery",archive:focusedArchive,archiveSha256,steps:["Keyboard frame slider reached the first and last imported photos and their adjacent photos","Reconstructed, saved and downloaded the current sample archive"]},
     estimate: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Started, cancelled, retried and cancelled camera estimation while retaining the existing reconstruction"]},
-    cold: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Four independent camera and photo visibility combinations in Viewer","Several distinct 3D images in a fresh Viewer","Selected Viewer camera images match labelled figure originals", "Viewer camera navigation uses momentary buttons with keyboard support"],coldViewerCapturePixels:pixels},
+    cold: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Four independent camera and photo visibility combinations in Viewer","Several distinct 3D images in a fresh Viewer","Selected Viewer camera images match labelled figure originals", "Viewer camera navigation uses momentary buttons with keyboard support"],coldViewerPhotoPlanes:[0,1].map(frame=>({id:`cam-${frame}#picture`,meshId:`remodeling-picture-cam-${frame}`})),coldViewerDistinctPayloads:2,coldViewerCapturePixels:pixels},
     walk: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Arrow keys moved focus between adjacent photos and Space opened the focused photo","Hovered without changing selection, then selected and reopened all 24 shots","Every selected shot exposes a camera position edit control"]},
     pagination: {...common,mode:"sample gallery",steps:[...gallery.steps]},
     editor: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,photoPlanes:["cam-1#picture","cam-2#picture"],steps:["Reopened saved reconstruction","Keyboard selection and return to the same photo","Four camera and photo visibility combinations","Multiple independently identified photo planes with camera outlines hidden"]},
@@ -106,7 +109,7 @@ async function caseFiles({ candidatePin, runtimePin } = {}) {
   const writeMarker = () => put(join(root, "browser-journeys-passed.json"), marker);
   for (const group of reports.keys()) await writeReport(group);
   await writeMarker();
-  return { root, pin, core, audit, marker, reports, focused, writeFocused, writeReport, writeMarker, read: () => readRemodelBrowserEvidenceV1(root, pin, core) };
+  return { root, pin, core, audit, marker, photoDropPath, photoDrop, reports, focused, writeFocused, writeReport, writeMarker, read: () => readRemodelBrowserEvidenceV1(root, pin, core) };
 }
 
 test("the release plan names all required browser groups and both physical recovery formats", () => {
@@ -131,6 +134,22 @@ test("refuses an omitted browser report or one changed after verification", asyn
   await run.writeMarker();
   await put(join(run.root, "firefox", "report.json"), { passed: true });
   await assert.rejects(run.read(), /report changed: firefox/);
+});
+
+test("requires an unchanged passing photo drop report from the candidate origin", async () => {
+  const run = await caseFiles();
+  const saved = run.marker.photoDropSha256;
+  delete run.marker.photoDropSha256;
+  await run.writeMarker();
+  await assert.rejects(run.read(), /photo drop evidence is missing/);
+  run.marker.photoDropSha256 = saved;
+  await run.writeMarker();
+  run.photoDrop.base = fixture.differentOrigin;
+  const changed = await put(run.photoDropPath, run.photoDrop);
+  await assert.rejects(run.read(), /photo drop report changed/);
+  run.marker.photoDropSha256 = changed;
+  await run.writeMarker();
+  await assert.rejects(run.read(), /photo drop evidence is incomplete/);
 });
 
 test("refuses rehashed mixed origins and missing required localized coverage", async () => {

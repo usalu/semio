@@ -8764,7 +8764,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
@@ -8848,6 +8850,19 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-store-one-item",
  "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-nest-2d-curve-intake"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-tool-run",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-nest-2d-run",
  "serde_json",
 ]
 
@@ -9029,19 +9044,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-nest-2d-curve-intake"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-tool-run",
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-nest-2d-run",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-nest-2d-run"
 version = "0.1.0"
 dependencies = [
@@ -9198,6 +9200,10 @@ dependencies = [
  "semio-s-plugin-nest-solid",
  "semio-s-plugin-nest-subset-priority",
 ]
+
+[[package]]
+name = "semio-s-plugin-nest-subset-priority"
+version = "0.1.0"
 
 [[package]]
 name = "semio-ui-contract"
@@ -9637,10 +9643,6 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
-
-[[package]]
-name = "semio-s-plugin-nest-subset-priority"
-version = "0.1.0"
 
 [[package]]
 name = "serde"

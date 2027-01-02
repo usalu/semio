@@ -1,0 +1,10 @@
+{
+  "original": {
+    "example": 600,
+    "window": "South Window West"
+  },
+  "intervening": {
+    "example": 620,
+    "window": "East Window"
+  }
+}

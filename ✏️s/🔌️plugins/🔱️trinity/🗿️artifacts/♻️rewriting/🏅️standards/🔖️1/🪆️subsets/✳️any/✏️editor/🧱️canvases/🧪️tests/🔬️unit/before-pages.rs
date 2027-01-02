@@ -3,6 +3,7 @@ use semio_ui_contract::Component;
 
 #[test]
 fn editable_pages_keep_only_visible_selection_and_preserve_camera() {
+    use crate::viewer::rewriting::{rule_canvas::{board_scene, editable_board_record_page}, rule_views::RuleView};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("before-pages.json")).unwrap();
     let count = fixture["edgeCount"].as_u64().unwrap() as usize;
     let nodes: Vec<NodeGraphNodeRecord> = fixture["nodes"].as_array().unwrap().iter().map(|row| NodeGraphNodeRecord { id: row["id"].as_str().unwrap().into(), x: row["x"].as_f64().unwrap(), y: row["y"].as_f64().unwrap(), ..Default::default() }).collect();
@@ -31,6 +32,15 @@ fn editable_pages_keep_only_visible_selection_and_preserve_camera() {
         let camera: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
         assert_eq!((camera["x"].as_f64().unwrap(), camera["y"].as_f64().unwrap(), camera["zoom"].as_f64().unwrap()), (7.0, 8.0, 2.0));
         assert_eq!(serde_json::from_str::<Vec<String>>(&scene.selection_json).unwrap(), visible);
+        assert_eq!(scene.selection_action.as_deref(), Some("applyBoardSelection"));
+        assert_eq!(scene.domain_id.as_deref(), Some(GRAPH_DOMAIN));
+        let index = row["index"].as_u64().unwrap() as usize;
+        if index != 0 {
+            let records = RuleView { nodes: nodes.clone(), edges: edges.clone(), marks: vec![], directed_edges: DirectedEdges::All };
+            let page = editable_board_record_page(records, index);
+            let expected = board_scene(page.view, scene.camera_json.clone(), true).unwrap();
+            assert_eq!(scene.snapshot_json, expected.snapshot_json);
+        }
     }
     let mut collision_nodes = nodes.clone();
     collision_nodes.push(NodeGraphNodeRecord { id: fixture["collision"]["offPageNode"].as_str().unwrap().into(), ..Default::default() });

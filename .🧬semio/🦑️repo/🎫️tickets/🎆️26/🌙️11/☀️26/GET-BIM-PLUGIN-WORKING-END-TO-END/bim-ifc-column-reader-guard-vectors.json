@@ -1,0 +1,103 @@
+{
+  "schema": "semio.bim.ifc-column-reader-guard/v1",
+  "cases": [
+    {
+      "name": "empty extrusion",
+      "kind": "extrusion",
+      "arity": 0,
+      "expected": false
+    },
+    {
+      "name": "short extrusion",
+      "kind": "extrusion",
+      "arity": 3,
+      "expected": false
+    },
+    {
+      "name": "complete extrusion",
+      "kind": "extrusion",
+      "arity": 4,
+      "expected": true
+    },
+    {
+      "name": "short rectangle",
+      "kind": "rectangle",
+      "arity": 4,
+      "expected": false
+    },
+    {
+      "name": "complete rectangle",
+      "kind": "rectangle",
+      "arity": 5,
+      "expected": true
+    },
+    {
+      "name": "short I profile",
+      "kind": "ishape",
+      "arity": 6,
+      "expected": false
+    },
+    {
+      "name": "short arbitrary holes",
+      "kind": "holes",
+      "arity": 3,
+      "expected": false
+    },
+    {
+      "name": "short 3D placement",
+      "kind": "axis3",
+      "arity": 2,
+      "expected": false
+    },
+    {
+      "name": "short 2D placement",
+      "kind": "axis2",
+      "arity": 1,
+      "expected": false
+    },
+    {
+      "name": "empty polyline",
+      "kind": "polyline",
+      "arity": 0,
+      "expected": false
+    },
+    {
+      "name": "short composite segment",
+      "kind": "segment",
+      "arity": 2,
+      "expected": false
+    },
+    {
+      "name": "missing product shape list",
+      "kind": "shape",
+      "arity": 2,
+      "expected": false
+    }
+  ],
+  "references": [
+    {
+      "name": "missing point reference",
+      "resolves": false,
+      "finite": true,
+      "expected": false
+    },
+    {
+      "name": "nonfinite point",
+      "resolves": true,
+      "finite": false,
+      "expected": false
+    },
+    {
+      "name": "valid point",
+      "resolves": true,
+      "finite": true,
+      "expected": true
+    },
+    {
+      "name": "invalid composite member",
+      "resolves": false,
+      "finite": true,
+      "expected": false
+    }
+  ]
+}

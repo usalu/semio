@@ -1,0 +1,7 @@
+# Worker pane operation binding
+
+The staged Worker remains disabled. Its typed operation registry registers a start from turn effects with the child, action owner, and operation identity, and settles only after the matching terminal acknowledgement and posted action reply. The action owner does not include a physical window or mount incarnation.
+
+The dispatcher derives the command surface key after waiting for UI quiescence and entering the turn lane. Looking up the receiver's current mount at that point can associate an already queued input from an earlier incarnation with a later same-ID mount. A close can also begin while such an action is queued before the start is registered. Thus neither a current-mount lookup nor a snapshot of already registered starts is a sufficient close barrier.
+
+The safe next dependency is to carry the original painted mount identity in the browser action, validate and reserve that exact identity at Worker admission before any asynchronous wait, and retain every admitted action until it either fails before starting or its exact registered typed operation settles. Close must revoke admission synchronously and drain those reservations outside the turn lane. The guest terminal and browser reply already have exact custody in the staged completion registry. Keep the existing unavailable settlement callback and capability switch disabled until this admission path and the other documented routes are complete.

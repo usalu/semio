@@ -1,0 +1,9 @@
+{
+  "page": "https://site.example/workbench",
+  "module": "https://site.example/🔌️plugin-modules/column/🌉️bridge.js",
+  "runtimeBase": "/release-0123456789ab/",
+  "assetRoutes": [
+    "/🔌️plugin-modules/"
+  ],
+  "expected": "https://site.example/release-0123456789ab/🔌️plugin-modules/column/🌉️bridge.js"
+}

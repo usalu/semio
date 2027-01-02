@@ -1,0 +1,45 @@
+[
+  {
+    "name": "an emitted module error offers recovery and saved drawings",
+    "at": "import",
+    "hasStore": true,
+    "languages": [
+      "de-CH"
+    ],
+    "expected": {
+      "languages": [
+        "de"
+      ],
+      "saved": "/semio-documents"
+    }
+  },
+  {
+    "name": "without document storage a module error still offers explicit reload",
+    "at": "import",
+    "hasStore": false,
+    "languages": [
+      "fr"
+    ],
+    "expected": {
+      "languages": [
+        "en",
+        "de"
+      ],
+      "saved": null
+    }
+  },
+  {
+    "name": "a loaded script with no editor readiness offers recovery",
+    "at": "readiness",
+    "hasStore": true,
+    "languages": [
+      "en"
+    ],
+    "expected": {
+      "languages": [
+        "en"
+      ],
+      "saved": "/semio-documents"
+    }
+  }
+]

@@ -36,6 +36,8 @@ name = "natural_file_law"
 path = "../../🧪️tests/🚪️natural-file-law/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-energy-model-editor-direct-reduce = { workspace = true }
+semio-s-artifact-energy-model-editor-air-design = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-energy-model-export = { workspace = true }
 semio-s-artifact-energy-model-import = { workspace = true }

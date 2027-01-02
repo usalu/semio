@@ -20,3 +20,5 @@
 ⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
 ⌨️cli/🧭️repo-cli/🚦️verbs/🗜️replica-store-verbs/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
 ⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/ | the sync's source: nothing lands until g1-m14 and g1-m01 have each run clean (coordinating session, told by change-sets) | since 2 January 2027, 01:55
+open for 2c3b003321a01138ce31580190800937f63dc3634b13ebfa409af0dfd821daed | the-shell-loads-1, coordinating session, 2 January 2027, about 02:55, in its order after the END, which names this sum
+open for 36bcb4596cce6b22ae9f00db6f25a5830edc103d3c050318084e057c55eb406e | mesh-reads-parts-and-named-folders, coordinating session, 2 January 2027, about 05:22 for the renewed sum

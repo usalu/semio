@@ -8,6 +8,8 @@ pub struct ShardActorAllocation {
 }
 
 impl ShardActorAllocation {
+    /// 🪪️ Names the exact locally issued registration.
+    pub fn registration(self) -> NonZeroU64 { self.registration }
     pub fn key(self, shard: semio_framework_actor::ShardId) -> semio_framework_actor::activation::ActorShardKey {
         semio_framework_actor::activation::ActorShardKey { actor: self.actor, shard, registration: self.registration }
     }
@@ -50,14 +52,14 @@ pub struct AdmittedAuthority {
 impl DeferredAuthority {
     pub fn actor(&self) -> u64 {
         match self {
-            Self::Register { actor } | Self::Unregister { actor } => actor.0,
+            Self::Register { actor } | Self::Unregister { actor } | Self::UnregisterExact { actor, .. } => actor.0,
             Self::Event { actor, .. } | Self::JobStep { actor, .. } | Self::JobReplay { actor, .. } | Self::Suspend { actor, .. } | Self::Resume { actor, .. } => *actor,
             Self::Cancel(cursor) => cursor.actor,
         }
     }
 
     pub(super) fn revokes(&self) -> bool {
-        matches!(self, Self::Unregister { .. } | Self::Cancel(_))
+        matches!(self, Self::Unregister { .. } | Self::UnregisterExact { .. } | Self::Cancel(_))
     }
 }
 

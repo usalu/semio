@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Borrowed Curve result mutation prefixes",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "plan",
+      "placed",
+      "unplaced",
+      "placedOffset",
+      "unplacedOffset",
+      "prefix",
+      "selection"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "plan": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "placed": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "unplaced": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "placedOffset": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "unplacedOffset": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "prefix": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "selection": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "placed": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          },
+          "unplaced": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        },
+        "required": [
+          "placed",
+          "unplaced"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

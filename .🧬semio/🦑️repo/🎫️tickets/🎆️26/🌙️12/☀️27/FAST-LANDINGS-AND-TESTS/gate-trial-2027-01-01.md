@@ -45,3 +45,16 @@ Stages `gate-names-what-is-missing` (735b15d9b414c98c, the cheap check, usable a
 **How the cases came about:** the coordinating session asked that the case "manifest sent, list not" become a case of the trial. Built as it had happened, it left with exit 0; so did the other three. The older eleven cases had all been thought up by the gate's builders, and all passed. A guard has to be tried with what really went wrong, and by somebody who did not build it.
 
 **My own mistakes in the corpus,** both found because the check disagreed with me: the wrong file for acoustic, and a crate of drawing that had been missing before the set.
+
+## 2 January 2027, 10:18: with a real worker, g1-m18 alone, one-job passes
+
+By the coordinating session's yes of 10:18; program `🗑️generated/gate-on-m18.py` around `switch-day-cases.sh --case=good|broken`, live's text of the gate, no stand-in.
+
+| Case | Time | Result |
+|---|---|---|
+| good: two tiny crates that compile | 10:18:23, 36.7 s (45 s with the pass) | exit 0, the set left; the crate and the one that depends on it were checked |
+| broken: a type error in a new file | 10:19:08, 25.6 s (30 s) | exit 1, **nothing left**: "alpha/src/extra.rs breaks the build: E0308: line 2: mismatched types. Nothing left this machine. Complete the change and publish again, or `release --reason "…"`." |
+
+Limits: two tiny crates without outside packages, on a calm Mac; called through the command's functions with a promoted worker, not by an author through the tool; the four faults of 1 January (a file the author forgot to send) are not in these two cases, their mends `gate-names-what-is-missing` and `gate-asks-live-plus-the-set` are not live.
+
+A first try at 10:12 was only queued: g1-m18 carried a drain mark I had not looked for. Ask for the mark before naming a Mac.

@@ -201,3 +201,22 @@ test("a typed retained terminal crosses the signed wire once without issuing a g
     expect(() => claimedDownloads.require(child, { ...started, offset: "0", action: "read", length: 0 })).toThrow("foreign-source");
   } finally { mailbox.close("test finished"); }
 });
+
+
+test("a natural media operation is not a mounted claim without an exact posted action birth", async () => {
+  const law=await Bun.file(new URL("./media-no-claim.json",import.meta.url)).json();
+  const shape=await Bun.file(new URL("./media-no-claim.schema.json",import.meta.url)).json();
+  expect(new Ajv().compile(shape)(law)).toBe(true);
+  const registry=new ClaimedDownloadRegistry(),child={};
+  const source={operationId:law.operationId,generation:law.generation,offset:"0"};
+  const descriptor={filename:"model.ifc",mimeType:"application/ifc",data:law.operationId,encoding:"semio-claimed-handle-v1:2:1",maximumBytes:1};
+  const refused=()=>{for(const row of law.actions)expect(()=>registry.require(child,{...source,action:row.action,length:row.length})).toThrow("claimed-download-foreign-source");};
+  refused();
+  expect(()=>registry.late(child,BigInt(law.operationId),BigInt(law.generation),descriptor)).toThrow("claimed-download-foreign-operation");
+  registry.started(child,{...fixtureOwner,actionSequence:1},{operationId:"91",generation:"0"});
+  refused();
+  registry.started(child,{...fixtureOwner,actionSequence:2},{operationId:law.operationId,generation:law.generation});
+  expect(registry.late(child,BigInt(law.operationId),BigInt(law.generation),descriptor)).toBeUndefined();
+  refused();
+  registry.close();
+});

@@ -1,12 +1,14 @@
 //! 🧾️ The document verbs of the rule: each yields the mutations of one gesture as one edit.
 
+use std::collections::{HashMap, HashSet};
+
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::rule_gestures::{self, Gesture};
 use crate::editor::rewriting::rule_views::{rule_positions, RuleSide};
 use crate::editor::rewriting::TrinityRewritingCommand as Command;
 use crate::standards::v1::subsets::any::content::read;
 use crate::standards::v1::subsets::any::schema::mutations::*;
-use crate::standards::v1::subsets::any::schema::rule::{is_identifier, ParameterKind, ParameterSpec, RuleDangling, RuleMode, RulePortDirection, RuleRole, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::rule::{is_identifier, ParameterKind, ParameterSpec, Rule, RuleDangling, RuleMode, RulePortDirection, RuleRole, RuleStrategy};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
 use semio_plugin::app::ChildContentView;
@@ -102,6 +104,39 @@ fn connected(state: &RewritingSnapshot, side: RuleSide, anchor: &str, kind: &str
     rule_gestures::insert_connected(&state.rule, side, (anchor, ""), true, Some(kind), point.x + 220.0, point.y)
 }
 
+fn visible_delete_targets(rule: &Rule, side: RuleSide, requested: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut pending: HashSet<_> = requested.iter().map(String::as_str).collect();
+    let mut edges = HashMap::new();
+    for edge in &rule.edges {
+        if pending.contains(edge.var.as_str()) {
+            edges.entry(edge.var.as_str()).or_insert(edge);
+        }
+    }
+
+    let mut needed_nodes = pending.clone();
+    for edge in edges.values() {
+        needed_nodes.extend([edge.source.node.as_str(), edge.target.node.as_str()]);
+    }
+    let mut nodes = HashMap::new();
+    for node in &rule.nodes {
+        if needed_nodes.contains(node.var.as_str()) {
+            nodes.entry(node.var.as_str()).or_insert(node);
+        }
+    }
+
+    let visible_node = |id: &str| nodes.get(id).is_some_and(|node| side.draws(node.role));
+    let mut selected_nodes = Vec::new();
+    let mut selected_edges = Vec::new();
+    for id in requested.iter().filter(|id| pending.remove(id.as_str())) {
+        match (nodes.get(id.as_str()), edges.get(id.as_str())) {
+            (Some(node), None) if side.draws(node.role) => selected_nodes.push(id.clone()),
+            (None, Some(edge)) if side.draws(edge.role) && visible_node(&edge.source.node) && visible_node(&edge.target.node) => selected_edges.push(id.clone()),
+            _ => {}
+        }
+    }
+    (selected_nodes, selected_edges)
+}
+
 /// 🧮️ The mutations of a rule verb over `state`; `selection` is the rule selection.
 pub fn rule_edit(state: &RewritingSnapshot, command: &Command, selection: &[String]) -> Gesture {
     let rule = &state.rule;
@@ -120,15 +155,7 @@ pub fn rule_edit(state: &RewritingSnapshot, command: &Command, selection: &[Stri
         Command::SetRole { role, ids } => rule_gestures::set_role(rule, some_targets(ids, selection)?, role_of(role).ok_or(Message::Unsupported)?)?,
         Command::DeleteElements { side, ids } => {
             let side = side_of(side);
-            let mut nodes = Vec::new();
-            let mut edges = Vec::new();
-            for id in some_targets(ids, selection)? {
-                match (rule.node(id), rule.edge(id)) {
-                    (Some(node), None) if side.draws(node.role) => nodes.push(id.clone()),
-                    (None, Some(edge)) if side.draws(edge.role) && [&edge.source.node, &edge.target.node].into_iter().all(|id| rule.node(id).is_some_and(|node| side.draws(node.role))) => edges.push(id.clone()),
-                    _ => {}
-                }
-            }
+            let (nodes, edges) = visible_delete_targets(rule, side, some_targets(ids, selection)?);
             rule_gestures::delete(rule, side, &nodes, &edges)?
         }
         Command::RenameVariable { var, name } => rule_gestures::rename(rule, &one(var)?, name)?,
@@ -180,4 +207,35 @@ pub fn rule_from_selection(state: &RewritingSnapshot, children: &ChildContentVie
         return Err(refused(Message::SelectionEmpty));
     }
     Ok(Emit::mutations(work))
+}
+
+#[cfg(test)]
+#[test]
+fn rule_delete_indexes_only_unique_targets_visible_on_the_requested_side() {
+    use crate::standards::v1::subsets::any::schema::rule::{RuleEdge, RuleEndpoint, RuleNode};
+    use semio_framework_pack_json::{JsonMemberPolicy, Value};
+
+    fn strings(value: &Value) -> Vec<String> {
+        value.as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect()
+    }
+    let fixture = semio_framework_pack_json::parse(include_str!("delete-visible-selection.json"), JsonMemberPolicy::Reject).unwrap();
+    let rows = |key| fixture.get(key).unwrap().as_array().unwrap();
+    let rule = Rule {
+        nodes: rows("nodes").iter().map(|row| {
+            let item = strings(row);
+            RuleNode { var: item[0].clone(), role: role_of(&item[1]).unwrap(), ..Default::default() }
+        }).collect(),
+        edges: rows("edges").iter().map(|row| {
+            let item = strings(row);
+            let end = |at: usize| RuleEndpoint { node: item[at].clone(), port: None };
+            RuleEdge { var: item[0].clone(), role: role_of(&item[1]).unwrap(), source: end(2), target: end(3), ..Default::default() }
+        }).collect(),
+        ..Default::default()
+    };
+    for row in rows("cases") {
+        let field = |key| row.get(key).unwrap();
+        let side = side_of(field("side").as_str().unwrap());
+        let targets = strings(field("targets"));
+        assert_eq!(visible_delete_targets(&rule, side, &targets), (strings(field("nodes")), strings(field("edges"))), "{targets:?}");
+    }
 }

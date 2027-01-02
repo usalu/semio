@@ -1,0 +1,52 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -977,6 +977,41 @@
+     }
+   }
+ 
++  /** 📎️ Keeps an imported document only after its committed bytes are verified, without changing the shown document. */
++  async function keepVerifiedImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal, verifyStored: (archive: Uint8Array) => Promise<void>): Promise<string> {
++    const schema = app.io?.artifactSchema;
++    if (!schema || !handle.readAppDocumentArchive) throw new Error("browser-document.archive-port-unavailable");
++    const { store, library } = await browserSession(), port = { handle, app, instanceId, signal };
++    let documentId: string | null = null;
++    const key = await storeImportedDocumentV1({
++      list: () => library.list(),
++      create: (free) => library.create(free, schema),
++      archive: async () => { signal.throwIfAborted(); return encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)); },
++      references: async () => [],
++      write: async (kept, archive) => {
++        const written = await commitWithBrowserFilesV1(store, kept, archive, port, { schema });
++        if (!written.ok) return written;
++        signal.throwIfAborted();
++        const stored = await store.read(kept);
++        signal.throwIfAborted();
++        if (!stored || stored.recovered || stored.revision !== written.revision) throw new Error("browser-document.stored-verification-unavailable");
++        await verifyStored(stored.bytes);
++        signal.throwIfAborted();
++        return written;
++      },
++      publish: async () => {
++        signal.throwIfAborted();
++        documentId = (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
++        signal.throwIfAborted();
++        if (documentId === null) throw new Error("browser-document.identity-unavailable");
++        return true;
++      },
++      discard: async (kept) => { await library.remove(kept); await library.purge(kept); },
++    }, name);
++    createdDocuments.keep(documentId!, key);
++    return key;
++  }
++
+   /** 💽️ Stores the open document as it is right now, over whatever its own writes have stored by then. */
+   async function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array, port: BrowserByteCapturePortV1): Promise<void> {
+     const epoch = tab?.epoch(id);
+@@ -1350,6 +1385,7 @@
+     keepInBrowserV1,
+     openCreatedBrowserDocumentV1,
+     keepImportedProgramV1,
++    keepVerifiedImportedProgramV1,
+     replaceBrowserDocumentV1,
+     ShellDocumentSwitchCoverV1,
+     ShellDocumentSaveStateV1,

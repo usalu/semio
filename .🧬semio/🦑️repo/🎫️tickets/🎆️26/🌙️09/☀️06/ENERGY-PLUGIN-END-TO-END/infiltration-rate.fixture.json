@@ -1,0 +1,108 @@
+[
+  {
+    "method": "AirChanges/Hour",
+    "present": false,
+    "expected": "keep-zero"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": 0,
+    "expected": "keep-zero"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": 0.25,
+    "expected": "keep-value"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": -0.1,
+    "expected": "notice"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": "NaN",
+    "expected": "notice"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": null,
+    "expected": "notice"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": false,
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": false,
+    "expected": "keep-zero"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": 0,
+    "expected": "keep-zero"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": 0.25,
+    "expected": "keep-value"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": -0.1,
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": "NaN",
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": null,
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": false,
+    "expected": "notice"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": "0.25",
+    "expected": "notice"
+  },
+  {
+    "method": "AirChanges/Hour",
+    "present": true,
+    "value": "",
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": "0.25",
+    "expected": "notice"
+  },
+  {
+    "method": "Flow/ExteriorArea",
+    "present": true,
+    "value": "",
+    "expected": "notice"
+  }
+]

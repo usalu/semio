@@ -1,0 +1,9 @@
+# Partial daily sample inflates the live duration curve
+
+Source-only finding, 2027-01-01. No native build or browser run was performed.
+
+The mounted `📈️results/🦀️.rs:445-459,598-609` exposes the quantity and Duration section while an Energy run has published a ledger. `:570-571` explicitly identifies incomplete runs as partial results. The ledger writer `🔨️modules/⚡️simulation/⚙️engine/🧾️results/📒️ledger/🦀️.rs:562-575` updates each daily sample as hours arrive; its reader `📒️ledger/👁️view/🦀️.rs:346-361` exposes `ceil(hours_filled / 24)` daily samples, including the partially filled last day. 
+
+`✏️editor/📊️results/📑️report/🦀️.rs:501-525` maps every daily sample to 24 hours, including the partial final sample. `:630-633` repeats each value for its assigned count; `:639-653` uses that expanded vector for the visible duration chart and table. Thus 25 filled hours and two daily values A and B become 24 A + 24 B, a 48-hour curve, whereas the published run covers 24 A + 1 B. For example, with A=10 and B=20, the 50% duration value is 20 instead of 10. The heading saying partial results does not fix the incorrectly stated hours or distribution. Fully filled days are unaffected; hourly and monthly paths have distinct bounds and should be covered separately.
+
+Narrow repair in `samples`: for `Period::Day`, retain the start index but cap count to `min(24, figures.hours_filled.saturating_sub(start))`, checking arithmetic as appropriate. Add a report test using the real ledger writer/view with 25 filled hours and distinct daily sample means, then exercise the mounted Duration output: assert 25 points, 24:1 multiplicity and correct 50% value, and compare the result against an independently computed explicit hourly expansion. Also test 0, 24, 25 and 48 hours, a partially filled run and whole days, and keep the current output units. Existing report test `📑️report/🧪️tests/🦀️.rs:106` checks only day table row count and does not detect this duration defect.

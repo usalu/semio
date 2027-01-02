@@ -1,0 +1,24 @@
+[
+  {
+    "port": "p",
+    "parent": "doc",
+    "seq": 7,
+    "revision": 8,
+    "checkpoint": null,
+    "variant": 0,
+    "window": null,
+    "generation": null,
+    "extra": 2
+  },
+  {
+    "port": "p",
+    "parent": "doc",
+    "seq": 7,
+    "revision": 8,
+    "checkpoint": "C",
+    "variant": 3,
+    "window": "W1",
+    "generation": 9,
+    "extra": 5
+  }
+]

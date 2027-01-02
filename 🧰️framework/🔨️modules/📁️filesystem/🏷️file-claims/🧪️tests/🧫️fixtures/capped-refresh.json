@@ -1,0 +1,49 @@
+{
+  "maximum": 2,
+  "nowMs": 2000000000004,
+  "initial": [
+    {
+      "directory": "a",
+      "event": {
+        "version": 1,
+        "id": "00000001",
+        "kind": "claimed",
+        "agent": "cache-noise",
+        "path": "other.ts",
+        "atMs": 2000000000001
+      }
+    },
+    {
+      "directory": "a",
+      "event": {
+        "version": 1,
+        "id": "00000002",
+        "kind": "claimed",
+        "agent": "owner",
+        "path": "target.ts",
+        "atMs": 2000000000002
+      }
+    }
+  ],
+  "arrival": {
+    "directory": "z",
+    "event": {
+      "version": 1,
+      "id": "00000003",
+      "kind": "released",
+      "agent": "owner",
+      "path": "target.ts",
+      "atMs": 2000000000003
+    }
+  },
+  "latest": [
+    "00000003",
+    "00000002"
+  ],
+  "complete": [
+    "00000003",
+    "00000002",
+    "00000001"
+  ],
+  "target": "target.ts"
+}

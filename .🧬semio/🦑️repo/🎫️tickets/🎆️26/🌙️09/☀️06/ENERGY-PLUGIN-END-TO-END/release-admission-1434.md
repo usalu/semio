@@ -1,0 +1,7 @@
+# Release admission recheck, 14:34
+
+Repo capacity summary at sample 1798814056663 reports 2,969 MB available, -1,376 MB admission headroom, eight running grants and 13 waiters; disk guard is hard at 13,818,982,400 free bytes and warden mode enforce/guard. `fleet why-not-ready` returned store-unavailable (exit 2), so it supplies no current eligible-worker conclusion. No supported exact builder route was established. [Earlier cache audit](cache-reclamation-1349.md) found no proven large unleased class; no new targeted collector or duplicate build was started.
+
+A quick path sample `20270101T143426411Z-35388-mhssxw` found documented local-site Energy Vite output absent; it is not an exhaustive candidate inventory. Pages index SHA256 is `3f8e5be5a4f872d2d2845d8cde290b7051405f713c5bc6ea9805f964998fc748`, release.json `db7ca22c62636b31836de5bf9eeceaef56cc93a10bb92be457e77f38c4501228`. `service-worker.js` is absent at that literal path; this does not assert the actual named storage worker is absent. No Pages files were changed.
+
+Next distinction is a fresh successful managed readiness report plus exact eligible worker and source/artifact custody, or a completed lease-aware GC plan identifying enough eligible bytes. Mere peer connectivity, free disk, or an unfinished dry-run is neither. Existing release command remains owned by coordinator; no current session poll was performed in this audit.

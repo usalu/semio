@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "first mount",
+      "windowId": "plan",
+      "type": "mount",
+      "committed": true,
+      "sequence": 1,
+      "current": "one"
+    },
+    {
+      "name": "refused close",
+      "windowId": "plan",
+      "type": "close",
+      "committed": false,
+      "sequence": 1,
+      "current": "one"
+    },
+    {
+      "name": "committed close",
+      "windowId": "plan",
+      "type": "close",
+      "committed": true,
+      "sequence": 2,
+      "current": null
+    },
+    {
+      "name": "same ID reopened",
+      "windowId": "plan",
+      "type": "mount",
+      "committed": true,
+      "sequence": 3,
+      "current": "two"
+    },
+    {
+      "name": "independent pane",
+      "windowId": "section",
+      "type": "mount",
+      "committed": true,
+      "sequence": 1,
+      "current": "three"
+    }
+  ]
+}

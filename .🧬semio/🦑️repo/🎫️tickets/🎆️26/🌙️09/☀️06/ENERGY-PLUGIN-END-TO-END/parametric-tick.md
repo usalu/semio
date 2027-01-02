@@ -1,0 +1,19 @@
+# Parametric internal tick: detached authority seam
+
+The composed recipe `parametric-tick-stage.ts` adds a separate typed `TickParametricRun` and registers its own localized catalog ID. The public action bridge returns `energy.parametric.tick-internal` for that ID, while public Advance remains resume-only. The recipe also stages a Rust law that asserts public bridge refusal and that the actual Tick enum variant round-trips through OpBinary. This law is written but has not been compiled or run. It is not a proof of all public ingress paths and is not an implemented queue tick.
+
+## Actual framework route
+
+The React shell currently receives `Effect::DispatchAction`, checks its captured owner, then uses `makeEffectDispatchOne` to re-enter the same `handleCommand` or `handleAction` path. Its causal order is scheduling metadata; the native `ActionMeta` contains actor, instance, view and expected revision, with no sealed effect-origin field. Neither a hidden string nor a caller-provided resume flag authenticates the delayed callback.
+
+A separate real internal route exists. `AsyncTaskSource::run` resolves `TaskResolution::Command(Vec<u8>)`; the reactor collects the result and `plugin_resume_task` queues it via `PluginApp::queue_task_resume_command`. The instance `TaskResumes` owner lends the bytes and original ActionMeta to `drive_runtime_typed_command`, which admits the typed command and its declared catalog identity through funded turns. Existing native framework test `🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🧵️spawned-task-resume/🦀️.rs` actually exercises the request, task completion, queue, publication and retained originating actor for a toy command. Its own comment states that the wasm frame-routing tail is not exercised natively.
+
+This is a candidate authenticated *source* boundary, not a finished BEM law. The declared tool is required by runtime admission, so absence from the command palette is not the security boundary. The Energy `command_from_action` branch is explicitly refused, but all external typed/binary and intent ingress must be audited or guarded before asserting that no untrusted client can construct the same typed variant. The actual BEM task must carry the window and queue generation authority, bind to the original revision, refuse stale/cancelled/completed state and use controlled source birth and retirement. Neither the stale reducer nor the journal is modified here.
+
+The available `TaskCtx` exposes the host and original action metadata but does not expose a timer wheel. The framework worker pools own a `TimerWheel`, which requires the owning driver to fire deadlines; constructing another wheel would never establish a portable wake. A synchronous immediately-ready rearming task would busy-loop, and the existing delayed DispatchAction loses the needed provenance. Therefore a host-owned cancellable timer completion or another existing paid wake bound to the task needs to be established before the real producer can be staged. The old reducer still sends its beat to public Advance and must not be mounted.
+
+## Verification and admission
+
+The source pin and tree-sitter test passed in 20270101T120143133Z-14798-w70yny (one test, ten assertions). It inspects actual staged source; it does not execute the Rust law, authenticated task delivery, timer, or refusal through an externally reachable endpoint. Combined source admission including the staged Rust law passed in 20270101T120210295Z-15255-2v4x95: editor root test-inclusive 260753 bytes / 3727 active lines, commands 123127 / 1458, Results 93533 / 1422, edit owner 114469 / 1858. Limits remain 262144 bytes and 4000 active lines.
+
+No product source was changed and no Cargo job was launched. Before any mount, complete the timer-owned source, authenticated external ingress refusal, paid lifecycle and actual BEM task-resume native integration law; recheck all source pins and exhaustive enum matches.

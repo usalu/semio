@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "name": "nonuniform-reflection",
+      "matrix": [
+        -2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        5,
+        6,
+        7,
+        1
+      ],
+      "accepted": true
+    },
+    {
+      "name": "shear",
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0.5,
+        1,
+        0,
+        0,
+        -0.25,
+        0,
+        1,
+        0,
+        0,
+        4,
+        0,
+        1
+      ],
+      "accepted": true
+    },
+    {
+      "name": "singular",
+      "matrix": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "name": "projective-x",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "name": "projective-y",
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "name": "projective-z",
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "name": "noncanonical-w",
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      "accepted": false
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { focusedFileSha256V1 } from "./🧪️remodel-live-journey/📜️focuse
 import { servePagesV1 } from "./📜️pages-server.mjs";
 import { parseAuthoredSiteAuditV1 } from "./🧪️remodel-live-journey/📜️authored-site-pins.mjs";
 import { completeLocalRecoveryV1 } from "./🧪️remodel-live-journey/📜️local-recovery.mjs";
+import multiPhotoPlanes from "./🧪️multi-photo-planes.json" with { type: "json" };
 
 const sha256 = /^[a-f0-9]{64}$/u;
 const fingerprint = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -172,6 +173,13 @@ export function validateFocusedEvidenceV1(report, { group, audit, origin, archiv
   if (group === "editor" && (!Array.isArray(report.photoPlanes) || report.photoPlanes.length < 2 || report.photoPlanes.length > 8 ||
       new Set(report.photoPlanes).size !== report.photoPlanes.length || report.photoPlanes.some(id => typeof id !== "string" || !id.endsWith("#picture")))) throw Error("Editor photo-plane evidence is incomplete");
   if (group === "cold") {
+    const planes = report.coldViewerPhotoPlanes;
+    const { minimum, maximum, instanceSuffix, meshPrefix } = multiPhotoPlanes;
+    if (!Array.isArray(planes) || planes.length < minimum || planes.length > maximum ||
+        report.coldViewerDistinctPayloads !== planes.length ||
+        planes.some(plane => typeof plane?.id !== "string" || plane.id.length <= instanceSuffix.length ||
+          !plane.id.endsWith(instanceSuffix) || plane.meshId !== meshPrefix + plane.id.slice(0, -instanceSuffix.length)) ||
+        new Set(planes.map(plane => plane.id)).size !== planes.length) throw Error("Cold Viewer photo-plane evidence is incomplete");
     const pixels = report.coldViewerCapturePixels;
     if (!Array.isArray(pixels) || pixels.length !== 3 || new Set(pixels.map(row => row?.frame)).size !== 3 || pixels.some(row => !Number.isInteger(row?.frame) || row.frame < 0 || row.frame >= 24 || row.camera !== `cam-${row.frame}#picture` || row.textureFile !== `viewer-frame-${row.frame}.png` || !sha256.test(row.textureSha256 ?? "") || !sha256.test(row.originalSha256 ?? "") || !Number.isFinite(row.meanAbsoluteError) || row.meanAbsoluteError < 0 || row.meanAbsoluteError >= 5)) throw Error("Cold Viewer original-pixel evidence is incomplete");
   }
@@ -220,7 +228,17 @@ async function readFocusedEvidence(directory, hashes, audit, origin, signal) {
   return { reports, archive, archiveSha256 };
 }
 
-/** 📦️ Reads a complete exact browser verification before a Pages promotion can be planned. */
+async function readPhotoDropEvidence(directory, origin, signal, expected) {
+  const path = await focusedArtifact(resolve(directory, "browser-photo-drop"), "results.json", signal);
+  const bytes = await readFile(path, { signal });
+  const digest = fingerprint(bytes);
+  if (expected !== undefined && digest !== expected) throw Error("Browser photo drop report changed");
+  const report = JSON.parse(bytes.toString("utf8"));
+  const cases = Array.isArray(report?.results) ? report.results.filter(row => row?.id === "photos-drop-fixture") : [];
+  if (report?.base !== origin || cases.length !== 1 || cases[0].status !== "pass") throw Error("Frames photo drop evidence is incomplete");
+  return digest;
+}
+
 /** 📦️ Verifies the public preparation report against the exact saved portable archive. */
 async function readLargePreparationV1(directory, gridSha256, signal) {
   const [reportBytes, archive] = await Promise.all([
@@ -249,6 +267,7 @@ async function readLargePreparationV1(directory, gridSha256, signal) {
   return { sha256: proof.canonicalSha256, portableSha256: proof.sha256, bytes: proof.canonicalBytes, photos: 36, vertices: 250000, triangles: 498002 };
 }
 
+/** 🚦️ Reads a complete exact browser verification before a Pages promotion can be planned. */
 export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, expectedCoreSha256, signal) {
   const [auditBytes, markerBytes, gridBytes, largeGridBytes] = await Promise.all([
     readFile(join(directory, "site-audit.json"), { signal }),
@@ -262,6 +281,7 @@ export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, exp
       marker.coreSha256 !== expectedCoreSha256 || marker.auditSha256 !== fingerprint(auditBytes) || marker.gridSha256 !== fingerprint(gridBytes) || marker.largeGridSha256 !== fingerprint(largeGridBytes)) {
     throw Error("Browser verification does not match the candidate receipt, native core and site audit");
   }
+  if (!sha256.test(marker.photoDropSha256 ?? "")) throw Error("Browser photo drop evidence is missing");
   const required = remodelBrowserGroupsV1(audit.core.format);
   const journeys = marker.browserJourneys;
   if (!journeys || Object.keys(journeys).length !== required.length || required.some(([group]) => !sha256.test(journeys[group] ?? ""))) {
@@ -282,6 +302,7 @@ export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, exp
     }
     validateJourneyEvidenceV1(report, { audit, origin, browser, steps: selection.split(","), largeReceipt });
   }
+  await readPhotoDropEvidence(directory, origin, signal, marker.photoDropSha256);
   await readFocusedEvidence(directory, marker.focusedJourneys, audit, origin, signal);
   return audit;
 }
@@ -340,6 +361,7 @@ async function verify(candidatePath, receipt, nativeCorePath) {
   process.on("SIGTERM", interrupt);
   try {
     const dropOutput = join(output, "browser-photo-drop");
+    let photoDropSha256;
     console.log("Verifying the Frames photo drop in Chromium");
     running = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--",
       join(import.meta.dir, "📜️ship-qa.mjs"), origin, dropOutput, "--only=photos-drop-fixture",
@@ -348,9 +370,7 @@ async function verify(candidatePath, receipt, nativeCorePath) {
       const status = await running.exited;
       control.signal.throwIfAborted();
       if (status !== 0) throw Error(`journey exited with status ${status}`);
-      const report = JSON.parse(await readFile(join(dropOutput, "results.json"), "utf8"));
-      const cases = report.results?.filter(row => row.id === "photos-drop-fixture");
-      if (report.base !== origin || cases?.length !== 1 || cases[0].status !== "pass") throw Error("Frames photo drop evidence is incomplete");
+      photoDropSha256 = await readPhotoDropEvidence(output, origin, control.signal);
     } catch (error) {
       control.signal.throwIfAborted();
       failures.push("browser-photo-drop");
@@ -418,13 +438,14 @@ async function verify(candidatePath, receipt, nativeCorePath) {
       }
     }
     if (failures.length) throw Error(`Authored site browser verification failed: ${failures.join(", ")}`);
+    await readPhotoDropEvidence(output, origin, control.signal, photoDropSha256);
     await readFocusedEvidence(output, focusedJourneys, audit, origin, control.signal);
     const rechecked = await auditLocalSiteV1(candidate, receipt, nativeCore);
     control.signal.throwIfAborted();
     if (JSON.stringify(rechecked, null, 2) + "\n" !== auditBytes || fingerprint(await readFile(grid)) !== gridSha256 || fingerprint(await readFile(largeGrid)) !== largeGridSha256) throw Error("Candidate or grid fixture changed during the browser run");
     const record = {
       version: 1, candidateReceiptSha256: receipt, coreSha256: expected,
-      auditSha256: fingerprint(auditBytes), gridSha256, largeGridSha256, browserJourneys: evidence, focusedJourneys,
+      auditSha256: fingerprint(auditBytes), gridSha256, largeGridSha256, photoDropSha256, browserJourneys: evidence, focusedJourneys,
     };
     await writeFile(join(output, "browser-journeys-passed.json"), JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
   } finally {

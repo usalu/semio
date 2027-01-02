@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "ordinaryCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ordinaryName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "openingName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "openingCode": {
+      "type": "string",
+      "minLength": 1
+    },
+    "warningCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "openingCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "approximationName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approximationCode": {
+      "type": "string",
+      "minLength": 1
+    },
+    "omissionCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "doorConversionCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "convertedDoor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "name",
+        "originalName",
+        "id",
+        "originalKind",
+        "kind",
+        "windowType"
+      ],
+      "properties": {
+        "code": {
+          "const": "gbxml.opening.door-as-window"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalKind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "windowType": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "energyPlus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "omittedName",
+        "missingConstruction",
+        "epjsonGlassDoorKind",
+        "epjsonSimpleGlazing",
+        "epjsonSimpleConstruction",
+        "epjsonOpening",
+        "epjsonHost",
+        "idfHost",
+        "ring"
+      ],
+      "properties": {
+        "omittedName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missingConstruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epjsonGlassDoorKind": {
+          "const": "GlassDoor"
+        },
+        "epjsonSimpleGlazing": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epjsonSimpleConstruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epjsonOpening": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epjsonHost": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idfHost": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ring": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "ordinaryCount",
+    "ordinaryName",
+    "openingName",
+    "openingCode",
+    "warningCount",
+    "openingCount",
+    "approximationName",
+    "approximationCode",
+    "omissionCount",
+    "doorConversionCount",
+    "convertedDoor",
+    "energyPlus"
+  ],
+  "additionalProperties": false
+}

@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { Zip, ZipDeflate, unzipSync, zipSync } from "fflate";
 import vector from "./ifc-zip.json";
 
-const { openIfcZip, unwrapIfcFile, writeIfcZip } = await import(pathToFileURL(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-zip.ts")).href);
+const { openIfcZip, unwrapIfcFile, writeIfcZip } = await import(pathToFileURL(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/ifc-zip.ts")).href);
 const native = new Uint8Array(await readFile(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc")));
 
 async function streamed(): Promise<Blob> {

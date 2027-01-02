@@ -1,0 +1,51 @@
+{
+  "segments": [128, 64],
+  "radius": 1.25,
+  "firstHeight": 0.25,
+  "secondHeight": 0.625,
+  "cap": "#e02040",
+  "scopeTransitions": [
+    { "active": true, "sectionState": { "planes": 1, "stencils": 2, "picks": 0 } },
+    { "active": false, "sectionState": { "planes": 0, "stencils": 0, "picks": 1 } },
+    { "active": true, "sectionState": { "planes": 1, "stencils": 2, "picks": 0 } }
+  ],
+  "mixedCapViews": {
+    "separation": 0.55,
+    "retainedViewZ": -5,
+    "pixelSources": [
+      { "x": 16, "sources": [0] },
+      { "x": 32, "sources": [0, 1] },
+      { "x": 48, "sources": [1] }
+    ],
+    "opacities": [[0.25, 0.5], [1, 0.5], [0.5, 0.25]]
+  },
+  "instancedCapViews": {
+    "opacity": 0.5,
+    "pixelXs": [16, 32, 48],
+    "cases": [
+      { "translations": [[-0.55, 0, 0], [0.55, 0, 0]], "count": 2, "layers": [1, 2, 1] },
+      { "translations": [[0.55, 0, 0], [-0.55, 0, 0]], "count": 1, "layers": [0, 1, 1], "replaceBuffer": true },
+      { "translations": [[0.55, 0, 0], [-0.55, 0, 0]], "count": 0, "layers": [0, 0, 0] },
+      { "translations": [[0.55, 0, 0], [-0.55, 0, 0]], "count": 2, "layers": [1, 2, 1] }
+    ]
+  },
+  "demandTexture": { "width": 256, "height": 128, "opacity": 0.5, "expectedAlpha": 128 },
+  "partialCapViews": [
+    { "cameraZ": 5, "orthographic": false, "objectOpacity": 0.5, "expectedLayers": 1 },
+    { "cameraZ": -5, "orthographic": false, "objectOpacity": 0.5, "expectedLayers": 2 },
+    { "cameraZ": -5, "orthographic": true, "objectOpacity": 0.5, "expectedLayers": 2 }
+  ],
+  "authoredCapViews": [
+    { "fillOpacity": 0, "sourceOpacity": 1 },
+    { "fillOpacity": 0.35, "sourceOpacity": 1 },
+    { "fillOpacity": 1, "sourceOpacity": 1 },
+    { "fillOpacity": 0.5, "sourceOpacity": 0.5 },
+    { "fillOpacity": 0, "sourceOpacity": 0.5 },
+    { "fillOpacity": 0.5, "sourceOpacity": 1 }
+  ],
+  "capOpacityTransitions": [
+    { "objectOpacity": 0, "centerAlpha": 0 },
+    { "objectOpacity": 1, "centerAlpha": 255 },
+    { "objectOpacity": 0, "centerAlpha": 0 }
+  ]
+}

@@ -43,18 +43,18 @@ export function createWgpuLocalCatalog(options: WgpuLocalCatalogOptions): WgpuLo
   };
   worker.onmessage = (event: MessageEvent<BackboneWorkerResponse | { readonly wire: Uint8Array }>) => {
     const message = "wire" in event.data ? decodeBackboneWorkerResponse(event.data.wire) : event.data;
-    if (message.kind !== "event" || message.documentId !== LOCAL_CATALOG_CONFIG_SCHEMA || message.clientInstanceId !== clientInstanceId) return;
+    if (abort.signal.aborted || message.kind !== "event" || message.documentId !== LOCAL_CATALOG_CONFIG_SCHEMA || message.clientInstanceId !== clientInstanceId) return;
     const change = message.event;
     if (change.kind === "documentArchiveReplaced") {
       const decoded = decodeLocalCatalogArchiveV1(change.archive);
       if (decoded === undefined) return;
-      publish(decoded);
       ready = true;
+      publish(decoded);
       notifyGeneratedFolderPublicationPendingV1();
       owner?.archive(change.archive);
     } else if (change.kind === "documentArchiveAbsent") {
-      publish({ documents: [] });
       ready = true;
+      publish({ documents: [] });
       notifyGeneratedFolderPublicationPendingV1();
     } else if (change.kind === "remoteMutations") publish(foldLocalCatalogEnvelopesV1(current, change.envelopes));
     else if (change.kind === "status") owner?.status(change.persisted && change.pendingMutations === 0 && change.writeFailure === undefined);
@@ -85,6 +85,7 @@ export function createWgpuLocalCatalog(options: WgpuLocalCatalogOptions): WgpuLo
   };
   const generatedFolder = () => !abort.signal.aborted && canKeepGeneratedFolderArtifactV1(options.dataDir) ? options.dataDir : null;
   const catalogPort = {
+    ready: () => ready && !abort.signal.aborted,
     catalog: () => current,
     record: (mutation: LocalCatalogConfigMutation) => ready && !abort.signal.aborted ? record(mutation, false) : Promise.resolve(null),
   };

@@ -1,0 +1,90 @@
+[
+  {
+    "source": "/*x*/A-B(#1);",
+    "kinds": "K(R);"
+  },
+  {
+    "source": "#1\n2;",
+    "kinds": "R;"
+  },
+  {
+    "source": "DATA;\nENDSEC;",
+    "kinds": "K;K;"
+  },
+  {
+    "source": "#8=IFCFOO(-1,+2.,1.25E-3,.TRUE.,-0.,0.0E+07);",
+    "kinds": "R=K(N,N,N,E,N,N);",
+    "numeric": [
+      [
+        2,
+        false
+      ],
+      [
+        3,
+        true
+      ],
+      [
+        7,
+        true
+      ],
+      [
+        3,
+        true
+      ],
+      [
+        7,
+        true
+      ]
+    ]
+  },
+  {
+    "source": "#1=XX(1\n.2E\r+3,.A\nB.);",
+    "kinds": "R=K(N,E);",
+    "numeric": [
+      [
+        6,
+        true
+      ]
+    ]
+  },
+  {
+    "source": "#2=IFCFOO('','O''Brien','Wände','a\\\\b','a\\N\\b',\"0\",\"17\");",
+    "kinds": "R=K(S,S,S,S,S,B,B);",
+    "textByteLengths": [
+      0,
+      7,
+      6,
+      3,
+      2
+    ],
+    "binaryByteLengths": [
+      1,
+      2
+    ]
+  },
+  {
+    "source": "#3=IFCFOO('漢字','🪟',\"31\");",
+    "kinds": "R=K(S,S,B);",
+    "textByteLengths": [
+      6,
+      4
+    ],
+    "binaryByteLengths": [
+      2
+    ]
+  },
+  {
+    "source": "\\N\\#4=IFCFOO('\\X\\A3','\\X2\\0041D83EDE9F\\X0\\','\\X4\\0001FA9F\\X0\\','\\PA\\\\S\\#','\\X2\\0041\\N\\00E9\\X0\\',\"\\F\\03\");",
+    "kinds": "R=K(S,S,S,S,S,B);",
+    "textByteLengths": [
+      2,
+      5,
+      4,
+      2,
+      3
+    ],
+    "binaryByteLengths": [
+      2
+    ]
+  }
+]

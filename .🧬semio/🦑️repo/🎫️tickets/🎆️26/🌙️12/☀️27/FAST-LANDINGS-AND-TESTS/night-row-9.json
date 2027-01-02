@@ -1,0 +1,35 @@
+[
+ {
+  "stage": "gismap-dwg-ac1018-goes-again-stage",
+  "sum": "a37915937a1378fe919cbf8ccfdcdb59e32682ac0624b9eb104325781b6f404e",
+  "look": "full",
+  "opens": "four files of the Gismap that were deleted on 23 December and had come back go again; nothing names them",
+  "proof": "no file of the GIS plugin names their folder; no own text anywhere",
+  "needs": [],
+  "again": 1
+ },
+ {
+  "stage": "joined-again-media-focus-test-stage",
+  "sum": "ce9bdbb5b5cd853a16e9afca1ff0e9b629041fd60fb380157d51dbae52ecdbec",
+  "look": "full",
+  "opens": "a test that the media host gives the keyboard focus back through cancel, retry and a new preview",
+  "proof": "16 of 16 in a browser document, repo stage test 10:52; types clean",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-component-preparation-of-m07-stage",
+  "sum": "c1c12b9d5618939d13fa50181d6e7a31cd65c83e70cf4d4dca646428d9c83491",
+  "look": "full",
+  "opens": "plugin parts can be prepared ahead again, a function lost on the way from g1-m07 that a test on live asks for; the package search looks only where it has to",
+  "proof": "driver-stages 18 of 18, registry 9, 18 and 12 green; types clean",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-four-renderer-halves-stage",
+  "sum": "7c1c090758b05c01311b33bdf78f5d1ce34373621829eb83441c510efd09a5d6",
+  "look": "full",
+  "opens": "the native entry hands its control on when it reads the playground, and the board's session state has its lost half again",
+  "proof": "four of five neighbouring tests green; the fifth (native state, 7 cases) is red on live in the very same way, run 11:15; types clean",
+  "needs": []
+ }
+]

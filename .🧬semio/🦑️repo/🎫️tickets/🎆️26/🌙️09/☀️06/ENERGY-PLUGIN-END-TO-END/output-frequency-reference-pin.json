@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📊️add-output-variable/🦀️.rs",
+      "sha256": "4c8d854c8b9926f0734a177b28dc19dadf3dd3f4bc033dcb5bfa37ac8b802c14"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📊️add-output-variable/🔺️diff/🦀️.rs",
+      "sha256": "384c8888e5cf8005262aa2ed333e2b8501208031fb4c14fdb9548e171d4412d6"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📊️add-output-variable/↩️inverse/🦀️.rs",
+      "sha256": "dae5686953869ca6a728c67c01a1bbcb64c7a0d7e18aca2bfefeb9bd4b911d87"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📊️add-output-variable/🧬️schema/🔣️.json",
+      "sha256": "b6f00195d5cd43a6b327299378a10790f6cb28975f61662189cb342aa1a27025"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📊️add-output-variable/🧪️tests/⛔️refuses/🦀️.rs",
+      "sha256": "9c94d13218c03a6caa4c8e8f8297a7fc2d666a4ad3f52db3b99e5551e065ebe4"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🦀️.rs",
+      "sha256": "8d14003e221bb8572bd15a455ca10d057a831fb1e278144f3907fa52dd9e26ce"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🔺️diff/🦀️.rs",
+      "sha256": "d29763e3bf71ce8a79f7945dd55ad2f7b8831092c646f7bac66b811c39557ad1"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/↩️inverse/🦀️.rs",
+      "sha256": "856c587cedc9bf57f7689ef708a30168d6b5cb567b6409cbe9fe938af68abf80"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🧬️schema/🔣️.json",
+      "sha256": "14635a0aed2ad89f7847c62e6f934c05720de90037e8b0aea16f4abba6e01b48"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🧪️tests/⛔️refuses/🦀️.rs",
+      "sha256": "4d6b46fb5abcdfaa54acd03e5c6bf72e3f2228fc7e83be94ca80b9422902f0ec"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🧪️tests/✅️drops/🦀️.rs",
+      "sha256": "eceaa9bd4c935f629fb649d53ebab42adc1f337e768100166e692a91692fd81b"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🟦️.ts",
+      "sha256": "bf2f6102e7d73faa225bc8491d232705ea06a2ab3849a8c5c63ad5c9d98e3f68"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️middle-row-laws/🦀️.rs",
+      "sha256": "c2551e371c941c123d1f8c6d9f7a833f6702b7b577cd10a78d1aa697871a8f38"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️fixtures/🧵️probe-corpus/🦀️.rs",
+      "sha256": "046b41bd98399bd70a7f0a8f0052504cf3a88eda2ac15ad4b69c9284e1e272dc"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/📊️add-output-variable/⛔️refuses/🦠️mutation/🔣️.json",
+      "sha256": "64e5a047c92d6c207f86b8dcd5c96413f2c3b1298f26e863264831f855ee9c4b"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/📉️remove-output-variable/⛔️refuses/🦠️mutation/🔣️.json",
+      "sha256": "6d655dc2cbde39d7bcb532374f4046ce1db3be829a5d1e2c3427154e7eb3cfb8"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/📉️remove-output-variable/✅️drops/🦠️mutation/🔣️.json",
+      "sha256": "6d655dc2cbde39d7bcb532374f4046ce1db3be829a5d1e2c3427154e7eb3cfb8"
+    }
+  ]
+}

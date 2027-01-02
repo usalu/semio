@@ -1,0 +1,9 @@
+# Targeted release cache availability
+
+The startup worker used to list every key in the shared release cache and rebuild a set before it could report availability for the current page. It now queries exact release keys. Repeated paths and paths with the same published content digest share one lookup. The result retains request order, including false entries for unknown paths. Old release entries can stay in the shared cache without contributing keys to the current availability reply.
+
+The neutral fixture includes four recognized requests for two distinct keys, a non-path value and a foreign release path already present in the cache. SQLite independently reproduced the six availability results and two distinct owners in `20270101T050610108Z-4017-szy0zb`. The bound test with the actual generated worker failed under the old whole-cache operation in `20270101T050445619Z-929-c42eyy`. After the change, 24 generated worker and static-site tests passed with 161 assertions in `20270101T050559482Z-3626-rtkgps`.
+
+Chromium, Firefox and WebKit each ran the generated worker under real Cache Storage in `20270101T050537757Z-3023-am6b53`. Each browser started with a cached path asset, a cached content digest and a predecessor path. Only the missing current chunk reached the server on the partial-cache start. The next boot performed no asset fetch. The targeted loopback smoke does not measure large-cache latency or verify a full BEM candidate.
+
+Both startup fixes now have live source-cut landmarks. The full combined cut check in `20270101T050659393Z-5678-xueytk` reached the matching app channel and rejected four separate World3dHost pointer-ownership landmarks. Whether those landmarks were relocated or their behavior regressed is under audit. Pages hash and candidate verification in `20270101T050659390Z-5679-6ec9k1` found the installed predecessor and no export.

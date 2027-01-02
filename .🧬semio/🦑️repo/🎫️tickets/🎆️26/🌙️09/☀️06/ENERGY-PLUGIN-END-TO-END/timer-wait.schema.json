@@ -1,0 +1,49 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "enum": [
+          "idle",
+          "armed",
+          "fired",
+          "cancelled",
+          "closed"
+        ]
+      },
+      "identity": {
+        "type": "integer"
+      },
+      "incoming": {
+        "type": "integer"
+      },
+      "event": {
+        "enum": [
+          "arm",
+          "fire",
+          "poll",
+          "cancel",
+          "close"
+        ]
+      },
+      "expected": {
+        "enum": [
+          "idle",
+          "armed",
+          "fired",
+          "cancelled",
+          "closed"
+        ]
+      }
+    },
+    "required": [
+      "state",
+      "identity",
+      "incoming",
+      "event",
+      "expected"
+    ],
+    "additionalProperties": false
+  }
+}

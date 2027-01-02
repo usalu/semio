@@ -105,6 +105,15 @@ impl CapturedPayloadJsonSource {
         Ok((Self { capture }, progress))
     }
 
+    /// 🪪️ Returns the full immutable publication identity without reading payload bytes.
+    pub fn identity(&self) -> ToolRunIdentity { self.capture.borrowed_view().identity }
+
+    /// 🔢️ Returns the publication of this same immutable complete payload.
+    pub fn publication(&self) -> u64 { self.capture.borrowed_view().payload.expect("admitted payload").publication() }
+
+    /// 📄️ Borrows the exact immutable payload retained by this source.
+    pub fn payload(&self) -> ToolRunPayloadView<'_> { self.capture.borrowed_view().payload.expect("admitted payload") }
+
     fn source(&self) -> Option<ToolRunPayloadJsonSource<'_>> {
         let view = self.capture.borrowed_view();
         ToolRunPayloadJsonSource::new(view.payload?, view.identity).ok()

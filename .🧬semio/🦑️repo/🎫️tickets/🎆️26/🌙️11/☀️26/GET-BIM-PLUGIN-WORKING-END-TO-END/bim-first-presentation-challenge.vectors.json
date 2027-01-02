@@ -1,0 +1,11 @@
+[
+  ["exact", true],
+  ["challenge", false],
+  ["revision", false],
+  ["receipt", false],
+  ["activationGeneration", false],
+  ["clientInstanceId", false],
+  ["documentId", false],
+  ["windowId", false],
+  ["incarnation", false]
+]

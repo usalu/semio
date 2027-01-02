@@ -1,0 +1,85 @@
+[
+  {
+    "name": "ordinary unscoped",
+    "window": null,
+    "generation": null,
+    "checkpoint": null,
+    "matches": [],
+    "expected": "unscoped"
+  },
+  {
+    "name": "checkpoint without window",
+    "window": null,
+    "generation": null,
+    "checkpoint": "C",
+    "matches": [],
+    "expected": "unscoped"
+  },
+  {
+    "name": "generation lacks window",
+    "window": null,
+    "generation": 7,
+    "checkpoint": null,
+    "matches": [],
+    "expected": "codec-refusal"
+  },
+  {
+    "name": "window lacks generation",
+    "window": "W",
+    "generation": null,
+    "checkpoint": null,
+    "matches": [
+      7
+    ],
+    "expected": "selection-refusal"
+  },
+  {
+    "name": "window and checkpoint",
+    "window": "W",
+    "generation": 7,
+    "checkpoint": "C",
+    "matches": [
+      7
+    ],
+    "expected": "selection-refusal"
+  },
+  {
+    "name": "missing window",
+    "window": "W",
+    "generation": 7,
+    "checkpoint": null,
+    "matches": [],
+    "expected": "stale"
+  },
+  {
+    "name": "changed generation",
+    "window": "W",
+    "generation": 7,
+    "checkpoint": null,
+    "matches": [
+      8
+    ],
+    "expected": "stale"
+  },
+  {
+    "name": "ambiguous window",
+    "window": "W",
+    "generation": 7,
+    "checkpoint": null,
+    "matches": [
+      7,
+      7
+    ],
+    "expected": "ambiguous"
+  },
+  {
+    "name": "matching window",
+    "window": "W",
+    "generation": 7,
+    "checkpoint": null,
+    "matches": [
+      7
+    ],
+    "expected": "selected"
+  }
+]

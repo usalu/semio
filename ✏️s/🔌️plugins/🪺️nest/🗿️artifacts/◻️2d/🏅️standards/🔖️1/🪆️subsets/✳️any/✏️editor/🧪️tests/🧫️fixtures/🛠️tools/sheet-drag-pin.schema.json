@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Explicit local pin requests during a Sheet drag",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "authored",
+      "dropPin",
+      "intent",
+      "remoteChange",
+      "moved",
+      "cancelled",
+      "accepted",
+      "finalPin"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "authored": {
+        "type": "boolean"
+      },
+      "dropPin": {
+        "type": "boolean"
+      },
+      "intent": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "remoteChange": {
+        "enum": [
+          "none",
+          "pin",
+          "pose",
+          "stock",
+          "missing"
+        ]
+      },
+      "moved": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "finalPin": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    }
+  }
+}

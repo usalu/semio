@@ -21,6 +21,8 @@ export const contentHostsDe = {
   },
   host: {
     boardSurface: { label: { normal: "Zeichenfläche", beginner: "Zeichenfläche" } },
+    boardOutline: { label: { normal: "Objektübersicht", beginner: "Objekte der Zeichenfläche" } },
+    boardOutlineHint: { label: { normal: "Pfeiltasten zum Navigieren, Eingabetaste zum Auswählen und Escape zurück zur Zeichenfläche.", beginner: "Pfeiltasten zum Navigieren, Eingabetaste zum Auswählen und Escape zurück zur Zeichenfläche." } },
     boardSnapshotRefused: { label: { normal: "Die angeforderte Zeichnung konnte nicht geladen werden.", beginner: "Die angeforderte Zeichnung konnte nicht geladen werden." } },
     emptyScene: { label: { normal: "Keine Szene", beginner: "Keine Szene" } },
     diffProgress: { label: { normal: "Text wird verglichen…", beginner: "Text wird verglichen…" } },
@@ -409,6 +411,8 @@ export const contentHostsEn = {
   },
   host: {
     boardSurface: { label: { normal: "Board", beginner: "Board" } },
+    boardOutline: { label: { normal: "Board outline", beginner: "Board objects" } },
+    boardOutlineHint: { label: { normal: "Use the arrow keys to navigate, Enter to select, and Escape to return to the board.", beginner: "Use the arrow keys to navigate, Enter to select, and Escape to return to the board." } },
     boardSnapshotRefused: { label: { normal: "The requested board could not be loaded.", beginner: "The requested board could not be loaded." } },
     emptyScene: { label: { normal: "No scene", beginner: "No scene" } },
     diffProgress: { label: { normal: "Comparing text…", beginner: "Comparing text…" } },

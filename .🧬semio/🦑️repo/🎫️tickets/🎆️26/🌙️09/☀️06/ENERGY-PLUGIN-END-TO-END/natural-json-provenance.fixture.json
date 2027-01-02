@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "sameSource": false,
+      "ready": true,
+      "occupied": false,
+      "funded": true,
+      "cancelled": false,
+      "expected": "refuse"
+    },
+    {
+      "sameSource": true,
+      "ready": false,
+      "occupied": false,
+      "funded": true,
+      "cancelled": false,
+      "expected": "refuse"
+    },
+    {
+      "sameSource": true,
+      "ready": true,
+      "occupied": true,
+      "funded": true,
+      "cancelled": false,
+      "expected": "refuse"
+    },
+    {
+      "sameSource": true,
+      "ready": true,
+      "occupied": false,
+      "funded": false,
+      "cancelled": false,
+      "expected": "yield"
+    },
+    {
+      "sameSource": true,
+      "ready": true,
+      "occupied": false,
+      "funded": true,
+      "cancelled": true,
+      "expected": "cancel"
+    },
+    {
+      "sameSource": true,
+      "ready": true,
+      "occupied": false,
+      "funded": true,
+      "cancelled": false,
+      "expected": "move"
+    }
+  ]
+}

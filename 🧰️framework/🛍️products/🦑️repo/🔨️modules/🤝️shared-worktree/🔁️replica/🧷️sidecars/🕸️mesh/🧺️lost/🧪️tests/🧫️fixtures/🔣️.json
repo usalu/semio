@@ -15,6 +15,9 @@
   "maximumReadPaths": 4,
   "maximumReadFileBytes": 6,
   "maximumReadTotalBytes": 12,
+  "maximumPartFileBytes": 20,
+  "maximumDigestPaths": 6,
+  "maximumDigestTotalBytes": 12,
   "readIgnored": [
    ".git",
    ".cache",
@@ -30,7 +33,10 @@
    "reservedPrefix": "_",
    "zeroMilliseconds": "0000000000000",
    "origin": "mesh-gate"
-  }
+  },
+  "readable": [
+   ".cache/open"
+  ]
  },
  "paths": [
   {
@@ -352,5 +358,563 @@
    "folder": "1797624938786-90f11892c1e2",
    "name": "_.lost.json"
   }
- ]
+ ],
+ "parts": {
+  "tree": [
+   {
+    "path": "big/file.txt",
+    "text": "0123456789abcdef"
+   },
+   {
+    "path": "big/exact.txt",
+    "text": "ABCDEF"
+   },
+   {
+    "path": "big/huge.txt",
+    "text": "zzzzzzzzzzzzzzzzzzzzz"
+   },
+   {
+    "path": "big/empty.txt",
+    "text": ""
+   },
+   {
+    "path": ".git/HEAD",
+    "text": "ref"
+   }
+  ],
+  "cases": [
+   {
+    "name": "a file above the limit: the first part",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": 0,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "offset": 0,
+       "length": 6
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "a middle part; a length above the limit is cut to it",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": 6,
+      "length": 100
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "offset": 6,
+       "length": 6
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "the last part says end",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": 12,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "offset": 12,
+       "length": 4,
+       "end": true
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "at the end an empty part, beyond it a refusal",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": 16,
+      "length": 6
+     },
+     {
+      "path": "big/file.txt",
+      "offset": 17,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "offset": 16,
+       "length": 0,
+       "end": true
+      },
+      {
+       "path": "big/file.txt",
+       "error": "offset"
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "negative, fractional, missing and zero values are refused",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": -1,
+      "length": 6
+     },
+     {
+      "path": "big/file.txt",
+      "offset": 0.5,
+      "length": 6
+     },
+     {
+      "path": "big/file.txt",
+      "offset": 0,
+      "length": 0
+     },
+     {
+      "path": "big/file.txt",
+      "offset": 0,
+      "length": 1.5
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "error": "range"
+      },
+      {
+       "path": "big/file.txt",
+       "error": "range"
+      },
+      {
+       "path": "big/file.txt",
+       "error": "range"
+      },
+      {
+       "path": "big/file.txt",
+       "error": "range"
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "one answer with parts carries no more than the limit of one file",
+    "paths": [
+     {
+      "path": "big/file.txt",
+      "offset": 0,
+      "length": 4
+     },
+     {
+      "path": "big/file.txt",
+      "offset": 4,
+      "length": 4
+     },
+     "big/exact.txt"
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "offset": 0,
+       "length": 4
+      }
+     ],
+     "rest": [
+      {
+       "path": "big/file.txt",
+       "offset": 4,
+       "length": 4
+      },
+      "big/exact.txt"
+     ]
+    }
+   },
+   {
+    "name": "a file exactly at the limit is still read whole",
+    "paths": [
+     "big/exact.txt"
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/exact.txt"
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "the old request shape keeps refusing a file above the limit",
+    "paths": [
+     "big/file.txt"
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/file.txt",
+       "error": "too-large"
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "an empty file is one empty last part",
+    "paths": [
+     {
+      "path": "big/empty.txt",
+      "offset": 0,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/empty.txt",
+       "offset": 0,
+       "length": 0,
+       "end": true
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "protected, ignored, outside and missing paths refuse a part too",
+    "paths": [
+     {
+      "path": ".git/HEAD",
+      "offset": 0,
+      "length": 6
+     },
+     {
+      "path": "big/../big/file.txt",
+      "offset": 0,
+      "length": 6
+     },
+     {
+      "path": "big/node_modules/x",
+      "offset": 0,
+      "length": 6
+     },
+     {
+      "path": "big/none.txt",
+      "offset": 0,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": ".git/HEAD",
+       "error": "protected"
+      },
+      {
+       "path": "big/../big/file.txt",
+       "error": "traversal"
+      },
+      {
+       "path": "big/node_modules/x",
+       "error": "ignored"
+      },
+      {
+       "path": "big/none.txt",
+       "error": "missing"
+      }
+     ],
+     "rest": []
+    }
+   },
+   {
+    "name": "a file above the largest served in parts",
+    "paths": [
+     {
+      "path": "big/huge.txt",
+      "offset": 0,
+      "length": 6
+     }
+    ],
+    "expected": {
+     "rows": [
+      {
+       "path": "big/huge.txt",
+       "error": "too-large"
+      }
+     ],
+     "rest": []
+    }
+   }
+  ]
+ },
+ "digests": [
+  {
+   "name": "files within the budget answer without content",
+   "paths": [
+    "big/exact.txt",
+    "big/empty.txt"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": "big/exact.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     }
+    ],
+    "rest": []
+   }
+  },
+  {
+   "name": "a file above the budget of a call is hashed alone, also one above the content limit",
+   "paths": [
+    "big/file.txt",
+    "big/exact.txt"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": "big/file.txt"
+     }
+    ],
+    "rest": [
+     "big/exact.txt"
+    ]
+   }
+  },
+  {
+   "name": "the byte budget of a call leaves the others in rest",
+   "paths": [
+    "big/exact.txt",
+    "big/exact.txt",
+    "big/exact.txt",
+    "big/empty.txt"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": "big/exact.txt"
+     },
+     {
+      "path": "big/exact.txt"
+     }
+    ],
+    "rest": [
+     "big/exact.txt",
+     "big/empty.txt"
+    ]
+   }
+  },
+  {
+   "name": "a call of digests has its own bound of paths",
+   "paths": [
+    "big/empty.txt",
+    "big/empty.txt",
+    "big/empty.txt",
+    "big/empty.txt",
+    "big/empty.txt",
+    "big/empty.txt",
+    "big/empty.txt"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": "big/empty.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     },
+     {
+      "path": "big/empty.txt"
+     }
+    ],
+    "rest": [
+     "big/empty.txt"
+    ]
+   }
+  },
+  {
+   "name": "the protections of a read hold for a digest",
+   "paths": [
+    ".git/HEAD",
+    "big/../big/exact.txt",
+    "/etc/passwd",
+    "big\\exact.txt",
+    "big/node_modules/x",
+    "big/none.txt"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": ".git/HEAD",
+      "error": "protected"
+     },
+     {
+      "path": "big/../big/exact.txt",
+      "error": "traversal"
+     },
+     {
+      "path": "/etc/passwd",
+      "error": "absolute"
+     },
+     {
+      "path": "big\\exact.txt",
+      "error": "separator"
+     },
+     {
+      "path": "big/node_modules/x",
+      "error": "ignored"
+     },
+     {
+      "path": "big/none.txt",
+      "error": "missing"
+     }
+    ],
+    "rest": []
+   }
+  },
+  {
+   "name": "no digest of a file whose content the caller cannot read, and none of a part",
+   "paths": [
+    "big/huge.txt",
+    {
+     "path": "big/file.txt",
+     "offset": 0,
+     "length": 6
+    },
+    "big"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "path": "big/huge.txt",
+      "error": "too-large"
+     },
+     {
+      "path": "big/file.txt",
+      "error": "part"
+     },
+     {
+      "path": "big",
+      "error": "not-file"
+     }
+    ],
+    "rest": []
+   }
+  }
+ ],
+ "readable": {
+  "tree": [
+   {
+    "path": ".cache/open/a.txt",
+    "text": "abcdef"
+   },
+   {
+    "path": ".cache/open/target/b",
+    "text": "x"
+   },
+   {
+    "path": ".cache/opener/c",
+    "text": "x"
+   },
+   {
+    "path": ".cache/f/key",
+    "text": "x"
+   }
+  ],
+  "verdicts": [
+   [
+    ".cache/open",
+    true
+   ],
+   [
+    ".cache/open/a.txt",
+    true
+   ],
+   [
+    ".cache/opener/c",
+    false
+   ],
+   [
+    ".cache",
+    false
+   ],
+   [
+    ".cache/f/key",
+    false
+   ],
+   [
+    ".git/HEAD",
+    false
+   ],
+   [
+    ".cache/Open/a.txt",
+    false
+   ],
+   [
+    ".cache/open/../f/key",
+    false
+   ]
+  ],
+  "read": {
+   "paths": [
+    ".cache/open/a.txt",
+    ".cache/open/target/b",
+    ".cache/opener/c",
+    ".cache/f/key"
+   ],
+   "errors": [
+    null,
+    "ignored",
+    "protected",
+    "protected"
+   ]
+  },
+  "listing": {
+   "dirs": [
+    ".cache/open",
+    ".cache",
+    ".cache/f"
+   ],
+   "errors": [
+    null,
+    "protected",
+    "protected"
+   ]
+  },
+  "sweep": ".cache/open/a.txt"
+ }
 }

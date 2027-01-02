@@ -1108,7 +1108,8 @@
             "PerExteriorArea",
             "PerExteriorWallArea",
             "EffectiveLeakageArea",
-            "WindAndStack"
+            "WindAndStack",
+            "PerExteriorWallArea"
           ]
         },
         "design_flow_ach": {
@@ -3814,7 +3815,8 @@
             "PerExteriorArea",
             "PerExteriorWallArea",
             "EffectiveLeakageArea",
-            "WindAndStack"
+            "WindAndStack",
+            "PerExteriorWallArea"
           ]
         },
         "design_flow_ach": {
@@ -5224,7 +5226,8 @@
       "additionalProperties": false,
       "required": [
         "name",
-        "key"
+        "key",
+        "reporting_frequency"
       ],
       "properties": {
         "name": {
@@ -5271,10 +5274,13 @@
                   },
                   {
                     "type": "string"
+                  },
+                  {
+                    "enum": ["Timestep", "Hourly", "Daily", "Monthly", "RunPeriod"]
                   }
                 ],
-                "minItems": 2,
-                "maxItems": 2
+                "minItems": 3,
+                "maxItems": 3
               }
             }
           }

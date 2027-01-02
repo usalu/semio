@@ -4,7 +4,10 @@
     "opens the native IFC wall Name editor in German",
     "draws and selects native IFC geometry from the official I-profile column",
     "round-trips the native IFC edition IFC4 and creates a new document",
-    "round-trips the native IFC edition IFC2X3 and creates a new document"
+    "round-trips the native IFC edition IFC2X3 and creates a new document",
+    "opens the declared IFC edition from another active IFC editor",
+    "opens and saves IFCZIP through the mounted IFC file commands",
+    "reopens the same kept IFC artifact and traverses its new edit history"
   ],
   "cases": [
     {

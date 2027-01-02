@@ -1,0 +1,26 @@
+[
+  {
+    "name": "open",
+    "deadlineMs": 4000,
+    "fetchesBefore": 0,
+    "fetchesAfter": 1
+  },
+  {
+    "name": "match",
+    "deadlineMs": 4000,
+    "fetchesBefore": 0,
+    "fetchesAfter": 1
+  },
+  {
+    "name": "put",
+    "deadlineMs": 4000,
+    "fetchesBefore": 1,
+    "fetchesAfter": 2
+  },
+  {
+    "name": "evict",
+    "deadlineMs": 4000,
+    "fetchesBefore": 0,
+    "fetchesAfter": 0
+  }
+]

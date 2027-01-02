@@ -1,0 +1,35 @@
+{
+  "faces": [
+    {
+      "family": "opaque",
+      "id": 29,
+      "zone": 2,
+      "lossKwh": 1
+    },
+    {
+      "family": "opaque",
+      "id": 30,
+      "zone": 1,
+      "lossKwh": 2
+    },
+    {
+      "family": "window",
+      "id": 31,
+      "zone": 1,
+      "lossKwh": 3
+    }
+  ],
+  "zoneOrder": [
+    1,
+    2
+  ],
+  "zoneIndices": [
+    1,
+    0,
+    0
+  ],
+  "zoneLossKwh": [
+    5,
+    1
+  ]
+}

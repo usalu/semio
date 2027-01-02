@@ -1,0 +1,94 @@
+{
+  "catalog": [
+    {
+      "parameter": "materialThickness",
+      "rows": [
+        {
+          "id": 12,
+          "name": "Steel"
+        },
+        {
+          "id": 10,
+          "name": "Text: left; right"
+        }
+      ]
+    },
+    {
+      "parameter": "windowShgc",
+      "rows": [
+        {
+          "id": 50,
+          "name": "South: left"
+        },
+        {
+          "id": 51,
+          "name": "Stacked"
+        }
+      ]
+    },
+    {
+      "parameter": "infiltrationRate",
+      "rows": [
+        {
+          "id": 60,
+          "name": null
+        }
+      ]
+    },
+    {
+      "parameter": "lightingPower",
+      "rows": [
+        {
+          "id": 70,
+          "name": null
+        }
+      ]
+    },
+    {
+      "parameter": "northAxis",
+      "rows": []
+    }
+  ],
+  "cases": [
+    {
+      "parameter": "materialThickness",
+      "target": 10,
+      "value": 0.2,
+      "targetText": "Text  left  right",
+      "en": "Layer thickness Text  left  right 0.2 m",
+      "de": "Schichtdicke Text  left  right 0,2 m"
+    },
+    {
+      "parameter": "infiltrationRate",
+      "target": 60,
+      "value": 0.25,
+      "targetText": "#60",
+      "en": "Infiltration rate #60 0.25 1/h",
+      "de": "Infiltrationsrate #60 0,25 1/h"
+    },
+    {
+      "parameter": "windowShgc",
+      "target": 50,
+      "value": 0.3,
+      "targetText": "South  left",
+      "en": "Window solar heat gain coefficient South  left 0.3",
+      "de": "Fenster-g-Wert South  left 0,3"
+    },
+    {
+      "parameter": "lightingPower",
+      "target": 77,
+      "value": 10,
+      "targetText": null,
+      "en": "Lighting power 10 W/m²",
+      "de": "Beleuchtungsleistung 10 W/m²"
+    },
+    {
+      "parameter": "northAxis",
+      "target": null,
+      "value": 90,
+      "targetText": null,
+      "en": "Building rotation 90 °",
+      "de": "Gebäudedrehung 90 °"
+    }
+  ]
+}

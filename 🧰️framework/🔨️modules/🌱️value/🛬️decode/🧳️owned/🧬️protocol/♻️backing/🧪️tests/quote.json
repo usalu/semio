@@ -1,0 +1,115 @@
+{
+  "wordBits": 32,
+  "cases": [
+    {
+      "code": 0,
+      "copy": 9,
+      "capacity": 8,
+      "release": 7,
+      "depth": 6,
+      "prefix": 4,
+      "childWork": 3,
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "code": 1,
+      "copy": 9,
+      "capacity": 8,
+      "release": 7,
+      "depth": 6,
+      "prefix": 4,
+      "childWork": 3,
+      "expected": [
+        13,
+        8,
+        7,
+        7,
+        4
+      ]
+    },
+    {
+      "code": 2,
+      "copy": 0,
+      "capacity": 2,
+      "release": 3,
+      "depth": 0,
+      "prefix": 0,
+      "childWork": 0,
+      "expected": [
+        0,
+        2,
+        3,
+        1,
+        1
+      ]
+    },
+    {
+      "code": 7,
+      "copy": 4294967294,
+      "capacity": 0,
+      "release": 0,
+      "depth": 0,
+      "prefix": 1,
+      "childWork": 5,
+      "expected": [
+        4294967295,
+        0,
+        0,
+        1,
+        6
+      ]
+    },
+    {
+      "code": 7,
+      "copy": 4294967295,
+      "capacity": 0,
+      "release": 0,
+      "depth": 0,
+      "prefix": 1,
+      "childWork": 5,
+      "expected": null
+    },
+    {
+      "code": 5,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0,
+      "depth": 4294967295,
+      "prefix": 0,
+      "childWork": 5,
+      "expected": null
+    },
+    {
+      "code": 6,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0,
+      "depth": 0,
+      "prefix": 0,
+      "childWork": 18446744073709551615,
+      "expected": null
+    },
+    {
+      "code": 0,
+      "copy": 4294967295,
+      "capacity": 0,
+      "release": 0,
+      "depth": 4294967295,
+      "prefix": 4294967295,
+      "childWork": 18446744073709551615,
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        18446744073709551615
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "committed",
+    "authority": "00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be",
+    "preview": false,
+    "drag": false,
+    "stamp": "00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be"
+  },
+  {
+    "name": "unknown",
+    "authority": null,
+    "preview": false,
+    "drag": false,
+    "stamp": null
+  },
+  {
+    "name": "preview",
+    "authority": "00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be",
+    "preview": true,
+    "drag": false,
+    "stamp": null
+  },
+  {
+    "name": "drag",
+    "authority": "00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be",
+    "preview": false,
+    "drag": true,
+    "stamp": null
+  },
+  {
+    "name": "preview-and-drag",
+    "authority": "00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be00017f80ff02a5be",
+    "preview": true,
+    "drag": true,
+    "stamp": null
+  },
+  {
+    "name": "unknown-preview",
+    "authority": null,
+    "preview": true,
+    "drag": false,
+    "stamp": null
+  }
+]

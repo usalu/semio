@@ -1,0 +1,6 @@
+{
+  "code": "energy.export.natural-idf-loss",
+  "params": {},
+  "en": "The IDF file was not saved because it would omit or change model settings or links. Use Export model to review the IDF conversion or choose JSON.",
+  "de": "Die IDF-Datei wurde nicht gespeichert, weil dabei Modelleinstellungen oder Verknüpfungen verloren gehen oder geändert würden. Prüfen Sie unter Modell exportieren die IDF-Umwandlung oder wählen Sie JSON."
+}

@@ -1,0 +1,71 @@
+{
+  "props": {
+    "schemaVersion": 1,
+    "kind": "audio",
+    "mediaType": "audio/wav",
+    "revision": "7",
+    "durationMs": null,
+    "positionMs": 0,
+    "selectionStartMs": null,
+    "selectionEndMs": null,
+    "locale": "en",
+    "labels": {
+      "play": "play",
+      "pause": "pause",
+      "seek": "seek",
+      "position": "position",
+      "duration": "duration",
+      "selectionStart": "selectionStart",
+      "selectionEnd": "selectionEnd",
+      "loading": "loading",
+      "progress": "progress",
+      "cancel": "cancel",
+      "unsupported": "unsupported",
+      "unknownDuration": "unknownDuration",
+      "cancelled": "cancelled",
+      "cutSelection": "cutSelection",
+      "hourOne": "hourOne",
+      "hourOther": "hourOther",
+      "minuteOne": "minuteOne",
+      "minuteOther": "minuteOther",
+      "secondOne": "secondOne",
+      "secondOther": "secondOther",
+      "audio": "audio",
+      "video": "video"
+    },
+    "resource": {
+      "kind": "artifact-media-export",
+      "controllerId": "c",
+      "appInstanceId": 3,
+      "parentDocumentId": "doc",
+      "outputPort": "playback:out",
+      "revision": "7",
+      "generation": "2",
+      "variant": 0
+    },
+    "capability": {
+      "status": "ready",
+      "reason": null
+    },
+    "hostContentHeight": 0,
+    "trim": null
+  },
+  "cases": [
+    {
+      "scope": null,
+      "accepted": true
+    },
+    {
+      "scope": "9",
+      "accepted": true
+    },
+    {
+      "scope": "01",
+      "accepted": false
+    },
+    {
+      "scope": "extra",
+      "accepted": false
+    }
+  ]
+}

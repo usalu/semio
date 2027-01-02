@@ -1,0 +1,48 @@
+{
+  "regions": [
+    "host-a",
+    "column",
+    "host-a",
+    "host-b",
+    "hidden-host"
+  ],
+  "openings": [
+    {
+      "id": "opening-a1",
+      "host": "host-a"
+    },
+    {
+      "id": "opening-a2",
+      "host": "host-a"
+    },
+    {
+      "id": "opening-b",
+      "host": "host-b"
+    },
+    {
+      "id": "hidden-opening",
+      "host": "host-b"
+    },
+    {
+      "id": "unseen-host-opening",
+      "host": "hidden-host"
+    },
+    {
+      "id": "missing-host-opening",
+      "host": "missing-host"
+    }
+  ],
+  "hidden": [
+    "hidden-host",
+    "hidden-opening"
+  ],
+  "expected": [
+    "host-b",
+    "opening-b",
+    "host-a",
+    "column",
+    "host-a",
+    "opening-a2",
+    "opening-a1"
+  ]
+}

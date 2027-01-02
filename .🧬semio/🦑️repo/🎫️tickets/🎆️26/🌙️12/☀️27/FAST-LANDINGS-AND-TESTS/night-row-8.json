@@ -1,0 +1,123 @@
+[
+ {
+  "stage": "joined-again-zip-limit-stage",
+  "sum": "2d23148366cc265891ad301681bf1bfc230dca3332eacef46b4bb8f20692180b",
+  "look": "full",
+  "opens": "a ZIP export may have 65 MB again instead of 3, as its own test asks",
+  "proof": "red on live, green with the stage, 06:48; types and quickcheck clean",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-prefill-limit-stage",
+  "sum": "d53f117740665b78d663ec9abdf7ec7ef5f42e484afe5c2056b0797cfb9ab47c",
+  "look": "full",
+  "opens": "prefilled text has its two limits again, 512 bytes a part and 1,024 in all",
+  "proof": "red on live, green with the stage, 07:12",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-file-drop-stage",
+  "sum": "54945d4d946139791e6ee6866201008c054596d337c7595d27a04f93dd5f57ec",
+  "look": "full",
+  "opens": "dropping files into the shell has both halves of the placement again, of which an older text had taken one",
+  "proof": "its test file green with the stage over live, light line 05:31",
+  "needs": [],
+  "again": 2
+ },
+ {
+  "stage": "joined-again-flow-tidy-stage",
+  "sum": "784bd9bf8fc103f508109e9c3c9b598a03175e9f8570a3964dfa53a392ebc9a9",
+  "look": "full",
+  "opens": "tidying a selection in the flow moves the annotations with the nodes again, which an older text had undone at 05:35",
+  "proof": "its test 5 of 5 green with the stage over live, light line 05:53",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-obj-selection-data-stage",
+  "sum": "1d874f9f39ce653e73ad3ddf6e1808687d830449dc171807b79c76ef8454e605",
+  "look": "full",
+  "opens": "the test data of the model file's selection has its newer text again; only that test loads it",
+  "proof": "its test 12 of 12 green with the stage over live, light line 05:59",
+  "needs": []
+ },
+ {
+  "stage": "plugin-job-and-value-tests-have-their-files-stage",
+  "sum": "41b784e430079d81a4e0393c5f2a40af7ac1c8d2fbcb82eeb0d7db23347df4f7",
+  "look": "full",
+  "opens": "seven test files that the plugin, job and value crates name are there; only their tests load them",
+  "proof": "new test files only, read by live-is-whole",
+  "needs": []
+ },
+ {
+  "stage": "named-by-m01-and-written-twice-stage",
+  "sum": "bf571ab495f178d34076e62814f66cef6a552907a68e04af1926aaa08769fe21",
+  "look": "full",
+  "opens": "seven files that g1-m01's sent files name are there; nothing that exists changes",
+  "proof": "new files only, read from their author's Mac and named by live; not compiled",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-draw-watch-stage",
+  "sum": "c084272d38d596fe92ea80752ddc64379fecb402ac56b72ee90d65c988d35952",
+  "look": "full",
+  "opens": "the 3D view's watcher of drawn frames has both its places again",
+  "proof": "19 of 19 on both sides, one file does not load on either, 06:13; quickcheck clean 06:56",
+  "needs": []
+ },
+ {
+  "stage": "joined-after-the-waves-stage",
+  "sum": "d56ae8bb1080942e29de55fa60de862090a8d5a0f7e28cae599e37a681f16ed5",
+  "look": "full",
+  "opens": "cut tolerance, board outline labels, pending meshes without outside loads, which two waves of old texts had taken from live, are back",
+  "proof": "types 04:13 over the same texts: 7 old errors gone, no new one in these four files",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-board-retry-stage",
+  "sum": "73cc820ffec9fdb33e5b3a3398e713950e4ef36648eab7e601042d3c3f7240b6",
+  "look": "full",
+  "opens": "a board that could not be loaded has its button to try again back",
+  "proof": "no worse than live: 11 pass, one test file red on both sides; types 06:52 and 07:13 clean",
+  "needs": []
+ },
+ {
+  "stage": "joined-again-image-framing-stage",
+  "sum": "f164d83e8e5c11819bccebbea673f4719d520f6e14386d1f6bde28aba3ba811d",
+  "look": "full",
+  "opens": "a damaged or cut-off PNG or JPEG is refused again when a model's textures are read; lost on 1 January at 09:55",
+  "proof": "its test: 10 green with the stage, 2 red on live alone; types clean, 07:30",
+  "needs": []
+ },
+ {
+  "stage": "left-behind-acoustic-of-m21-stage",
+  "sum": "f6e3e309839232f765f3c98fd82e29fa82288d1834f0046c9099780fb91088f0",
+  "look": "new",
+  "opens": "three files of the acoustic plugin that live names and only g1-m21 has",
+  "proof": "unchanged from their author",
+  "needs": []
+ },
+ {
+  "stage": "left-behind-canvas-data-of-m21-stage",
+  "sum": "3de86f748b57c2440ba21abfdda0845ac09ddc583d7e33dec0ffcf05c952f6b7",
+  "look": "new",
+  "opens": "two data files of the canvas that live names and only g1-m21 has",
+  "proof": "unchanged from their author",
+  "needs": []
+ },
+ {
+  "stage": "one-test-follows-the-outline-stage",
+  "sum": "3ecde1652e9e2f3117a7434a9b7b13e5175619d8b9ed3a93b033f891d9416a84",
+  "look": "full",
+  "opens": "the board outline test speaks to the functions live has; three cases red on live turn green",
+  "proof": "3 green with the stage, 3 red on live alone; since then only a type was added, types clean 07:39",
+  "needs": []
+ },
+ {
+  "stage": "left-behind-three-named-by-m18-tests-stage",
+  "sum": "a794d1e88c3021fac667cf876516028ee02d2a8f7da0a41da2826ad2cf4bef2a",
+  "look": "new",
+  "opens": "two tests on live find the three data files they name, from g1-m18, unchanged",
+  "proof": "unchanged from their author, no other text anywhere",
+  "needs": []
+ }
+]

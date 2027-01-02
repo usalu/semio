@@ -52,5 +52,10 @@
         }
       }
     }
-  ]
+  ],
+  "toolbarDelete": {
+    "selectionOrder": ["left-1", "left-2"],
+    "deleteFrom": "left-1",
+    "remainingWindow": "left-2"
+  }
 }

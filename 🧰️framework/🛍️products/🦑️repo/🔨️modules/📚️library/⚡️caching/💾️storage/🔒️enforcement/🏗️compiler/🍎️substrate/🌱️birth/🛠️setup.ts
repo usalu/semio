@@ -22,7 +22,8 @@ import {darwinRustBirthAuthorizedV1,requireDarwinRustBirthAuthorityV1} from "./�
 import {withFundedDarwinCompilerChildSetupV1} from "./🔗️attach/🟦️.ts";
 import type {RepositoryCacheStoreV1} from "../../../📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {retireDeadCompilerBirthV1} from "./♻️retire/💀️birth.ts";
-import {makeRoomForDarwinCompilerChildV1} from "./♻️retire/⚓️funded.ts";
+import {makeRoomForDarwinCompilerChildV1,pendingDarwinCompilerChildRetirementV1,recoverPendingDarwinCompilerChildV1} from "./♻️retire/⚓️funded.ts";
+import {withRemovalOnlyRepositoryCacheStoreV1} from "../../../📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {compilerChildRebirthModeV1,decideCompilerChildRebirthV1,rebirthCompilerChildV1,type CompilerChildRebirthModeV1,type CompilerChildRebirthOutcomeV1} from "./♻️retire/🔄️rebirth/🟦️.ts";
 import {createDarwinCompilerChildRebirthPortsV1} from "./♻️retire/🔄️rebirth/⚙️ports.ts";
 import {DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt} from "./🧾️receipt/🟦️.ts";
@@ -39,6 +40,10 @@ export async function repairRegisteredDarwinCompilerChildV1(invocation:ScriptInv
  const workspace=requireDarwinRustBirthAuthorityV1(invocation,control),placement=repositoryQuotedDarwinCompilerPlacementV1(workspace);
  if(!placement||!repositoryCommittedDarwinCompilerLaneV1(placement)){console.info("[repo] Compiler storage: no committed registered child / Compiler-Speicher: kein registriertes Kind");return;}
  console.info(`[repo] Compiler storage: observing ${placement.child.directory} / Compiler-Speicher: Prüfung ${placement.child.directory}`);
+ if(pendingDarwinCompilerChildRetirementV1(placement)){
+  const resumed=await withRemovalOnlyRepositoryCacheStoreV1(workspace,"darwinCompilerParent",invocation,control,(parent,actual)=>recoverPendingDarwinCompilerChildV1(workspace,parent,placement,actual));
+  if(resumed!==true&&pendingDarwinCompilerChildRetirementV1(placement))throw Error("Original pending compiler retirement still requires its issued parent");
+ }
  await reregisterDarwinCompilerLaneCustodyV1(placement,control);
  const initial=await observeRegisteredCompilerTopologyV1(placement,control);
  if(initial.state==="main-mounted"){await withAdoptedDarwinCompilerChildV1(placement,invocation,control,async()=>{});console.info("[repo] Compiler storage: primary verified / Compiler-Speicher: Hauptvolume geprüft");return;}

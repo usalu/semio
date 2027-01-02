@@ -1,0 +1,265 @@
+{
+  "schema": "semio.bim.ifc-world-placement/v1",
+  "cases": [
+    {
+      "name": "single root",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": null,
+          "origin": [
+            1,
+            2,
+            0
+          ],
+          "yaw": 90
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": true
+    },
+    {
+      "name": "three rotated levels",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 2,
+          "origin": [
+            2,
+            0,
+            1
+          ],
+          "yaw": 90
+        },
+        {
+          "id": 2,
+          "parent": 3,
+          "origin": [
+            3,
+            1,
+            2
+          ],
+          "yaw": -90
+        },
+        {
+          "id": 3,
+          "parent": null,
+          "origin": [
+            10,
+            5,
+            0
+          ],
+          "yaw": 90
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": true
+    },
+    {
+      "name": "self cycle",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 1,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        }
+      ],
+      "expected": "cycle",
+      "expectedValid": false
+    },
+    {
+      "name": "two cycle",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 2,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "origin": [
+            0,
+            1,
+            0
+          ],
+          "yaw": 0
+        }
+      ],
+      "expected": "cycle",
+      "expectedValid": false
+    },
+    {
+      "name": "tail into cycle",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 2,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        },
+        {
+          "id": 2,
+          "parent": 3,
+          "origin": [
+            0,
+            1,
+            0
+          ],
+          "yaw": 0
+        },
+        {
+          "id": 3,
+          "parent": 2,
+          "origin": [
+            0,
+            0,
+            1
+          ],
+          "yaw": 0
+        }
+      ],
+      "expected": "cycle",
+      "expectedValid": false
+    },
+    {
+      "name": "missing ancestor retains local frame",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 999,
+          "origin": [
+            2,
+            3,
+            4
+          ],
+          "yaw": 90
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": false
+    },
+    {
+      "name": "long valid chain",
+      "generateLinear": 1500,
+      "expected": "valid",
+      "expectedValid": true
+    },
+    {
+      "name": "two cycle in large document",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": 2,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "origin": [
+            0,
+            1,
+            0
+          ],
+          "yaw": 0
+        }
+      ],
+      "documentCount": 1000000,
+      "maxSteps": 4,
+      "expected": "cycle",
+      "expectedValid": false
+    },
+    {
+      "name": "unset root",
+      "start": null,
+      "nodes": [],
+      "expected": "valid",
+      "expectedValid": true
+    },
+    {
+      "name": "invalid axis fallback",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": null,
+          "origin": [
+            3,
+            2,
+            0
+          ],
+          "yaw": 0,
+          "axisValid": false
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": false
+    },
+    {
+      "name": "invalid cached building",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": null,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": true,
+      "invalidBuilding": true,
+      "expectedOccurrence": false
+    },
+    {
+      "name": "missing synthetic building",
+      "start": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "parent": null,
+          "origin": [
+            1,
+            0,
+            0
+          ],
+          "yaw": 0
+        }
+      ],
+      "expected": "valid",
+      "expectedValid": true,
+      "invalidBuilding": false,
+      "expectedOccurrence": true
+    }
+  ]
+}

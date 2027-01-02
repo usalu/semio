@@ -1,0 +1,5 @@
+[
+  { "name": "a selected tool hidden by the destination", "active": "brush", "destination": "view" },
+  { "name": "a selected tool offered by the destination", "active": "inspect", "destination": "view" },
+  { "name": "an explicitly cleared tool", "active": null, "destination": "view" }
+]

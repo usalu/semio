@@ -68,7 +68,7 @@ pub(super) fn fixed_wire_close_birth_demand() -> RetainedCloneProgress {
     RetainedCloneProgress { copied_items: 2, copied_bytes: std::mem::size_of::<Option<OriginRangeWire>>() + std::mem::size_of::<Option<FixedWireCloseCursor>>(), ..Default::default() }
 }
 
-pub(super) fn fixed_wire_reserve_demand() -> RetainedCloneProgress {
+pub(in super::super) fn fixed_wire_reserve_demand() -> RetainedCloneProgress {
     RetainedCloneProgress { copied_items: 3, copied_bytes: std::mem::size_of::<Option<OriginRangeWire>>() * 2 + std::mem::size_of::<Option<FixedWireCloseCursor>>(), ..Default::default() }
 }
 
@@ -148,7 +148,7 @@ impl<'source> OriginRangeRecipient<'source> {
 
 impl OriginalShardEvent {
     /// 📥 Moves the fixed owner into a retained close cursor under the actual fresh actor checkout.
-    pub fn begin_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
+    pub fn begin_fixed_wire_close(&mut self, turn: &mut super::super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
         if slot.closing.as_ref().is_some_and(|cursor| cursor.phase != FixedWireClosePhase::Retired) { return Err(mesh_refusal("fixed range wire close cursor is occupied")); }
         let capture = self.range.as_ref().ok_or_else(|| mesh_refusal("fixed range close has no capture"))?;
         let accepted = match capture.phase { RangePhase::Accepted => true, RangePhase::Returned => false, _ => return Err(mesh_refusal("fixed range close has no receipt")) };
@@ -190,7 +190,7 @@ impl OriginalShardEvent {
     }
 
     /// ♻️ Physically removes the fixed owner only after a second exact fresh Source checkout.
-    pub fn finish_fixed_wire_close(&mut self, turn: &mut super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
+    pub fn finish_fixed_wire_close(&mut self, turn: &mut super::super::super::IssuedShardTurn, actor: u64, slot: &mut FixedNativeRangeSlot, policy: RetainedCloneGrant, observed_now: Option<u64>) -> Result<bool, ValueError> {
         let cursor = slot.closing.as_ref().ok_or_else(|| mesh_refusal("fixed range close cursor is absent"))?;
         if cursor.phase != FixedWireClosePhase::Returned || cursor.wire.is_none() || cursor.actor != actor || self.input.issued_input() != Some(&cursor.root) || turn.original_input() != &cursor.root { return Err(mesh_refusal("fixed range close cursor is not returnable")); }
         let capture = self.range.as_ref().ok_or_else(|| mesh_refusal("fixed range close capture is absent"))?;

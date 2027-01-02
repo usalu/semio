@@ -58,3 +58,13 @@ export function classifyPersistentFundedRetirementRosterV1(original:PersistentFu
  }
  return "refuse";
 }
+
+/** 🔎️ Checks an already captured canonical disk-image and mount inventory; this observation does not issue detach custody. */
+export function matchesFundedReattachInventoryV1(rows:readonly Readonly<{image:string;devices:readonly string[];mounts:readonly string[]}>[],mounts:readonly string[],image:string,mount:string):boolean{
+ const canonical=(path:string)=>isAbsolute(path)&&resolve(path)===path;
+ if(!canonical(image)||!canonical(mount)||rows.some(row=>!canonical(row.image)||row.mounts.some(path=>!canonical(path)))||mounts.some(path=>!canonical(path)))return false;
+ const selected=rows.filter(row=>row.image===image);if(selected.length!==1)return false;
+ const row=selected[0]!;if(row.devices.length!==1||!/^\/dev\/disk[0-9]+$/u.test(row.devices[0]!)||row.mounts.length!==1||row.mounts[0]!==mount)return false;
+ if(mounts.filter(path=>path===mount).length!==1||mounts.some(path=>path.startsWith(mount+"/")))return false;
+ return !rows.some(other=>other!==row&&(other.devices.includes(row.devices[0]!)||other.mounts.some(path=>path===mount||path.startsWith(mount+"/"))));
+}

@@ -5,7 +5,7 @@ import {join} from "node:path";
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
 /** 🔠️ The case-insensitive key of a path: the checked-in fold of the boundary (NFC, the Unicode case-fold table, NFC again), so that spellings that a case-insensitive filesystem cannot hold side by side collide.
- * @see ../🚧️boundary/🔤️fold/🔣️.json */
+ * @see ../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json */
 export const foldPathV1=(path:string):string=>foldNameV1(path);
 
 /** 🔠️ The live spelling `path` collides with: a path of `live` that differs from it only by letter case; `undefined` when there is none (the path itself is never its own twin). */

@@ -1,0 +1,38 @@
+{
+  "kinds": [
+    "ZoneInfiltration:FlowCoefficient",
+    "ZoneInfiltration:EffectiveLeakageArea"
+  ],
+  "cases": [
+    {
+      "ventilation": true,
+      "kind": "ZoneInfiltration:FlowCoefficient",
+      "reject": true,
+      "typed": "Unrepresentable"
+    },
+    {
+      "ventilation": true,
+      "kind": "ZoneInfiltration:EffectiveLeakageArea",
+      "reject": true,
+      "typed": "Unrepresentable"
+    },
+    {
+      "ventilation": false,
+      "kind": "ZoneInfiltration:FlowCoefficient",
+      "reject": false,
+      "typed": "noticed-skip"
+    },
+    {
+      "ventilation": false,
+      "kind": "ZoneInfiltration:EffectiveLeakageArea",
+      "reject": false,
+      "typed": "noticed-skip"
+    },
+    {
+      "ventilation": true,
+      "kind": "ZoneInfiltration:DesignFlowRate",
+      "reject": false,
+      "typed": "supported"
+    }
+  ]
+}

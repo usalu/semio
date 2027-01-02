@@ -1,0 +1,66 @@
+[
+  {
+    "name": "single declared exchange view",
+    "entries": [
+      "ViewDefinition [ReferenceView_V1.2]"
+    ],
+    "expected": [
+      "ReferenceView_V1.2"
+    ]
+  },
+  {
+    "name": "multiple declarations preserve order and remove duplicates",
+    "entries": [
+      "ViewDefinition [CoordinationView_V2.0, QuantityTakeOffAddOnView]",
+      "Other [GhostView]",
+      "ViewDefinition [CoordinationView_V2.0]",
+      "ViewDefinition [ReferenceView]"
+    ],
+    "expected": [
+      "CoordinationView_V2.0",
+      "QuantityTakeOffAddOnView",
+      "ReferenceView"
+    ]
+  },
+  {
+    "name": "free-form descriptions and unsafe values stay out",
+    "entries": [
+      "What we built",
+      "ViewDefinition [Bad‮View]",
+      "ViewDefinition [Reference [nested]]",
+      "ViewDefinition [<iframe>]",
+      "ViewDefinition [CoordinationView]; junk",
+      "Something ViewDefinition [Leaked]"
+    ],
+    "expected": []
+  },
+  {
+    "name": "optional metadata has a stable cap",
+    "entries": [
+      "ViewDefinition [One,Two,Three,Four,Five,Six,Seven,Eight,Nine,Ten]"
+    ],
+    "expected": [
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight"
+    ]
+  },
+  {
+    "name": "clean entries stay visible when another declaration is malformed",
+    "entries": [
+      "ViewDefinition [Good]",
+      "ViewDefinition [Two,,Three]",
+      "ViewDefinition [ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ]",
+      "ViewDefinition [Other]"
+    ],
+    "expected": [
+      "Good",
+      "Other"
+    ]
+  }
+]

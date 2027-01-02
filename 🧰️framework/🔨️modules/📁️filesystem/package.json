@@ -6,6 +6,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./paths/fold": "./📂️paths/🔤️fold/🟦️.ts",
     "./paths/windows": "./📂️paths/🪟️windows/🟦️.ts",
     "./observation": "./🧾️observation/🟦️.ts",
     "./observation/churn": "./🧾️observation/🔁️churn/🟦️.ts",

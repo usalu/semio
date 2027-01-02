@@ -1,0 +1,17 @@
+{
+  "nodes": 450,
+  "portsPerDirection": 8,
+  "columns": 25,
+  "xSpacing": 180,
+  "ySpacing": 90,
+  "firstPage": {
+    "nodes": 409,
+    "edges": 408
+  },
+  "secondPage": {
+    "nodes": 43,
+    "edges": 44
+  },
+  "loopId": "zz-loop",
+  "parallelId": "zz-parallel"
+}

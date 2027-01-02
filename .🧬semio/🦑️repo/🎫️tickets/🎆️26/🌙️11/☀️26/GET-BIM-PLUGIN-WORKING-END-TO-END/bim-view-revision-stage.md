@@ -1,0 +1,7 @@
+# Browser actor view revision wire stage
+
+The unselected object review `🗑️generated/bim-view-revision-stage/review.json` is SHA-256 `cc726787fa6476a552e13a10abb3c38e8b41ce591775e61c850a82f288b57407`. The parser object `2ff9b9659bc0956066299b47e634265275c32d21b87407668b5ac51bc4298a2e` is anchored to frozen source `ae664da3a71831f1ca248001f5d7081d7741ea3582f20b12611141e476652dc7`. The review also pins the public reexport, schema and neutral fixture preimages/postimages. The repeatable generator is `bim-stage-view-revision.ts`.
+
+`parseBrowserActorViewRevisionV1(value: unknown): string` accepts canonical positive decimal unsigned 64-bit values, rejects missing, malformed, zero, signed, padded or out-of-range values and uses string comparison for the upper bound. `BrowserActorViewStateRequest` requires and preserves `viewRevision`. JSON Schema has the same bound, and the neutral fixture covers invalid revisions. No default, legacy fallback, producer sequence or inbox behavior is introduced.
+
+Focused source-bound test `bim-stage-view-revision.test.ts` transpiles the exact reviewed parser object, checks request validation against Ajv and a BigInt oracle including endpoints, overflow, malformed payloads and 200 deterministic samples. Run `20270101T125016866Z-73084-6zolrv`: 1 test, 739 assertions passed. The existing production fixture is updated inside the stage; a full composed typecheck and actual producer/Worker execution remain pending. The stage must not be selected until those dependencies are reviewed and all exact preimages match.

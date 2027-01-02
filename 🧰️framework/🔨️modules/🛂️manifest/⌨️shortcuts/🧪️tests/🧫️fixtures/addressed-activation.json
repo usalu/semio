@@ -1,0 +1,24 @@
+[
+  {
+    "action": "setActiveTool",
+    "args": {
+      "toolId": "draw"
+    },
+    "expected": "setActiveTool:toolId=draw"
+  },
+  {
+    "action": "setActiveUtility",
+    "args": {
+      "utilityId": "inspect"
+    },
+    "expected": "setActiveUtility:utilityId=inspect"
+  },
+  {
+    "action": "setActiveTool",
+    "args": {
+      "windowId": "results",
+      "toolId": "simulate"
+    },
+    "expected": "setActiveTool:toolId=simulate:windowId=results"
+  }
+]

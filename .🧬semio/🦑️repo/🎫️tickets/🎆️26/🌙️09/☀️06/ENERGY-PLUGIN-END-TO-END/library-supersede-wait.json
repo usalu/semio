@@ -1,0 +1,23 @@
+{
+  "opening": [
+    {
+      "name": "storage confirmation expires while write is pending",
+      "abortAfterWaits": null,
+      "waits": 100,
+      "prompts": 1,
+      "stores": 1
+    },
+    {
+      "name": "initial save check is released on caller cancellation",
+      "abortAfterWaits": 1,
+      "waits": 1,
+      "prompts": 0,
+      "stores": 1
+    }
+  ],
+  "retry": {
+    "firstWaits": 100,
+    "confirmedAt": 101,
+    "writes": 1
+  }
+}

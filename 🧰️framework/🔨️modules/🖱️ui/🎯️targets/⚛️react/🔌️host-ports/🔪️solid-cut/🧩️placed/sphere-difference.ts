@@ -1,125 +1,130 @@
-/** 🌐️ Consumes a certified single transverse sphere difference in the stock frame. */
+/** 🌐️ Reconstructs a validated native sphere cut in the original stock frame. */
 import * as THREE from "three";
-import { validateExactPreviewIdentity, type ExactCutWorkerResult } from "../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
-import { verifySphereSource } from "../🌐️sphere-source/🟦️.ts";
-import { registerGeneratedSphereSection } from "../../🖋️drawing/✂️section/🌐️sphere/cavities.ts";
+import type { ExactCutWorkerResult } from "../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 import { ICON_CUTTER_SOURCE, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../../🖋️drawing/🗂️layers/🟦️.ts";
+import { registerGeneratedSphereSection } from "../../🖋️drawing/✂️section/🌐️sphere/cavities.ts";
 import type { Slices } from "../../🖋️drawing/⏱️slices/🟦️.ts";
+import { verifySphereSource, type VerifiedSphereSource } from "../🌐️sphere-source/🟦️.ts";
 import { exactCutFraction } from "./exact-progress.ts";
+import { captureSpherePreview, validateSpherePreview } from "./sphere-preview-validation.ts";
 import type { PlacedCutModel, RenderExactCut } from "./🟦️.ts";
 
-const PREVIEW_RELATIVE_DEFLECTION = 0.001;
-
-function orientedAffine(matrix: THREE.Matrix4): boolean {
-  const m = matrix.elements;
-  return m.every(Number.isFinite) && m[3] === 0 && m[7] === 0 && m[11] === 0 && m[15] === 1 && matrix.determinant() > 0;
+function stockLocal(source: VerifiedSphereSource, inverse: THREE.Matrix4, scale: number) {
+  const point = new THREE.Vector3(...source.center).applyMatrix4(inverse);
+  return { center: [point.x, point.y, point.z] as const, radius: source.radius / scale };
 }
 
-/** 🪚️ Returns a native sphere preview only when source, placement, identity and circle proofs agree. */
-export async function nativeSphereDifference(stock: PlacedCutModel, cutter: PlacedCutModel, sourceIndex: number, slices: Slices, progress?: (value: number) => void, render?: RenderExactCut): Promise<PlacedCutModel | undefined> {
+function sourceRim(preview: ExactCutWorkerResult, source: VerifiedSphereSource) {
+  const rim = preview.sphereRim!;
+  const normal = new THREE.Vector3(...rim.normal);
+  const first = new THREE.Vector3(Math.abs(normal.x) < 0.9 ? 1 : 0, Math.abs(normal.x) < 0.9 ? 0 : 1, 0).cross(normal).normalize();
+  const second = normal.clone().cross(first);
+  const label = preview.labels.edges.find(({ id }) => id === rim.edgeId)!.label;
+  return {
+    id: `native-${label}`,
+    layer: source.object.userData[ICON_SOURCE_LAYER],
+    curve: {
+      kind: "ellipse" as const,
+      center: new THREE.Vector3(...rim.center).toArray(),
+      majorAxis: first.multiplyScalar(rim.radius).toArray(),
+      minorAxis: second.multiplyScalar(rim.radius).toArray(),
+      range: [0, 2 * Math.PI] as [number, number],
+    },
+  };
+}
+
+export async function nativeSphereDifference(stock: PlacedCutModel, cutter: PlacedCutModel, sourceIndex: number, slices: Slices, progress?: (completed: number) => void, render?: RenderExactCut): Promise<PlacedCutModel | undefined> {
   if (!render || !stock.sphere || !cutter.sphere || !stock.exactGlb || !cutter.exactGlb) return;
-  const frames = [stock.sphere.frame, cutter.sphere.frame], matrices = frames.map(frame => frame.matrixWorld.clone());
-  if (!matrices.every(orientedAffine)) return;
-  const relative = matrices[0]!.clone().invert().multiply(matrices[1]!), m = relative.elements;
-  const sources = [await slices.drain(verifySphereSource(stock)), await slices.drain(verifySphereSource(cutter))];
-  if (!sources[0] || !sources[1]) return;
-  const centers = [new THREE.Vector3(...stock.sphere.band.frame.origin), new THREE.Vector3(...cutter.sphere.band.frame.origin).applyMatrix4(relative)];
-  const scale = new THREE.Vector3().setFromMatrixColumn(relative, 0).length();
-  const radii = [stock.sphere.band.radius, cutter.sphere.band.radius * scale];
-  const axis = centers[1]!.clone().sub(centers[0]!);
-  const distance = axis.length(), tolerance = Math.max(...radii, distance) * 1e-7;
-  if (!(distance > Math.abs(radii[0]! - radii[1]!) + tolerance && distance < radii[0]! + radii[1]! - tolerance)) return;
-  axis.divideScalar(distance);
-  const level = (distance * distance + radii[0]! ** 2 - radii[1]! ** 2) / (2 * distance);
-  const center = centers[0]!.clone().addScaledVector(axis, level), radius = Math.sqrt(radii[0]! ** 2 - level ** 2);
-  const placementsMatch = () => frames.every((frame, i) => frame.matrixWorld.equals(matrices[i]!));
-  if (!placementsMatch()) return;
-  let raw: ExactCutWorkerResult;
+  const stockSphere = stock.sphere, cutterSphere = cutter.sphere;
+  const stockBytes = stock.exactGlb, cutterBytes = cutter.exactGlb;
+  const placement = stockSphere.frame.matrixWorld.clone(), cutterPlacement = cutterSphere.frame.matrixWorld.clone();
+  if (!(placement.determinant() > 0) || !(cutterPlacement.determinant() > 0)) return;
+  const originalPlacements = () => stock.sphere === stockSphere && cutter.sphere === cutterSphere
+    && stock.exactGlb === stockBytes && cutter.exactGlb === cutterBytes
+    && stockSphere.frame.matrixWorld.equals(placement) && cutterSphere.frame.matrixWorld.equals(cutterPlacement);
+  const stockSource = await slices.drain(verifySphereSource(stock));
+  const cutterSource = await slices.drain(verifySphereSource(cutter));
+  if (!stockSource || !cutterSource || !originalPlacements()) return;
+  const scale = new THREE.Vector3().setFromMatrixColumn(placement, 0).length();
+  if (!(scale > 0) || !Number.isFinite(scale)) return;
+  const inverse = placement.clone().invert();
+  const relative = inverse.clone().multiply(cutterPlacement).elements;
+  if (!relative.every(Number.isFinite)) return;
+  const sources = [stockSource, cutterSource] as const;
+  const local = [stockLocal(stockSource, inverse, scale), stockLocal(cutterSource, inverse, scale)] as const;
+  let preview: ExactCutWorkerResult;
   let reported = 0;
   try {
-    raw = await render({ stock: stock.exactGlb, cutters: [{ bytes: cutter.exactGlb, relativeTransform: Float64Array.from([0,4,8,12,1,5,9,13,2,6,10,14], index => m[index]!) }], tolerance: Math.max(...radii) * PREVIEW_RELATIVE_DEFLECTION }, {
-      signal: slices.signal, onProgress: progress && (event => { const fraction = exactCutFraction(event, 1); if (fraction > reported) { reported = fraction; progress(fraction); } }),
+    const result = await render({ stock: stockBytes, cutters: [{ bytes: cutterBytes, relativeTransform: Float64Array.from([0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14], index => relative[index]!) }], tolerance: 0.001 }, {
+      signal: slices.signal,
+      onProgress: progress && (event => {
+        const fraction = exactCutFraction(event, 1);
+        if (fraction > reported) { reported = fraction; progress(fraction); }
+      }),
     });
     slices.signal?.throwIfAborted();
+    if (!originalPlacements()) return;
+    const captured = captureSpherePreview(result);
+    if (!captured || !await validateSpherePreview(captured, ...local, slices)) return;
+    preview = captured;
   } catch (error) {
     if (slices.signal?.aborted || error instanceof Error && (error.name === "AbortError" || error.message === "geometry.exact-solid-cancelled")) throw error;
     return;
   }
-  if (!placementsMatch()) return;
-  const checked = [await slices.drain(verifySphereSource(stock)), await slices.drain(verifySphereSource(cutter))];
-  if (checked.some((source, i) => !source || source.object !== sources[i]!.object || source.material !== sources[i]!.material
-    || source.radius !== sources[i]!.radius || source.center.some((value, axis) => value !== sources[i]!.center[axis]))) return;
-  if (!placementsMatch() || !raw || raw.certificate?.family !== "sphere" || !raw.sphereRim
-    || !(raw.positions instanceof Float32Array) || !(raw.normals instanceof Float32Array) || !(raw.indices instanceof Uint32Array)
-    || !(raw.faceIds instanceof Uint32Array) || !(raw.triangleSources instanceof Uint8Array) || !(raw.vertexIds instanceof Uint32Array)
-    || !(raw.edgePositions instanceof Float32Array) || !(raw.edgeIds instanceof Uint32Array) || !(raw.edgeSeams instanceof Uint8Array)
-    || !raw.labels || !Array.isArray(raw.labels.faces) || !Array.isArray(raw.labels.edges)
-    || !Array.isArray(raw.sphereRim.center) || raw.sphereRim.center.length !== 3 || !Array.isArray(raw.sphereRim.normal) || raw.sphereRim.normal.length !== 3) return;
-  const arrays = [raw.positions, raw.normals, raw.indices, raw.faceIds, raw.triangleSources, raw.vertexIds, raw.edgePositions, raw.edgeIds, raw.edgeSeams];
-  if (arrays.some(array => array.length > 300_000) || raw.labels.faces.length > 300_000 || raw.labels.edges.length > 300_000) return;
-  const result = { ...raw, labels: { faces: raw.labels.faces.map(row => ({...row})), edges: raw.labels.edges.map(row => ({...row})) },
-    positions: raw.positions.slice(), normals: raw.normals.slice(), indices: raw.indices.slice(), faceIds: raw.faceIds.slice(), triangleSources: raw.triangleSources.slice(), vertexIds: raw.vertexIds.slice(), edgePositions: raw.edgePositions.slice(), edgeIds: raw.edgeIds.slice(), edgeSeams: raw.edgeSeams.slice(),
-    sphereRim: { ...raw.sphereRim, center: [...raw.sphereRim.center] as [number, number, number], normal: [...raw.sphereRim.normal] as [number, number, number] } };
-  try { validateExactPreviewIdentity(result, 1); } catch { return; }
-  const { positions, normals, indices, faceIds, triangleSources, vertexIds, edgePositions, edgeIds, edgeSeams, sphereRim } = result;
-  if (!positions.length || positions.length % 3 || normals.length !== positions.length || vertexIds.length !== positions.length / 3
-    || !indices.length || indices.length % 3 || faceIds.length !== indices.length / 3 || triangleSources.length !== faceIds.length
-    || edgePositions.length !== edgeIds.length * 6 || edgeSeams.length !== edgeIds.length
-    || !positions.every(Number.isFinite) || !normals.every(Number.isFinite) || !edgePositions.every(Number.isFinite)
-    || !indices.every(index => index < vertexIds.length)) return;
-  const normal = new THREE.Vector3(...sphereRim.normal), rimCenter = new THREE.Vector3(...sphereRim.center);
-  if (![...sphereRim.center, ...sphereRim.normal, sphereRim.radius].every(Number.isFinite) || Math.abs(normal.length() - 1) > 1e-7
-    || Math.abs(Math.abs(normal.dot(axis)) - 1) > 1e-7 || rimCenter.distanceTo(center) > tolerance || Math.abs(sphereRim.radius - radius) > tolerance) return;
-  const degenerate = new Set<number>();
-  for (let i = 0; i < indices.length; i += 3) {
-    if (slices.due()) await slices.pause();
-    const source = triangleSources[i / 3]!;
-    if (source > 1) return;
-    const points = [0,1,2].map(j => new THREE.Vector3().fromArray(positions, indices[i + j]! * 3));
-    if (points.some(point => Math.abs(point.distanceTo(centers[source]!) - radii[source]!) > tolerance * 4
-      || (source === 0 ? point.distanceTo(centers[1]!) < radii[1]! - tolerance * 4 : point.distanceTo(centers[0]!) > radii[0]! + tolerance * 4))) return;
-    const faceNormal = points[1]!.clone().sub(points[0]!).cross(points[2]!.clone().sub(points[0]!));
-    if (faceNormal.length() <= 1e-12 * radii[source]! ** 2) { degenerate.add(i / 3); continue; }
-    if (faceNormal.dot(points[0]!.clone().sub(centers[source]!)) * (source ? -1 : 1) <= 0) return;
-    for (let j = 0; j < 3; j++) {
-      const vector = new THREE.Vector3().fromArray(normals, indices[i+j]! * 3);
-      if (!(vector.dot(points[j]!.clone().sub(centers[source]!)) * (source ? -1 : 1) > 0)) return;
-    }
-  }
-  for (let i = 0; i < edgeIds.length; i++) {
-    if (slices.due()) await slices.pause();
-    if (edgeIds[i] !== sphereRim.edgeId) continue;
-    for (let j = 0; j < 2; j++) {
-      const point = new THREE.Vector3().fromArray(edgePositions, i * 6 + j * 3).sub(rimCenter);
-      if (Math.abs(point.length() - radius) > tolerance * 4 || Math.abs(point.dot(normal)) > tolerance * 4) return;
-    }
-  }
-  if (!placementsMatch()) return;
-  const model = new THREE.Group(), geometries: THREE.BufferGeometry[] = [];
-  model.matrixAutoUpdate = false; model.matrix.copy(matrices[0]!); model.userData[ICON_SOURCE_ROOT] = true;
+  const model = new THREE.Group();
+  model.userData[ICON_SOURCE_ROOT] = true;
+  model.matrixAutoUpdate = false;
+  model.matrix.copy(placement);
+  const geometries: THREE.BufferGeometry[] = [];
+  const dispose = () => { for (const geometry of geometries) geometry.dispose(); };
+  let minimumCosine = 1;
   try {
-    for (let source = 0; source < 2; source++) {
-      const vertices: number[] = [], vectors: number[] = [];
-      for (let i = 0; i < triangleSources.length; i++) {
+    for (const [ordinal, source] of sources.entries()) {
+      const sphere = local[ordinal]!;
+      const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+      const remapped = new Map<number, number>();
+      for (const [face, triangleSource] of preview.triangleSources.entries()) {
         if (slices.due()) await slices.pause();
-        if (triangleSources[i] !== source || degenerate.has(i)) continue;
-        for (let j = 0; j < 3; j++) { const at = indices[3*i+j]! * 3; vertices.push(...positions.subarray(at, at+3)); vectors.push(...normals.subarray(at, at+3)); }
+        if (triangleSource !== ordinal) continue;
+        const first = indices.length;
+        for (let corner = 0; corner < 3; corner++) {
+          const vertex = preview.indices[face * 3 + corner]!;
+          let index = remapped.get(vertex);
+          if (index === undefined) {
+            index = positions.length / 3;
+            remapped.set(vertex, index);
+            const x = preview.positions[vertex * 3]!, y = preview.positions[vertex * 3 + 1]!, z = preview.positions[vertex * 3 + 2]!;
+            positions.push(x, y, z);
+            const sign = ordinal === 0 ? 1 : -1;
+            const normal = new THREE.Vector3(x - sphere.center[0], y - sphere.center[1], z - sphere.center[2]).normalize().multiplyScalar(sign);
+            normals.push(normal.x, normal.y, normal.z);
+          }
+          indices.push(index);
+        }
+        for (let corner = 0; corner < 3; corner++) {
+          const a = indices[first + corner]! * 3, b = indices[first + (corner + 1) % 3]! * 3;
+          minimumCosine = Math.min(minimumCosine, normals[a]! * normals[b]! + normals[a + 1]! * normals[b + 1]! + normals[a + 2]! * normals[b + 2]!);
+        }
       }
-      if (!vertices.length) { for (const geometry of geometries) geometry.dispose(); return; }
-      const geometry = new THREE.BufferGeometry(); geometries.push(geometry);
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3)); geometry.setAttribute("normal", new THREE.Float32BufferAttribute(vectors, 3));
-      const input = sources[source]!, mesh = new THREE.Mesh(geometry, input.material);
-      mesh.castShadow = input.object.castShadow; mesh.receiveShadow = input.object.receiveShadow;
-      mesh.userData[ICON_SOURCE_LAYER] = input.object.userData[ICON_SOURCE_LAYER]; mesh.userData[ICON_SOURCE_NODE] = 0;
-      if (source) mesh.userData[ICON_CUTTER_SOURCE] = sourceIndex;
+      const geometry = new THREE.BufferGeometry();
+      geometries.push(geometry);
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+      geometry.setIndex(new THREE.Uint32BufferAttribute(indices, 1));
+      const mesh = new THREE.Mesh(geometry, source.material);
+      mesh.castShadow = source.object.castShadow;
+      mesh.receiveShadow = source.object.receiveShadow;
+      mesh.userData[ICON_SOURCE_NODE] = source.object.userData[ICON_SOURCE_NODE];
+      mesh.userData[ICON_SOURCE_LAYER] = source.object.userData[ICON_SOURCE_LAYER];
+      if (ordinal !== 0) mesh.userData[ICON_CUTTER_SOURCE] = sourceIndex;
       model.add(mesh);
     }
-    slices.signal?.throwIfAborted();
-    if (!placementsMatch()) { for (const geometry of geometries) geometry.dispose(); return; }
-    const helper = Math.abs(normal.x) < .9 ? new THREE.Vector3(1,0,0) : new THREE.Vector3(0,1,0);
-    const u = helper.cross(normal).normalize().multiplyScalar(radius), v = normal.clone().cross(u);
-    const label = result.labels.edges.find(row => row.id === sphereRim.edgeId)!.label;
-    const sphereCavities = registerGeneratedSphereSection({ shells: [{ center: sources[0]!.center, radius: sources[0]!.radius }], crossings: [{ center: sources[1]!.center, radius: sources[1]!.radius }], maxAngle: Math.PI / 40 });
-    return { model, sphereCavities, cutLinework: { version: 1, edges: [{ id: "native-" + label, layer: sources[1]!.object.userData[ICON_SOURCE_LAYER], curve: { kind: "ellipse", center: rimCenter.toArray(), majorAxis: u.toArray(), minorAxis: v.toArray(), range: [0, 2 * Math.PI] } }] }, dispose: () => { for (const geometry of geometries) geometry.dispose(); } };
-  } catch (error) { for (const geometry of geometries) geometry.dispose(); throw error; }
+    if (!originalPlacements()) { dispose(); return; }
+    const maxAngle = Math.acos(Math.max(-1, Math.min(1, minimumCosine)));
+    const sphereCavities = registerGeneratedSphereSection({ shells: [stockSource], crossings: [cutterSource], maxAngle });
+    return { model, dispose, cutLinework: { version: 1, edges: [sourceRim(preview, cutterSource)] }, sphereCavities };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }

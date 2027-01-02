@@ -1,0 +1,5 @@
+# TXT runtime dependency in Remodel release
+
+The package `semio-s-artifact-stdio-txt-tests` is under a tests-named source directory, but its manifest declares a library and the TXT artifact manifest names it under normal `[dependencies]`. The TXT artifact unconditionally reexports its `TxtApps`, artifact definition, codecs, IO registry, editor and viewer modules. It is therefore a runtime dependency in the current design, not a Cargo dev-dependency accidentally activated by a release build.
+
+A normal-dependency manifest path is `semio-hub-remodel-component` → `semio-hub-remodel` → `semio-s-artifact-remodel-remodeling` → `semio-s-artifact-remodel-remodeling-io` → `semio-s-artifact-stdio-ply` → `semio-s-artifact-stdio-txt` → `semio-s-artifact-stdio-txt-tests`. The admission ceiling labels the unit for splitting. No currently demonstrated smaller declared target can omit this dependency while retaining the same selected component and publisher custody; a source-level split and validation would be needed. No build or source change was made.

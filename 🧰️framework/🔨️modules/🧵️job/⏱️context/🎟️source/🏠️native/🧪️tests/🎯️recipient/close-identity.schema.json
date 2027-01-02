@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "targeted",
+    "untargeted",
+    "differentRecipientRefused",
+    "unfundedAbandonmentYields",
+    "abandonedReservationCannotReplay",
+    "protectedSiblingBorrowRefused",
+    "closeRefundCannotReplay"
+  ],
+  "properties": {
+    "contract": {
+      "const": "semio.original-native-recipient-close/v1"
+    },
+    "targeted": {
+      "type": "boolean"
+    },
+    "untargeted": {
+      "type": "boolean"
+    },
+    "differentRecipientRefused": {
+      "type": "boolean"
+    },
+    "unfundedAbandonmentYields": {
+      "type": "boolean"
+    },
+    "abandonedReservationCannotReplay": {
+      "type": "boolean"
+    },
+    "protectedSiblingBorrowRefused": {
+      "type": "boolean"
+    },
+    "closeRefundCannotReplay": {
+      "type": "boolean"
+    }
+  }
+}

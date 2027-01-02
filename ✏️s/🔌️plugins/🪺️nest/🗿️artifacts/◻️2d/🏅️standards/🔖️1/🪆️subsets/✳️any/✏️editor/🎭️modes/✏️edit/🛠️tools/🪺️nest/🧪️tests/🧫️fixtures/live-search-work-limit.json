@@ -1,0 +1,22 @@
+[
+  {
+    "limit": 1,
+    "spent": 4,
+    "continueSearch": false
+  },
+  {
+    "limit": 1000000,
+    "spent": 4,
+    "continueSearch": true
+  },
+  {
+    "limit": 1,
+    "spent": 20,
+    "continueSearch": false
+  },
+  {
+    "limit": null,
+    "spent": 20,
+    "continueSearch": true
+  }
+]

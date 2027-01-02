@@ -3,12 +3,28 @@
 use super::*;
 use crate::editor_interaction::catalogue;
 
-#[path = "🌬️air-design/🦀️.rs"]
-mod air_design;
+use semio_s_artifact_energy_model_editor_air_design as air_design;
 
 #[path = "🧮️multi-edit/🦀️.rs"]
 pub(super) mod multi_edit;
 pub(super) use multi_edit::reduce_selected;
+
+
+fn current_ip_unchanged(view: &crate::snapshot::state::EnergyModelView<'_>, target: &str, field: &str, typed: &str, held: &str, unit: &str, original: &str, value: &str) -> Result<bool, Fault> {
+    use crate::editor_config::display_units::{Dimension, UnitSystem};
+    let stale = || refusal(crate::editor_commands::STALE_INPUT_CODE, crate::editor_commands::STALE_INPUT_EN, crate::editor_commands::STALE_INPUT_DE);
+    let (family, index) = catalogue::resolve(view, target).ok_or_else(stale)?;
+    let row = catalogue::row(view, &family.family, index).ok_or_else(stale)?;
+    let field = catalogue::fields(family, &row).into_iter().find(|item| item.name == field).ok_or_else(stale)?;
+    let input = field.input.as_ref().filter(|input| input.ty == catalogue::InputType::Number).ok_or_else(stale)?;
+    let raw = field.value.as_f64().filter(|value| value.is_finite()).ok_or_else(stale)?;
+    let dimension = Dimension::of_field(&input.unit, &field.name).filter(|dimension| dimension.unit().id == unit).ok_or_else(stale)?;
+    let baseline = original.parse::<f64>().ok().filter(|value| value.is_finite()).ok_or_else(stale)?;
+    if baseline.to_bits() != raw.to_bits() || held != (raw * input.factor).to_string() || value != UnitSystem::Ip.entered(dimension, typed, held) {
+        return Err(stale());
+    }
+    Ok(typed.trim().parse::<f64>().is_ok_and(|value| value.is_finite()) && typed.trim() == UnitSystem::Ip.shown(dimension, held))
+}
 
 /// ⏳️ Only completed results with matching recorded provenance can describe the current model.
 pub(super) fn results_current(run: &semio_plugin::OriginalToolRunView<'_>, settings: &EnergyModelConfig, revision: Option<[u8; 32]>) -> bool {
@@ -25,6 +41,14 @@ pub(super) fn ensure_results_export_current(command: &EnergyModelEditorCommand, 
         return Err(refusal("energy.export.outdated", "Simulation results are outdated. Run the simulation again before exporting.", "Die Simulationsergebnisse sind veraltet. Führen Sie die Simulation vor dem Export erneut aus."));
     }
     Ok(())
+}
+
+fn surface_result_names<'a>(model: &crate::snapshot::state::EnergyRowsView<'a>) -> std::collections::BTreeMap<u32, &'a str> {
+    let surfaces = model.surfaces.native().map(|row| (row.id.0, row.name.get().as_str()));
+    let openings = model.fenestrations.native().map(|row| (row.id.0, row.name.get().as_str()));
+    let mut names = std::collections::BTreeMap::new();
+    for (id, name) in surfaces.chain(openings) { names.entry(id).or_insert(name); }
+    names
 }
 
 /// 📤️ An emission of host effects only: a download, a file dialog, a document load or a notice.
@@ -175,13 +199,19 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::CreateEntity { family, name, parent } => catalogue_steps(catalogue::create(&doc.snapshot.model.read(), family, name, parent))?,
         EnergyModelEditorCommand::DeleteEntity { target } => delete_steps(&doc.snapshot.model.read(), target)?,
-        EnergyModelEditorCommand::SetEntityField { target, field, value } => {
+        EnergyModelEditorCommand::SetEntityField { target, field, value, typed, held, unit, original } => {
             let view = doc.snapshot.model.read();
             if field == "fan_total_efficiency" && catalogue::resolve(&view, target).is_some_and(|(family, _)| family.family == "mechanical_ventilations") && !catalogue::fan_efficiency_admissible(value) {
                 return Err(refusal(crate::editor_commands::FAN_EFFICIENCY_CODE, crate::editor_commands::FAN_EFFICIENCY_EN, crate::editor_commands::FAN_EFFICIENCY_DE));
             }
             if let Some(field) = field.strip_prefix("air-design:") { air_design::set(&view, target, field, value)? }
-            else { catalogue_steps(catalogue::set(&view, target, field, value))? }
+            else {
+                let steps = catalogue_steps(catalogue::set(&view, target, field, value))?;
+                if let (Some(typed), Some(held), Some(unit), Some(original)) = (typed, held, unit, original) {
+                    let unchanged = current_ip_unchanged(&view, target, field, typed, held, unit, original, value)?;
+                    if unchanged { Vec::new() } else { steps }
+                } else { steps }
+            }
         }
         EnergyModelEditorCommand::InsertLibraryItem { item, parent, language } => {
             let locale = match language.as_str() {
@@ -234,9 +264,9 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
             let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| refusal("energy.weather.link", error.en, error.de))?;
             if let Some(capture) = doc.snapshot.selected_portable_weather().filter(|capture| capture.link.target == link.target && capture.link.role == link.role) {
-                return doc.operation().ok().map_or_else(|| Ok(Emit::default()), |operation| simulation::epw_binding::reading_emit(&capture.link, view_state, Some(operation.canonical_base_revision)));
+                return simulation::epw_binding::reading_emit(&capture.link, view_state);
             }
-            let mut emit = simulation::epw_binding::reading_emit(&link, view_state, None)?;
+            let mut emit = simulation::epw_binding::reading_emit(&link, view_state)?;
             let mutation = if doc.snapshot.portable_weather.get().is_some() {
                 crate::mutations::SetPortableWeather { weather_link: Some(link), portable_weather: None }.into()
             } else {
@@ -245,22 +275,14 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             emit.artifact_mutations = vec![mutation];
             return Ok(emit);
         }
-        EnergyModelEditorCommand::ReadWeatherStation => {
-            let capture_revision = doc.snapshot.selected_portable_weather().and_then(|_| doc.operation().ok().map(|operation| operation.canonical_base_revision));
-            if doc.snapshot.selected_portable_weather().is_some() && capture_revision.is_none() { return Ok(Emit::default()); }
-            return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state, capture_revision));
-        }
-        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => {
-            let capture_revision = doc.snapshot.selected_portable_weather().and_then(|_| doc.operation().ok().map(|operation| operation.canonical_base_revision));
-            if doc.snapshot.selected_portable_weather().is_some() && capture_revision.is_none() { return Ok(Emit::default()); }
-            let ephemeral_writes = simulation::epw_binding::current_station_writes(windows, station, doc.snapshot.weather_link.get().as_ref(), capture_revision);
-            return Ok(Emit { ephemeral_writes, ..Default::default() });
-        }
-        EnergyModelEditorCommand::OpenWeatherFile => return Ok(doc.snapshot.weather_link.get().as_ref().map_or_else(Emit::default, simulation::epw_binding::open_emit)),
+        EnergyModelEditorCommand::ReadWeatherStation => return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state)),
+        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => return Ok(Emit { ephemeral_writes: simulation::epw_binding::current_station_writes(windows, station, doc.snapshot.weather_link.get().as_ref()), ..Default::default() }),
+        EnergyModelEditorCommand::OpenWeatherFile => return Ok(doc.snapshot.weather_link.get().as_ref().map_or_else(Emit::default, |link| simulation::epw_binding::open_emit(link, doc.snapshot.selected_portable_weather().is_some()))),
         EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format, locale)?)),
         EnergyModelEditorCommand::ExportSurfaceResults { format } => {
             let results = doc.original_tool_run().filter(|run| run.tool_id == crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run| run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
-            let surface_name = |id: u32| model.surfaces.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone()).or_else(|| model.fenestrations.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone())).unwrap_or_default();
+            let names = std::cell::OnceCell::new();
+            let surface_name = |id: u32| names.get_or_init(|| surface_result_names(model)).get(&id).map_or_else(String::new, |name| (*name).to_owned());
             return Ok(effects_emit(crate::file_transfer::export_results(results.as_ref(), &surface_name, &model.name, format, locale)?));
         }
         EnergyModelEditorCommand::ClearWeatherFile if doc.snapshot.portable_weather.get().is_some() =>
@@ -397,45 +419,6 @@ fn view_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyMo
     }))
 }
 
-/// 👁️ The visibility verbs: one window-config publication, never a document edit. `None` for every other command.
-pub(super) fn visibility_emit(command: &EnergyModelEditorCommand, snapshot: &EnergyModelSnapshot, selection: &[String], view_state: Option<&semio_plugin::ViewModel>, stored: Option<&model_window::config::EnergyModelWindowConfig>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
-    let verb = model_window::visibility::Verb::of(command.action_id())?;
-    Some(model_window::visibility::publication(verb, &snapshot.model.read(), selection, view_state, stored).map(|mutation| Emit {
-        ui_scope: UiDirtyScope::Partial { window_bodies: mutation.iter().map(|_| model_window::BODY_KEY.to_string()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
-        window_config_mutations: mutation.into_iter().collect(),
-        ..Default::default()
-    }).map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
-}
-
-/// 🎥️ The window-addressed half of the command set: `setCamera` writes the addressed
-/// `energy.model.3d` window's own retained pose, never the document and never the app config. Both
-/// dispatch routes (`ArtifactEditor::handle` and the retained `energy_model_reduce`) call this FIRST
-/// and only fall through to [`reduce`] when it answers `None`, so the two can never diverge.
-///
-/// 🐢️ `UiDirtyScope::Partial` with nothing listed: the pane that sent the pose already holds it, and
-/// republishing the 3d body on every debounced orbit tick would be pure churn. A window that opens
-/// later reads the stored pose on its own first render.
-pub(super) fn camera_emit(command: &EnergyModelEditorCommand, view_state: Option<&semio_plugin::ViewModel>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
-    let EnergyModelEditorCommand::SetCamera { camera } = command else { return None };
-    Some((|| -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault> {
-        let view = view_state.ok_or_else(|| refusal("energy.model.3d.window-required", "a camera change requires a concrete 3d model window", "eine Kameraänderung braucht ein bestimmtes 3D-Modellfenster"))?;
-        if camera.is_empty() {
-            return Err(refusal("app.command.invalid-payload", "setCamera carries no {position,target,zoom} pose", "setCamera enthält keine Kameralage {position,target,zoom}"));
-        }
-        let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refusal("app.command.invalid-payload", format!("the camera pose is not a value: {error}"), format!("die Kameralage ist kein Wert: {error}")))?;
-        let pose = <model_window::config::EnergyModelCameraPose as semio_framework_value::FromValue>::from_value(value).map_err(|error| refusal("app.command.invalid-payload", format!("the camera pose is malformed: {error}"), format!("die Kameralage ist fehlerhaft: {error}")))?;
-        if !pose.is_valid() {
-            return Err(refusal("app.command.invalid-payload", "the camera pose is not finite, or its zoom is not positive", "die Kameralage ist nicht endlich oder ihr Zoom nicht positiv"));
-        }
-        let mutation = model_window::config::EnergyModelWindowConfigMutation::SetCamera(model_window::config::SetCamera { camera: Some(pose) });
-        Ok(Emit {
-            window_config_mutations: vec![model_window::config::addressed(view, mutation)?],
-            ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
-            ..Default::default()
-        })
-    })().map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
-}
-
 /// 📈️ The verbs of the results window: view changes and kept runs publish window config, an export is one
 /// download effect. `None` for every other command.
 pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: Option<&semio_plugin::ViewModel>, stored: Option<&results_window::config::EnergyResultsWindowConfig>, system: crate::editor_config::display_units::UnitSystem) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
@@ -466,4 +449,66 @@ fn results_freshness_requires_matching_recorded_inputs(){
  let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️fixtures/freshness.json")).unwrap();
  let settings=|v:&serde_json::Value|{let a=v.as_array().unwrap();crate::session::EnergyRunSettings{zone_timestep_minutes:a[0].as_u64().unwrap() as u32,system_timestep_minutes:a[1].as_u64().unwrap() as u32,warmup_days:a[2].as_u64().unwrap() as u32}};
  for case in cases.as_array().unwrap(){let state=if case["state"]=="running"{semio_framework_tool_run::ToolRunState::Running}else{semio_framework_tool_run::ToolRunState::Complete};let revision=case["revision"].as_u64().map(|n|[n as u8;32]);let record=crate::session::EnergyRunRecord{settings:(!case["recorded"].is_null()).then(||settings(&case["recorded"])),..Default::default()};assert_eq!(results_current_parts(state,[case["base"].as_u64().unwrap() as u8;32],revision,&record,settings(&case["current"])),case["expected"].as_bool().unwrap(),"{}",case["name"]);}
+}
+
+
+#[cfg(test)]
+#[test]
+fn unchanged_ip_numeric_input_uses_current_entity_and_field() {
+    use crate::editor_config::display_units::{Dimension, UnitSystem};
+    let mut model = crate::examples::bestest_650::model();
+    model.mechanical_ventilations[0].design_flow_m3_s = 0.000123456789123;
+    let snapshot = crate::snapshot::EnergyModelSnapshot::from_model(&model).unwrap();
+    let view = snapshot.model.read();
+    let (family, index) = catalogue::resolve(&view, "64").unwrap();
+    let row = catalogue::row(&view, &family.family, index).unwrap();
+    let field = catalogue::fields(family, &row).into_iter().find(|field| field.name == "design_flow_m3_s").unwrap();
+    let input = field.input.as_ref().unwrap();
+    let raw = field.value.as_f64().unwrap();
+    let dimension = Dimension::of_field(&input.unit, &field.name).unwrap();
+    let held = (raw * input.factor).to_string();
+    let original = raw.to_string();
+    let shown = UnitSystem::Ip.shown(dimension, &held);
+    let unchanged = UnitSystem::Ip.entered(dimension, &shown, &held);
+    let check = |typed: &str, held: &str, original: &str, value: &str| current_ip_unchanged(&view, "64", &field.name, typed, held, dimension.unit().id, original, value);
+    assert_eq!(check(&shown, &held, &original, &unchanged).unwrap(), true);
+    assert!(check(&shown, &held, "0.5", &unchanged).is_err());
+    let changed = "2";
+    let entered = UnitSystem::Ip.entered(dimension, changed, &held);
+    assert_eq!(check(changed, &held, &original, &entered).unwrap(), false);
+    assert!(catalogue::set(&view, "64", &field.name, "").is_err());
+}
+
+#[cfg(test)]
+#[test]
+fn surface_results_index_borrows_original_surface_and_opening_labels() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧪️fixtures/surface-export-names.json")).unwrap();
+    let mut model = crate::examples::bestest_650::model();
+    let surface = model.surfaces[0].clone();
+    let opening = model.fenestrations[0].clone();
+    model.surfaces = law["surfaces"].as_array().unwrap().iter().map(|row| {
+        let mut item = surface.clone();
+        item.id.0 = row["id"].as_u64().unwrap() as u32;
+        item.name = row["name"].as_str().unwrap().into();
+        item
+    }).collect();
+    model.fenestrations = law["openings"].as_array().unwrap().iter().map(|row| {
+        let mut item = opening.clone();
+        item.id.0 = row["id"].as_u64().unwrap() as u32;
+        item.surface_id = model.surfaces[0].id;
+        item.name = row["name"].as_str().unwrap().into();
+        item
+    }).collect();
+    let snapshot = EnergyModelSnapshot::from_model(&model).unwrap();
+    let latch = crate::snapshot::state::ProjectionFault::default();
+    let view = snapshot.model.read();
+    let rows = view.rows(&latch);
+    let names = surface_result_names(&rows);
+    for row in law["lookup"].as_array().unwrap() {
+        let id = row["id"].as_u64().unwrap() as u32;
+        assert_eq!(names.get(&id).copied().unwrap_or_default(), row["name"].as_str().unwrap());
+    }
+    let first = rows.surfaces.native().next().unwrap();
+    assert!(std::ptr::eq(names[&first.id.0], first.name.get().as_str()));
+    assert!(latch.finish().is_ok());
 }

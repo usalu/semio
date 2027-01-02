@@ -2,6 +2,7 @@
 
 pub use semio_os_kernel::io;
 pub use semio_plugin_decl_app::media_contract::{ArtifactMediaExportProducerParts, ArtifactMediaExportRequestRetirement};
+pub use semio_plugin_decl_app::tool_contract::{CapturedJsonSession, CapturedPayloadJsonSource, JsonError, JsonMemberProjection, JsonPaidSessionStep, JsonReadLimits};
 
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub use semio_plugin_testing_laws::with_authoring_identity;
@@ -434,6 +435,7 @@ pub use app::{
     admit_buffered_natural_decode,
     admit_cancellable_buffered_natural_decode,
     build_buffered_natural_decode,
+    build_cancellable_buffered_natural_decode,
     admit_streamed_natural_decode,
     build_streamed_natural_decode,
     NaturalFileStream,
@@ -952,3 +954,7 @@ pub use semio_plugin_decl_media::original_media;
 pub use semio_framework_tool_run_presentation::ToolRunView as OriginalToolRunView;
 
 pub use semio_plugin_decl_media::original_media::natural_source::{NaturalFilePagedRead, NaturalFilePagedSource};
+
+/// 🧊️ Incremental GLB data URL transport for retained media jobs.
+#[path = "🎞️media/🧊️glb-data-url/🦀️.rs"]
+pub mod glb_data_url;

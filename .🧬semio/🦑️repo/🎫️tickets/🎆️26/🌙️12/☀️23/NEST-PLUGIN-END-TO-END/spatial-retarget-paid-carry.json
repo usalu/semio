@@ -1,0 +1,14 @@
+{
+  "fixed": 2,
+  "pinned": 2,
+  "priorBest": 2,
+  "minimumCarryUnits": 6,
+  "queuedCopies": 257,
+  "refusedPart": 999,
+  "epochChecks": [
+    { "operation": "pin", "part": 999, "expectedChange": false },
+    { "operation": "exclude", "part": 999, "expectedChange": false },
+    { "operation": "exclude", "part": null, "expectedChange": false },
+    { "operation": "exclude", "part": 0, "expectedChange": true }
+  ]
+}

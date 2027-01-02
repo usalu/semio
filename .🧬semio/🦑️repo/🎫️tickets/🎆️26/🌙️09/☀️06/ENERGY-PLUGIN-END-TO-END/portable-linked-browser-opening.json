@@ -1,0 +1,55 @@
+[
+  {
+    "case": "matching kept head",
+    "identity": "station-41",
+    "stored": true,
+    "recovered": false,
+    "expected": [
+      "start",
+      "read",
+      "load",
+      "identity",
+      "attach",
+      "publish"
+    ],
+    "refused": null
+  },
+  {
+    "case": "wrong identity",
+    "identity": "station-93",
+    "stored": true,
+    "recovered": false,
+    "expected": [
+      "start",
+      "read",
+      "load",
+      "identity",
+      "discard"
+    ],
+    "refused": "browser-document.identity-mismatch"
+  },
+  {
+    "case": "missing archive",
+    "identity": "station-41",
+    "stored": false,
+    "recovered": false,
+    "expected": [
+      "start",
+      "read",
+      "discard"
+    ],
+    "refused": "browser-document.stored-source-unavailable"
+  },
+  {
+    "case": "fallback lacks proof",
+    "identity": "station-41",
+    "stored": true,
+    "recovered": true,
+    "expected": [
+      "start",
+      "read",
+      "discard"
+    ],
+    "refused": "browser-document.stored-source-unavailable"
+  }
+]

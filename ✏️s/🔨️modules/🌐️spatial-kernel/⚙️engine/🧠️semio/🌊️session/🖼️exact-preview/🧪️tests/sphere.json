@@ -1,0 +1,14 @@
+{
+  "radius": 1,
+  "toolCenter": [
+    1,
+    0,
+    0
+  ],
+  "rimCenter": [
+    0.5,
+    0,
+    0
+  ],
+  "rimRadiusSquared": 0.75
+}

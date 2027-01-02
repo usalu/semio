@@ -1,0 +1,26 @@
+[
+  {
+    "owner": true,
+    "pending": true,
+    "exact": true,
+    "ok": true
+  },
+  {
+    "owner": false,
+    "pending": true,
+    "exact": true,
+    "ok": false
+  },
+  {
+    "owner": true,
+    "pending": false,
+    "exact": true,
+    "ok": false
+  },
+  {
+    "owner": true,
+    "pending": true,
+    "exact": false,
+    "ok": false
+  }
+]

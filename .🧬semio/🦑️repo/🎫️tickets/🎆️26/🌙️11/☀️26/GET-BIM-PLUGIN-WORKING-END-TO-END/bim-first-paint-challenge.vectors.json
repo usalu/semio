@@ -1,0 +1,158 @@
+[
+  {
+    "valid": true,
+    "message": {
+      "kind": "browser-actor-mount-paint-challenge",
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d"
+      },
+      "clientInstanceId": "c",
+      "verifiedSurfaceId": "v",
+      "activationGeneration": "1",
+      "instanceId": 0,
+      "receipt": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "mount": {
+        "session": "session",
+        "sequence": 1,
+        "type": "mount",
+        "windowId": "w",
+        "kind": "outline",
+        "incarnation": "one"
+      },
+      "surface": "w",
+      "revision": 7,
+      "challenge": "1"
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "kind": "browser-actor-mount-paint-challenge",
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d"
+      },
+      "clientInstanceId": "c",
+      "verifiedSurfaceId": "v",
+      "activationGeneration": "1",
+      "instanceId": 0,
+      "receipt": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "mount": {
+        "session": "session",
+        "sequence": 1,
+        "type": "mount",
+        "windowId": "w",
+        "kind": "outline",
+        "incarnation": "one"
+      },
+      "surface": "w",
+      "revision": 7,
+      "challenge": "01"
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "kind": "browser-actor-mount-paint-challenge",
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d"
+      },
+      "clientInstanceId": "c",
+      "verifiedSurfaceId": "v",
+      "activationGeneration": "1",
+      "instanceId": 0,
+      "receipt": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "mount": {
+        "session": "session",
+        "sequence": 1,
+        "type": "mount",
+        "windowId": "w",
+        "kind": "outline",
+        "incarnation": "one"
+      },
+      "surface": "other",
+      "revision": 7,
+      "challenge": "1"
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "kind": "browser-actor-mount-paint-challenge",
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d"
+      },
+      "clientInstanceId": "c",
+      "verifiedSurfaceId": "v",
+      "activationGeneration": "1",
+      "instanceId": 0,
+      "receipt": [
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "mount": {
+        "session": "session",
+        "sequence": 1,
+        "type": "mount",
+        "windowId": "w",
+        "kind": "outline",
+        "incarnation": "one"
+      },
+      "surface": "w",
+      "revision": 7,
+      "challenge": "1"
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "kind": "browser-actor-mount-paint-challenge",
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d"
+      },
+      "clientInstanceId": "c",
+      "verifiedSurfaceId": "v",
+      "activationGeneration": "1",
+      "instanceId": 0,
+      "receipt": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "mount": {
+        "session": "session",
+        "sequence": 1,
+        "type": "close",
+        "windowId": "w",
+        "kind": "outline",
+        "incarnation": "one"
+      },
+      "surface": "w",
+      "revision": 7,
+      "challenge": "1"
+    }
+  }
+]

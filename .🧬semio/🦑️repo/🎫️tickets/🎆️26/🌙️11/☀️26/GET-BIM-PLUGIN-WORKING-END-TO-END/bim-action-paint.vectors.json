@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "name": "original",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first"
+        },
+        "revision": 7
+      },
+      "valid": true
+    },
+    {
+      "name": "missing revision",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "close",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "close",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first"
+        },
+        "revision": 7
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown field",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first",
+          "extra": true
+        },
+        "revision": 7
+      },
+      "valid": false
+    },
+    {
+      "name": "zero revision",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first"
+        },
+        "revision": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "oversized incarnation",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 1,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "revision": 7
+      },
+      "valid": false
+    },
+    {
+      "name": "unsafe sequence",
+      "value": {
+        "mount": {
+          "session": "s",
+          "sequence": 9007199254740992,
+          "type": "mount",
+          "windowId": "outline",
+          "kind": "outline",
+          "incarnation": "first"
+        },
+        "revision": 7
+      },
+      "valid": false
+    }
+  ]
+}

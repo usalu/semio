@@ -1,0 +1,3 @@
+# Superseded attempt host audit
+
+Read-only lease and capacity status on 2027-01-01. No process or reservation was established as both orphaned and exclusively attributable to a superseded Remodel attempt. The active browser-site owner PID 83574 and its growth waiter are not eligible for this audit. Other visible entries include a separate Nest compiler owner and shared interactive and fleet services; age or waiting alone does not establish abandonment or ticket ownership. There were no idle grants in the capacity report and no lease waiters or cycles in the default lease report. No actionable attributable reclaim or quantified benefit was established. No process, reservation or data was changed.

@@ -1,0 +1,125 @@
+{
+  "schema": "semio.bim.ifc-column-mapped-body/v1",
+  "cases": [
+    {
+      "name": "identity source unit right handed",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 1,
+      "depth": 1,
+      "expected": true
+    },
+    {
+      "name": "nonidentity source",
+      "source": [
+        0.5,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 1,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "rotated source",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 90,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 1,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "nonunit scale",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 2,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 1,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "nonuniform",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": true,
+      "reflected": false,
+      "items": 1,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "reflection",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": true,
+      "items": 1,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "multiple leaves",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 2,
+      "depth": 1,
+      "expected": false
+    },
+    {
+      "name": "nested mapping",
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "sourceYaw": 0,
+      "scale": 1,
+      "nonuniform": false,
+      "reflected": false,
+      "items": 1,
+      "depth": 2,
+      "expected": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Disabled typed pane poll call graph
+
+The [three-path call-graph layer](🗑️generated/bim-pane-poll-callgraph-stage/review.json) has SHA-256 e9df494c7758a50676a82e14603ac3ba3d04f14fd73a50eab1050d056cc7a9ea. Its [builder](bim-stage-pane-poll-callgraph.mjs) pins the staged custody and guest live-key probes. The layer is experimental and must not be composed or enabled.
+
+The proposed typed WIT poll branch adapts the typed lifetime and pane fields into a fixed owned fact and calls the turn export. The turn reexports the typed-operation entry, which can accept a caller-owned custody slot and independently supplied pane scope, preserve exact pending retries and invoke the existing exclusive PluginApp fence. Local Fenced is retained only as an internal state and never produces an applied receipt.
+
+Both the WIT bridge and scheduler gates remain constant false. The bridge deliberately supplies no custody or roster scope and returns a refusal. No runtime owner retains a slot, so the path cannot currently admit or apply anything. The untrusted input is never promoted into expected scope. Worker authorization, instance-bound slot birth and retirement, a per-pane bounded queue, terminal proof, first partition creation and publication drain remain necessary. The stage also depends on the earlier WIT, scheduler and custody layers and changes no selected release.
+
+Run 20270101T072158220Z-24154-iedrpz passed 5 tests and 59 assertions across [call-graph](bim-pane-poll-callgraph.test.ts), [custody](bim-pane-poll-custody.test.ts) and [fence](bim-pane-poll-fence.test.ts) checks. These establish source hashes, tree-sitter syntax and independent SQLite model vectors, not compiler or runtime correctness. The earlier native compiler request was capacity-queued and cancelled; WIT binding names, dyn_enum expansion, real ownership and mounted execution remain unverified.

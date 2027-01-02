@@ -4,6 +4,10 @@
 
 use super::*;
 
+#[path = "native-session-witness.rs"]
+mod native_session_witness;
+pub use native_session_witness::{NativeSessionRegistry,NativeSessionWitness};
+
 #[path = "📋️paste-text.rs"]
 mod paste_text;
 
@@ -110,6 +114,7 @@ pub struct DocumentState {
     pub session: Option<ActiveSession>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_window_registry: semio_renderer_wgpu_program_bridge::NativeWindowRegistry,
+    pub native_session_registry: NativeSessionRegistry,
     pub workspace_clipboard: Option<semio_framework::kernel::ClipboardFragment>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_clipboard: NativeWorkspaceClipboard,
@@ -202,6 +207,7 @@ impl DocumentState {
 
     /// 🔄️ Replaces the primary session and revokes a displaced owner.
     pub fn replace_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
+        self.native_session_registry.replace_primary(next.is_some());
         if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
             let key = Self::session_owner_key(old);
             self.tool_generations.remove(&key);
@@ -213,6 +219,7 @@ impl DocumentState {
 
     /// 🔄️ Replaces the spawned session and revokes a displaced owner.
     pub fn replace_spawned_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
+        self.native_session_registry.replace_hosted(next.is_some());
         if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
             let key = Self::session_owner_key(old);
             self.tool_generations.remove(&key);
@@ -225,6 +232,18 @@ impl DocumentState {
     /// 🪟️ Takes the current window body before replacing or retiring it.
     pub fn replace_window_body(&mut self, window: String, document: Option<UiDocumentLease>) -> Option<UiDocumentLease> {
         match document { Some(document) => self.window_ui.insert(window, document), None => self.window_ui.remove(&window) }
+    }
+
+    /// 🎫️ Captures the unique current session incarnation without requiring a window.
+    pub fn capture_native_session(&self, plugin: &str, instance: u32, app: &str) -> Option<NativeSessionWitness> {
+        let matches = |session: &ActiveSession| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app;
+        let primary = self.session.as_ref().is_some_and(matches);
+        let hosted = self.spawned_session.as_ref().is_some_and(matches);
+        match (primary, hosted) {
+            (true, false) => self.native_session_registry.capture_primary(),
+            (false, true) => self.native_session_registry.capture_hosted(),
+            _ => None,
+        }
     }
 
     /// 🔎️ Borrows the retained body and checks the exact mounted native window owner.

@@ -48,3 +48,19 @@ describe("💾️ Save unavailable hint reads the focused program", () => {
     expect(onExecute).toHaveBeenCalledTimes(1);
   });
 });
+
+it("keeps the plain Save alongside its localized checked archive choice", () => {
+  const onExecute = vi.fn();
+  const alternatives = () => [{ id: "ifczip", label: "IFCZIP speichern", args: { transportId: "ifczip" } }];
+  const tree = (reason?: string) => buildCommandCategoryTree([saveEntry], null, {}, onExecute, vi.fn(), vi.fn(), vi.fn(), () => reason, "note-session", alternatives);
+  const items = tree().sections[0]!.items!;
+  expect(items.map(item => item.label)).toEqual(["Save File", "IFCZIP speichern"]);
+  (items[0]!.onClick as () => void)();
+  (items[1]!.onClick as () => void)();
+  expect(onExecute.mock.calls).toEqual([[saveEntry], [saveEntry, { transportId: "ifczip" }]]);
+  const disabled = tree("Unavailable").sections[0]!.items!;
+  expect(disabled).toHaveLength(2);
+  expect(disabled.every(item => item.onClick === undefined)).toBe(true);
+  render(<div>{disabled[1]!.label}</div>);
+  expect(screen.getByText("IFCZIP speichern").getAttribute("aria-disabled")).toBe("true");
+});

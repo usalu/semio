@@ -1,0 +1,123 @@
+{
+  "cases": [
+    {
+      "valid": true,
+      "value": {
+        "id": 1,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "Flow/Zone",
+          "value": 0.018
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        },
+        "densityBasis": "Outdoor"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "id": 2,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "Flow/Area",
+          "value": 0.000375
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        },
+        "densityBasis": "Outdoor"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "id": 3,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "Flow/ExteriorArea",
+          "value": 0.00012
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        },
+        "densityBasis": "Outdoor"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "id": 4,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "Flow/ExteriorWallArea",
+          "value": 0.00018
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        },
+        "densityBasis": "Outdoor"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "id": 5,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "AirChanges/Hour",
+          "value": 0.5
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        },
+        "densityBasis": "Outdoor"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "id": 1,
+        "name": "Weather-dependent infiltration",
+        "zoneId": 1,
+        "scheduleId": 7,
+        "design": {
+          "method": "Flow/Zone",
+          "value": 0.018
+        },
+        "coefficients": {
+          "constant": 0.606,
+          "temperature": 0.03636,
+          "wind": 0.1177,
+          "windSquared": 0
+        }
+      }
+    }
+  ]
+}

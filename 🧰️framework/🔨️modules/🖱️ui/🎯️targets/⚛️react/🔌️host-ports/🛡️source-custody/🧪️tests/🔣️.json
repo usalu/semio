@@ -1,0 +1,42 @@
+{
+  "sourceSize": [
+    3,
+    3,
+    3
+  ],
+  "sourceVolume": 27,
+  "attachedSize": [
+    1,
+    1,
+    1
+  ],
+  "attachedVolume": 1,
+  "edge": {
+    "id": "periodic",
+    "layer": "formwork",
+    "periodicSeam": true,
+    "curve": {
+      "kind": "ellipse",
+      "center": [
+        2,
+        3,
+        0
+      ],
+      "majorAxis": [
+        5,
+        0,
+        0
+      ],
+      "minorAxis": [
+        0,
+        2,
+        0
+      ],
+      "range": [
+        0,
+        3.141592653589793
+      ]
+    }
+  },
+  "sampleParameter": 0.7853981633974483
+}

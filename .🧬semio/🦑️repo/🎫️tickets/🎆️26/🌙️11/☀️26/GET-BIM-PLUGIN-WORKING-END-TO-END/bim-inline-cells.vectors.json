@@ -1,0 +1,72 @@
+{
+  "schema": "semio.bim.schedule-inline-cells/v1",
+  "capacity": 129,
+  "cases": [
+    {
+      "kind": "empty",
+      "printed": "",
+      "lines": 1
+    },
+    {
+      "kind": "text",
+      "text": "Wand 🧱 A",
+      "printed": "Wand 🧱 A",
+      "lines": 1
+    },
+    {
+      "kind": "text",
+      "text": "x",
+      "repeat": 260,
+      "printedUnit": "x",
+      "lines": 3
+    },
+    {
+      "kind": "number",
+      "value": 1.23456748,
+      "printed": "1.234567",
+      "lines": 1
+    },
+    {
+      "kind": "number",
+      "value": -1e-7,
+      "printed": "0",
+      "lines": 1
+    },
+    {
+      "kind": "error",
+      "code": "missing-value",
+      "printed": "#missing-value",
+      "lines": 1
+    },
+    {
+      "kind": "error",
+      "code": "🧬",
+      "repeat": 150,
+      "printedPrefix": "#",
+      "printedUnit": "🧬",
+      "lines": 2
+    },
+    {
+      "kind": "error",
+      "code": "total-of-text",
+      "printed": "Text cannot be summed / Text lässt sich nicht summieren",
+      "lines": 1
+    },
+    {
+      "kind": "partial",
+      "value": 1.25,
+      "summed": 1,
+      "leftOut": 1,
+      "printed": "1.25 (sum of 1 row; 1 row left out) / 1.25 (Summe aus 1 Zeile; 1 Zeile ausgelassen)",
+      "lines": 1
+    },
+    {
+      "kind": "partial",
+      "value": 99,
+      "summed": 0,
+      "leftOut": 3,
+      "printed": "not summed: 3 rows left out / nicht summiert: 3 Zeilen ausgelassen",
+      "lines": 1
+    }
+  ]
+}

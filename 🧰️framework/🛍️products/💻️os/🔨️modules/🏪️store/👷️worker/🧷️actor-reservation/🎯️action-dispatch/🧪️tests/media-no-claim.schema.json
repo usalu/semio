@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operationId",
+    "generation",
+    "actions"
+  ],
+  "properties": {
+    "operationId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "length"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "read",
+              "acknowledge",
+              "close",
+              "cancel"
+            ]
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Compressed History edit prefix child
+
+The Deflate production package now registers a retained edit-prefix phase for the actual History edit layout: it reads the version and presence flags one funded byte at a time, applies the existing flag validity rule, creates the authenticated identity child, and advances it to a real native String. It preserves the exact consumed identity end so a future semantic driver can resume at the timestamp, and closes or cancels the real nested field before terminal metadata. Inline and original-dictionary identities are supported by the nested child; UUID and prior forms remain refused.
+
+The language-neutral fixture contains a complete version-2 edit payload, including identifier, timestamp, absent line and zero operations, compressed as raw Deflate. The native law inflates the real payload, executes the prefix phase, checks the identity/frontier and flags, denies unfunded turns, and cancels after a real field allocation. It has not been compiled or run: capacity reported -1265 MB headroom, 14 waiters and danger, while the root Cargo.lock remains claimed by `stdio-runtime-root-lock` without the new package entry.
+
+Independent Python zlib plus SQLite agreed on the full fixture and first identity in run 20261231T205756414Z-49210-wa0upq. Rust grammar passed run 20261231T205756418Z-49211-9c4xmb and test-inclusive source admission passed run 20261231T205756429Z-49212-q8ou2n. They do not prove native execution.
+
+The phase is registered inside its production package but is not yet attached to `RetainedHistorySourceDecode` or the retained edit driver. Timestamp and remaining edit semantics, arbitrary identity forms, source custody, full cancellation and fault settlement, and reader-level native parity remain unfinished. The public compressed semantic frame refusal remains in place. The existing native String field still requires a whole backing allocation.

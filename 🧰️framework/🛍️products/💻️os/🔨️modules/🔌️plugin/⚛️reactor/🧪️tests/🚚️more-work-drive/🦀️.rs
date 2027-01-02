@@ -463,8 +463,8 @@ fn the_production_reconcile_ladder_costs_fewer_crossings_when_the_worker_owns_th
  let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("independently authored original reconcile fixture caller");
  let mut original_context=original_caller.context();let cx=&mut original_context;
  let result=(||{
-    let host_polled = settle_one_opportunity_per_turn(72, 8, 1,cx);
-    let worker_driven = settle_one_opportunity_per_turn(73, 8, declared_steps(),cx);
+    let host_polled = settle_one_opportunity_per_turn(72, 8, 1,false,cx);
+    let worker_driven = settle_one_opportunity_per_turn(73, 8, declared_steps(),false,cx);
     eprintln!(
         "more-work-drive ladder host-polled crossings={} turns={} idle={} | worker-driven crossings={} turns={} idle={}",
         host_polled.crossings, host_polled.turns, host_polled.idle, worker_driven.crossings, worker_driven.turns, worker_driven.idle
@@ -477,6 +477,15 @@ fn the_production_reconcile_ladder_costs_fewer_crossings_when_the_worker_owns_th
 
  })();
  let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original reconcile fixture source close");result
+}
+
+#[test]
+fn issued_reconcile_borrow_is_bound_to_the_actual_pending_patch() {
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original fixture caller");
+    let mut context=caller.context();
+    let result=settle_one_opportunity_per_turn(74,1,1,true,&mut context);
+    assert_eq!(result.published,1);
+    let fuel=context.fuel_remaining();drop(context);caller.retire(fuel).expect("original fixture source close");
 }
 
 /// 🧾️ A page CUT SHORT by its byte budget must leave nothing unstaged, lose nothing and duplicate
@@ -608,7 +617,7 @@ fn drain_pending_authority(cx:&mut semio_framework_job::StepContext<'_>) {
 /// the previous crossing earned, then the worker runs up to `steps` guest turns without crossing and
 /// hands back the first one that carried something. `steps = 1` is the host-polled shape this lane
 /// replaced.
-fn settle_one_opportunity_per_turn(instance: u32, surfaces: usize, steps: usize,cx:&mut semio_framework_job::StepContext<'_>) -> DriveLedger {
+fn settle_one_opportunity_per_turn(instance: u32, surfaces: usize, steps: usize, probe: bool,cx:&mut semio_framework_job::StepContext<'_>) -> DriveLedger {
     let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
     let tracker = patches::PatchTracker::new();
     for index in 0..surfaces {
@@ -624,7 +633,14 @@ fn settle_one_opportunity_per_turn(instance: u32, surfaces: usize, steps: usize,
         assert!(ledger.crossings < 4_096, "the ladder never quiesced: {} | {}", tracker.debug_state(), with_pending(|pending| pending.borrow().debug_state()));
         let carried_events = !acknowledgements.is_empty();
         for (receipt, surface, revision) in acknowledgements.drain(..) {
+            if probe { with_pending(|pending| { let pending=pending.borrow();
+                assert!(pending.with_issued_reconcile_publication(receipt, &surface, revision, cx, |owner, _| owner.matches(&surface, revision)).unwrap());
+                assert!(pending.with_issued_reconcile_publication(ActorUiPatchReceipt { patch_sequence: receipt.patch_sequence + 1, ..receipt }, &surface, revision, cx, |_, _| ()).is_none());
+                assert!(pending.with_issued_reconcile_publication(receipt, &surface, revision + 1, cx, |_, _| ()).is_none());
+                assert!(pending.with_issued_reconcile_publication(receipt, "wrong-surface", revision, cx, |_, _| ()).is_none());
+            }); }
             assert!(with_pending(|pending| pending.borrow_mut().apply_issued_ack(receipt, &surface, revision, semio_ui_runtime::SURFACE_RECONCILE_PAGE_BYTES, |ack| tracker.mark_published_ack(ack))).expect("issued ack"));
+            if probe { assert!(with_pending(|pending| pending.borrow().with_issued_reconcile_publication(receipt, &surface, revision, cx, |_, _| ()).is_none())); }
         }
         let issued: std::cell::RefCell<Vec<(ActorUiPatchReceipt, String, u64)>> = std::cell::RefCell::new(Vec::new());
         let turns = Cell::new(0usize);

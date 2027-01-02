@@ -1,0 +1,32 @@
+[
+  {
+    "committed": 0,
+    "activation": 0,
+    "painted": 0,
+    "allowed": 0
+  },
+  {
+    "committed": 1,
+    "activation": 1,
+    "painted": 0,
+    "allowed": 0
+  },
+  {
+    "committed": 1,
+    "activation": 1,
+    "painted": 1,
+    "allowed": 1
+  },
+  {
+    "committed": 0,
+    "activation": 1,
+    "painted": 1,
+    "allowed": 0
+  },
+  {
+    "committed": 1,
+    "activation": 0,
+    "painted": 1,
+    "allowed": 0
+  }
+]

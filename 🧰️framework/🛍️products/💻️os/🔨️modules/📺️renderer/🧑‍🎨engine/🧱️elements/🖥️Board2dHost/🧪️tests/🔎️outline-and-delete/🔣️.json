@@ -5,11 +5,12 @@
     {"id":"n-2","label":"Zähler","granularity":"node"},
     {"id":"h-1","label":"Port","granularity":"handle"}
   ],
-  "outline":{"visible":["n-1","n-2","h-1"],"duplicates":["n-1","n-2"],"next":{"id":"n-2","offset":2},"toggle":["n-1","h-1"]},
+  "outline":{"visible":["n-1","n-2","h-1"],"duplicates":["n-1","n-2"],"next":{"id":"n-2","offset":0},"toggle":["n-1","h-1"]},
   "menu":[
-    {"items":[{"id":"other","action":"deleteObject","destructive":true},{"id":"delete","action":"deleteSelection","args":{"target":"n-2"}}],"selected":"delete"},
-    {"items":[{"id":"disabled","action":"deleteSelection","disabled":true}],"selected":null},
-    {"items":[{"id":"first","action":"deleteSelection"},{"id":"second","action":"deleteSelection"}],"selected":null},
-    {"items":[{"id":"group","action":"deleteSelection","children":[{"id":"child","action":"deleteSelection"}]}],"selected":null}
+    {"items":[{"id":"other","action":"deleteObject","destructive":true},{"id":"delete","action":"deleteSelection","intent":"delete","args":{"target":"n-2"}}],"selected":"delete"},
+    {"items":[{"id":"disabled","action":"deleteSelection","intent":"delete","disabled":true}],"selected":null},
+    {"items":[{"id":"first","action":"deleteSelection","intent":"delete"},{"id":"second","action":"deleteSelection","intent":"delete"}],"selected":null},
+    {"items":[{"id":"group","action":"deleteSelection","intent":"delete","children":[{"id":"child","action":"deleteSelection","intent":"delete"}]}],"selected":null},
+    {"items":[{"id":"unmarked","action":"deleteSelection"}],"selected":null}
   ]
 }

@@ -163,8 +163,10 @@ pub struct ChromeKeptArtifactOrigin {
     pub dialog_id: String,
     pub seed: Option<DslValue>,
     pub query: String,
+    pub query_draft: String,
     pub page: usize,
     pub candidates: Vec<ChromeKeptArtifactCandidate>,
+    pub selected: Option<String>,
 }
 
 /// 🪪️ A kept artifact's admission identity used to recheck a selected row.
@@ -234,6 +236,8 @@ pub struct ChromeDialogChoice {
 
 /// 🖱 Shell hit marker for a pointer release on an exact dialog presentation.
 pub const SHELL_DIALOG_ACTIVATE_ID: &str = "shellDialogActivate";
+/// 🔎️ Reserved local catalog filter within a kept-artifact dialog.
+pub const SHELL_KEPT_ARTIFACT_QUERY_ID: &str = "shell.keptArtifact.query";
 
 impl ChromeDialogRequest {
     /// 🎫 Carries the presentation identity while keeping authored action arguments private to the live dialog.
@@ -452,6 +456,15 @@ impl ChromeDialogRequest {
     /// precision, and a colour's draft is read by [`Self::effective`].
     pub fn set_draft(&mut self, index: usize, draft: String) {
         let Some(field) = self.fields.get(index) else { return };
+        if field.id == SHELL_KEPT_ARTIFACT_QUERY_ID {
+            if draft.len() <= 256 {
+                if let Some(kept) = self.origin.as_mut().and_then(|origin| origin.kept_artifact.as_mut()) {
+                    kept.query_draft = draft.clone();
+                    self.fields[index].draft = draft;
+                }
+            }
+            return;
+        }
         let number = draft.trim().parse::<f64>().ok().filter(|value| value.is_finite());
         let value = match field.kind {
             ChromeDialogFieldKind::Number { precision, .. } => number.map_or(semio_framework_value::DslValue::Null, |value| semio_framework_value::DslValue::float(precision.map_or(value, |precision| ui_contract::round_ui_number(value, precision)))),
@@ -509,6 +522,9 @@ impl ChromeDialogRequest {
     pub fn choose(&mut self, index: usize, option: usize) {
         let Some(value) = self.options(index).get(option).map(|(value, _)| value.clone()) else { return };
         let id = self.fields[index].id.clone();
+        if self.defs.len() == 1 && self.defs[0].id == id {
+            if let Some(kept) = self.origin.as_mut().and_then(|origin| origin.kept_artifact.as_mut()) { kept.selected = Some(value.clone()); }
+        }
         self.stage(&id, semio_framework_value::DslValue::String(value));
     }
 

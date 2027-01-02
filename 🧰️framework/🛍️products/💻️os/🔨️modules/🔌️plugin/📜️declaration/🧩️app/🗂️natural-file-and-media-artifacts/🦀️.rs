@@ -145,15 +145,12 @@ pub enum NaturalFileDecodeOwner<T> {
     Synchronous(Vec<u8>),
 }
 
-type CancellableNaturalDecode<T> = fn(&[u8], &mut dyn FnMut() -> bool) -> Result<T, MediaError>;
-
-enum BufferedNaturalDecoder<T> {
-    Plain(fn(&[u8]) -> Result<T, MediaError>),
-    Cancellable(CancellableNaturalDecode<T>),
-}
-
 /// 🧺️ Controlled decoder of a format whose parser needs its whole input: it charges the input as bounded work slices, then runs the format's one-shot decode on the last slice.
 /// @see [`admit_buffered_natural_decode`]
+enum BufferedNaturalDecoder<T> {
+    Plain(fn(&[u8]) -> Result<T, MediaError>),
+    Controlled(fn(&[u8], &mut dyn FnMut() -> bool) -> Result<T, MediaError>),
+}
 struct BufferedNaturalDecodeCursor<T> {
     bytes: Option<Vec<u8>>,
     decode: BufferedNaturalDecoder<T>,
@@ -181,10 +178,15 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for BufferedNaturalDecodeCurs
         self.offset += units;
         if self.offset < length { return Ok(NaturalFileDecodeStep::Progress(self.progress(length))); }
         let bytes = self.bytes.as_deref().ok_or_else(|| refusal("buffered natural decoder lost its source"))?;
-        let snapshot = match &self.decode {
+        let result = match &self.decode {
             BufferedNaturalDecoder::Plain(decode) => decode(bytes),
-            BufferedNaturalDecoder::Cancellable(decode) => decode(bytes, &mut || !context.is_cancelled()),
-        }?;
+            BufferedNaturalDecoder::Controlled(decode) => decode(bytes, &mut || !context.is_cancelled()),
+        };
+        let snapshot = match result {
+            Ok(snapshot) => snapshot,
+            Err(_) if context.is_cancelled() => return Ok(NaturalFileDecodeStep::Yield),
+            Err(error) => return Err(error.into()),
+        };
         self.complete = true;
         Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress(length) })
     }
@@ -222,31 +224,40 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for BufferedNaturalDecodeCurs
 
 /// 🧺️ Builds the buffered controlled owner for explicit cold tool construction.
 pub fn build_buffered_natural_decode<T: Send + 'static>(bytes: Vec<u8>, contract: semio_framework::ToolExecutionContract, decode: fn(&[u8]) -> Result<T, MediaError>) -> NaturalFileDecodeOwner<T> {
-    buffered_natural_owner(bytes, contract, BufferedNaturalDecoder::Plain(decode))
+
+    NaturalFileDecodeOwner::Controlled(Box::new(BufferedNaturalDecodeCursor { bytes: Some(bytes), decode: BufferedNaturalDecoder::Plain(decode), retirement: None, maximum_work_units_per_step: contract.max_work_units_per_step as usize, offset: 0, complete: false, closing: false }))
 }
 
-fn buffered_natural_owner<T: Send + 'static>(bytes: Vec<u8>, contract: semio_framework::ToolExecutionContract, decode: BufferedNaturalDecoder<T>) -> NaturalFileDecodeOwner<T> {
-    NaturalFileDecodeOwner::Controlled(Box::new(BufferedNaturalDecodeCursor { bytes: Some(bytes), decode, retirement: None, maximum_work_units_per_step: contract.max_work_units_per_step as usize, offset: 0, complete: false, closing: false }))
+/// 🛑️ Builds a buffered owner whose parser observes the original cancellation token.
+pub fn build_cancellable_buffered_natural_decode<T: Send + 'static>(bytes: Vec<u8>, contract: semio_framework::ToolExecutionContract, decode: fn(&[u8], &mut dyn FnMut() -> bool) -> Result<T, MediaError>) -> NaturalFileDecodeOwner<T> {
+    NaturalFileDecodeOwner::Controlled(Box::new(BufferedNaturalDecodeCursor { bytes: Some(bytes), decode: BufferedNaturalDecoder::Controlled(decode), retirement: None, maximum_work_units_per_step: contract.max_work_units_per_step as usize, offset: 0, complete: false, closing: false }))
+}
+
+/// 🛑️ Admits the original source for a cancellation-observing buffered parser.
+pub fn admit_cancellable_buffered_natural_decode<T: Send + 'static>(
+    bytes: &mut Option<Vec<u8>>, contract: semio_framework::ToolExecutionContract, decode: fn(&[u8], &mut dyn FnMut() -> bool) -> Result<T, MediaError>,
+    receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
+) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    use semio_framework_value::ValueRefusalKind;
+    if receiving.is_some() {
+        if bytes.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "natural-file source and decoder both occupied").into()); }
+        return Ok(true);
+    }
+    if bytes.is_none() { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "missing original natural-file bytes").into()); }
+    let capacity = size_of::<BufferedNaturalDecodeCursor<T>>();
+    let copy = capacity + size_of::<NaturalFileDecodeOwner<T>>();
+    let grant = context.retained_grant();
+    if context.should_yield() || context.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes { return Ok(false); }
+    let original = bytes.take().expect("original natural-file source is present");
+    *receiving = Some(build_cancellable_buffered_natural_decode(original, contract, decode));
+    context.consume_fuel(1);
+    context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
+    Ok(true)
 }
 
 /// 🧺️ Moves the original bytes into a buffered controlled decoder once the scheduler funds its frame.
 pub fn admit_buffered_natural_decode<T: Send + 'static>(
     bytes: &mut Option<Vec<u8>>, contract: semio_framework::ToolExecutionContract, decode: fn(&[u8]) -> Result<T, MediaError>,
-    receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
-) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-    admit_buffered_natural_owner(bytes, contract, BufferedNaturalDecoder::Plain(decode), receiving, context)
-}
-
-/// 🛑️ Gives a buffered parser the original cancellation token at each semantic checkpoint.
-pub fn admit_cancellable_buffered_natural_decode<T: Send + 'static>(
-    bytes: &mut Option<Vec<u8>>, contract: semio_framework::ToolExecutionContract, decode: fn(&[u8], &mut dyn FnMut() -> bool) -> Result<T, MediaError>,
-    receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
-) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-    admit_buffered_natural_owner(bytes, contract, BufferedNaturalDecoder::Cancellable(decode), receiving, context)
-}
-
-fn admit_buffered_natural_owner<T: Send + 'static>(
-    bytes: &mut Option<Vec<u8>>, contract: semio_framework::ToolExecutionContract, decode: BufferedNaturalDecoder<T>,
     receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
 ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     use semio_framework_value::ValueRefusalKind;
@@ -262,7 +273,7 @@ fn admit_buffered_natural_owner<T: Send + 'static>(
         return Ok(false);
     }
     let original = bytes.take().expect("original natural-file source is present");
-    *receiving = Some(buffered_natural_owner(original, contract, decode));
+    *receiving = Some(build_buffered_natural_decode(original, contract, decode));
     context.consume_fuel(1);
     context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
     Ok(true)

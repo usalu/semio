@@ -1,0 +1,9 @@
+# Natural IDF Save loss boundary
+
+The normal kept-document Save persists the authoritative Energy archive. The separate Save File command produces EnergyPlus IDF from the saved editor revision. Its natural encoder already refused unsupported central-air and mechanical-ventilation designs through the shared epJSON serializer. It previously discarded other conversion notices and silently omitted the stored model link, weather link or embedded EPW from the external IDF.
+
+The natural byte encoder now refuses linked or embedded state before constructing an EnergyPlus document. It also refuses accepted conversion notices before positional IDF serialization. The explicit Export Model path still returns its positive IDF output and authored warnings. The native JSON export round-trips the exact linked and embedded weather, and the natural file extension and format are unchanged. The guard deliberately favors a failed file export over an unannounced lossy Save File.
+
+The neutral fixture covers a plain model, dropped surface multiplier, linked weather and a selected portable EPW. SQLite independently agreed with all four outcomes and the Rust files parsed. The original source failed the new guard witness in `20270101T125037756Z-73478-mxr0ie`. The updated source passed 13 assertions in `20270101T125107095Z-74020-pgin2t`. The native law also checks the explicit writer against the real multiplier notice and reopens native JSON for both weather cases. That law and the real browser download boundary still await native admission. All added paths fit the 256-character policy.
+
+The current media adapter emits a generic localized Save failure to the user. The native loss reasons include English and German guidance. A structured reason requires the media result owner to preserve the refusal code and the shell to project it through the existing fault notice registry. [Source audit](natural-idf-save-loss-audit-20270101.md)

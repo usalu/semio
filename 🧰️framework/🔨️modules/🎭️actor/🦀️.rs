@@ -44,6 +44,7 @@ pub use shard_transport_and_kernel_types::{ActivationEvent, Kernel, KernelError,
 
 #[path = "🏛️kernel-core/🦀️.rs"]
 mod kernel_core;
+pub use kernel_core::OriginalActorCloseReadiness;
 
 #[path = "🌿️kernel-extension-activation/🦀️.rs"]
 mod kernel_extension_activation;

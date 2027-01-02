@@ -33,6 +33,7 @@ import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../🧪️testin
 import {readCachingTestTableV1} from "../../../../../🗂️suites/🟦️.ts";
 import * as descriptor from "@semio-tech/framework-filesystem/observation/descriptor";
 import nativeCases from "./📁️.json" with {type:"json"};
+import {retryableDependencySyncErrorV1} from "../../🟦️.ts";
 const suite=readCachingTestTableV1().suites.find(row=>row.id==="bootstrap-dependency-store-producer");if(!suite)throw Error("Authored Source pair suite required");
 declareLibraryBuildTestEnvelopeV1({suite:suite.id,maximumElapsedMilliseconds:suite.budgetMs});
 
@@ -76,8 +77,7 @@ test("neutral native link size equals public target UTF8 bytes",()=>withBuildTes
 }),suite.budgetMs);
 
 
-test("binding recapture admits one pre-effect descriptor refusal only",async()=>{
- const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("retry.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find((n):n is ts.FunctionDeclaration=>ts.isFunctionDeclaration(n)&&n.name?.text==="retryJavascriptDependencyBindingV1");if(!node)throw Error("Binding retry owner missing");
- const code=ts.transpileModule(node.getText(tree).replace(/^export /u,"")+";return retryJavascriptDependencyBindingV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,retry=new Function("artifactRelativeRefusalV1",code)((error:Error)=>error.message),rows=JSON.parse(readFileSync(new URL("./🔁️.json",import.meta.url),"utf8")),db=new Database(":memory:");
- try{for(const row of rows){let calls=0,effects=0,unresolved=false,success=false;try{await retry(async(mark:()=>void)=>{calls++;if(row.mutated){mark();effects++;}if(calls===1||row.repeat)throw row.aggregate?new AggregateError([Error(row.error)],row.error):Error(row.error);return 1;},()=>{unresolved=true;});success=true;}catch{}const oracle=db.query("select case when ?1=0 and ?2=0 and ?3 in ('Current exact relative path descriptor changed','Current exact Windows relative path descriptor changed') then 2 else 1 end attempts").get(row.mutated?1:0,row.aggregate?1:0,row.error) as {attempts:number};expect(calls,row.id).toBe(row.attempts);expect(calls,row.id).toBe(oracle.attempts);expect(success,row.id).toBe(row.success);expect(unresolved,row.id).toBe(row.mutated);expect(effects,row.id).toBe(row.mutated?1:0);}}finally{db.close();}
+test("a failed synchronization runs again only for its own refusal before an effect",()=>{
+ const rows=JSON.parse(readFileSync(new URL("./🔁️.json",import.meta.url),"utf8")),db=new Database(":memory:");
+ try{for(const row of rows){let calls=0,effects=0,success=false;for(let attempt=0;;attempt++){calls++;if(row.mutated)effects++;if(calls>1&&!row.repeat){success=true;break;}const error=row.aggregate?new AggregateError([Error(row.error)],row.error):Error(row.error);if(!retryableDependencySyncErrorV1(error,{aborted:false,unresolved:row.mutated,attempt}))break;}const oracle=db.query("select case when ?1=0 and ?2=0 and ?3 in ('Current exact relative path descriptor changed','Current exact Windows relative path descriptor changed') then case when ?4=1 then 3 else 2 end else 1 end attempts").get(row.mutated?1:0,row.aggregate?1:0,row.error,row.repeat?1:0) as {attempts:number};expect(calls,row.id).toBe(row.attempts);expect(calls,row.id).toBe(oracle.attempts);expect(success,row.id).toBe(row.success);expect(effects,row.id).toBe(row.mutated?1:0);}}finally{db.close();}
 });

@@ -1,0 +1,16 @@
+{
+  "modelRuleCode": 37,
+  "reasonCode": 59,
+  "id": "modelPlantFluid",
+  "en": "Plant loop {0} has a pump fluid temperature outside the supported range",
+  "de": "Im Anlagenkreis {0} liegt die Pumpenfluidtemperatur außerhalb des unterstützten Bereichs",
+  "invalidTemperatures": [
+    -1,
+    101
+  ],
+  "validTemperatures": [
+    0,
+    60,
+    100
+  ]
+}

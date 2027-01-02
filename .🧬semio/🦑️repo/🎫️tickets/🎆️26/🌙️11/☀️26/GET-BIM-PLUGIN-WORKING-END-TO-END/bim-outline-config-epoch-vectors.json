@@ -1,0 +1,159 @@
+{
+  "schema": "outline-committed-config-epoch/v1",
+  "cases": [
+    {
+      "name": "first-plan",
+      "presented": [
+        "0000000000000001",
+        "0000000000000000"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000000"
+      ],
+      "live": [
+        "0000000000000001",
+        "0000000000000000"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "committed-a-b-a",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000003"
+      ],
+      "live": [
+        "0000000000000001",
+        "0000000000000003"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "changed-after-capture",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "live": [
+        "0000000000000001",
+        "0000000000000002"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "different-windows",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000002",
+        "0000000000000001"
+      ],
+      "live": [
+        "0000000000000002",
+        "0000000000000001"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "partition-replaced",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000002",
+        "0000000000000001"
+      ],
+      "live": [
+        "0000000000000002",
+        "0000000000000001"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "maximum-u64",
+      "presented": [
+        "ffffffffffffffff",
+        "ffffffffffffffff"
+      ],
+      "captured": [
+        "ffffffffffffffff",
+        "ffffffffffffffff"
+      ],
+      "live": [
+        "ffffffffffffffff",
+        "ffffffffffffffff"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "missing-capture",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": null,
+      "live": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing-live",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "live": null,
+      "accepted": false
+    },
+    {
+      "name": "same-id-remount-retains-partition-known-gap",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "live": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "same-generation-preview-known-gap",
+      "presented": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "captured": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "live": [
+        "0000000000000001",
+        "0000000000000001"
+      ],
+      "accepted": true
+    }
+  ]
+}

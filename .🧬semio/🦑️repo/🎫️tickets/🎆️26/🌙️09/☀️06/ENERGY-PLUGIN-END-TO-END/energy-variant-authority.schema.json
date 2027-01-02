@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "fields",
+    "cases"
+  ],
+  "properties": {
+    "fields": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "ticket",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "ticket": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+[
+  [
+    "🗃️state/mount-action-reservations.ts",
+    [
+      [
+        "type Entry = { done: Promise<void>; finish: () => void };",
+        "type Entry = { done: Promise<void>; finish: (confirmed: boolean) => void };"
+      ],
+      [
+        "  private readonly entries = new Map<string, Set<Entry>>();",
+        "  private readonly entries = new Map<string, Set<Entry>>();\n  private readonly unconfirmed = new Set<string>();"
+      ],
+      [
+        "    let rows = this.entries.get(id);",
+        "    if (this.unconfirmed.has(id)) return null;\n    let rows = this.entries.get(id);"
+      ],
+      [
+        "    const entry: Entry = { done, finish: () => { held.delete(entry); if (!held.size) this.entries.delete(id); resolve(); } };",
+        "    const entry: Entry = { done, finish: confirmed => {\n      if (!held.delete(entry)) return;\n      if (!confirmed) this.unconfirmed.add(id);\n      if (!held.size) this.entries.delete(id);\n      resolve();\n    } };"
+      ],
+      [
+        "    for (const rows of this.entries.values()) for (const entry of rows) entry.finish();",
+        "    for (const rows of this.entries.values()) for (const entry of rows) entry.finish(false);\n    this.unconfirmed.clear();"
+      ],
+      [
+        "    await Promise.all(Array.from(this.entries.get(key(mount)) ?? [], entry => entry.done));",
+        "    const id = key(mount);\n    await Promise.all(Array.from(this.entries.get(id) ?? [], entry => entry.done));\n    if (this.unconfirmed.has(id)) throw Error(\"Mount publication unconfirmed\");"
+      ],
+      [
+        "  private running = false;",
+        "  private running = false;\n  private publication: \"absent\" | \"pending\" | \"confirmed\" | \"unconfirmed\" = \"absent\";"
+      ],
+      [
+        "  constructor(private readonly owner: Owner, private readonly finish: () => void, private readonly wait: Wait<Owner, Operation>) {}",
+        "  constructor(private readonly owner: Owner, private readonly finish: (confirmed: boolean) => void, private readonly wait: Wait<Owner, Operation>) {}\n\n  /** 📰️ Retains the exact dispatched action until its renderer publication settles. */\n  holdPublication(owner: Owner): (confirmed: boolean) => void {\n    if (owner !== this.owner || this.state !== \"admitted\" || this.publication !== \"absent\") throw Error(\"Mount publication mismatch\");\n    this.publication = \"pending\";\n    return confirmed => {\n      if (this.publication !== \"pending\") return;\n      this.publication = confirmed ? \"confirmed\" : \"unconfirmed\";\n      this.finishWhenSettled();\n    };\n  }\n\n  private finishWhenSettled(): void {\n    if (this.state === \"done\" && this.publication !== \"pending\") this.finish(this.publication !== \"unconfirmed\");\n  }"
+      ],
+      [
+        "this.state = 'done'; this.finish();\n  }",
+        "this.state = 'done'; this.finishWhenSettled();\n  }"
+      ],
+      [
+        "this.state = 'done'; this.finish(); }",
+        "this.state = 'done'; this.finishWhenSettled(); }"
+      ]
+    ]
+  ],
+  [
+    "🎯️action-dispatch/🟦️.ts",
+    [
+      [
+        "    const child = raw.publicationReceipt ? session.child : null;\n    try {\n      const result",
+        "    const child = raw.publicationReceipt ? session.child : null;\n    let mountPublication: ((confirmed: boolean) => void) | undefined;\n    let publicationTransferred = false;\n    let safelyRejected = false;\n    try {\n      if (tracked && raw.publicationReceipt) {\n        const reservation = session.mountActionReservation(request);\n        if (!reservation) throw new Error(\"Mount publication owner unavailable\");\n        mountPublication = reservation.holdPublication(request);\n      }\n      const result"
+      ],
+      [
+        "        if (result.outcome !== \"rejected\" || result.reason === undefined || result.mutationCount !== 0 || result.commit !== null || result.started !== undefined || result.hostEffects.length !== 0 || result.historyPatches.length !== 0) session.mutationBarrier.invalidate();",
+        "        safelyRejected = result.outcome === \"rejected\" && result.reason !== undefined && result.mutationCount === 0 && result.commit === null && result.started === undefined && result.hostEffects.length === 0 && result.historyPatches.length === 0;\n        if (!safelyRejected) session.mutationBarrier.invalidate();"
+      ],
+      [
+        "          else session.publicationReceipts.begin(child, raw, clientInstanceId, publication);",
+        "          else {\n            const finishMount = mountPublication;\n            const receiptHold = finishMount ? {\n              ...publication,\n              finish: (confirmed: boolean) => {\n                try { publication.finish(confirmed); } finally { finishMount(confirmed); }\n              },\n            } : publication;\n            try {\n              session.publicationReceipts.begin(child, raw, clientInstanceId, receiptHold);\n              publicationTransferred = true;\n            } catch (error) {\n              receiptHold.finish(false);\n              throw error;\n            }\n          }"
+      ],
+      [
+        "    } finally {\n      if (tracked) this.session.finishMountDispatch(request);",
+        "    } finally {\n      if (!publicationTransferred) mountPublication?.(safelyRejected);\n      if (tracked) this.session.finishMountDispatch(request);"
+      ]
+    ]
+  ]
+]

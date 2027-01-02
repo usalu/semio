@@ -1,0 +1,104 @@
+[
+  {
+    "items": [
+      {
+        "id": "erase",
+        "intent": "delete",
+        "action": "remove",
+        "args": {
+          "ids": [
+            "a"
+          ]
+        }
+      }
+    ],
+    "action": "remove"
+  },
+  {
+    "items": [
+      {
+        "id": "erase",
+        "action": "remove",
+        "destructive": true
+      }
+    ],
+    "action": null
+  },
+  {
+    "items": [
+      {
+        "id": "erase",
+        "intent": "delete",
+        "action": "remove",
+        "disabled": true
+      }
+    ],
+    "action": null
+  },
+  {
+    "items": [
+      {
+        "id": "a",
+        "intent": "delete",
+        "action": "one"
+      },
+      {
+        "id": "b",
+        "intent": "delete",
+        "action": "two"
+      }
+    ],
+    "action": null
+  },
+  {
+    "items": [
+      {
+        "id": "group",
+        "children": [
+          {
+            "id": "erase",
+            "intent": "delete",
+            "action": "remove"
+          }
+        ]
+      }
+    ],
+    "action": "remove"
+  },
+  {
+    "items": [
+      {
+        "id": "group",
+        "disabled": true,
+        "children": [
+          {
+            "id": "erase",
+            "intent": "delete",
+            "action": "remove"
+          }
+        ]
+      }
+    ],
+    "action": null
+  },
+  {
+    "items": [
+      {
+        "id": "erase",
+        "intent": "delete",
+        "separator": true,
+        "action": "remove"
+      }
+    ],
+    "action": null
+  },
+  {
+    "items": [
+      {
+        "id": "erase",
+        "intent": "delete"
+      }
+    ],
+    "action": null
+  }
+]

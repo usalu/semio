@@ -1,0 +1,4 @@
+import Parser from "web-tree-sitter";import{readFileSync}from"node:fs";
+await Parser.init();const p=new Parser();p.setLanguage(await Parser.Language.load(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm").replace(/^file:\/\//,"")));
+const s=readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs","utf8");
+const t=p.parse(s);for(const n of t.rootNode.namedChildren){if(n.type==="impl_item"&&n.text.startsWith("impl ProgramBridgeEntry")){const b=n.childForFieldName("body")!;for(let i=0;i<b.namedChildCount;i++){let x=b.namedChild(i)!;if(x.type==="attribute_item"&&x.text.includes("target_arch")&&x.text.includes("wasm32")&&!x.text.includes("not(")){let k=i+1;while(b.namedChild(k)?.type==="attribute_item")k++;const y=b.namedChild(k);if(y?.type==="function_item")console.log(x.startPosition.row+1,y.childForFieldName("name")?.text, y.endIndex-x.startIndex)}}}}

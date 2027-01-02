@@ -26,10 +26,11 @@ const onPath=(name:string,environment:Environment):string|undefined=>{
  return undefined;
 };
 
-/** 🧰️ The finders of the resolved tools of the allow-list: `wasm-opt` is the pinned Binaryen the checkout prepared (`preparedBinaryen`, checksum-verified against its receipt), `node` the first one on the PATH. */
+/** 🧰️ The finders of the resolved tools of the allow-list: `wasm-opt` is the pinned Binaryen the checkout prepared (`preparedBinaryen`, checksum-verified against its receipt), `wasm-bindgen` the one whose version is that of the lock files (`resolveWasmBindgenBin` refuses every other), `node` the first one on the PATH. */
 export function defaultCommandToolFindersV1(root:string,environment:Environment):Readonly<Record<string,OffloadToolFinderV1>>{
  return {
   "wasm-opt":async()=>{try{return (await import("../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts")).preparedBinaryen(root);}catch{return undefined;}},
+  "wasm-bindgen":async()=>{try{return (await import("../../../../../🏃️process/🕸️wasm/🔣️policy/🟦️.ts")).resolveWasmBindgenBin(root,environment);}catch{return undefined;}},
   node:()=>onPath(process.platform==="win32"?"node.exe":"node",environment),
  };
 }

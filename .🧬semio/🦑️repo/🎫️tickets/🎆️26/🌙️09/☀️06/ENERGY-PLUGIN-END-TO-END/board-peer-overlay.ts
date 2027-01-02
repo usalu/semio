@@ -1,0 +1,13 @@
+const base = import.meta.dir;
+let source = await Bun.file(base + "/pick-peer-overlay.ts").text();
+const insertion = `const boardPath="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/annotations.tsx";
+const peer=Bun.spawn(["repo","fleet","mesh","call","g1-m07","read","--json","--input="+JSON.stringify({paths:[boardPath]})],{stdout:"pipe",stderr:"pipe"});
+const data=await new Response(peer.stdout).text(); if(await peer.exited)throw Error(await new Response(peer.stderr).text()); const row=JSON.parse(data).result.rows[0]; const raw=Buffer.from(row.base64,"base64"); if(row.sha256!=="2a83c4428b97768675aab13405fe3dee3eb1501688739de88d13829d5660770b" || raw.length!==1479 || new Bun.CryptoHasher("sha256").update(raw).digest("hex")!==row.sha256)throw Error("Board source changed"); content.set(resolve(boardPath),raw.toString("utf8")); const boardRoot=resolve(boardPath,"../🟦️.tsx"); const rootText=await Bun.file(boardRoot).text(); if(new Bun.CryptoHasher("sha256").update(rootText).digest("hex")!=="2dea4851227c71af248c14a34124de96f9990ab217397ce2ed95dd925c33ed36") throw Error("Board root changed"); content.set(boardRoot,rootText.replaceAll("./annotations","./annotations.tsx"));
+`;
+source=source.replace("plugin({ name:",insertion+"plugin({ name:").replaceAll("pick-gate|surface-pick-binding","annotations|pick-gate|surface-pick-binding").replace("const p = resolve(args.resolveDir ?? dirname(args.importer), args.path); return content.has(p)","let p = resolve(args.resolveDir ?? dirname(args.importer), args.path); if(args.path.includes(\"annotations\")) { if(!p.endsWith(\".tsx\")) p += \".tsx\"; } return content.has(p)");
+source=source.replace("build.onLoad({filter: /annotations|","build.onLoad({filter: /💻️os\\/🔨️modules\\/.*Board2dHost\\/🟦️\\.tsx|annotations\\.tsx|");
+source=source.replace(" : undefined); }});"," : (() => { throw Error(\"unexpected onLoad: \"+args.path); })()); }});");
+source = source.replace("plugin({ name:", "const { realpathSync } = await import(\"node:fs\"); function canonical(p) { try { return realpathSync(p); } catch { return p; } } plugin({ name:").replaceAll("content.has(args.path)","content.has(canonical(args.path))").replaceAll("content.get(args.path)","content.get(canonical(args.path))");
+source=source.replace("import { plugin } from \"bun\";","const { plugin } = await import(\"bun\");").replace("import { resolve, dirname } from \"node:path\";","const { resolve, dirname } = await import(\"node:path\");");
+const output = new Bun.Transpiler({loader:"ts"}).transformSync(source);
+await new (Object.getPrototypeOf(async function(){}).constructor)(output)();

@@ -1,0 +1,23 @@
+{
+  "file": "index.html",
+  "tree": "build-abc",
+  "asset": "module.js",
+  "old": "old entry\n",
+  "next": "verified entry\n",
+  "assetText": "verified asset\n",
+  "edit": "a concurrent edit must survive\n",
+  "cases": [
+    {
+      "checkpoint": "before:index.html",
+      "changed": "index.html"
+    },
+    {
+      "checkpoint": "before:commit",
+      "changed": "index.html"
+    },
+    {
+      "checkpoint": "before:commit",
+      "changed": "build-abc/module.js"
+    }
+  ]
+}

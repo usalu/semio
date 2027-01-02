@@ -1,0 +1,265 @@
+//! 🔢️ Number facets of action arguments: the declared bounds, step and unit, the unit symbol and the bound refusal. See [`super`].
+
+use super::*;
+
+// #region 🛂️Manifest
+//#region 🔖️Manifest
+//#region 🔖️ActionArgFacets
+/// 💠️ The UI-contract number facets of one input — the single mapping every renderer of an [`ActionArgDef`] shares (the
+/// time-travel editor, both shells' staged dialog fields): its key range (a slider's or dial's travel; a stepper's, number
+/// field's or vector axis' hard bounds, an excluded bound being none since no key lands on it), the step, the look (`Dial`
+/// for a dial presentation) and axis, the stored and shown unit as symbols ([`action_arg_unit_symbol`]), the display factor
+/// and precision, the declared detents the detent law and the limits admit, and the hard limits of the schema with their
+/// refusals naming the bound in display units ("Must be greater than 0", "Darf höchstens 180 ° sein"). TypeScript twin:
+/// `actionArgNumberFacets`; fixture `🧫️fixtures/🧫️number-facets`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ActionArgNumberFacets {
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub step: Option<f64>,
+    pub appearance: semio_ui_contract::SliderAppearance,
+    pub scale: semio_ui_contract::UiNumberScale,
+    pub unit: Option<String>,
+    pub display_unit: Option<String>,
+    pub display_factor: Option<f64>,
+    pub precision: Option<u16>,
+    pub snaps: Vec<f64>,
+    pub limits: semio_ui_contract::UiNumberLimits,
+}
+
+/// 📏️ View-specific unit and multiplier for a numeric argument; the stored values remain unchanged.
+/// Schema: presentation.schema.json.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase")]
+pub struct ActionArgNumberPresentation {
+    pub display_unit: String,
+    pub display_factor: f64,
+}
+
+/// 📐️ Presentations keyed by the device-local unit preference.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase")]
+pub struct ActionArgNumberPresentations {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub si: Option<ActionArgNumberPresentation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub mm: Option<ActionArgNumberPresentation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub us: Option<ActionArgNumberPresentation>,
+}
+
+/// 🧭️ Selects a semantic quantity from a sibling string choice.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase")]
+pub struct ActionArgNumberPresentationsBy {
+    pub argument: String,
+    pub cases: Vec<ActionArgPresentationCase>,
+    pub alternatives: Vec<ActionArgPresentationAlternative>,
+}
+
+impl ActionArgNumberPresentationsBy {
+    /// 🔀️ The semantic quantity of one sibling choice.
+    pub fn case(&self, choice: &str) -> Option<&str> {
+        self.cases.iter().find(|case| case.choice == choice).map(|case| case.alternative.as_str())
+    }
+
+    /// 📐️ The presentations of one semantic quantity.
+    pub fn alternative(&self, id: &str) -> Option<&ActionArgNumberPresentations> {
+        self.alternatives.iter().find(|alternative| alternative.id == id).map(|alternative| &alternative.presentations)
+    }
+}
+
+/// 🎯️ The semantic quantity one sibling choice selects.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase")]
+pub struct ActionArgPresentationCase {
+    pub choice: String,
+    pub alternative: String,
+}
+
+/// 🧮️ The presentations of one semantic quantity.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase")]
+pub struct ActionArgPresentationAlternative {
+    pub id: String,
+    pub presentations: ActionArgNumberPresentations,
+}
+
+/// 🏷️ A selected presentation and its semantic alternative, absent for a static presentation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SelectedActionArgNumberPresentation<'a> {
+    pub alternative: Option<&'a str>,
+    pub presentation: &'a ActionArgNumberPresentation,
+}
+
+/// ✅️ Validates the cross-argument contract for discriminator-dependent presentations.
+pub fn validate_number_presentations_by(defs: &[ActionArgDef]) -> Result<(), &'static str> {
+    for def in defs {
+        validate_nested_number_presentations(&def.schema)?;
+        let Some(binding) = &def.number_presentations_by else { continue };
+        if def.number_presentations.is_some() || !matches!(def.schema, ArgSchema::Number { .. }) || binding.argument.is_empty() || binding.argument == def.id || binding.cases.is_empty() || binding.alternatives.is_empty() { return Err("invalid discriminator presentation"); }
+        let mut siblings = defs.iter().filter(|sibling| sibling.id == binding.argument);
+        let Some(sibling) = siblings.next() else { return Err("missing discriminator"); };
+        if siblings.next().is_some() { return Err("ambiguous discriminator"); }
+        let ArgSchema::String { options, option_source: None, .. } = &sibling.schema else { return Err("discriminator must be a closed string choice"); };
+        if options.is_empty() || options.len() != binding.cases.len() || options.iter().any(|option| option.value.is_empty() || binding.case(&option.value).is_none() || options.iter().filter(|other| other.value == option.value).count() != 1) { return Err("discriminator cases must match options"); }
+        if binding.cases.iter().any(|case| case.choice.is_empty() || case.alternative.is_empty() || binding.alternative(&case.alternative).is_none()) { return Err("invalid discriminator case"); }
+        if binding.alternatives.iter().enumerate().any(|(index, alternative)| alternative.id.is_empty() || binding.alternatives[..index].iter().any(|earlier| earlier.id == alternative.id) || ["si", "mm", "us"].into_iter().any(|system| alternative.presentations.select(system).is_none())) { return Err("invalid discriminator alternative"); }
+    }
+    Ok(())
+}
+
+fn validate_nested_number_presentations(schema: &ArgSchema) -> Result<(), &'static str> {
+    match schema {
+        ArgSchema::Object { fields } => validate_number_presentations_by(fields),
+        ArgSchema::Array { items, .. } => validate_nested_number_presentations(items),
+        _ => Ok(()),
+    }
+}
+
+impl ActionArgNumberPresentations {
+    /// 🔎️ Selects a valid presentation without changing the stored value.
+    pub fn select(&self, system: &str) -> Option<&ActionArgNumberPresentation> {
+        let value = match system { "si" => &self.si, "mm" => &self.mm, "us" => &self.us, _ => return None };
+        value.as_ref().filter(|value| !value.display_unit.is_empty() && value.display_factor.is_finite() && value.display_factor > 0.0)
+    }
+}
+
+impl ActionArgNumberFacets {
+    /// 🏷️ The unit a value shows with — the display unit, else the stored one.
+    pub fn shown_unit(&self) -> Option<&str> {
+        self.display_unit.as_deref().or(self.unit.as_deref())
+    }
+}
+
+/// 🔣️ The symbol a descriptor's unit name shows as (`deg` reads `°`, `percent` reads `%`); any other unit as written.
+pub fn action_arg_unit_symbol(unit: &str) -> String {
+    match unit {
+        "deg" | "degree" | "degrees" => "°".to_string(),
+        "percent" => "%".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// 🚧️ The refusal of a typed value crossing a hard bound, `{bound}` naming it — framework copy, EN and DE, no default.
+fn action_arg_bound_refusal(below: bool, exclusive: bool, locale: Locale) -> &'static str {
+    match (locale, below, exclusive) {
+        (Locale::En, true, false) => "Must be at least {bound}",
+        (Locale::En, true, true) => "Must be greater than {bound}",
+        (Locale::En, false, false) => "Must be at most {bound}",
+        (Locale::En, false, true) => "Must be less than {bound}",
+        (Locale::De, true, false) => "Muss mindestens {bound} sein",
+        (Locale::De, true, true) => "Muss größer als {bound} sein",
+        (Locale::De, false, false) => "Darf höchstens {bound} sein",
+        (Locale::De, false, true) => "Muss kleiner als {bound} sein",
+    }
+}
+
+impl ActionArgDef {
+    /// 📐️ Selects the declared unit only for numeric and vector arguments.
+    pub fn number_presentation(&self, system: &str) -> Option<&ActionArgNumberPresentation> {
+        if self.number_presentations_by.is_some() || !matches!(&self.schema, ArgSchema::Number { .. } | ArgSchema::Vector { .. }) { return None; }
+        self.number_presentations.as_ref()?.select(system)
+    }
+
+    /// 📏️ Derives localized facets for the chosen unit preference.
+    pub fn number_facets_for_unit_system(&self, locale: Locale, system: &str) -> Option<ActionArgNumberFacets> {
+        self.number_facets_for_effective_args(locale, system, &DslValue::Null)
+    }
+
+    /// 🧭️ Selects a valid static or discriminator-dependent unit without changing its stored value.
+    pub fn select_number_presentation<'a>(&'a self, system: &str, effective: &DslValue) -> Option<SelectedActionArgNumberPresentation<'a>> {
+        if self.number_presentations.is_some() && self.number_presentations_by.is_some() { return None; }
+        if let Some(binding) = &self.number_presentations_by {
+            if !matches!(self.schema, ArgSchema::Number { .. }) || binding.argument.is_empty() || binding.argument == self.id { return None; }
+            let choice = effective.get(&binding.argument)?.as_str()?;
+            let alternative = binding.case(choice)?;
+            if alternative.is_empty() { return None; }
+            let variants = binding.alternative(alternative)?;
+            if ["si", "mm", "us"].into_iter().any(|key| variants.select(key).is_none()) { return None; }
+            return Some(SelectedActionArgNumberPresentation { alternative: Some(alternative), presentation: variants.select(system)? });
+        }
+        self.number_presentation(system).map(|presentation| SelectedActionArgNumberPresentation { alternative: None, presentation })
+    }
+
+    /// 📏️ Resolves effective values before deriving facets and localized bound refusals.
+    pub fn number_facets_for_effective_args(&self, locale: Locale, system: &str, effective: &DslValue) -> Option<ActionArgNumberFacets> {
+        if self.number_presentations.is_some() || self.number_presentations_by.is_some() {
+            let selected = self.select_number_presentation(system, effective)?;
+            self.number_facets_with_presentation(locale, Some(selected.presentation))
+        } else {
+            self.number_facets_with_presentation(locale, None)
+        }
+    }
+
+    /// 🎛️ The [`ActionArgNumberFacets`] of the control [`Self::control`] derives, its refusals in `locale` — `None` unless
+    /// the input is a number field, stepper, slider, dial or vector.
+    pub fn number_facets(&self, locale: Locale) -> Option<ActionArgNumberFacets> {
+        if self.number_presentations_by.is_some() { return None; }
+        self.number_facets_with_presentation(locale, None)
+    }
+
+    /// 📏️ Derives facets with a valid view-specific unit before formatting bound refusals.
+    pub fn number_facets_with_presentation(&self, locale: Locale, presentation: Option<&ActionArgNumberPresentation>) -> Option<ActionArgNumberFacets> {
+        use semio_ui_contract::{SliderAppearance, UiNumberBound, UiNumberLimits, UiNumberScale};
+        let (hard_min, hard_max, min_exclusive, max_exclusive) = match &self.schema {
+            ArgSchema::Number { min, max, min_exclusive, max_exclusive, .. } => (*min, *max, *min_exclusive, *max_exclusive),
+            ArgSchema::Vector { min, max, .. } => (*min, *max, false, false),
+            _ => return None,
+        };
+        let number = |min: Option<f64>, max: Option<f64>, step: Option<f64>, unit: Option<String>, precision: Option<u32>, display_unit: Option<String>, display_factor: Option<f64>, snaps: Vec<f64>| ActionArgNumberFacets {
+            min,
+            max,
+            step: step.filter(|step| step.is_finite() && *step > 0.0),
+            unit: unit.as_deref().map(action_arg_unit_symbol),
+            display_unit: display_unit.as_deref().map(action_arg_unit_symbol),
+            display_factor,
+            precision: precision.map(|precision| u16::try_from(precision).unwrap_or(u16::MAX).min(semio_ui_contract::UI_NUMBER_PRECISION_MAX)),
+            snaps,
+            ..ActionArgNumberFacets::default()
+        };
+        let key = |bound: Option<f64>, excluded: bool| bound.filter(|_| !excluded);
+        let mut facets = match self.control() {
+            ActionArgControl::Slider { min, max, step, unit, precision, display_unit, display_factor, snaps, scale, .. } => ActionArgNumberFacets { scale: if scale == Some(NumberScale::Log) { UiNumberScale::Log } else { UiNumberScale::Linear }, ..number(Some(min), Some(max), step, unit, precision, display_unit, display_factor, snaps) },
+            ActionArgControl::Dial { min, max, step, unit, precision, display_unit, display_factor, snaps, .. } => ActionArgNumberFacets { appearance: SliderAppearance::Dial, ..number(Some(min), Some(max), step, unit, precision, display_unit, display_factor, snaps) },
+            ActionArgControl::Stepper { min, max, step, unit, precision, display_unit, display_factor, snaps, .. } => number(key(min, min_exclusive), key(max, max_exclusive), step, unit, precision, display_unit, display_factor, snaps),
+            ActionArgControl::Number { min, max, step, unit, precision, display_unit, display_factor } => number(key(min, min_exclusive), key(max, max_exclusive), step, unit, precision, display_unit, display_factor, Vec::new()),
+            ActionArgControl::Vector { min, max, step, unit, precision, display_unit, display_factor, snaps, .. } => number(min, max, step, unit, precision, display_unit, display_factor, snaps),
+            _ => return None,
+        };
+        if let Some(presentation) = presentation.filter(|presentation| !presentation.display_unit.is_empty() && presentation.display_factor.is_finite() && presentation.display_factor > 0.0) {
+            facets.display_unit = Some(action_arg_unit_symbol(&presentation.display_unit));
+            facets.display_factor = Some(presentation.display_factor);
+        }
+        let shown_unit = facets.shown_unit().map(ToOwned::to_owned);
+        let bound = |value: f64, exclusive: bool, below: bool| {
+            let text = semio_ui_contract::ui_number_display_text(value, facets.display_factor, None);
+            let text = shown_unit.as_ref().map_or_else(|| text.clone(), |unit| format!("{text} {unit}"));
+            let refusal = action_arg_bound_refusal(below, exclusive, locale).replace("{bound}", &text);
+            UiNumberBound { value, exclusive, refusal: Some(semio_ui_contract::Label(semio_ui_contract::UiText::clipped(&refusal))) }
+        };
+        let limits = UiNumberLimits { min: hard_min.map(|value| bound(value, min_exclusive, true)), max: hard_max.map(|value| bound(value, max_exclusive, false)) };
+        let (low, high) = (facets.min.unwrap_or(f64::NEG_INFINITY), facets.max.unwrap_or(f64::INFINITY));
+        let mut previous = f64::NEG_INFINITY;
+        facets.snaps.retain(|&snap| {
+            let kept = snap.is_finite() && snap > previous && (low..=high).contains(&snap) && limits.crossed(snap).is_none();
+            if kept {
+                previous = snap;
+            }
+            kept
+        });
+        facets.limits = limits;
+        Some(facets)
+    }
+}
+//#endregion 🔖️ActionArgFacets
+//#endregion 🔖️Manifest
+// #endregion 🛂️Manifest

@@ -258,3 +258,20 @@ fn full_parse_uses_the_same_header_and_refuses_deeply_nested_values() {
     let text = format!("{}DATA;{nested}", &FIXTURE[..end]);
     assert!(parse_part21(&text).is_err());
 }
+
+#[test]
+fn real_conversion_bounds_padding_and_preserves_binary64() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("real-conversion-cases.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let value = Part21Decimal {
+            coefficient: case["coefficient"].as_str().unwrap().into(),
+            scale: u32::try_from(case["scale"].as_u64().unwrap()).unwrap(),
+            exponent: case["exponent"].as_i64().map(|exponent| i32::try_from(exponent).unwrap()),
+            negative: case["negative"].as_bool().unwrap(),
+        };
+        let expected = case["expected"].as_str().map(|text| {
+            if text == "Infinity" { f64::INFINITY } else { text.parse::<f64>().unwrap() }
+        });
+        assert_eq!(value.to_f64().map(f64::to_bits), expected.map(f64::to_bits), "{}", case["id"]);
+    }
+}

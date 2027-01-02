@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "path": "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪆️embedded-mount/🟦️.ts",
+      "normalized": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪆️embedded-mount/🟦️.ts",
+      "valid": true
+    },
+    {
+      "path": "./tests/a.ts",
+      "normalized": "tests/a.ts",
+      "valid": true
+    },
+    {
+      "path": "././tests/🟦️.ts",
+      "normalized": "tests/🟦️.ts",
+      "valid": true
+    },
+    {
+      "path": "tests/a.ts",
+      "normalized": "tests/a.ts",
+      "valid": true
+    },
+    {
+      "path": "./../outside.ts",
+      "normalized": "../outside.ts",
+      "valid": false
+    },
+    {
+      "path": "./",
+      "normalized": "",
+      "valid": false
+    },
+    {
+      "path": "/absolute.ts",
+      "normalized": "/absolute.ts",
+      "valid": false
+    }
+  ]
+}

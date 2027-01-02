@@ -8,6 +8,10 @@ use ui_scene::math::{Mesh3dFault, Mesh3dOwnershipStep};
 mod loans;
 pub use loans::*;
 
+#[path = "source-lease.rs"]
+mod source_lease;
+pub use source_lease::OriginalUiNativeResourcesLease;
+
 pub const UI_NATIVE_RESOURCE_CAPACITY: usize = ui_scene::math::MESH3D_AUTHORITY_CAPACITY;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,30 +47,35 @@ impl UiNativeResources {
     pub fn row(&self, index: usize) -> Option<&UiNativeMeshResource> { self.rows.get(index) }
 
     pub fn admission_demands(&self) -> Result<RetirementDemand, UiNativeResourceFailure> {
-        Ok(RetirementDemand { capacity_bytes: if self.rows.has_reserved_slot() { 0 } else { self.rows.next_allocation_bytes().map_err(UiNativeResourceFailure::Storage)? }, depth: 1, ..Default::default() })
+        if self.rows.has_reserved_slot() {
+            Ok(RetirementDemand { copy_bytes: std::mem::size_of::<Option<UiNativeMeshResource>>() + 2 * std::mem::size_of::<UiNativeMeshResource>() + std::mem::size_of::<usize>(), depth: self.rows.next_push_depth_demand().map_err(UiNativeResourceFailure::Storage)?, ..Default::default() })
+        } else {
+            Ok(RetirementDemand { copy_bytes: self.rows.next_reserve_copy_byte_demand().map_err(UiNativeResourceFailure::Storage)?, capacity_bytes: self.rows.next_allocation_bytes().map_err(UiNativeResourceFailure::Storage)?, depth: self.rows.next_reserve_depth_demand().map_err(UiNativeResourceFailure::Storage)?, ..Default::default() })
+        }
     }
 
     pub fn admit_row(&mut self, source: &mut Option<UiNativeMeshResource>, grant: RetainedCloneGrant) -> Result<Mesh3dOwnershipStep, UiNativeResourceFailure> {
         if source.is_none() { return Ok(Mesh3dOwnershipStep { complete: true, ..Default::default() }); }
         if self.rows.len() == UI_NATIVE_RESOURCE_CAPACITY { return Err(UiNativeResourceFailure::Mesh(Mesh3dFault::ItemCapacity)); }
-        if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(Mesh3dOwnershipStep::default()); }
+        let demand = self.admission_demands()?;
+        if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes { return Ok(Mesh3dOwnershipStep::default()); }
         if !self.rows.has_reserved_slot() {
             let bytes = self.rows.next_allocation_bytes().map_err(UiNativeResourceFailure::Storage)?;
             if grant.maximum_capacity_bytes < bytes { return Ok(Mesh3dOwnershipStep::default()); }
             let step = self.rows.try_reserve_one(grant.maximum_capacity_bytes).map_err(UiNativeResourceFailure::Allocation)?;
-            return Ok(Mesh3dOwnershipStep { progress: RetainedCloneProgress { copied_items: usize::from(step.progressed), retained_capacity_bytes: step.allocated_bytes, ..Default::default() }, ..Default::default() });
+            return Ok(Mesh3dOwnershipStep { progress: RetainedCloneProgress { copied_items: usize::from(step.progressed), copied_bytes: step.placed_bytes, retained_capacity_bytes: step.allocated_bytes, released_bytes: step.released_allocation_bytes }, ..Default::default() });
         }
         if let Err(original) = self.rows.try_push_reserved(source.take().unwrap()) {
             *source = Some(original);
             return Err(UiNativeResourceFailure::Mesh(Mesh3dFault::ItemCapacity));
         }
-        Ok(Mesh3dOwnershipStep { complete: true, progress: RetainedCloneProgress { copied_items: 1, ..Default::default() } })
+        Ok(Mesh3dOwnershipStep { complete: true, progress: RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() } })
     }
 
     pub fn close_demands(&self, work: usize) -> Result<RetirementDemand, UiNativeResourceFailure> {
         if let Some(row) = self.rows.len().checked_sub(1).and_then(|index| self.rows.get(index)) {
             if !row.owner.terminal_is_empty() { return row.owner.close_demands(work).map_err(UiNativeResourceFailure::Mesh); }
-            return Ok(RetirementDemand { depth: self.rows.next_pop_depth_demand().map_err(UiNativeResourceFailure::Storage)?, ..Default::default() });
+            return Ok(RetirementDemand { copy_bytes: std::mem::size_of::<Option<UiNativeMeshResource>>() + std::mem::size_of::<UiNativeMeshResource>() + std::mem::size_of::<usize>(), depth: self.rows.next_pop_depth_demand().map_err(UiNativeResourceFailure::Storage)?, ..Default::default() });
         }
         Ok(RetirementDemand { copy_bytes:self.rows.next_release_copy_byte_demand().map_err(UiNativeResourceFailure::Storage)?,release_bytes:self.rows.next_release_allocation_bytes().map_err(UiNativeResourceFailure::Storage)?, depth: self.rows.next_release_depth_demand().map_err(UiNativeResourceFailure::Storage)?, ..Default::default() })
     }
@@ -75,15 +84,15 @@ impl UiNativeResources {
         if self.terminal_is_empty() { return Ok(Mesh3dOwnershipStep { complete: true, ..Default::default() }); }
         if let Some(row) = self.rows.last_mut() {
             if !row.owner.terminal_is_empty() { let mut step = row.owner.close_step(grant).map_err(UiNativeResourceFailure::Mesh)?; step.complete = false; return Ok(step); }
-            let depth = self.rows.next_pop_depth_demand().map_err(UiNativeResourceFailure::Storage)?;
-            if grant.maximum_items == 0 || grant.maximum_depth < depth { return Ok(Mesh3dOwnershipStep::default()); }
+            let demand = self.close_demands(grant.maximum_copy_bytes)?;
+            if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes { return Ok(Mesh3dOwnershipStep::default()); }
             self.rows.pop();
-            return Ok(Mesh3dOwnershipStep { progress: RetainedCloneProgress { copied_items: 1, ..Default::default() }, ..Default::default() });
+            return Ok(Mesh3dOwnershipStep { progress: RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }, ..Default::default() });
         }
         let demand = self.close_demands(grant.maximum_copy_bytes)?;
-        if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_release_bytes < demand.release_bytes { return Ok(Mesh3dOwnershipStep::default()); }
+        if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_release_bytes < demand.release_bytes { return Ok(Mesh3dOwnershipStep::default()); }
         let step = self.rows.release_empty_page_leased(grant.maximum_release_bytes).map_err(UiNativeResourceFailure::Storage)?;
-        Ok(Mesh3dOwnershipStep { complete: self.terminal_is_empty(), progress: RetainedCloneProgress { copied_items: usize::from(step.progressed), released_bytes: step.released_allocation_bytes, ..Default::default() } })
+        Ok(Mesh3dOwnershipStep { complete: self.terminal_is_empty(), progress: RetainedCloneProgress { copied_items: usize::from(step.progressed), copied_bytes: step.placed_bytes, released_bytes: step.released_allocation_bytes, ..Default::default() } })
     }
 
     pub fn close_step_on_original(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> {

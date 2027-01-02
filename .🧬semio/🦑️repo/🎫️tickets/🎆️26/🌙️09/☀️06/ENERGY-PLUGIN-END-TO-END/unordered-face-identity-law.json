@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "surfaces ascending",
+      "surfaces": [
+        30,
+        31
+      ],
+      "windows": [],
+      "expectedSurfaces": [
+        30,
+        31
+      ],
+      "expectedWindows": []
+    },
+    {
+      "name": "surfaces reversed",
+      "surfaces": [
+        31,
+        30
+      ],
+      "windows": [],
+      "expectedSurfaces": [
+        30,
+        31
+      ],
+      "expectedWindows": []
+    },
+    {
+      "name": "windows ascending",
+      "surfaces": [
+        30
+      ],
+      "windows": [
+        41,
+        42
+      ],
+      "expectedSurfaces": [
+        30
+      ],
+      "expectedWindows": [
+        41,
+        42
+      ]
+    },
+    {
+      "name": "windows reversed",
+      "surfaces": [
+        30
+      ],
+      "windows": [
+        42,
+        41
+      ],
+      "expectedSurfaces": [
+        30
+      ],
+      "expectedWindows": [
+        41,
+        42
+      ]
+    }
+  ]
+}

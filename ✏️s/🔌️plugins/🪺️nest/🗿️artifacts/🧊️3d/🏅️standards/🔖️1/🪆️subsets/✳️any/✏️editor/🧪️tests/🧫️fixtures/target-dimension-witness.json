@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "same axis changed", "kind": "box", "shape": "box", "field": "width", "expected": 5, "width": 8, "depth": 11, "height": 7, "desired": 4, "accepted": false},
+    {"name": "other axis changed", "kind": "box", "shape": "box", "field": "width", "expected": 5, "width": 5, "depth": 11, "height": 7, "desired": 4, "accepted": true},
+    {"name": "same result stale", "kind": "box", "shape": "box", "field": "width", "expected": 5, "width": 8, "depth": 11, "height": 7, "desired": 8, "accepted": false},
+    {"name": "same axis different shape", "kind": "cylinder", "shape": "box", "field": "height", "expected": 7, "radius": 5, "height": 7, "desired": 4, "accepted": false},
+    {"name": "cylinder other axis changed", "kind": "cylinder", "shape": "cylinder", "field": "height", "expected": 7, "radius": 9, "height": 7, "desired": 4, "accepted": true}
+  ]
+}

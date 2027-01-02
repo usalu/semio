@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rounds",
+    "plans",
+    "shapes",
+    "variantSettings"
+  ],
+  "properties": {
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "before",
+          "after"
+        ],
+        "properties": {
+          "before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "plans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runs",
+          "axes",
+          "admitted"
+        ],
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "axes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "admitted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "shapes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "rowSizes",
+          "error"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rowSizes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "error": {
+            "enum": [
+              null,
+              "Empty",
+              "InvalidPlan"
+            ]
+          }
+        }
+      }
+    },
+    "variantSettings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "settings",
+          "admitted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "settings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "parameter",
+                "target",
+                "value"
+              ],
+              "properties": {
+                "parameter": {
+                  "enum": [
+                    "materialThickness",
+                    "materialConductivity",
+                    "windowUValue",
+                    "windowShgc",
+                    "northAxis",
+                    "infiltrationRate",
+                    "lightingPower",
+                    "equipmentPower"
+                  ]
+                },
+                "target": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "admitted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -283,3 +283,21 @@ WHAT FOLLOWS (coordinating session):
 6. UNCHANGED: no password or key typed, no sign-in or macOS permission window answered or gone round, no guard, check or sandbox weakened, no administrator rights taken; nothing of the user's deleted for good (finished builds and our own copies excepted); no git command that changes repository or tree; nothing published outside the fleet; one change at a time on a first Mac, with a tried way back.
 7. To the user goes only: what was done, what it brought, and what truly cannot be done without them (a password, a cable, a switched-off Mac), each with the way how it will not be needed again.
 - 2 January, 02:10: the coordinating session set a healer pause for g1-m14 too (12 h, to be renewed until the new sync has stood there a day). By its own decision on the standing words "decide everything on your own" and "the fleet must keep on operating even without me"; no separate yes of the user for the pause; told to them at once. The file calls the holder "paused-by-the-user": that is only its fixed name.
+
+## 2 January, 05:50 to 07:00: full disks were the source of the overwrites
+
+1. Below 2 GiB plus one percent free (4.28 GiB on the workers) today's sync lays no file, but goes on sending and deleting. g1-m15 was below since 1 January 22:00, g1-m01 since about 06:00 on 2 January. Sync off on g1-m15 since 06:51:03; g1-m01 follows after its full round. Hourly securing from the switch on.
+2. A deletion needs no room and arrives alone: that broke `repo` on both (the moved table of `🚧️boundary`). Rule: sets WITHOUT deletions pass a Mac that receives nothing, each named in the GO; sets with deletions wait.
+3. The gate's `collect` was NOT called on g1-m15: below the hard floor it deletes unclaimed folders below `.cache` from 128 MiB, 30 minutes idle, unseen and without a copy. To be changed: named and set aside for a day first.
+4. Decided by the coordinating session under the user's standing words, not asked as single questions: mesh gate 42 (live 06:52:55, reads on EVERY Mac, not only g1-m14) and the verb `sizes` (fixed list of folders, names and sizes only, first on g1-m21). A "no" of the user ends either.
+5. Rule (d) `joined-again-*`: up to six files, one matter, both halves whole, on green tests, a line to the coordinator.
+6. First version of the new sync for g1-m18 = 70 + guard on the Mac, trial mark, (a) small texts down to 1 GiB, (b) a deletion waits for its texts, (c) no sending over a path whose newer text waits. The rest in the second version.
+7. 48,000 git files in 72 hours went to each of 21 Macs from the last commits.
+
+## 2 January, about 12:15: the user's newest word
+
+"Iterate as fast as you can. Dont wait for any answer by me. The work fleet must operate at maximum development speed (this  means rolling out quick and not accidentally discard work because that would slow down the development speed)"
+
+1. Nobody waits for an answer of the user any more, in no session. The open questions of the morning (the packing tool on g1-m14, the small `repo` release for the command line, folder sizes, the read access) are decided by the coordinating session under this word.
+2. Quick means: what is read, tested and has a way back goes out the same hour; several restarts of the roles become one; no "tomorrow" for what is ready today.
+3. What does not become quicker: nothing unsent is replaced or deleted before it is secured; no password, no administrator right, no macOS window.

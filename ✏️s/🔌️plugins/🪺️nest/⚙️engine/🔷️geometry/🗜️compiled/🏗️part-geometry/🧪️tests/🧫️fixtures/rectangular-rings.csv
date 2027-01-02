@@ -1,0 +1,4 @@
+width,height,hole_width,hole_height,clockwise,holes_in_polygon,area,perimeter,polygon_edges
+100,80,20,10,true,true,7800,420,8
+40,30,4,6,false,false,1176,160,4
+60,49,11,13,true,false,2797,266,4

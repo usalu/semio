@@ -37,7 +37,6 @@ pub use semio_s_artifact_nest_2d_editor_model::{operations, panels};
 pub mod exchange;
 #[path = "🧾️command-enum/🦀️.rs"]
 mod command_enum;
-pub use semio_s_artifact_nest_2d_run::curve_fill_source as curve_seed;
 #[path = "🧭️dispatch/🦀️.rs"]
 mod dispatch_commands;
 #[path = "🚀️editor-assembly/🦀️.rs"]

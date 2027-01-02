@@ -1,0 +1,74 @@
+[
+  {
+    "name": "current",
+    "expected": "Run: 42 · Generation: 2",
+    "observed": "Run: 42 · Generation: 2",
+    "state": "Finalized",
+    "heating": "Heating: 321.005 kWh",
+    "cooling": "Cooling: 71.100 kWh",
+    "outside": "",
+    "flat": false,
+    "accepted": {
+      "heating": 321.005,
+      "cooling": 71.1
+    }
+  },
+  {
+    "name": "older generation",
+    "expected": "Run: 42 · Generation: 2",
+    "observed": "Run: 42 · Generation: 1",
+    "state": "Finalized",
+    "heating": "Heating: 321.005 kWh",
+    "cooling": "Cooling: 71.100 kWh",
+    "outside": "",
+    "flat": false,
+    "accepted": null
+  },
+  {
+    "name": "outside the run",
+    "expected": "Run: 42 · Generation: 2",
+    "observed": "Run: 42 · Generation: 2",
+    "state": "Finalized",
+    "heating": "",
+    "cooling": "",
+    "outside": "Heating: 321.005 kWh Cooling: 71.100 kWh",
+    "flat": false,
+    "accepted": null
+  },
+  {
+    "name": "still running",
+    "expected": "Run: 42 · Generation: 2",
+    "observed": "Run: 42 · Generation: 2",
+    "state": "Running",
+    "heating": "Heating: 321.005 kWh",
+    "cooling": "Cooling: 71.100 kWh",
+    "outside": "",
+    "flat": false,
+    "accepted": null
+  },
+  {
+    "name": "pending meter",
+    "expected": "Run: 42 · Generation: 2",
+    "observed": "Run: 42 · Generation: 2",
+    "state": "Finalized",
+    "heating": "Heating: Pending",
+    "cooling": "Cooling: 71.100 kWh",
+    "outside": "",
+    "flat": false,
+    "accepted": null
+  },
+  {
+    "name": "localized and flattened",
+    "expected": "Lauf: 18446744073709551615 · Generation: 0",
+    "observed": "Lauf: 18446744073709551615 · Generation: 0",
+    "state": "Abgeschlossen",
+    "heating": "Heizen: 355,015 kWh",
+    "cooling": "Kühlen: 75.000 kWh",
+    "outside": "",
+    "flat": true,
+    "accepted": {
+      "heating": 355.015,
+      "cooling": 75
+    }
+  }
+]

@@ -1,0 +1,8 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {Database} from "bun:sqlite";
+const gen=join(import.meta.dirname,"🗑️generated"),candidate=JSON.parse(readFileSync(join(gen,"bim-candidate-source-1625.json"),"utf8")),path="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces";
+const load=(name:string,hash:string)=>{const b=readFileSync(join(candidate.root,path,name));expect(Bun.SHA256.hash(b,"hex")).toBe(hash);return b.toString()};
+test("paid refresh changes roster without invalidating the lease source",()=>{const owner=load("🦀️.rs","370360deea3be8a6312fbf846cd7de18b3b39e4792ed2e5f21ea1a7b6e9ec36e"),native=load("native.rs","809294cb5153edeaf754827f2a194891286279a0fcdb264ea41c8bb434627a4e"),lease=load("lease.rs","732e915bbd74b9298354976abb475264bb607c752889f16b724a35f67b6331c7");expect(lease).toContain("self.version=contexts.version");expect(owner).toContain("lease.context_version!=self.version");expect(native).toContain("registry.view_state.replace(next)");expect(native).toContain(".view_state.replace(next)");expect(native).toContain("registry.slots[self.slot].take()");expect(native).not.toContain("registry.version");expect(native).not.toContain("registry.leases_exhausted");});
+test("independent model shows unchanged version accepts obsolete lease after roster replacement",()=>{const db=new Database();const q=db.query("select (?1 = ?2 and ?3 = ?4 and ?5 = ?6 and ?7 = 0) as accepted");expect((q.get(10,10,5,5,2,2,0) as any).accepted).toBe(1);expect((q.get(10,11,5,5,2,2,0) as any).accepted).toBe(0);expect((q.get(10,10,5,5,2,2,1) as any).accepted).toBe(0);db.close()});

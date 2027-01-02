@@ -1,0 +1,6 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+const dir=new URL("./🗑️generated/bim-sheet-live-window-lender-stage/",import.meta.url);
+test("source-bound lender borrows from the registry and remains disabled",()=>{const r=JSON.parse(readFileSync(new URL("review.json",dir),"utf8"));expect(r.baseReviewSha256).toBe("190ec4fe1fb707b731c94da77c19f50ced427edaa92afb13494e9b7d581339ad");expect(r.changes).toHaveLength(1);const row=r.changes[0],source=readFileSync(new URL(row.after,dir));expect(Bun.SHA256.hash(source,"hex")).toBe(row.after);for(const token of ["LIVE_TYPED_JOB_WINDOW_LEND_ENABLED: bool = false", "lend_typed_job_window", "self.borrow(snapshot.window_kind_id(), snapshot.window_id())?", "reference_window_snapshot_is_current(snapshot, Some(&live))", "for<'a> FnOnce(&WindowConfigBorrow<'a>) -> R", "then(|| read(&live))"])expect(source.toString()).toContain(token)});
+test("exact current authority agrees with independent SQLite conjunction",()=>{const db=new Database(),q=db.query("select (?1 and ?2 and ?3 and ?4 and ?5 and ?6) as ok");const rows=[[1,1,1,1,1,1],...[0,1,2,3,4,5].map(i=>[1,1,1,1,1,1].map((x,j)=>i===j?0:x))];for(const row of rows)expect(Boolean((q.get(...row) as any).ok)).toBe(row.every(Boolean));db.close()});

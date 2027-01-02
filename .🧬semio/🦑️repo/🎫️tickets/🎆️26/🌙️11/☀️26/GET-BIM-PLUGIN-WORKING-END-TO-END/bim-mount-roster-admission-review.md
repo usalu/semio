@@ -1,0 +1,9 @@
+# Worker mount roster admission stage
+
+The pinned frozen Worker stage receives roster snapshots through `browser-actor-view-state`, which writes `state.browserActorViewState` and invokes `refreshHostView()`. This snapshot and a Shell mount notification have no shared roster revision or atomic ordering. A missing ID or different kind can therefore be a stale snapshot; neither proves that the requesting activation is the wrong owner. A matching snapshot also does not prove that the window has not just closed.
+
+`bim-stage-mount-roster.ts` creates an additive stage in `🗑️generated/bim-mount-roster-stage` from the exact pinned frozen Worker review. It adds a source-level admission classifier before binding the receiver: an absent or different-kind roster entry is `roster-not-ready` (retryable); a retired activation is `owner-retired`; a kind absent from the activation's immutable surface set is `kind-invalid`. Close does not depend on the asynchronous roster. The stage still performs the existing receiver's session and sequencing checks.
+
+The route remains hard disabled. It currently swallows all receiver rejections, so no browser can distinguish or retry these outcomes yet. A typed, authenticated response and bounded retry or a shared ordered roster protocol remain required before enabling it. Matching roster alone is not a close fence. Paint/input identity, session binding, close settlement and guest publication fencing remain prerequisites. This stage does not wire or alter operation or settlement ownership.
+
+The test first failed because the staged review did not exist. After generation, the targeted Bun test passed 2 tests and 15 assertions, covering missing, old, updated, retired, invalid-kind and close cases against the staged source. It inspects the actual reservation insertion but does not execute the full Worker, browser bridge, or an independent third-party oracle. No live source changed.

@@ -1,0 +1,38 @@
+{
+  "batchId": 17,
+  "id": "exact-a",
+  "dependent": "exact-b",
+  "bytes": 3,
+  "messages": 1,
+  "cases": [
+    {
+      "name": "accepted",
+      "stages": [
+        {
+          "Applied": {
+            "outcome": "Accepted"
+          }
+        }
+      ],
+      "remaining": [
+        "exact-b"
+      ]
+    },
+    {
+      "name": "rejected",
+      "stages": [
+        {
+          "Applied": {
+            "outcome": {
+              "Rejected": {
+                "reason": "denied",
+                "messages": []
+              }
+            }
+          }
+        }
+      ],
+      "remaining": []
+    }
+  ]
+}

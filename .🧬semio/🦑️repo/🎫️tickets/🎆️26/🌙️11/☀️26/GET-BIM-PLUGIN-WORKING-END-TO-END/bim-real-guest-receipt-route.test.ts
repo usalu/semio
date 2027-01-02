@@ -1,0 +1,20 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+const gen=new URL("./🗑️generated/",import.meta.url),base=JSON.parse(readFileSync(new URL("bim-candidate-source-1625.json",gen),"utf8"));
+const dir=new URL("bim-shell-persistence-ingress-stage/",gen),review=JSON.parse(readFileSync(new URL("review.json",dir),"utf8")),row=review.changes.find((x:any)=>x.path.includes("hub-port-and-document-backbone")),source=readFileSync(new URL(row.after,dir),"utf8");
+test("actual renderer callback consumes an encoded guest-format ACK and rejects stale routing",async()=>{
+ expect(Bun.SHA256.hash(source,"hex")).toBe(row.after);
+ const message=await import(base.root+"/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts"),binding=await import(base.root+"/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts");
+ const a=source.indexOf("send: message => {"),b=source.indexOf("\n      merge:",a);expect(a).toBeGreaterThan(0);expect(b).toBeGreaterThan(a);
+ const callback=source.slice(a,b).trim().replace(/,$/,""),js=new Bun.Transpiler({loader:"ts"}).transformSync("const value = ({"+callback+"});");
+ let live=true,posted=0,decoded=0;const worker={postMessage(){posted++}},workerRef={current:worker},entry={scope:undefined,clientInstanceId:"client",documentId:"doc",persistence:{writable:true,published:async()=>{}}};
+ const port=new Function("current","backboneWorkerRef","worker","documentBackboneEffectV1","entry","decodeBackboneMessage","GuestUnwrittenEditsV1","guestUnwrittenMutationIdsV1","encodeBackboneWorkerRequest","failDocumentBackbone","runtimeKey",js+";return value")(()=>live,workerRef,worker,(bytes:Uint8Array)=>{decoded++;return binding.documentBackboneEffectV1(bytes)},entry,message.decodeBackboneMessage,class{},()=>[],(x:any)=>x,()=>{},"doc");
+ const ack=message.encodeBackboneMessage({kind:"ack",opIds:["operation-1","operation-2"]});
+ expect(message.decodeBackboneMessage(ack)).toEqual({kind:"ack",opIds:["operation-1","operation-2"]});
+ port.send(ack);expect(decoded).toBe(1);expect(posted).toBe(0);
+ live=false;port.send(ack);expect(decoded).toBe(1);
+ live=true;workerRef.current={postMessage(){posted++}};port.send(ack);expect(decoded).toBe(1);expect(posted).toBe(0);
+});
+test("independent receipt identity oracle requires generation and sequence",()=>{const db=new Database();const q=db.query("select (?1=?2 and ?3=?4 and ?5=?6) as exact");expect((q.get("stream","stream",2,2,4,4) as any).exact).toBe(1);expect((q.get("stream","stream",1,2,4,4) as any).exact).toBe(0);db.close()});
+test("actual Worker callback also terminates an encoded ACK before admission",async()=>{const message=await import(base.root+"/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts"),binding=await import(base.root+"/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts"),s=readFileSync(base.root+"/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts","utf8"),a=s.indexOf("send: payload => {"),b=s.indexOf("\n        takeControlOutbound:",a);expect(a).toBeGreaterThan(0);expect(b).toBeGreaterThan(a);const callback=s.slice(a,b).trim().replace(/,$/,""),js=new Bun.Transpiler({loader:"ts"}).transformSync("return ({"+callback+"});");let handled=0;const tail=Promise.resolve(),context={session:{localEffectTail:tail,localEffectFailure:null,artifact:{}}},port=new Function("documentBackboneEffectV1","handleLocalMsg",js).call(context,binding.documentBackboneEffectV1,()=>{handled++}),ack=message.encodeBackboneMessage({kind:"ack",opIds:["operation-1"]});port.send(ack);await tail;expect(handled).toBe(0);expect(context.session.localEffectTail).toBe(tail)});

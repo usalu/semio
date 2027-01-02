@@ -1,0 +1,9 @@
+# Exact pane admission for byte-range continuations
+
+The 267-path source review b32317928e464e5c5c4ed0c242236f2b79d3781c20927ce9faa6e6c60708a83e permits a current-byte-range request with no exact pane read hold to enqueue a fault completion poll. This includes an unknown operation, an operation without pane custody, and a range received after the same turn observes its terminal. That poll can in turn generate guest effects without the range hold that close drainage needs.
+
+The isolated successor review c46fe2a96bf7325f8fe73c0b60a8d55c16972f0aa5bab4a36d955fc57b750069 stages a single check in the real Worker range scheduler: when the existing hard-false custody gate is enabled, admission requires a returned exact pane hold before pending registration or asynchronous work. The disabled route remains unchanged. The guard deliberately refuses unowned requests; it does not claim their source identity or grant new authority.
+
+Test-first run 20270101T100701742Z-72573-7wta0b reproduced the enabled-path failure while the disabled-path baseline passed. Run 20270101T100801578Z-74475-xbz0lk passed eight focused tests and 44 assertions, including the actual staged scheduler for absent and missing holds, disabled fault continuation, and held cancellation, plus previous actual operation registry, mount reservation and asynchronous read tests. SQLite independently checked the admission truth table and existing terminal hold vectors. Test-time gate substitution applies only to isolated compiled fixtures. The isolated admission tests use controlled registry results; the existing custody suite exercises the actual registry.
+
+This remains a prerequisite only: other effects, unaffiliated publication producers, authenticated native lifecycle terminal, full producer census and release proof remain open. No active source selections or gate values changed; no build or Pages operation ran.

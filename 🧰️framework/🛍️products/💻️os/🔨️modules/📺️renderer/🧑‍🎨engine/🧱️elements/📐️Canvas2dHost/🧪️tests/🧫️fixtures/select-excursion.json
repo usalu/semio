@@ -1,0 +1,30 @@
+[
+  {
+    "name": "short excursion",
+    "utility": "select",
+    "peak": 10,
+    "returns": 12,
+    "witness": true
+  },
+  {
+    "name": "long stalled excursion",
+    "utility": "select",
+    "peak": 10,
+    "returns": 300,
+    "witness": true
+  },
+  {
+    "name": "strict threshold",
+    "utility": "select",
+    "peak": 4,
+    "returns": 12,
+    "witness": false
+  },
+  {
+    "name": "other utility coalesces",
+    "utility": "wall",
+    "peak": 10,
+    "returns": 300,
+    "witness": false
+  }
+]

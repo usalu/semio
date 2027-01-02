@@ -231,3 +231,71 @@ async fn empty_turns_bypass_patch_transport_while_one_populated_owner_claims_onc
     assert!(semio_framework::kernel::UiTurnPatchTransportLease::try_from_token(&bridged.ui_patches, session).is_err());
 }
 //#endregion 🔖️BudgetBridge
+
+
+/// 🎫️ A receipt follows real retirement only for the exact registered allocation.
+#[semio_framework_async_macros::async_test]
+async fn exact_unregister_refuses_foreign_registration_and_receipts_the_real_drop() {
+    let mock = Arc::new(MockGuestRuntime::new().await);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("exact-close.json")).expect("exact close fixture");
+    let actor = ActorId(fixture["actor"].as_u64().unwrap());
+    let close_generation = fixture["closeGeneration"].as_u64().unwrap();
+    let foreign_delta = fixture["foreignRegistrationDelta"].as_u64().unwrap();
+    let package = PackageRef { package: PackageId("exact-unregister".to_string()), hash: PackageHash([24u8; 32]) };
+    let compiled = mock.compile(&package, &[]).await.expect("mock compile");
+    let instance = mock.instantiate(&compiled, actor, &[], &Budget::original(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }, 1, semio_framework_job::default_now_us().unwrap_or(0), 1, 1, 1, 1)).await.expect("mock instantiate");
+    let (transport, probe) = LoopbackTransport::paired().await;
+    let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(Arc::clone(&mock))), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
+    let allocation=shard.register(actor,instance).unwrap_or_else(|_|panic!("exact actor registration"));
+    let registration=allocation.registration().get();
+    let lane=semio_plugin_host_shard::ExactCloseLane::new();
+    assert!(shard.attach_exact_close_lane(lane.clone()));
+    let mut reservation=lane.reserve(actor,registration,close_generation).expect("close reservation");
+    assert!(lane.reserve(actor,registration,close_generation).is_none());
+    assert!(reservation.try_take().is_none());
+    struct WakeCount(std::sync::atomic::AtomicUsize);
+    impl std::task::Wake for WakeCount {
+        fn wake(self: Arc<Self>) { self.0.fetch_add(1, Ordering::SeqCst); }
+    }
+    let wakes = Arc::new(WakeCount(std::sync::atomic::AtomicUsize::new(0)));
+    let waker = std::task::Waker::from(Arc::clone(&wakes));
+    assert!(reservation.poll(&mut std::task::Context::from_waker(&waker)).is_pending());
+    assert!(reservation.seal());
+    assert!(!reservation.try_cancel());
+    let mut refused=Vec::new();
+    ShardFrame::UnregisterExact { actor, registration: registration+foreign_delta, close_generation }.pack_encode(&mut refused).await.unwrap();
+    assert!(shard.consume_frame(refused).await.is_err());
+    assert!(shard.is_registered(actor).await);
+    assert_eq!(mock.drop_admissions.load(Ordering::SeqCst), 0);
+    assert!(probe.take_outbound().await.is_empty());
+    assert!(shard.take_terminal_frame().is_some());
+    let mut request=Vec::new();
+    ShardFrame::UnregisterExact { actor, registration, close_generation }.pack_encode(&mut request).await.unwrap();
+    assert!(shard.consume_frame(request).await.is_ok());
+    let mut duplicate=Vec::new();
+    ShardFrame::UnregisterExact { actor, registration, close_generation }.pack_encode(&mut duplicate).await.unwrap();
+    assert!(shard.consume_frame(duplicate).await.is_err());
+    assert!(shard.take_terminal_frame().is_some());
+    assert!(reservation.try_take().is_none());
+    assert_eq!(shard.pump().await.expect("no granted close authority"), 0);
+    assert!(shard.is_registered(actor).await);
+    assert_eq!(mock.drop_admissions.load(Ordering::SeqCst), 0);
+    assert!(reservation.try_take().is_none());
+    let mut kernel = crate::kernel_driver::KernelLedgers::new();
+    let grant = kernel.input(actor, semio_framework_actor::Lane::Background, 1, Payload::Event { bytes: serde_json::to_vec(&Event::Wake).unwrap() }).await;
+    assert!(shard.consume_frame(grant).await.is_ok());
+    assert_eq!(shard.pump().await.expect("exact unregister"),1);
+    assert!(!shard.is_registered(actor).await);
+    assert_eq!(mock.drop_admissions.load(Ordering::SeqCst), 1);
+    assert!(mock.observed_events.lock().unwrap().get(&actor.0).is_none());
+    assert!(probe.take_outbound().await.is_empty());
+    assert_eq!(wakes.0.load(Ordering::SeqCst), 1);
+    let std::task::Poll::Ready(Some(receipt)) = reservation.poll(&mut std::task::Context::from_waker(&waker)) else { panic!("exact close receipt") };
+    assert_eq!(receipt.actor(),actor);
+    assert_eq!(receipt.registration(),registration);
+    assert_eq!(receipt.close_generation(),close_generation);
+    assert!(reservation.try_take().is_none());
+    let mut canceled=lane.reserve(actor,registration,close_generation+1).expect("new reservation");
+    assert!(canceled.try_cancel());
+    assert!(lane.reserve(actor,registration,close_generation+2).is_some());
+}

@@ -134,9 +134,12 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   const firstDropped = dropped[0];
   if (lifecycle?.isCurrent?.() === false) return refuse("owner-mismatch", "input owner retired");
   const heldApp = dispatchTarget.targetSession.app;
+  const issuedWindow = requestedAction.shortcutWindow ? requestedAction.shortcutWindow.id : requestedAction.provenance?.windowId;
   const localInput = !addressed.commandAddress && (addressed.action === SET_ACTIVE_UTILITY_ACTION_ID ||
-    heldApp.windowKinds.some(kind => kind.actions?.some(candidate => candidate.id === addressed.action)));
-  if (localInput && !windowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
+    heldApp.windowKinds.some(kind => kind.actions?.some(candidate => candidate.id === addressed.action)) ||
+    (issuedWindow != null && heldApp.actions?.some(candidate => candidate.id === addressed.action) === true));
+  const inputWindowIsCurrent = () => !localInput || windowIsCurrent();
+  if (!inputWindowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
   const toolCell = core.toolRegisters.forApp(dispatchProgramKey(dispatchTarget));
   const heldWindow = guestWindowIdV1(dispatchTarget.hostWindowId, spawnedIdsRef.current) ?? dispatchTarget.hostWindowId;
   const heldWindowKindId = modeWorkspace?.windows.find(instance => instance.id === heldWindow)?.windowKindId
@@ -157,7 +160,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       primaryActionOwner = captureEffectOwner(session, actionOrigin, entry.provenance.inputSeq);
     }
   }
-  if (localInput && attachment !== undefined && !windowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
+  if (attachment !== undefined && !inputWindowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
   let droppedPick: File | undefined;
   let routedAction = addressed;
   if (firstDropped !== undefined) {
@@ -320,7 +323,9 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   if (naturalTransfer) {
     const handle = loadedPlugins.find(entry => entry.handle.pluginId === dispatchTarget.targetSession.pluginId)?.handle;
     if (!handle) return refuse("owner-mismatch", "transfer owner is unavailable");
-    performShellOwnedTransferV1(verb, core.documentTransferRef.current, action.args, { handle, target: dispatchTarget.targetSession });
+    if (!performShellOwnedTransferV1(verb, core.documentTransferRef.current, action.args, { handle, target: dispatchTarget.targetSession })) {
+      return refuse("undeclared-action", "natural-file.export-transport-invalid");
+    }
     return applied();
   }
   if (!action.commandAddress) {
@@ -577,7 +582,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     }
     if (lifecycle?.isCurrent?.() === false || !isCurrentEffectOwner(actionOwner) || !isCurrentDialogOrigin(actionOrigin) || uiLocaleRef.current !== uiLocale) return refuse("owner-mismatch", "staged action scope retired");
     if (!modeCommandIsCurrent()) return refuse("undeclared-action", "command mode is no longer active");
-    if (localInput && !windowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
+    if (!inputWindowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
     let actor = directBrowserActor;
     if (actor === null) {
       try {
@@ -589,8 +594,8 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       }
     }
     const dispatchAction = async () => {
-      const directOutcome = await dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor: actor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq: entry.provenance.inputSeq, inputOrigin: entry.provenance.origin, applied, refusalReasonForError, core, refuse, operationLifecycle: { lifecycle: stagedLifecycle, current: () => actor !== null && actor.current() && isCurrentEffectOwner(actionOwner), cancel: operation => onAction(typedOperationCancellationActionV1(action, operation), actionOrigin!, false, undefined, actionOwner) }, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
-      return directOutcome ?? await dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle: stagedLifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, ...(passiveLoadCancellation ? { passiveLoadCancellation } : {}), refusalReasonForError, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
+      const directOutcome = await dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor: actor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputWindowIsCurrent, inputSeq: entry.provenance.inputSeq, inputOrigin: entry.provenance.origin, applied, refusalReasonForError, core, refuse, operationLifecycle: { lifecycle: stagedLifecycle, current: () => inputWindowIsCurrent() && actor !== null && actor.current() && isCurrentEffectOwner(actionOwner), cancel: operation => onAction(typedOperationCancellationActionV1(action, operation), actionOrigin!, false, undefined, actionOwner) }, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
+      return directOutcome ?? await dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputWindowIsCurrent, entry, actionOwner, lifecycle: stagedLifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, ...(passiveLoadCancellation ? { passiveLoadCancellation } : {}), refusalReasonForError, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
     };
     const outcome = droppedPick === undefined ? await dispatchAction() : await withDroppedPickV1({
       pluginId: targetSession.pluginId, instanceId: targetSession.instanceId, inputSeq: entry.provenance.inputSeq,

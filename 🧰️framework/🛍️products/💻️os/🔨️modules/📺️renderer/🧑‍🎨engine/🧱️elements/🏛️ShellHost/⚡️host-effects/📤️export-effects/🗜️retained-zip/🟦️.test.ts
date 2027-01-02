@@ -4,6 +4,7 @@ import { blake3 } from "@noble/hashes/blake3.js";
 import { beginCurrentByteFileReadV1 } from "@semio-tech/framework/browser-bundle/document-query";
 import Ajv2020 from "ajv/dist/2020";
 import { unzipSync } from "three/addons/libs/fflate.module.js";
+import catalogPolicy from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json";
 import schema from "./🧬️.json";
 import fixture from "./🔣️.json";
 import { createSegmentedDownloadSink } from "../../../../📤️SegmentedDownload/🟦️.ts";
@@ -147,7 +148,7 @@ test("the plan rejects unsafe paths, conflicting members and excess before a rea
     [{ path: "A", text: "" }, { path: "a/a", text: "" }],
     [{ path: "doc", base64: "ABC" }],
     [{ path: "doc", text: "", reference: "invalid" }],
-    [{ path: "doc", reference: fixture.valid.entries[1]!.reference!.replace(":4b", ":3145728b") }],
+    [{ path: "doc", reference: fixture.valid.entries[1]!.reference!.replace(":4b", `:${catalogPolicy.const.meshBytes + 1}b`) }],
   ]) {
     expect(() => decodeRetainedZipPlan(JSON.stringify({ version: 1, revision: fixture.valid.revision, entries }))).toThrow();
   }
@@ -227,7 +228,7 @@ test("the signed host effect Pack leaves room for a maximum-sized retained plan"
   expect(decodeBrowserActorHostEffectsV1([packed])).toEqual([{ downloadMediaExport: effect.val }]);
 });
 
-test("a retained GLB can use the archive budget with exact ZIP framing", async () => {
+test("a multi-megabyte retained GLB writes exact ZIP framing", async () => {
   const limits = fixture.storedBudget;
   const path = "meshes/0.glb";
   const allowance = limits.archiveBytes - limits.directoryEndBytes -
@@ -249,7 +250,6 @@ test("a retained GLB can use the archive budget with exact ZIP framing", async (
   const admitted = decodeRetainedZipPlan(makePlan(allowance));
   expect(admitted.archiveBytes).toBe(limits.archiveBytes);
   expect(admitted.entries[1]?.size).toBe(allowance);
-  expect(() => decodeRetainedZipPlan(makePlan(allowance + 1))).toThrow("retained-zip.extent");
 
   const parts: Uint8Array[] = [];
   let closed = false, consumed = 0;
@@ -279,6 +279,24 @@ test("a retained GLB can use the archive budget with exact ZIP framing", async (
   expect(emitted).toBe(limits.archiveBytes);
   expect(archive.length).toBe(emitted);
   expect(Buffer.from(unzipSync(archive)[path]!)).toEqual(bytes);
+});
+
+test("an entire 64 MiB retained GLB fits with other members at the exact ZIP limit", () => {
+  const { meshBytes, streamedArchiveBytes } = catalogPolicy.const;
+  const { browserRecordOverhead, directoryEndBytes } = fixture.storedBudget;
+  const paths = ["catalog.json", "meshes/0.glb", "meshes/1.glb"];
+  const framing = paths.reduce((total, path) => total + browserRecordOverhead + 2 * path.length, directoryEndBytes);
+  const remaining = streamedArchiveBytes - meshBytes - framing - 2;
+  const ref = (size: number) => "semio-blob:" + "a".repeat(64) + ":" + size + "b";
+  const make = (one: number, two: number) => JSON.stringify({
+    version: 1, revision: fixture.valid.revision,
+    entries: [{ path: paths[0], text: "{}" }, { path: paths[1], reference: ref(one) }, { path: paths[2], reference: ref(two) }],
+  });
+  const accepted = decodeRetainedZipPlan(make(meshBytes, remaining));
+  expect(accepted.archiveBytes).toBe(streamedArchiveBytes);
+  expect(accepted.entries[1]!.size).toBe(meshBytes);
+  expect(() => decodeRetainedZipPlan(make(meshBytes, remaining + 1))).toThrow("retained-zip.extent");
+  expect(() => decodeRetainedZipPlan(make(meshBytes + 1, 1))).toThrow("retained-zip.member-size");
 });
 
 test("download names use UTF-8 filesystem limits", async () => {

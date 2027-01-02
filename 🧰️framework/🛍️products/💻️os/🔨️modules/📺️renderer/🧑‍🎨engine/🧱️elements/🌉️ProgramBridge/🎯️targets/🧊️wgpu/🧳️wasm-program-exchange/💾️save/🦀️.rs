@@ -2,6 +2,7 @@
 #[path = "🧮️declaration.rs"] mod declaration;
 #[path = "📥️driver.rs"] mod driver;
 #[path = "📤️sink.rs"] mod sink;
+#[path = "📦️zip.rs"] mod zip;
 #[path = "📎️reference.rs"] mod reference;
 #[path = "📂️open.rs"] mod open;
 pub use open::import_media;

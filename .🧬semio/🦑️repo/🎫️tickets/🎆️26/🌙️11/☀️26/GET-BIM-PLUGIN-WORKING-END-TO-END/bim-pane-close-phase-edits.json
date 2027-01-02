@@ -1,0 +1,102 @@
+[
+  [
+    "/pane-lifecycle-settlement.ts",
+    [
+      [
+        "constructor(private readonly child: object, private readonly current: Current, private readonly run: Run, private readonly drain: Drain, private readonly limit = 4096)",
+        "constructor(private readonly child: object, private readonly current: Current, private readonly run: Run, private readonly drain: Drain, private readonly prepareClose: Drain, private readonly limit = 4096)"
+      ],
+      [
+        "      if (!entry.terminal) {\n        const terminal = await wait(this.run(this.child,input,signal),signal);",
+        "      if (!entry.terminal) {\n        if (input.kind === \"retired\") {\n          await wait(this.prepareClose(this.child,input,signal),signal);\n          this.assertCurrent(this.child,input);\n        }\n        const terminal = await wait(this.run(this.child,input,signal),signal);"
+      ],
+      [
+        "export type PaneLifecycleFact",
+        "import { paneWireTarget } from \"../🛤️poll-lanes/pane-wire-text.ts\";\n\nexport type PaneLifecycleFact"
+      ],
+      [
+        "const text = (x: unknown): x is string => typeof x === \"string\" && x.length > 0 && new TextEncoder().encode(x).length <= 256;\n",
+        ""
+      ],
+      [
+        "Object.keys(x).sort().join() === keys.sort().join()",
+        "Object.keys(x).length === keys.length && keys.every(key => Object.hasOwn(x,key))"
+      ],
+      [
+        "!text(raw.windowId) || !text(raw.windowKindId)",
+        "!paneWireTarget(raw.windowId,256) || !paneWireTarget(raw.windowKindId,256)"
+      ],
+      [
+        "  return Object.freeze({ lifetime:",
+        "  const epochSequence = raw.kind === \"committed-mount\" ? raw.paneEpoch : raw.paneEpoch + 1n;\n  if (raw.transitionSequence !== epochSequence) throw Error(\"pane-lifecycle-invalid-fact\");\n  return Object.freeze({ lifetime:"
+      ]
+    ]
+  ],
+  [
+    "/pane-lifecycle.ts",
+    [
+      [
+        "type Lanes<Child> = Readonly<{enqueueTurn:<T>(work:()=>Promise<T>)=>Promise<T>;invokePoll:(child:Child,events:BrowserActorChildValue[],cold:BrowserActorChildValue|null,assertCurrent:()=>void)=>Promise<BrowserActorChildValue>}>;",
+        "import type { PanePatchTurnHandle } from \"./🟦️.ts\";\nexport type EnqueuePaneClose = <T>(work:(turn:PanePatchTurnHandle)=>Promise<T>)=>Promise<T>;\ntype Lanes<Child> = Readonly<{enqueueTurn:EnqueuePaneClose;invokePoll:(child:Child,events:BrowserActorChildValue[],cold:BrowserActorChildValue|null,assertCurrent:()=>void,allowClosing:false,turn:PanePatchTurnHandle)=>Promise<BrowserActorChildValue>}>;"
+      ],
+      [
+        "observer:PaneRefreshPatchObserver)=>Promise<number>",
+        "observer:PaneRefreshPatchObserver,turn:PanePatchTurnHandle)=>Promise<number>"
+      ],
+      [
+        "return lanes.enqueueTurn(async()=>{",
+        "const enqueue = input.kind === \"retired\" ? enqueueClose : lanes.enqueueTurn.bind(lanes);\n  if (!enqueue) throw Error(\"pane-lifecycle-close-control-unavailable\");\n  return enqueue(async paneTurn=>{"
+      ],
+      [
+        "const result=await lanes.invokePoll(child,[event],null,check);",
+        "const result=await lanes.invokePoll(child,[event],null,check,false,paneTurn);"
+      ],
+      [
+        "patches.driveTurnResult(result,child,check,null,undefined,undefined,observer);",
+        "patches.driveTurnResult(result,child,check,null,undefined,undefined,observer,paneTurn);"
+      ],
+      [
+        "assertBound:(owner:BoundPaneLifecycleOwner<Child>,transition:MountTransition)=>void):Readonly",
+        "assertBound:(owner:BoundPaneLifecycleOwner<Child>,transition:MountTransition)=>void,enqueueClose:EnqueuePaneClose|undefined):Readonly"
+      ],
+      [
+        "const enqueue = input.kind === \"retired\" ? enqueueClose : lanes.enqueueTurn.bind(lanes);",
+        "const enqueue: EnqueuePaneClose | undefined = input.kind === \"retired\" ? enqueueClose : lanes.enqueueTurn.bind(lanes);"
+      ]
+    ]
+  ],
+  [
+    "/pane-lifecycle-owner.ts",
+    [
+      [
+        "import { bindPaneLifecyclePoll }",
+        "import { bindPaneLifecyclePoll, type EnqueuePaneClose }"
+      ],
+      [
+        "type Port=",
+        "type CloseControl = Readonly<{\n  prepare:(child:DocumentBrowserActorChild,mount:MountTransition,transition:MountTransition,signal:AbortSignal)=>Promise<void>;\n  enqueue:<T>(child:DocumentBrowserActorChild,mount:MountTransition,transition:MountTransition,work:(turn:object)=>Promise<T>)=>Promise<T>;\n}>;\ntype Port="
+      ],
+      [
+        "private readonly drain:(child:DocumentBrowserActorChild,input:PaneLifecycleFact,signal:AbortSignal)=>Promise<void>){",
+        "private readonly drain:(child:DocumentBrowserActorChild,input:PaneLifecycleFact,signal:AbortSignal)=>Promise<void>,private readonly closeControl:CloseControl){"
+      ],
+      [
+        "    const port=bindPaneLifecyclePoll(captured.owner,transition,this.lanes,this.patches,()=>captured.assertCurrent());",
+        "    const enqueueClose:EnqueuePaneClose|undefined=transition.type===\"close\" ? work=>{\n      captured.assertCurrent();\n      return this.closeControl.enqueue(child,mount,transition,work);\n    } : undefined;\n    const port=bindPaneLifecyclePoll(captured.owner,transition,this.lanes,this.patches,()=>captured.assertCurrent(),enqueueClose);"
+      ],
+      [
+        "        await this.drain(child,input,signal);\n        entry.current();\n      });",
+        "        await this.drain(child,input,signal);\n        entry.current();\n      },async(owner,input,signal)=>{\n        const entry=this.pending.get(key(input));\n        if(!entry||entry.child!==owner||entry.transition.type!==\"close\")throw Error(\"pane-lifecycle-owner-retired\");\n        entry.current();\n        await this.closeControl.prepare(child,entry.mount,entry.transition,signal);\n        entry.current();\n      });"
+      ]
+    ]
+  ],
+  [
+    "/🧷️actor-reservation/🟦️.ts",
+    [
+      [
+        "new WorkerPaneLifecycleOwner(session, this.lanes, this.patches, async () => { throw Error(\"pane-lifecycle-publication-drain-unavailable\"); });",
+        "new WorkerPaneLifecycleOwner(session, this.lanes, this.patches, async () => {\n      throw Error(\"pane-lifecycle-publication-drain-unavailable\");\n    }, {\n      prepare: async () => { throw Error(\"pane-lifecycle-pre-close-fence-unavailable\"); },\n      enqueue: async () => { throw Error(\"pane-lifecycle-close-control-unavailable\"); },\n    });"
+      ]
+    ]
+  ]
+]

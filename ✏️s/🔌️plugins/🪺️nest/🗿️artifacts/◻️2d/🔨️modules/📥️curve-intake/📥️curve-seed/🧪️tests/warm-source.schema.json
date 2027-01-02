@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "bound",
+      "current",
+      "sameRevision",
+      "hasPlan",
+      "funded",
+      "cancelled",
+      "occupied",
+      "move"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "bound": {
+        "type": "boolean"
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "sameRevision": {
+        "type": "boolean"
+      },
+      "hasPlan": {
+        "type": "boolean"
+      },
+      "funded": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "occupied": {
+        "type": "boolean"
+      },
+      "move": {
+        "type": "boolean"
+      }
+    }
+  }
+}

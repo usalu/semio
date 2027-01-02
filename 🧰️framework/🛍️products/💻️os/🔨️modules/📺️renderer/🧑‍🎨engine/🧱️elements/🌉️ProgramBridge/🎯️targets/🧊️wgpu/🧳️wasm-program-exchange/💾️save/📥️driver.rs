@@ -71,10 +71,11 @@ pub(super) trait NativeMediaPeer {
 
 pub(super) enum SaveDestination<'a> {
     File(&'a Path),
+    Zip { path: &'a Path, member: &'a str },
     Memory { maximum: usize, output: &'a mut Option<Vec<u8>> },
 }
 
-enum SaveSink { File(NativeDownloadSink), Memory(NativeMemorySink) }
+enum SaveSink { File(NativeDownloadSink), Zip(super::zip::NativeStoredZipSink), Memory(NativeMemorySink) }
 
 pub(super) async fn save(
     peer: &mut impl NativeMediaPeer,
@@ -129,8 +130,10 @@ pub(super) async fn save(
     };
     if settled {
         if matches!(result, Ok(NativeSaveOutcome::ReferenceRequired)) && format.reference && selection.is_none() {
-            if let SaveDestination::File(path) = destination {
-                return super::reference::save_reference(peer, owner, format, path, &current, &mut progress).await;
+            match destination {
+                SaveDestination::File(path) => return super::reference::save_reference(peer, owner, format, path, &current, &mut progress).await,
+                SaveDestination::Zip { .. } => return Err("ZIP Save requires a streamed natural output".into()),
+                SaveDestination::Memory { .. } => {},
             }
         }
         return result;
@@ -199,6 +202,7 @@ async fn drive(
     let mut sink = if current() && refusal.is_none() {
         let created = match &mut *destination {
             SaveDestination::File(path) => NativeDownloadSink::create(path, total).map(SaveSink::File),
+            SaveDestination::Zip { path, member } => super::zip::NativeStoredZipSink::create(path, member, total).map(SaveSink::Zip),
             SaveDestination::Memory { maximum, .. } => usize::try_from(total).map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidData))
                 .and_then(|total| NativeMemorySink::new(total, *maximum)).map(SaveSink::Memory),
         };
@@ -230,7 +234,7 @@ async fn drive(
         }
         if current() && refusal.is_none() && !data.is_empty() {
             let active = sink.as_mut().ok_or("Save lost its staged destination")?;
-            let result = match active { SaveSink::File(sink) => sink.write_page(&data), SaveSink::Memory(sink) => sink.write_page(&data) };
+            let result = match active { SaveSink::File(sink) => sink.write_page(&data), SaveSink::Zip(sink) => sink.write_page(&data), SaveSink::Memory(sink) => sink.write_page(&data) };
             if let Err(error) = result { refusal = Some(error.to_string()); }
         }
         progress(written.max(applied));
@@ -243,6 +247,11 @@ async fn drive(
                     let ready = sink.prepare().map_err(|error| error.to_string())?;
                     if !current() || peer.current(owner.app_instance_id).await? != *owner || !current() { return Ok(NativeSaveOutcome::Cancelled); }
                     ready.commit().map_err(|error| error.to_string())?;
+                }
+                SaveSink::Zip(sink) => {
+                    let Some(ready) = sink.finish(current).map_err(|error| error.to_string())? else { return Ok(NativeSaveOutcome::Cancelled); };
+                    if !current() || peer.current(owner.app_instance_id).await? != *owner || !current() { return Ok(NativeSaveOutcome::Cancelled); }
+                    ready.commit_checked().map_err(|error| error.to_string())?;
                 }
                 SaveSink::Memory(sink) => {
                     let bytes = sink.finish().map_err(|error| error.to_string())?;

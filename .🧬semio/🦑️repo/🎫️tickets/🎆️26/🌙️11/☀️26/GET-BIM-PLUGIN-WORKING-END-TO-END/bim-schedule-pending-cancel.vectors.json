@@ -1,0 +1,83 @@
+{
+  "schema": "semio.bim.schedule-place-pending-cancel/v1",
+  "scope": {
+    "schedule": "doors",
+    "sheet": "paper",
+    "paper": [
+      180,
+      7.75
+    ]
+  },
+  "cases": [
+    {
+      "name": "cancelled generation cannot publish",
+      "pending": true,
+      "cancelWrites": false,
+      "latePreview": false,
+      "retryReady": true,
+      "commitWrites": 1,
+      "reopenPreserves": true,
+      "expected": true
+    },
+    {
+      "name": "pending was never observed",
+      "pending": false,
+      "cancelWrites": false,
+      "latePreview": false,
+      "retryReady": true,
+      "commitWrites": 1,
+      "reopenPreserves": true,
+      "expected": false
+    },
+    {
+      "name": "cancel writes",
+      "pending": true,
+      "cancelWrites": true,
+      "latePreview": false,
+      "retryReady": true,
+      "commitWrites": 1,
+      "reopenPreserves": true,
+      "expected": false
+    },
+    {
+      "name": "late cancelled result appears",
+      "pending": true,
+      "cancelWrites": false,
+      "latePreview": true,
+      "retryReady": true,
+      "commitWrites": 1,
+      "reopenPreserves": true,
+      "expected": false
+    },
+    {
+      "name": "retry never becomes ready",
+      "pending": true,
+      "cancelWrites": false,
+      "latePreview": false,
+      "retryReady": false,
+      "commitWrites": 1,
+      "reopenPreserves": true,
+      "expected": false
+    },
+    {
+      "name": "duplicate commit",
+      "pending": true,
+      "cancelWrites": false,
+      "latePreview": false,
+      "retryReady": true,
+      "commitWrites": 2,
+      "reopenPreserves": true,
+      "expected": false
+    },
+    {
+      "name": "lost on reopen",
+      "pending": true,
+      "cancelWrites": false,
+      "latePreview": false,
+      "retryReady": true,
+      "commitWrites": 1,
+      "reopenPreserves": false,
+      "expected": false
+    }
+  ]
+}

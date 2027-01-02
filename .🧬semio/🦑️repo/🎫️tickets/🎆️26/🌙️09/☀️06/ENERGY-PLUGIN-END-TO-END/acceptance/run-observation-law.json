@@ -1,0 +1,35 @@
+[
+  {
+    "name": "later completion cannot prove an earlier run completed",
+    "previous": {
+      "id": "18",
+      "state": "Aborting"
+    },
+    "following": {
+      "id": "19",
+      "state": "Complete"
+    }
+  },
+  {
+    "name": "later cancellation cannot acknowledge an earlier run",
+    "previous": {
+      "id": "100",
+      "state": "Running"
+    },
+    "following": {
+      "id": "101",
+      "state": "Abgebrochen"
+    }
+  },
+  {
+    "name": "full width run identity survives a localized update",
+    "previous": {
+      "id": "18446744073709551614",
+      "state": "Läuft"
+    },
+    "following": {
+      "id": "18446744073709551615",
+      "state": "Abgeschlossen"
+    }
+  }
+]

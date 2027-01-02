@@ -1,0 +1,134 @@
+{
+  "format": [
+    {
+      "name": "maximum-finite",
+      "value": "MAX",
+      "quantity": "Length",
+      "units": "default",
+      "en": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00 m",
+      "de": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368,00 m"
+    },
+    {
+      "name": "rounded-negative-zero",
+      "value": "-0.001",
+      "quantity": "Length",
+      "units": "default",
+      "en": "0.00 m",
+      "de": "0,00 m"
+    },
+    {
+      "name": "negative-zero",
+      "value": "-0",
+      "quantity": "Length",
+      "units": "default",
+      "en": "0.00 m",
+      "de": "0,00 m"
+    },
+    {
+      "name": "feet-inch",
+      "value": "0.3048",
+      "quantity": "Length",
+      "units": "design",
+      "en": "1' 0\"",
+      "de": "1' 0\""
+    },
+    {
+      "name": "fractional-foot-inch",
+      "value": "0.3175",
+      "quantity": "Length",
+      "units": "design",
+      "en": "1' 0 1/2\"",
+      "de": "1' 0 1/2\""
+    },
+    {
+      "name": "negative-fractional-foot-inch",
+      "value": "-0.3175",
+      "quantity": "Length",
+      "units": "design",
+      "en": "-1' 0 1/2\"",
+      "de": "-1' 0 1/2\""
+    },
+    {
+      "name": "slope-percent",
+      "value": "0.125",
+      "quantity": "Slope",
+      "units": "default",
+      "en": "12.50%",
+      "de": "12,50 %"
+    },
+    {
+      "name": "slope-ratio-zero",
+      "value": "-0",
+      "quantity": "Slope",
+      "units": "mm",
+      "en": "1 : ∞",
+      "de": "1 : ∞"
+    },
+    {
+      "name": "slope-ratio",
+      "value": "-0.25",
+      "quantity": "Slope",
+      "units": "mm",
+      "en": "-1 : 4.000",
+      "de": "-1 : 4,000"
+    },
+    {
+      "name": "scaled-infinity",
+      "value": "MAX",
+      "quantity": "Length",
+      "units": "mm",
+      "en": "inf mm",
+      "de": "inf mm"
+    },
+    {
+      "name": "nonfinite-input",
+      "value": "NAN",
+      "quantity": "Length",
+      "units": "default",
+      "en": "—",
+      "de": "—"
+    }
+  ],
+  "compact": [
+    {
+      "name": "maximum",
+      "value": "MAX",
+      "expected": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368"
+    },
+    {
+      "name": "negative-zero",
+      "value": "-0",
+      "expected": "0"
+    },
+    {
+      "name": "rounded-negative-zero",
+      "value": "-0.0000001",
+      "expected": "0"
+    },
+    {
+      "name": "trim-zeros",
+      "value": "12.5",
+      "expected": "12.5"
+    },
+    {
+      "name": "integer",
+      "value": "10",
+      "expected": "10"
+    },
+    {
+      "name": "infinity",
+      "value": "INF",
+      "expected": "inf"
+    },
+    {
+      "name": "negative-infinity",
+      "value": "-INF",
+      "expected": "-inf"
+    },
+    {
+      "name": "nan",
+      "value": "NAN",
+      "expected": "NaN"
+    }
+  ]
+}

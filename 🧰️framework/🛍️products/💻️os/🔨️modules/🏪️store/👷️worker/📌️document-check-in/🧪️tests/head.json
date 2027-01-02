@@ -1,0 +1,72 @@
+[
+  {
+    "name": "acknowledged",
+    "closed": false,
+    "remote": "live",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": true
+  },
+  {
+    "name": "closed",
+    "closed": true,
+    "remote": "live",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "offline",
+    "closed": false,
+    "remote": "offline",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "no head",
+    "closed": false,
+    "remote": "live",
+    "frontier": false,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "awaiting ack",
+    "closed": false,
+    "remote": "live",
+    "frontier": true,
+    "batches": 1,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "outbox",
+    "closed": false,
+    "remote": "live",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 1,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "pending mutation",
+    "closed": false,
+    "remote": "live",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 1,
+    "expected": false
+  }
+]

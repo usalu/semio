@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/set-linear-group-quantity/schema.json",
+  "title": "SetLinearGroupQuantity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "expected",
+    "quantity",
+    "expectedTotal",
+    "template",
+    "runs"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expected": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "expectedTotal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "template": {
+      "$ref": "#/definitions/LinearElement"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Run"
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "definitions": {
+    "Point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "$ref": "#/definitions/Point"
+        },
+        "end": {
+          "$ref": "#/definitions/Point"
+        },
+        "pinnedDistance": {
+          "type": "number"
+        }
+      }
+    },
+    "Run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "firstCopy",
+        "count",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "firstCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "start": {
+          "$ref": "#/definitions/Point"
+        },
+        "end": {
+          "$ref": "#/definitions/Point"
+        }
+      }
+    }
+  }
+}

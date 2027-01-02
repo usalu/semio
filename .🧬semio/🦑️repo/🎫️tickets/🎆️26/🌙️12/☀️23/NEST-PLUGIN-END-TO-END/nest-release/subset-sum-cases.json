@@ -1,0 +1,55 @@
+{
+  "automaticTarget": 96000000,
+  "explicitTarget": 500000000,
+  "updatedTarget": 425000000,
+  "updatedSeed": "31",
+  "runStatusKey": "framework.toolRun.7.status",
+  "cases": [
+    {
+      "name": "initial target and current live report",
+      "live": false,
+      "outcome": "passed"
+    },
+    {
+      "name": "committed live target and seed",
+      "live": true,
+      "outcome": "passed"
+    },
+    {
+      "name": "missing automatic target",
+      "live": false,
+      "withoutDefault": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "stale live report",
+      "live": true,
+      "staleReport": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "new target with overflowing candidate",
+      "live": true,
+      "overflow": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "run finishes during edit",
+      "live": true,
+      "finishOnRetarget": true,
+      "outcome": "inconclusive"
+    },
+    {
+      "name": "live budget must survive inspector remount",
+      "live": true,
+      "ignoreLiveBudget": true,
+      "outcome": "refused"
+    }
+  ],
+  "initialPackedVolume": 469000000,
+  "updatedPackedVolume": 408000000,
+  "updatedBudget": {
+    "workLimit": "900000",
+    "stallRounds": "8500"
+  }
+}

@@ -1,0 +1,13 @@
+# Prior Pages stock baseline
+
+The existing prior Pages checkout was served read-only and tested in separate headless Chromium contexts with the latest stock-count observation. Both examples started numbered run 1. At assertion failure 2D still reported Running · Improving (2/5), and 3D reported Running · Compressing (4/4). Neither route exposed the selected part inspector after the tree-label click: the tree item reported `aria-selected=false`, and no visible label input was found. The observer correctly reported a failed assertion, not a passed result or early-completion inconclusive. No browser errors were recorded. No quantity commit or persistence was established, and this prior package is not evidence for the current release.
+
+The stock-kind browser run was not started: the capacity sample reported 301 MiB headroom and five waiting requests while the native build was awaiting admission. The synthetic stock-kind checks previously passed; they are not mounted product evidence.
+
+The observer was then revised to choose a visible table row using its exact `data-row-id` and label, and to open Inspection even if the Rules inspector is currently visible. Source inspection confirms the shared Table attaches the row ID and dispatches `interactionSelect` on row click; the 2D and 3D table builders generate the `part:`, `stock:`, and `container:` IDs. The observer waits for the selected inspector label and verifies both the changed and restored values after reselection. Updated 2D and 3D synthetic checks passed, including early completion. This revised selection has not been exercised on either the prior package or the current release.
+
+## Repeated 2027-01-01 baseline
+
+- In `20270101T073324048Z-59104-jlyigf`, the older Pages package added and removed `stock-1` in 2D and `container-1` in 3D, with the same numbered solve observed Running before and after each mutation.
+- `20270101T073609938Z-5729-pr8kvh` repeated the stock-count check after opening Inspection first. Both part label waits still failed and Inspection reported pressed. The matching independent trace found the older part inspector could open before Start, yet switching to a different part while Running did not update it. See `../live-stock-selection-audit.md`.
+- `20270101T073711098Z-22375-vz5bwx` added a part to the 2D Parts table, but its expected Artifact tree item did not appear before timeout. The 3D Artifact tree showed the new part and its copy, but the disappearance check did not observe a committed deletion after clicking the inspector action. This package is a baseline and those incomplete flows remain explicit acceptance gates.

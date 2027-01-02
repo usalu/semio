@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "instance": 7, "surface": "7:staged.form", "body": "framework.action.form", "request": [1, 2, 3], "admitted": true },
+    { "instance": 7, "surface": "8:staged.form", "body": "framework.action.form", "request": [1], "admitted": false },
+    { "instance": 7, "surface": "7:", "body": "framework.action.form", "request": [1], "admitted": false },
+    { "instance": 7, "surface": "7:staged.form", "body": "", "request": [1], "admitted": false },
+    { "instance": 7, "surface": "7:staged.form", "body": "framework.action.form", "request": [], "admitted": false }
+  ]
+}

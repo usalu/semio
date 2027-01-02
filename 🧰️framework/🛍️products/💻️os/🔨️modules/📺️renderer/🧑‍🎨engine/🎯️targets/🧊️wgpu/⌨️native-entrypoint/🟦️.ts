@@ -92,8 +92,8 @@ export async function runRunScript(context: Readonly<{ root: string; repoRoot: s
   const environment = nativeLaunchEnvironmentV1(context.invocation,{...process.env,SEMIO_PLUGIN:variant,SEMIO_RENDERER:"wgpu",SEMIO_BUILD_MODE:profile,SEMIO_PLUGIN_MODULES:runtime,SEMIO_RUNTIME_ASSETS:repo,...(rasterPin === undefined ? {} : { SEMIO_DRAW_AUTHORED_RASTER_SHA256: rasterPin })},declaration,Date.now());
   const assetDeclarations = row.assets.map(({ app: _app, ...declaration }) => declaration);
   const assets = assetDeclarations.length ? () => createAssetHttpServerV1(repo,0,assetDeclarations,PLAYGROUND_ASSET_PROVIDERS_V1) : undefined;
-  const readModules=async()=>{
-    const {session,projection}=await readPlaygroundSessionV1(repo,context.invocation,variant);
+  const readModules=async(brokerControl:ResourceLeaseControl)=>{
+    const {session,projection}=await readPlaygroundSessionV1(repo,context.invocation,variant,brokerControl);
     const entries=new Map(projection.entries.map(entry=>[entry.pluginId,entry]));
     return session.plugins.map(plugin=>{
       const entry=entries.get(plugin.pluginId);

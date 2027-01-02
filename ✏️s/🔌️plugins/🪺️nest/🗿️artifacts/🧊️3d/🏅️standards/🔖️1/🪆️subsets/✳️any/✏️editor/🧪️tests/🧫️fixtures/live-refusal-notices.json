@@ -1,0 +1,22 @@
+[
+  {
+    "code": "nest3d.quantity.stale",
+    "en": "The quantity changed while you were editing.",
+    "de": "Die Anzahl wurde während der Bearbeitung geändert."
+  },
+  {
+    "code": "nest3d.dimension.stale",
+    "en": "The target dimension changed while you were editing.",
+    "de": "Das Behältermaß wurde während der Bearbeitung geändert."
+  },
+  {
+    "code": "nest3d.pin.preview-stale",
+    "en": "The solver preview changed. Try pinning again.",
+    "de": "Die Solver-Vorschau hat sich geändert. Bitte erneut fixieren."
+  },
+  {
+    "code": "nest3d.rule.stale",
+    "en": "The search setting changed while you were editing.",
+    "de": "Die Sucheinstellung wurde während der Bearbeitung geändert."
+  }
+]

@@ -1,0 +1,5 @@
+# Kept snapshot receipt
+
+The ShellHost linked-artifact source now exports two sibling receipt APIs. Both cold-reopen an archive into a temporary app, verify document identity and revision around snapshot export, hash the resulting snapshot using the existing BLAKE3 owner in 64 KiB turns with cancellation checks, and return its hex address and exact byte length. The kept API never selects an open program. The archive API borrows its caller's archive bytes. Exported snapshot and kept readback byte buffers are cleared on success and failure; borrowed archive bytes remain untouched. Existing verifyKeptArtifactV1 still returns void.
+
+TDD: the focused test initially refused to load the absent export (20270101T075604011Z-42689-ryy7d5). The completed test passes 3 cases and 14 assertions (20270101T075707030Z-49368-7oiy9e), including 131073 bytes, independent noble BLAKE3, archive custody, revision refusal, and cancellation. The existing linked-read suite passes 17 cases (20270101T075715903Z-50261-u3i3kd), including original verification and open/kept selection. No browser end-to-end or full renderer compilation was run here.

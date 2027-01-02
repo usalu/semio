@@ -1,0 +1,14 @@
+[
+  ["exact", true],
+  ["worker", false],
+  ["spaceId", false],
+  ["documentId", false],
+  ["clientInstanceId", false],
+  ["activationGeneration", false],
+  ["session", false],
+  ["sequence", false],
+  ["type", false],
+  ["windowId", false],
+  ["kind", false],
+  ["incarnation", false]
+]

@@ -1,0 +1,27 @@
+{
+  "oldLength": 12,
+  "newLength": 20,
+  "sizes": [
+    4,
+    10,
+    4
+  ],
+  "warmDistances": [
+    2,
+    6
+  ],
+  "filledDistances": [
+    2,
+    13,
+    6
+  ],
+  "revisionByte": 1,
+  "staleRevisionByte": 2,
+  "run": 7,
+  "generation": 1,
+  "credits": [
+    1,
+    2,
+    7
+  ]
+}

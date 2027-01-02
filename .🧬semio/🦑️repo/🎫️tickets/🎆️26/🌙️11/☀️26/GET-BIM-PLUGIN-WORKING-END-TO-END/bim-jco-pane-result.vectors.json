@@ -1,0 +1,32 @@
+[
+  {
+    "name": "pending",
+    "tag": "pending",
+    "paneEpoch": "3",
+    "valid": true
+  },
+  {
+    "name": "rejected",
+    "tag": "rejected",
+    "paneEpoch": "3",
+    "valid": true
+  },
+  {
+    "name": "zero epoch",
+    "tag": "pending",
+    "paneEpoch": "0",
+    "valid": false
+  },
+  {
+    "name": "unsafe epoch",
+    "tag": "pending",
+    "paneEpoch": "9007199254740992",
+    "valid": false
+  },
+  {
+    "name": "unknown variant",
+    "tag": "unknown",
+    "paneEpoch": "3",
+    "valid": false
+  }
+]

@@ -1,0 +1,180 @@
+{
+  "wireBytes": 16384,
+  "mounted": [
+    {
+      "instance": 1,
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*"
+    },
+    {
+      "instance": 2,
+      "artifactId": "room",
+      "kind": "s.acoustic.room",
+      "standard": "1",
+      "subset": "*"
+    }
+  ],
+  "cases": [
+    {
+      "id": "exact-mounted-head",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "head",
+      "instance": 1
+    },
+    {
+      "id": "foreign-document",
+      "artifactId": "missing",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "head",
+      "fault": "link-read.target-unavailable"
+    },
+    {
+      "id": "foreign-dialect",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "other",
+      "subset": "*",
+      "pin": "head",
+      "fault": "link-read.target-unavailable"
+    },
+    {
+      "id": "exact-mounted-checkpoint",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "checkpoint",
+      "checkpoint": "known",
+      "instance": 1
+    },
+    {
+      "id": "empty-checkpoint",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "checkpoint",
+      "checkpoint": "",
+      "fault": "link-read.invalid-link"
+    },
+    {
+      "id": "blob-snapshot-requires-store",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "snapshot",
+      "fault": "link-read.target-unavailable"
+    },
+    {
+      "id": "duplicate-target-refuses",
+      "artifactId": "clip",
+      "kind": "s.stdio.wav",
+      "standard": "riff-pcm",
+      "subset": "*",
+      "pin": "head",
+      "duplicate": true,
+      "fault": "link-read.target-unavailable"
+    }
+  ],
+  "readerPolicyCases": [
+    { "id": "cold", "accepted": true },
+    { "id": "resident", "accepted": true },
+    { "id": "unbrokered", "accepted": false },
+    { "id": "unhealthy-broker", "accepted": false },
+    { "id": "unleased-editor", "accepted": false },
+    { "id": "inactive-editor", "accepted": false },
+    { "id": "unleased-dependency", "accepted": false },
+    { "id": "absent-dependency", "accepted": false },
+    { "id": "disabled-editor", "accepted": false },
+    { "id": "disabled-dependency", "accepted": false },
+    { "id": "duplicate-editor", "accepted": false },
+    { "id": "duplicate-dependency", "accepted": false },
+    { "id": "duplicate-residents", "accepted": false },
+    { "id": "stale-resident-dependency", "accepted": false },
+    { "id": "cycle", "accepted": false }
+  ],
+  "publicationCases": [
+    { "id": "cold-unchanged", "current": true },
+    { "id": "cold-now-resident", "current": true },
+    { "id": "cold-generation-replaced", "current": false },
+    { "id": "runtime-same", "current": true },
+    { "id": "runtime-root-moved", "current": false },
+    { "id": "runtime-filter-moved", "current": false },
+    { "id": "runtime-broker-enabled", "current": false },
+    { "id": "runtime-disabled", "current": false },
+    { "id": "runtime-resident-same", "current": true },
+    { "id": "runtime-resident-replaced", "current": false },
+    { "id": "runtime-resident-ambiguous", "current": false },
+    { "id": "kept-unchanged", "current": true },
+    { "id": "catalog-moved", "current": false },
+    { "id": "catalog-readmitted", "current": false },
+    { "id": "catalog-removed", "current": false },
+    { "id": "catalog-duplicate", "current": false },
+    { "id": "generation-replaced", "current": false },
+    { "id": "plugin-suppressed", "current": false },
+    { "id": "late-wav-mount", "current": false },
+    { "id": "different-dialect-mounted", "current": true },
+    { "id": "actor-already-observed", "current": true },
+    { "id": "mounted-live", "current": true },
+    { "id": "mounted-retired", "current": false },
+    { "id": "blob-current", "current": true },
+    { "id": "blob-stale", "current": false }
+  ],
+  "keptCases": [
+    { "id": "cold-catalog-head", "mode": "cold", "pin": "head", "result": "kept" },
+    { "id": "cold-catalog-checkpoint", "mode": "cold", "pin": "checkpoint:known", "result": "kept-checkpoint" },
+    { "id": "runtime-read-head", "mode": "runtime", "pin": "head", "result": "kept" },
+    { "id": "runtime-read-checkpoint", "mode": "runtime", "pin": "checkpoint:known", "result": "kept-checkpoint" },
+    { "id": "runtime-descriptor-changed", "mode": "runtime-changed", "pin": "head", "result": "link-read.stale-target" },
+    { "id": "runtime-filter-denies-reader", "mode": "runtime-filter-denied", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "runtime-root-not-configured", "mode": "runtime-no-root", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-head", "mode": "kept", "pin": "head", "result": "kept" },
+    { "id": "kept-checkpoint", "mode": "kept", "pin": "checkpoint:known", "result": "kept-checkpoint" },
+    { "id": "kept-missing-checkpoint", "mode": "kept", "pin": "checkpoint:missing", "result": "link-read.target-unavailable" },
+    { "id": "open-source-precedes-kept", "mode": "mounted-first", "pin": "head", "result": "ok" },
+    { "id": "open-source-refusal-precedes-kept", "mode": "mounted-first", "pin": "checkpoint:missing", "result": "link-read.target-unavailable" },
+    { "id": "kept-seal-changed", "mode": "changed", "pin": "head", "result": "link-read.stale-target" },
+    { "id": "kept-wrong-replayed-identity", "mode": "wrong-identity", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-hydration-failed-with-custody", "mode": "hydrate-fails", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-close-failed", "mode": "close-fails", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-create-refused", "mode": "create-fails", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-archive-file-missing", "mode": "absent", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-wrong-catalog-schema", "mode": "wrong-schema", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-duplicate-catalog-row", "mode": "duplicate-row", "pin": "head", "result": "link-read.target-unavailable" },
+    { "id": "kept-inactive-program-generation", "mode": "inactive", "pin": "head", "result": "link-read.target-unavailable" }
+  ],
+  "blobCases": [
+    { "id": "snapshot-from-bound-folder", "length": 3, "mime": "application/vnd.semio.pack", "scope": "allow", "result": "snapshot" },
+    { "id": "snapshot-with-foreign-binding", "length": 3, "mime": "application/vnd.semio.pack", "scope": "foreign", "result": "link-read.target-unavailable" },
+    { "id": "snapshot-integrity-refusal", "length": 3, "mime": "application/vnd.semio.pack", "scope": "corrupt", "result": "link-read.blob-integrity" },
+    { "id": "snapshot-scope-retired", "length": 3, "mime": "application/vnd.semio.pack", "scope": "retired", "result": "link-read.cancelled" },
+    { "id": "snapshot-size-refusal", "length": 8388609, "mime": "application/vnd.semio.pack", "scope": "allow", "fault": "link-read.snapshot-too-large", "result": "link-read.snapshot-too-large" },
+    { "id": "snapshot-type-refusal", "length": 3, "mime": "audio/wav", "scope": "allow", "fault": "link-read.invalid-blob", "result": "link-read.invalid-blob" },
+    { "id": "snapshot-empty-refusal", "length": 0, "mime": "application/vnd.semio.pack", "scope": "allow", "fault": "link-read.invalid-blob", "result": "link-read.invalid-blob" }
+  ],
+  "snapshotFailures": [
+    {
+      "reason": "snapshot-pack.size-limit",
+      "cancelled": false,
+      "fault": "link-read.snapshot-too-large"
+    },
+    {
+      "reason": "snapshot-pack.size-limit",
+      "cancelled": true,
+      "fault": "link-read.cancelled"
+    },
+    {
+      "reason": "snapshot-pack.status-bounds",
+      "cancelled": false,
+      "fault": "link-read.target-unavailable"
+    }
+  ]
+}

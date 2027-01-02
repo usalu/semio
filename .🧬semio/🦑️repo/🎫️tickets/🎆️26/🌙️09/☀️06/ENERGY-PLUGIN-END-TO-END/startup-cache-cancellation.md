@@ -1,0 +1,9 @@
+# Canceling a shared release-cache wait
+
+A startup request could wait behind another tab filling the same immutable cache key. The release worker previously registered cancellation for the tab talking to the origin, leaving the waiting tab's request alive after cancellation. When the original read failed, that stale request could be eligible to fetch again.
+
+The worker now tracks startup requests while they open the cache, look up keys and wait for an existing cache fill. Cancellation is scoped to the exact browser client and download ID. A cancelled wait rejects promptly, unregisters itself and leaves another tab's network and cache fill intact. The original owner remains tracked until its cache write settles. Cache hits and ordinary shared reads retain their existing contract.
+
+The neutral fixture uses three separate clients with a shared download ID. The old generated worker left the waiting request pending on its own cancellation in `20270101T052001286Z-34343-iymqlj`. After the change, the generated worker passed the exact wait, foreign cancellation, surviving original signal and single-origin-request checks. All 24 focused tests and 168 assertions passed in `20270101T052209238Z-39014-i1uoy2`. SQLite independently confirmed the exact client and download join in `20270101T052140329Z-37923-x7iinu`.
+
+Chromium, Firefox and WebKit ran real controlled Pages documents against the generated worker and held origin. Each cancelled one tab, confirmed the original tab was still pending, and completed its transfer from a single origin request in `20270101T052454824Z-45608-nummb4`. The harness uses controlled navigations and waits for a release-worker reply before sending its cancellation. The Firefox profile cleanup now allows short filesystem retries after browser shutdown. The release source-cut check passed in `20270101T052251372Z-40574-yk6egf`. Full BEM candidate use and Pages deployment remain pending.

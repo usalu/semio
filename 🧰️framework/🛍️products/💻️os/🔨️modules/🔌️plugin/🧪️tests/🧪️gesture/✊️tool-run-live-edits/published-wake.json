@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "case": "live",
+      "live": true,
+      "frontier": true,
+      "settled": false,
+      "wakes": true
+    },
+    {
+      "case": "replay",
+      "live": true,
+      "frontier": true,
+      "settled": true,
+      "wakes": false
+    },
+    {
+      "case": "advanced",
+      "live": true,
+      "frontier": false,
+      "settled": false,
+      "wakes": false
+    },
+    {
+      "case": "aborted",
+      "live": false,
+      "frontier": true,
+      "settled": false,
+      "wakes": false
+    },
+    {
+      "case": "rebound",
+      "live": true,
+      "frontier": true,
+      "settled": false,
+      "wakes": true
+    },
+    {
+      "case": "gone",
+      "live": false,
+      "frontier": true,
+      "settled": false,
+      "wakes": false
+    }
+  ]
+}

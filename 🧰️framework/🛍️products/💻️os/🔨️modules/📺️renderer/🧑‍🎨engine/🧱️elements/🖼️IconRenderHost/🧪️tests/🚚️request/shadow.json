@@ -1,0 +1,6 @@
+[
+  { "shadowOpacity": 0, "shadowSoftness": 1, "accept": true },
+  { "shadowOpacity": 0.65, "shadowSoftness": 0.2, "accept": true },
+  { "shadowOpacity": -0.1, "shadowSoftness": 0.2, "accept": false },
+  { "shadowOpacity": 0.5, "shadowSoftness": 1.1, "accept": false }
+]

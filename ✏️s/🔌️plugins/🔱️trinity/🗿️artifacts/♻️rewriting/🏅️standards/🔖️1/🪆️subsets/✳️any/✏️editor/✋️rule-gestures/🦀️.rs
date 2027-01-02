@@ -1,11 +1,13 @@
 //! ✋️ Canvas, menu, key and panel gestures as rule mutations. Pure: each gesture yields the mutations of one edit, in an order
 //! in which every intermediate rule is valid.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::rule_views::{rule_positions, RuleSide, ANY_INPUT, ANY_OUTPUT};
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::mutations::*;
-use crate::standards::v1::subsets::any::schema::rule::{edge_role_fits, is_identifier, put_keyed, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode, RulePort, RulePortDirection, RulePortRole, RuleRole, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::rule::{edge_role_fits, is_identifier, keyed, put_keyed, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode, RulePort, RulePortDirection, RulePortRole, RuleRole, RuleStrategy};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 
 /// 🧾️ The mutations of one gesture.
@@ -89,28 +91,103 @@ pub fn insert_connected(rule: &Rule, side: RuleSide, origin: (&str, &str), from_
 
 /// ✂️ Deleting on the left removes from the rule; deleting a preserved element on the right marks it `delete`.
 pub fn delete(rule: &Rule, side: RuleSide, nodes: &[String], edges: &[String]) -> Gesture {
-    let mut work = Vec::new();
-    let mut rule = rule.clone();
-    for var in edges {
-        let Some(edge) = rule.edge(var).cloned() else { continue };
-        if side == RuleSide::Right && edge.role == RuleRole::Preserve {
-            let changed = RuleEdge { role: RuleRole::Delete, ..edge };
-            work.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(changed.clone()));
-            put_keyed(&mut rule.edges, changed);
-        } else {
-            work.push(delete_rule_edge::delete_rule_edge::<RewriteRuleMutation>(var.clone()));
-            rule.edges.retain(|other| other.var != *var);
+    let edge_targets: BTreeSet<_> = edges.iter().map(String::as_str).collect();
+    let node_targets: BTreeSet<_> = nodes.iter().map(String::as_str).collect();
+    let mut matched_edges: BTreeMap<_, _> = (!edge_targets.is_empty()).then_some(rule.edges.as_slice()).into_iter().flatten()
+        .filter(|edge| edge_targets.contains(edge.var.as_str()))
+        .map(|edge| (edge.var.as_str(), edge))
+        .collect();
+    let mut matched_nodes: BTreeMap<_, _> = (!node_targets.is_empty()).then_some(rule.nodes.as_slice()).into_iter().flatten()
+        .filter(|node| node_targets.contains(node.var.as_str()))
+        .map(|node| (node.var.as_str(), node))
+        .collect();
+    let edges: Vec<_> = edges.iter().filter_map(|var| matched_edges.remove(var.as_str())).collect();
+    let nodes: Vec<_> = nodes.iter().filter_map(|var| matched_nodes.remove(var.as_str())).collect();
+    delete_resolved(rule, side, &nodes, &edges)
+}
+
+fn dense_replace(rule: &Rule, nodes: &[&RuleNode], edges: &[&RuleEdge]) -> Option<Vec<RewriteRuleMutation>> {
+    if nodes.is_empty() || edges.len() != rule.edges.len() {
+        return None;
+    }
+    let all_nodes: BTreeMap<_, _> = rule.nodes.iter().map(|node| (node.var.as_str(), node)).collect();
+    if all_nodes.len() != rule.nodes.len() || rule.nodes.iter().any(|node| node.role != RuleRole::Preserve) {
+        return None;
+    }
+    let mut selected_nodes = BTreeSet::new();
+    if nodes.iter().any(|node| !selected_nodes.insert(node.var.as_str()) || !all_nodes.get(node.var.as_str()).is_some_and(|known| std::ptr::eq(*known, *node))) {
+        return None;
+    }
+    let all_edges: BTreeMap<_, _> = rule.edges.iter().map(|edge| (edge.var.as_str(), edge)).collect();
+    if all_edges.len() != rule.edges.len() || rule.edges.iter().any(|edge| edge.role != RuleRole::Preserve || !all_nodes.contains_key(edge.source.node.as_str()) || !all_nodes.contains_key(edge.target.node.as_str())) {
+        return None;
+    }
+    let mut selected_edges = BTreeSet::new();
+    if edges.iter().any(|edge| !selected_edges.insert(edge.var.as_str()) || !all_edges.get(edge.var.as_str()).is_some_and(|known| std::ptr::eq(*known, *edge))) {
+        return None;
+    }
+    let mut assignments: BTreeMap<&str, Vec<&RuleAssignment>> = BTreeMap::new();
+    for assignment in &rule.assignments {
+        if selected_nodes.contains(assignment.var.as_str()) {
+            assignments.entry(assignment.var.as_str()).or_default().push(assignment);
         }
     }
-    for var in nodes {
-        let Some(node) = rule.node(var).cloned() else { continue };
-        if side == RuleSide::Right && node.role == RuleRole::Preserve {
-            work.extend(set_node_role(&rule, var, RuleRole::Delete)?);
-            rule = preview_roles(&rule, var, RuleRole::Delete);
+    let mut work = Vec::new();
+    for &edge in edges {
+        work.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(RuleEdge { role: RuleRole::Delete, ..edge.clone() }));
+    }
+    for &node in nodes {
+        if let Some(items) = assignments.get(node.var.as_str()) {
+            work.extend(items.iter().map(|assignment| remove_assignment::remove_assignment::<RewriteRuleMutation>(assignment.var.clone(), assignment.property.clone())));
+        }
+        work.push(change_rule_node::change_rule_node::<RewriteRuleMutation>(retyped(node, RuleRole::Delete)));
+    }
+    Some(work)
+}
+
+/// ✂️ Plans one rule edit from the exact records resolved by an ordinal selection.
+pub(crate) fn delete_resolved(rule: &Rule, side: RuleSide, nodes: &[&RuleNode], edges: &[&RuleEdge]) -> Gesture {
+    if side == RuleSide::Right {
+        if let Some(work) = dense_replace(rule, nodes, edges) { return Ok(work); }
+    }
+    let mut work = Vec::new();
+    for &edge in edges {
+        if side == RuleSide::Right && edge.role == RuleRole::Preserve {
+            work.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(RuleEdge { role: RuleRole::Delete, ..edge.clone() }));
         } else {
-            work.push(delete_rule_node::delete_rule_node::<RewriteRuleMutation>(var.clone()));
-            rule.nodes.retain(|other| other.var != *var);
-            rule.edges.retain(|edge| edge.source.node != *var && edge.target.node != *var);
+            work.push(delete_rule_edge::delete_rule_edge::<RewriteRuleMutation>(edge.var.clone()));
+        }
+    }
+
+    let mut current = (side == RuleSide::Right && nodes.iter().any(|node| node.role == RuleRole::Preserve)).then(|| {
+        let edge_targets: BTreeSet<_> = edges.iter().map(|edge| edge.var.as_str()).collect();
+        let mut current = rule.clone();
+        current.edges.retain_mut(|edge| {
+            if !edge_targets.contains(edge.var.as_str()) {
+                return true;
+            }
+            if edge.role != RuleRole::Preserve {
+                return false;
+            }
+            edge.role = RuleRole::Delete;
+            true
+        });
+        current
+    });
+    for &node in nodes {
+        let var = &node.var;
+        match current.as_mut() {
+            Some(current) if node.role == RuleRole::Preserve => {
+                work.extend(set_node_role(current, var, RuleRole::Delete)?);
+                preview_roles(current, var, RuleRole::Delete);
+            }
+            current => {
+                work.push(delete_rule_node::delete_rule_node::<RewriteRuleMutation>(var.clone()));
+                if let Some(current) = current {
+                    current.nodes.retain(|other| other.var != *var);
+                    current.edges.retain(|edge| edge.source.node != *var && edge.target.node != *var);
+                }
+            }
         }
     }
     Ok(work)
@@ -120,9 +197,9 @@ fn incident<'a>(rule: &'a Rule, var: &'a str) -> impl Iterator<Item = &'a RuleEd
     rule.edges.iter().filter(move |edge| edge.source.node == var || edge.target.node == var)
 }
 
-fn role_after(rule: &Rule, var: &str, node: &RuleNode, edge: &RuleEdge) -> Option<(RuleRole, Option<String>)> {
-    let look = |end: &str| if end == var { Some(node.clone()) } else { rule.node(end).cloned() };
-    edge_role(&look(&edge.source.node)?, &look(&edge.target.node)?).ok()
+fn role_after(nodes: &[RuleNode], var: &str, node: &RuleNode, edge: &RuleEdge) -> Option<(RuleRole, Option<String>)> {
+    let look = |end: &str| if end == var { Some(node) } else { keyed(nodes, end) };
+    edge_role(look(&edge.source.node)?, look(&edge.target.node)?).ok()
 }
 
 fn retyped(node: &RuleNode, role: RuleRole) -> RuleNode {
@@ -130,17 +207,22 @@ fn retyped(node: &RuleNode, role: RuleRole) -> RuleNode {
     RuleNode { role, group, ensure: node.ensure && role == RuleRole::Create, ..node.clone() }
 }
 
-fn preview_roles(rule: &Rule, var: &str, role: RuleRole) -> Rule {
-    let mut next = rule.clone();
-    let Some(node) = rule.node(var).map(|node| retyped(node, role)) else { return next };
-    next.edges = rule.edges.iter().filter_map(|edge| {
+fn preview_roles(rule: &mut Rule, var: &str, role: RuleRole) {
+    let Some(node) = rule.node(var).filter(|node| node.role != role).map(|node| retyped(node, role)) else { return };
+    let nodes = &rule.nodes;
+    rule.edges.retain_mut(|edge| {
         if edge.source.node != var && edge.target.node != var {
-            return Some(edge.clone());
+            return true;
         }
-        role_after(rule, var, &node, edge).map(|(role, group)| RuleEdge { role, group, ..edge.clone() })
-    }).collect();
-    put_keyed(&mut next.nodes, node);
-    next
+        let Some((role, group)) = role_after(nodes, var, &node, edge) else { return false };
+        if edge.role != role || edge.group != group {
+            edge.role = role;
+            edge.group = group;
+            edge.ensure &= role == RuleRole::Create;
+        }
+        true
+    });
+    put_keyed(&mut rule.nodes, node);
 }
 
 /// 🎭️ Gives a node a role; its edges follow to the role their ends allow and edges no role fits are removed. A node passes
@@ -157,7 +239,7 @@ pub fn set_node_role(rule: &Rule, var: &str, role: RuleRole) -> Gesture {
         work.push(change_rule_node::change_rule_node::<RewriteRuleMutation>(neutral.clone()));
     }
     for edge in incident(rule, var) {
-        match role_after(rule, var, &target, edge) {
+        match role_after(&rule.nodes, var, &target, edge) {
             Some((next, group)) if next == edge.role && group == edge.group => {}
             Some((next, group)) => work.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(RuleEdge { role: next, group, ensure: edge.ensure && next == RuleRole::Create, ..edge.clone() })),
             None => work.push(delete_rule_edge::delete_rule_edge::<RewriteRuleMutation>(edge.var.clone())),
@@ -172,29 +254,28 @@ pub fn set_node_role(rule: &Rule, var: &str, role: RuleRole) -> Gesture {
     Ok(work)
 }
 
-fn edge_role_change(rule: &Rule, var: &str, role: RuleRole) -> Result<(Vec<RewriteRuleMutation>, Rule), Message> {
+fn edge_role_change(rule: &mut Rule, var: &str, role: RuleRole) -> Gesture {
     let edge = rule.edge(var).cloned().ok_or(Message::Unsupported)?;
     let mut work = Vec::new();
-    let mut current = rule.clone();
     if edge.role == role {
-        return Ok((work, current));
+        return Ok(work);
     }
     let group = (role == RuleRole::Forbid).then(|| edge.group.clone().unwrap_or_else(|| DEFAULT_FORBID_GROUP.to_owned()));
     for end in [&edge.source.node, &edge.target.node] {
-        let node = current.node(end).cloned().ok_or(Message::EdgeImpossible)?;
-        if !edge_role_fits(&RuleEdge { role, group: group.clone(), ..edge.clone() }, &node, &node) {
-            work.extend(set_node_role(&current, end, RuleRole::Preserve)?);
-            current = preview_roles(&current, end, RuleRole::Preserve);
+        let node = rule.node(end).ok_or(Message::EdgeImpossible)?;
+        if !edge_role_fits(&RuleEdge { role, group: group.clone(), ..edge.clone() }, node, node) {
+            work.extend(set_node_role(rule, end, RuleRole::Preserve)?);
+            preview_roles(rule, end, RuleRole::Preserve);
         }
     }
-    let now = current.edge(var).cloned().ok_or(Message::EdgeImpossible)?;
+    let now = rule.edge(var).cloned().ok_or(Message::EdgeImpossible)?;
     let next = RuleEdge { role, group, ensure: now.ensure && role == RuleRole::Create, ..now };
-    put_keyed(&mut current.edges, next.clone());
+    put_keyed(&mut rule.edges, next.clone());
     work.push(change_rule_edge::change_rule_edge::<RewriteRuleMutation>(next));
     if matches!(role, RuleRole::Delete | RuleRole::Forbid) {
         work.extend(rule.assignments.iter().filter(|assignment| assignment.var == var).map(|assignment| remove_assignment::remove_assignment::<RewriteRuleMutation>(assignment.var.clone(), assignment.property.clone())));
     }
-    Ok((work, current))
+    Ok(work)
 }
 
 /// 🎭️ The role change of every selected element: nodes first, then edges, whose ends move to a role that allows theirs.
@@ -203,13 +284,11 @@ pub fn set_role(rule: &Rule, vars: &[String], role: RuleRole) -> Gesture {
     let mut work = Vec::new();
     for var in vars.iter().filter(|var| rule.node(var).is_some()) {
         work.extend(set_node_role(&current, var, role)?);
-        current = preview_roles(&current, var, role);
+        preview_roles(&mut current, var, role);
     }
     for var in vars.iter().filter(|var| rule.edge(var).is_some()) {
         if current.edge(var).is_some() {
-            let (changes, next) = edge_role_change(&current, var, role)?;
-            work.extend(changes);
-            current = next;
+            work.extend(edge_role_change(&mut current, var, role)?);
         }
     }
     Ok(work)

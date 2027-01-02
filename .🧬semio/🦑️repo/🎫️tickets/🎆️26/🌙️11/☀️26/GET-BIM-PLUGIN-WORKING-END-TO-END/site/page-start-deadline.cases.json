@@ -1,0 +1,77 @@
+[
+  {
+    "name": "a stalled service-worker registration reaches the volatile app within one deadline",
+    "controlled": false,
+    "registrationPending": true,
+    "attests": false,
+    "waitingForController": false,
+    "expected": {
+      "loads": 1,
+      "reloads": 0,
+      "warmup": false,
+      "closed": 0,
+      "deadlines": 0,
+      "listeners": 0
+    }
+  },
+  {
+    "name": "a silent controlling worker cannot extend the startup deadline",
+    "controlled": true,
+    "registrationPending": false,
+    "attests": false,
+    "waitingForController": false,
+    "expected": {
+      "loads": 1,
+      "reloads": 0,
+      "warmup": false,
+      "closed": 1,
+      "deadlines": 0,
+      "listeners": 0
+    }
+  },
+  {
+    "name": "a missing controlling worker removes its listener on expiry",
+    "controlled": false,
+    "registrationPending": false,
+    "attests": false,
+    "waitingForController": true,
+    "expected": {
+      "loads": 1,
+      "reloads": 0,
+      "warmup": false,
+      "closed": 0,
+      "deadlines": 0,
+      "listeners": 0
+    }
+  },
+  {
+    "name": "a verified controlling worker cancels its deadline",
+    "controlled": true,
+    "registrationPending": false,
+    "attests": true,
+    "waitingForController": false,
+    "expected": {
+      "loads": 1,
+      "reloads": 0,
+      "warmup": true,
+      "closed": 1,
+      "deadlines": 0,
+      "listeners": 0
+    }
+  },
+  {
+    "name": "an attested controlling worker does not wait for background registration",
+    "controlled": true,
+    "registrationPending": true,
+    "attests": true,
+    "waitingForController": false,
+    "expected": {
+      "loads": 1,
+      "reloads": 0,
+      "warmup": true,
+      "closed": 1,
+      "deadlines": 0,
+      "listeners": 0
+    }
+  }
+]

@@ -4,12 +4,14 @@ import { StoredZipStream } from "../../../../../../../../../../🔨️modules/�
 import { BundleBudget } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts";
 import { drainSegmentedMediaExport, parseSegmentedDownloadMarker, type SegmentedDownloadSinkFactory } from "../../../../📤️SegmentedDownload/🟦️.ts";
 
+import catalogPolicy from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json" with { type: "json" };
 import planSchema from "./🧬️.json" with { type: "json" };
 
 const { segmentedMediaType, maximumInlinePlanBytes, maximumSegmentedPlanBytes } = planSchema.$defs.transport.const;
 export const RETAINED_ZIP_PLAN_MEDIA_TYPE = segmentedMediaType;
 export const RETAINED_ZIP_ENCODING = "retained-zip-v1";
-export const RETAINED_ZIP_MAXIMUM_BYTES = 3 * 1024 * 1024;
+const { streamedArchiveBytes, meshBytes, meshCount } = catalogPolicy.const;
+export const RETAINED_ZIP_MAXIMUM_BYTES = streamedArchiveBytes;
 const maximumInlineMemberBytes = 750_000;
 const utf8 = new TextEncoder();
 const loneSurrogate = /[\uD800-\uDFFF]/u;
@@ -35,6 +37,7 @@ type Delivery = Readonly<{
 }>;
 
 function inlineBytes(value: string) {
+  if (value.length > Math.ceil(maximumInlineMemberBytes / 3) * 4) throw new Error("retained-zip.extent");
   const decoded = atob(value);
   if (btoa(decoded) !== value) throw new Error("retained-zip.invalid-base64");
   return Uint8Array.from(decoded, char => char.charCodeAt(0));
@@ -54,7 +57,7 @@ function parseRetainedZipPlan(data: string): { revision: string; entries: Planne
   if (plan === null || typeof plan !== "object" || Object.keys(plan).length !== 3 ||
       !("version" in plan) || plan.version !== 1 || !("revision" in plan) || typeof plan.revision !== "string" ||
       !/^[0-9a-f]{64}$/.test(plan.revision) || !("entries" in plan) || !Array.isArray(plan.entries) ||
-      plan.entries.length < 1 || plan.entries.length > 33) throw invalid();
+      plan.entries.length < 1 || plan.entries.length > meshCount + 1) throw invalid();
   const paths = new Set<string>();
   const budget = new BundleBudget();
   const entries = plan.entries.map((entry: unknown): PlannedEntry => {
@@ -70,6 +73,7 @@ function parseRetainedZipPlan(data: string): { revision: string; entries: Planne
     if ("reference" in entry && typeof entry.reference === "string") {
       const file = parseByteFileUrl(entry.reference);
       if (file === null) throw invalid();
+      if (file.byteSize > meshBytes) throw new Error("retained-zip.member-size");
       planned = { path, size: file.byteSize, reference: entry.reference };
     } else {
       const bytes = "text" in entry && typeof entry.text === "string" && !loneSurrogate.test(entry.text) ? utf8.encode(entry.text)

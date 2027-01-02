@@ -1,0 +1,177 @@
+[
+  {
+    "anchor": "A",
+    "offset": 2,
+    "requests": []
+  },
+  {
+    "key": "PageUp",
+    "requests": [
+      [
+        "A",
+        0
+      ]
+    ]
+  },
+  {
+    "anchor": "B",
+    "offset": 2,
+    "requests": [
+      [
+        "A",
+        0
+      ]
+    ]
+  },
+  {
+    "key": "PageDown",
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ]
+    ]
+  },
+  {
+    "anchor": "A",
+    "offset": 2,
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ]
+    ]
+  },
+  {
+    "key": "PageDown",
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "settle": 0,
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "key": "PageUp",
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "anchor": "A",
+    "offset": 4,
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "key": "PageDown",
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "settle": 2,
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ]
+    ]
+  },
+  {
+    "key": "PageDown",
+    "requests": [
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        4
+      ],
+      [
+        "A",
+        4
+      ],
+      [
+        "A",
+        6
+      ]
+    ]
+  }
+]

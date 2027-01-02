@@ -1,0 +1,292 @@
+[
+  {
+    "name": "non-record layers",
+    "records": [
+      null,
+      7,
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            500,
+            300
+          ],
+          "label": "Annual Energy",
+          "hint": "Arrow keys"
+        }
+      },
+      {
+        "id": "readout-0",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Heating",
+          "points": [
+            [
+              10,
+              100,
+              100,
+              "January",
+              "42 kWh"
+            ],
+            [
+              40,
+              50,
+              50,
+              "February",
+              "24 kWh"
+            ]
+          ]
+        }
+      }
+    ],
+    "label": "Annual Energy",
+    "series": [
+      "Heating"
+    ]
+  },
+  {
+    "name": "invalid first header",
+    "records": [
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            10
+          ],
+          "label": "Bad",
+          "hint": ""
+        }
+      },
+      {
+        "id": "readout-0",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Heating",
+          "points": [
+            [
+              10,
+              100,
+              100,
+              "January",
+              "42 kWh"
+            ],
+            [
+              40,
+              50,
+              50,
+              "February",
+              "24 kWh"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            500,
+            300
+          ],
+          "label": "Annual Energy",
+          "hint": "Arrow keys"
+        }
+      }
+    ],
+    "label": "Annual Energy",
+    "series": [
+      "Heating"
+    ]
+  },
+  {
+    "name": "invalid series alongside valid data",
+    "records": [
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            500,
+            300
+          ],
+          "label": "Annual Energy",
+          "hint": "Arrow keys"
+        }
+      },
+      {
+        "id": "readout-1",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": null
+        }
+      },
+      {
+        "id": "readout-0",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Heating",
+          "points": [
+            [
+              10,
+              100,
+              100,
+              "January",
+              "42 kWh"
+            ],
+            [
+              40,
+              50,
+              50,
+              "February",
+              "24 kWh"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "readout-2",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": [
+            [
+              20,
+              0,
+              0,
+              "January"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "readout-3",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": [
+            [
+              30,
+              0,
+              "0",
+              "January",
+              "2"
+            ]
+          ]
+        }
+      }
+    ],
+    "label": "Annual Energy",
+    "series": [
+      "Heating"
+    ]
+  },
+  {
+    "name": "no valid series",
+    "records": [
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            500,
+            300
+          ],
+          "label": "Annual Energy",
+          "hint": "Arrow keys"
+        }
+      },
+      {
+        "id": "readout-3",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": [
+            null
+          ]
+        }
+      },
+      {
+        "id": "readout-2",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": []
+        }
+      },
+      {
+        "id": "readout-1",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Invalid",
+          "points": {
+            "length": 1
+          }
+        }
+      }
+    ],
+    "label": null,
+    "series": []
+  },
+  {
+    "name": "no valid header",
+    "records": [
+      {
+        "id": "readout",
+        "role": "meta",
+        "hover": false,
+        "chartReadout": {
+          "plot": [
+            0,
+            0,
+            10
+          ],
+          "label": "Bad",
+          "hint": ""
+        }
+      },
+      {
+        "id": "readout-0",
+        "role": "meta",
+        "chartSeries": {
+          "name": "Heating",
+          "points": [
+            [
+              10,
+              100,
+              100,
+              "January",
+              "42 kWh"
+            ],
+            [
+              40,
+              50,
+              50,
+              "February",
+              "24 kWh"
+            ]
+          ]
+        }
+      }
+    ],
+    "label": null,
+    "series": []
+  }
+]

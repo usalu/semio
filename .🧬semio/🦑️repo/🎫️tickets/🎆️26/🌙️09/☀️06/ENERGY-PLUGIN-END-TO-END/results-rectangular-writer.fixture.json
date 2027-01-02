@@ -1,0 +1,81 @@
+[
+  {
+    "format": "csv",
+    "tables": [
+      {
+        "columns": 3,
+        "widths": [
+          3,
+          3
+        ]
+      }
+    ],
+    "borrow": true
+  },
+  {
+    "format": "html",
+    "tables": [
+      {
+        "columns": 0,
+        "widths": []
+      }
+    ],
+    "borrow": true
+  },
+  {
+    "format": "csv",
+    "tables": [
+      {
+        "columns": 3,
+        "widths": [
+          3,
+          2
+        ]
+      }
+    ],
+    "borrow": false
+  },
+  {
+    "format": "html",
+    "tables": [
+      {
+        "columns": 2,
+        "widths": [
+          3
+        ]
+      }
+    ],
+    "borrow": false
+  },
+  {
+    "format": "csv",
+    "tables": [],
+    "borrow": false
+  },
+  {
+    "format": "csv",
+    "tables": [
+      {
+        "columns": 1,
+        "widths": []
+      },
+      {
+        "columns": 1,
+        "widths": []
+      }
+    ],
+    "borrow": false
+  },
+  {
+    "format": "xlsx",
+    "tables": [
+      {
+        "columns": 1,
+        "widths": [
+          1
+        ]
+      }
+    ],
+    "borrow": false
+  }
+]

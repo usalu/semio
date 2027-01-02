@@ -1,0 +1,37 @@
+[
+  {
+    "pending": false,
+    "unconfirmed": false,
+    "fence": false,
+    "oldMount": false,
+    "ok": true
+  },
+  {
+    "pending": true,
+    "unconfirmed": false,
+    "fence": false,
+    "oldMount": false,
+    "ok": false
+  },
+  {
+    "pending": false,
+    "unconfirmed": true,
+    "fence": false,
+    "oldMount": false,
+    "ok": false
+  },
+  {
+    "pending": false,
+    "unconfirmed": false,
+    "fence": true,
+    "oldMount": false,
+    "ok": false
+  },
+  {
+    "pending": false,
+    "unconfirmed": false,
+    "fence": false,
+    "oldMount": true,
+    "ok": false
+  }
+]

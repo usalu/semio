@@ -413,3 +413,6 @@ mod port_bindings;
 
 #[path = "node-bindings.rs"]
 mod node_bindings;
+
+#[path = "shared-step.rs"]
+mod shared_step;

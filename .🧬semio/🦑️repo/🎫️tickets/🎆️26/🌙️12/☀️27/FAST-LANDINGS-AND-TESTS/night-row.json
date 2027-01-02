@@ -1,0 +1,98 @@
+[
+ {
+  "stage": "media-export-witness-back-stage",
+  "sum": "c70fe5a93d4756db3b30d93b8ff53eec68675e3df78e265a1f41ae53ab6420b5",
+  "look": "full",
+  "opens": "the media export has g1-m18's newer text again, over which an older one went at 04:53",
+  "proof": "read by live-is-whole, change-sets and the coordinating session; it is the text that compiled on live before",
+  "needs": []
+ },
+ {
+  "stage": "plugin-passes-json-session-on-stage",
+  "sum": "844ab23d81651fd6d8fe63983ac65ea916a7f22dae9bd01aba27329585b70a73",
+  "look": "full",
+  "opens": "the plugin's root passes the captured JSON session on, which Nest 2D asks for, and mounts the GLB data URL module",
+  "proof": "coordinating session 04:10: Cargo reads all manifests; the plugin's own compile stays owed",
+  "needs": []
+ },
+ {
+  "stage": "nest-and-hub-whole-stage",
+  "sum": "a901c7af4aa046efd6d1ff7c6b4a4f81e1aab16cdcfbc8bdd1b3625b6cc64ef6",
+  "look": "full",
+  "opens": "the last 22 files of Nest and the hub join the 131 that g1-m01 sent itself; no manifest, nothing is removed",
+  "proof": "Cargo reads all manifests without an error, 04:10; their three locks follow as a stage of their own",
+  "needs": [
+   "plugin-passes-json-session-on-stage"
+  ]
+ },
+ {
+  "stage": "nest-2d-and-3d-locks-stage",
+  "sum": "b69f23ebc25a5b614a98891fa4d6c32e432671540b6308310f6ac7ae76fd7045",
+  "look": "full",
+  "opens": "builds of Nest 2D and 3D with --locked start again; two own crates each, no foreign version",
+  "proof": "written by Cargo over Nest's set, remote-exec, 04:09 to 04:12",
+  "needs": [
+   "nest-and-hub-whole-stage"
+  ]
+ },
+ {
+  "stage": "hub-workspace-lock-stage",
+  "sum": "368c96227eba04ff114a67c471b54804242789f7aadb2d201f79091f05e7bf33",
+  "look": "full",
+  "opens": "builds of the hub's workspace with --locked start again; two own crates and ten lines added, no foreign version",
+  "proof": "written by Cargo over live with Nest's set, remote-exec; compared package by package 04:33",
+  "needs": [
+   "nest-and-hub-whole-stage"
+  ]
+ },
+ {
+  "stage": "mesh-reads-parts-and-named-folders-stage",
+  "sum": "36bcb4596cce6b22ae9f00db6f25a5830edc103d3c050318084e057c55eb406e",
+  "look": "full",
+  "opens": "any Mac can read files up to 64 MB of another in parts and three named folders below .cache, read only; nothing is written or moved by it",
+  "proof": "three files green 03:57, the changed one again 05:17; wide gate test: 5 red, the same on live without the stage",
+  "needs": []
+ },
+ {
+  "stage": "compiles-ui-runtime-presentation-stage",
+  "sum": "abf2a8979fdd0922faf2fdd93b963c0e8db4d5b83b1fcc77940d4b1fefeabd65",
+  "look": "full",
+  "opens": "the UI runtime compiles again for everybody; two files, nothing else changes",
+  "proof": "compiled green by remote-exec at 05:07, byte for byte",
+  "needs": []
+ },
+ {
+  "stage": "the-shell-loads-2-stage",
+  "sum": "7e8f96386d75cb1dbf17c580f3b860ca996a5f4db8db0aaf4555fb2de1e0c24c",
+  "look": "full",
+  "opens": "the shell loads again for everybody; it only changes what the 3D section view draws",
+  "proof": "types of both parts together, 04:00: no new error, 4 gone",
+  "needs": [
+   "the-shell-loads-1-stage"
+  ]
+ },
+ {
+  "stage": "root-and-framework-locks-stage",
+  "sum": "72a2ccad992b0df6697fb1a350e388bd3cc36009aa99f845d07871ad44f8e837",
+  "look": "full",
+  "opens": "builds with --locked start again in the framework workspace; two own crates added, no foreign version",
+  "proof": "eleven lines, each of an own crate or serde_json that the lock holds already; compared with live 04:34",
+  "needs": []
+ },
+ {
+  "stage": "plugin-job-and-value-tests-have-their-files-stage",
+  "sum": "40c9f6d929497ad646f861ba78978d5f2fa35dd337505eb0c49e475664d721f1",
+  "look": "full",
+  "opens": "seven test files that the plugin, job and value crates name are there; only their tests load them",
+  "proof": "new test files only, read by live-is-whole",
+  "needs": []
+ },
+ {
+  "stage": "joined-after-the-waves-stage",
+  "sum": "9332d0424f8ef248f710ecce4ceacbe340c1beddcb2a27fc74f03e90399ecb81",
+  "look": "full",
+  "opens": "zip exports, cut tolerance, board outline labels and staged text limits that two waves of old texts had taken from live are back",
+  "proof": "types 04:13: 7 old errors gone; the only two new ones are in text-prefill.test.ts, which the stage deletes",
+  "needs": []
+ }
+]

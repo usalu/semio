@@ -1,0 +1,7 @@
+{
+  "wire": "n:kind{bytes=\"~semio.property/v1~b:AP8=\" integer=\"~semio.property/v1~i:9007199254740993\" ref=\"~semio.property/v1~r:node/a\" text=\"~semio.property/v1~s:~semio.property/v1~i:1\"}",
+  "integer": "9007199254740993",
+  "bytes": [0, 255],
+  "ref": "node/a",
+  "text": "~semio.property/v1~i:1"
+}

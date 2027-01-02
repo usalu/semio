@@ -1,0 +1,47 @@
+{
+  "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc",
+  "entityId": 16,
+  "globalId": "0BBBBBBBBBBBBBBBBBBBBB",
+  "originalName": "Demo Wall",
+  "editedName": "Selected Wall",
+  "before": "#16=IFCWALL('0BBBBBBBBBBBBBBBBBBBBB',$,'Demo Wall'",
+  "after": "#16=IFCWALL('0BBBBBBBBBBBBBBBBBBBBB',$,'Selected Wall'",
+  "cases": [
+    {
+      "id": "selected Name only",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "unchanged",
+      "mutation": "unchanged",
+      "accepted": false
+    },
+    {
+      "id": "wrong value",
+      "mutation": "wrong-name",
+      "accepted": false
+    },
+    {
+      "id": "other record changed",
+      "mutation": "other-record",
+      "accepted": false
+    },
+    {
+      "id": "missing wall",
+      "mutation": "missing-wall",
+      "accepted": false
+    },
+    {
+      "id": "duplicate wall identity",
+      "mutation": "duplicate-wall",
+      "accepted": false
+    },
+    {
+      "id": "foreign root changed",
+      "mutation": "foreign-name",
+      "accepted": false
+    }
+  ],
+  "germanEditedName": "Neu benannte Wand"
+}

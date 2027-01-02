@@ -1,0 +1,21 @@
+{
+  "requestedRows": 12,
+  "windows": [
+    {
+      "id": "main",
+      "currentRows": 24
+    },
+    {
+      "id": "overview",
+      "currentRows": 12
+    },
+    {
+      "id": "unchanged-sibling",
+      "currentRows": 16
+    }
+  ],
+  "expected": [
+    "overview",
+    "unchanged-sibling"
+  ]
+}

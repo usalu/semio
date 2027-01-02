@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "window",
+          "snapshotWindow",
+          "kind",
+          "base",
+          "revision",
+          "checked",
+          "state",
+          "checkpoint",
+          "accept",
+          "admission"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "window": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "snapshotWindow": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "requested",
+              "running"
+            ]
+          },
+          "checkpoint": {
+            "type": "boolean"
+          },
+          "accept": {
+            "type": "boolean"
+          },
+          "admission": {
+            "enum": [
+              "initial",
+              "continuation"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

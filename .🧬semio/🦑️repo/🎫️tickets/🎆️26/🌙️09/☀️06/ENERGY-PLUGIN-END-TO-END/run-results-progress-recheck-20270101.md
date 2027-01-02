@@ -1,0 +1,7 @@
+# Run and Results progress/cancellation source review
+
+Read-only 2027-01-01. No native build or browser. Bounded review did not establish a new small unheld production defect.
+
+Energy simulation window .../✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🦀️.rs:1-3 delegates progress, step log and Start/Pause/Step/Abort/Finalize to the framework run presentation. Its run_nodes :288-325 renders state, run identity, result and live counters and keyboard help; render :333-346 announces nonterminal work through existing accessibility state. Earlier simulation-cancel-trace.md already records cancellation acknowledgement and the remaining lack of live current-candidate evidence. These sources do not support claiming an absent Cancel button without inspecting or running the framework owner.
+
+The direct surface-results export .../✏️editor/🔀️file-transfer/🦀️.rs:261-283 synchronously collects all rows and serializes CSV or XLSX before returning a DownloadMediaExport effect. There is no progress or cancellation opportunity inside that function. A correct solution would require a funded cancellable producer and owned partial-output retirement, not merely a UI-only spinner, so it is not the requested small independent fix. Existing natural-import-ui-progress-20261231.md and natural-file-paged-refusal-audit-20270101.md already cover the distinct import transfer/full-parser gap. No claim is made that any of these paths were timed or tested in a browser.

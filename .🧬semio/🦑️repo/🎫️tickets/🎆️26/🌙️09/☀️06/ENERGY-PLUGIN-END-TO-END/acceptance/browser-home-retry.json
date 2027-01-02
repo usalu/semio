@@ -1,0 +1,50 @@
+[
+  {
+    "name": "clean exit",
+    "errors": [],
+    "calls": 1,
+    "failure": null
+  },
+  {
+    "name": "late child write",
+    "errors": [
+      "ENOTEMPTY",
+      "EBUSY"
+    ],
+    "calls": 3,
+    "failure": null
+  },
+  {
+    "name": "transient permission",
+    "errors": [
+      "EPERM"
+    ],
+    "calls": 2,
+    "failure": null
+  },
+  {
+    "name": "permanent unrelated error",
+    "errors": [
+      "EIO",
+      "ENOTEMPTY"
+    ],
+    "calls": 1,
+    "failure": "EIO"
+  },
+  {
+    "name": "bounded repeated writes",
+    "errors": [
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY",
+      "ENOTEMPTY"
+    ],
+    "calls": 9,
+    "failure": "ENOTEMPTY"
+  }
+]

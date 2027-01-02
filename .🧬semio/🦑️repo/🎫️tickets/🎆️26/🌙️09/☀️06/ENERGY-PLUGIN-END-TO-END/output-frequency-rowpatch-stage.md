@@ -1,0 +1,9 @@
+# Output-variable frequency identity staging
+
+The detached eight-file cut makes the authored frequency the third immutable `RowPatch` key component, updates JSON Schema, TypeScript, GraphQL and protobuf mirrors, removes the unused generated native mutable-leaf patch, supplies the old frequency to the editor removal event, and derives total ordering on the existing enum without changing its variant order. The companion mutation and funded-decision edits must be mounted simultaneously. The exact preimages and postimages are in `🗑️generated/frequency-rowpatch/manifest.json`; no production files were modified by this slice.
+
+The companion `mounted-law.patch` adds a new neutral fixture and exercises the real registered editor action: a colliding Hourly-to-Daily edit must preserve the complete snapshot and history; a successful edit preserves rank, is one transaction, and undo/redo restore the exact original/edited data. Its manifest records the new fixture with null preimage. This source is not executed and must not be reported as proof of runtime atomicity until native execution passes. Its dispatcher and history helpers were checked against the live mounted test owner.
+
+The independent SQLite transaction law uses `output-frequency-identity-law.json` and passed collision rollback and successful rank-preserving replacement (`20270101T112107143Z-64758-pg4enj`); this validates the neutral oracle, not the product. Rust grammar for an earlier mounted-test draft passed (`20270101T112547379Z-71130-ou09bp`); final undo/redo additions still require revalidation. Both generated native patch identifiers occur only at their declarations in Energy Rust source; macro-generated or external uses require native compilation.
+
+The exact file claims were released without marking fixed in `20270101T112650608Z-72568-33jiyi` for coordinated mounting. Native build remained queued elsewhere and was not duplicated.

@@ -1,0 +1,80 @@
+[
+  {
+    "name": "active exact task and responsive tabs",
+    "active": [
+      1,
+      1,
+      1
+    ],
+    "selected": [
+      1,
+      1
+    ],
+    "expected": 1
+  },
+  {
+    "name": "import ends before action",
+    "active": [
+      0,
+      1,
+      1
+    ],
+    "selected": [
+      1,
+      1
+    ],
+    "expected": 0
+  },
+  {
+    "name": "import ends after first action",
+    "active": [
+      1,
+      0,
+      1
+    ],
+    "selected": [
+      1,
+      1
+    ],
+    "expected": 0
+  },
+  {
+    "name": "first tab unresponsive",
+    "active": [
+      1,
+      1,
+      1
+    ],
+    "selected": [
+      0,
+      1
+    ],
+    "expected": 0
+  },
+  {
+    "name": "second tab unresponsive",
+    "active": [
+      1,
+      1,
+      1
+    ],
+    "selected": [
+      1,
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "name": "import ends before return",
+    "active": [
+      1,
+      1,
+      0
+    ],
+    "selected": [
+      1,
+      1
+    ],
+    "expected": 0
+  }
+]

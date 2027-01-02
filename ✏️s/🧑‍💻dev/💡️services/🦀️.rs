@@ -15,9 +15,10 @@ fn identify_ifc(head: &[u8]) -> Option<&'static str> {
     }
 }
 
-static NATIVE_FILE_PROBES: [semio_os_io::NativePickedFileProbe; 1] = [semio_os_io::NativePickedFileProbe::new(
-    ".ifc", semio_s_artifact_stdio_contract_part21::PART21_HEADER_PROBE_BYTES, identify_ifc,
-)];
+static NATIVE_FILE_PROBES: [semio_os_io::NativePickedFileProbe; 2] = [
+    semio_os_io::NativePickedFileProbe::new(".ifc", semio_s_artifact_stdio_contract_part21::PART21_HEADER_PROBE_BYTES, identify_ifc),
+    semio_os_io::NativePickedFileProbe::single_file_zip(".ifczip", ".ifc", 256 * 1024 * 1024, semio_s_artifact_stdio_contract_part21::PART21_HEADER_PROBE_BYTES, identify_ifc),
+];
 
 /// 🖥 Runs the native host with exactly the supplied installed services.
 pub fn run_native_v1(services: Vec<InstalledServiceContributionV1>) {

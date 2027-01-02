@@ -1,0 +1,7 @@
+# Energy session test closure extraction
+
+Moved the public run-definition and weather laws into the explicitly registered `energy_weather_contract` Cargo integration target. The original paid run fixture driver is now one shared `📋️support.rs` include, used by the remaining unit tests and the integration target; its original caller, decoder, cancellation and controlled-retirement behavior are unchanged. Inventory comparison preserved all 24 native tests, with 10 in the integration target (`20270101T114638655Z-96377-incrht`). The four-file batch used pinned source preimages and was mounted in `20270101T114655400Z-96657-yskv3e`.
+
+The queue test now matches the existing `RunQueue::apply`: oversized queued events are ignored, so the queue remains pristine and cannot issue a ticket; a request using a different revision receives `RevisionChanged`. The separate duplicate-setting `InvalidSetting` law remains intact. No queue production behavior changed.
+
+The exact live cfg(test) session closure passes at 259,149 / 262,144 source bytes and 3,471 / 4,000 active lines (`20270101T114719996Z-97123-qihbnn`). The separate integration target passes at 25,383 bytes and 431 lines (`20270101T114704434Z-96841-wmhqbx`). The production dependency closure passed 626 source targets (`20270101T114704437Z-96839-767orj`). Rust grammar and exact staged hashes passed `20270101T114549937Z-95530-0kg2lu`. Native compilation and execution of both suites remain pending; no parallel native build was started.

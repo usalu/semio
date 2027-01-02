@@ -68,6 +68,7 @@ export type BrowserActorOperationStartV1 = Readonly<{ operationId: string; gener
 export type BrowserActorOperationCompletionV1 = BrowserActorActionOwnerV1 & Readonly<{
   kind: "browser-actor-operation-completion";
   started: BrowserActorOperationStartV1;
+  artifactPublished?: true;
   fault?: string;
 }>;
 
@@ -296,12 +297,13 @@ export function parseBrowserActorClaimedDownloadOfferV1(value: unknown): Browser
 
 /** 🏁️ Decodes the terminal observation for an authenticated action and operation. */
 export function parseBrowserActorOperationCompletionV1(value: unknown): BrowserActorOperationCompletionV1 {
-  const row = object(value, "browserActorOperationCompletion", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"], ["fault"]);
+  const row = object(value, "browserActorOperationCompletion", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"], ["fault", "artifactPublished"]);
   if (row.kind !== "browser-actor-operation-completion") throw new Error("browserActorOperationCompletion.kind: invalid");
   if (row.fault !== undefined && (typeof row.fault !== "string" || [...row.fault].length > 4096)) throw new Error("browserActorOperationCompletion.fault: invalid");
+  if (row.artifactPublished !== undefined && row.artifactPublished !== true) throw new Error("browserActorOperationCompletion.artifactPublished: invalid");
   const started = parseBrowserActorOperationStartV1(row.started);
   downloadOperationId(started.operationId, "browserActorOperationCompletion.started.operationId");
-  return { kind: row.kind, ...owner(row), started, ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
+  return { kind: row.kind, ...owner(row), started, ...(row.artifactPublished === true ? { artifactPublished: true } : {}), ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
 }
 
 /** 🧾️ Decodes an exact renderer publication outcome without granting actor authority. */

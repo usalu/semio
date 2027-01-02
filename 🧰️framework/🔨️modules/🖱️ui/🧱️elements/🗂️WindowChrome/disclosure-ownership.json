@@ -1,0 +1,54 @@
+{
+  "rectangles": {
+    "outer": [
+      0,
+      0,
+      180,
+      180
+    ],
+    "summary": [
+      0,
+      0,
+      180,
+      36
+    ],
+    "content": [
+      0,
+      70,
+      180,
+      55
+    ],
+    "nested": [
+      0,
+      145,
+      180,
+      26
+    ]
+  },
+  "states": [
+    {
+      "open": false,
+      "nestedOpen": true,
+      "contentPainted": false,
+      "nestedPainted": false
+    },
+    {
+      "open": true,
+      "nestedOpen": false,
+      "contentPainted": true,
+      "nestedPainted": false
+    },
+    {
+      "open": true,
+      "nestedOpen": true,
+      "contentPainted": true,
+      "nestedPainted": true
+    },
+    {
+      "open": false,
+      "nestedOpen": true,
+      "contentPainted": false,
+      "nestedPainted": false
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "offFramePrefix": 300,
+  "drawings": [
+    {
+      "viewport": "plan-a",
+      "scale": 100,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "drawing": "old-paper-scale"
+    },
+    {
+      "viewport": "plan-a",
+      "scale": 200,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "drawing": "exact-paper-scale"
+    },
+    {
+      "viewport": "plan-b",
+      "scale": 200,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "drawing": "foreign"
+    },
+    {
+      "viewport": "plan-a",
+      "scale": 200,
+      "crop": [
+        15,
+        0,
+        25,
+        8
+      ],
+      "drawing": "other-crop"
+    }
+  ],
+  "cases": [
+    {
+      "name": "exact preferred",
+      "viewport": "plan-a",
+      "scale": 200,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "expected": "exact-paper-scale"
+    },
+    {
+      "name": "temporary scale keeps model crop",
+      "viewport": "plan-a",
+      "scale": 150,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "expected": "old-paper-scale"
+    },
+    {
+      "name": "pending crop cannot borrow older crop",
+      "viewport": "plan-a",
+      "scale": 200,
+      "crop": [
+        30,
+        0,
+        40,
+        8
+      ],
+      "expected": null
+    },
+    {
+      "name": "foreign viewport rejected",
+      "viewport": "plan-c",
+      "scale": 200,
+      "crop": [
+        0,
+        0,
+        10,
+        8
+      ],
+      "expected": null
+    }
+  ]
+}

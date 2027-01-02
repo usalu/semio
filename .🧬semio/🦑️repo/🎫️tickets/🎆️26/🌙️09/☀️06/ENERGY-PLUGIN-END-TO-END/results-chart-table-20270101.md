@@ -1,0 +1,7 @@
+# Results summary aggregation
+
+The mounted Results time-series table indexes the ordered period buckets by their end time. It discards measurements outside the chosen interval, finds the first overlapping bucket and accumulates the weighted mean, minimum and maximum in place. Sample order and coverage are preserved even when input samples overlap or arrive out of chronological order. Zero-duration and boundary-touching samples contribute no values. Previously a daily table over an 8,760-hour sample set made up to 210,240 overlap checks and allocated a sample vector for each period. Now the daily window performs 8,760 extent checks and searches just for the 24 samples that reach it. This is operation accounting for canonical hourly samples. Native browser timing remains pending.
+
+The schema-backed neutral fixture exercises cross-midnight weighted overlap, sparse German rows, unsigned end-hour saturation, and empty windows. The independent SQLite and Ajv fixture agreed with all expected values. The native fixture also checks localized period labels. The focused run passed 8 tests and 118 assertions in `20270101T133745519Z-27624-rtio1i`. Exact native Results source-with-tests admission passed in `20270101T133745519Z-27625-971lr1` at 3,627 lines. The native suite was not executed.
+
+The hover and keyboard hour labels now use the same clipped points as the series. The update mounted over this table optimization and the combined source and neutral checks passed. [Mounted chart readout](results-chart-readout-stage.md)

@@ -1,0 +1,9 @@
+# Exact tracked action turn
+
+The isolated successor review 6acdc8c6598bc582d6288feff8e35b366ca88f73b8da39b4993742ce5be91d0d applies to 268-path review 72e95d3775dd9a23cc901b2e3d2d5fec2bf280a00ed50738be506c467b7bc5b9. The tracked app-command path now carries its enqueueTurn handle through command-page submission and continuation, UI reconciliation, picker and selection continuations, and post-action surface refresh. Surface refresh accepts an optional handle and forwards it to its polls and reconciliation. Untracked calls retain their prior undefined handle.
+
+The tracked action current check revalidates the original admitted request, mutation hold, live child and exact mount admission at each crossing and once after final refresh. Foreign turn identity is rejected by the existing PanePatchTurnOwner; revocation after polling or during refresh refuses the action and triggers the existing unconfirmed retirement. This stage does not activate the existing hard-false provider or mount authority.
+
+The test-first run 20270101T103416714Z-8071-wlv3bq showed the missing handle; run 20270101T103626085Z-10832-dtpyp0 separately reproduced success after revocation during final refresh. Final run 20270101T103640980Z-11031-1uvflr passed 12 tests and 89 assertions across action-turn and linked-read custody. The fixture executes the actual staged dispatch, actual router, actual turn owner, and actual surface refresh against controlled lane and guest collaborators; SQLite independently checks ownership predicate vectors. It checks linked-read routing retains the exact originating request and verifies foreign handles, mount revocation and handle forwarding.
+
+Other action kinds, generic poll producers, full real provider/roster interactions, post-close control outputs, authenticated guest terminal and full publication census remain unproven. No native build, live source selection or capability gate was touched.

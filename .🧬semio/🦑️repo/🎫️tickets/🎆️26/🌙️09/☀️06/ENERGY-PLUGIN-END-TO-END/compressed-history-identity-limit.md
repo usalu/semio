@@ -1,0 +1,7 @@
+# Compressed edit identity limit and retirement
+
+The private authenticated compressed edit identity owner now receives the edit's maximum text byte limit and applies it to the real native field before the field can allocate its String backing. This matches the existing retained edit decoder's identity-size admission. On refusal, the actual child remains in the parent and its paid creation receipt is preserved, so caller cancellation can retire it rather than abandon its custody. The limit covers both inline and dictionary-backed identity plans.
+
+The language-neutral edit fixture declares a one-byte limit for the two-byte identity. Its native law now advances the real compressed prefix until the limit refusal, checks the propagated paid receipt, then cancels and drains the nested child. The native law is written but remains uncompiled and unrun; the native queue was not retried under the coordinator's unchanged capacity warning. Python zlib plus SQLite independently confirmed the identity byte count and refusal condition in run 20270101T053944982Z-79007-fe8hxm. Rust grammar passed run 20270101T053944985Z-79005-p4b7qi, and test-inclusive source admission passed run 20270101T053944985Z-79006-gtqthb.
+
+This change is mounted in the private compressed edit parent, not the public History reader. Remaining edit fields, other identity forms, full fault/lifetime proofs and native execution still block compressed frame admission. The opaque-door solver also remains gated until its retained state, enclosure and results custody are fully integrated and validated.

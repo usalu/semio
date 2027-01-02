@@ -69,30 +69,32 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             Some(id)
         } else { None };
-        let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == current.plugin_id)
-            .cloned().ok_or("open-file.editor-unavailable")?;
+        let program = self.plugins.native_program_for_new_actor(&current.plugin_id)?;
         let folder = semio_renderer_wgpu_shell_doc_open::native_local_documents().ok_or("open-file.no-local-data-directory")?;
         let label = shell_chrome_string("document.open.fileLabel", self.prefs.locale_id == "de").to_owned();
-        let source = if choosing_archive { None } else { source };
-        if choosing_archive || source.as_ref().and_then(|path| path.extension()).and_then(|value| value.to_str())
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("semio-archive")) {
-            if !self.opening.start_native_archive_import(program, current.app.id.clone(), current.instance_id, folder, label, source) {
-                return Err("document.open-busy".into());
-            }
-            return Ok(());
-        }
-        let program = self.plugins.native_program_for_new_actor(&current.plugin_id)?;
-        let declaration = program.declared_native_media_save(&current.app.id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
-            .ok_or("open-file.no-native-codec")?;
-        if source.as_deref().is_some_and(|path| !declaration.accepts_open_path(path)) {
-            return Err("open-file.no-native-codec".into());
-        }
         let window = if let Some(id) = window_id {
             let mount = self.windows.window_control_mounts.get(id).ok_or("open-file.window-unmounted")?;
             let witness = self.docs.capture_native_window(&current.plugin_id, current.instance_id, &current.app.id, &current.view_state, id).ok_or("open-file.window-unmounted")?;
             Some((id.to_owned(), mount.to_owned(), witness))
         } else { None };
-        if !self.opening.start_native_file_open(program, current.app.id.clone(), current.instance_id, declaration, folder, label, source, window) {
+        let origin = self.docs.capture_native_session(&current.plugin_id, current.instance_id, &current.app.id)
+            .ok_or("open-file.requires-current-editor")?;
+        let revoked = origin.revoked();
+        let origin_live = std::sync::Arc::new(move || origin.is_live());
+        let source = if choosing_archive { None } else { source };
+        if choosing_archive || source.as_ref().and_then(|path| path.extension()).and_then(|value| value.to_str())
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("semio-archive")) {
+            if !self.opening.start_native_archive_import(program, current.app.id.clone(), current.instance_id, folder, label, source, window, origin_live, revoked) {
+                return Err("document.open-busy".into());
+            }
+            return Ok(());
+        }
+        let declaration = program.declared_native_media_save(&current.app.id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
+            .ok_or("open-file.no-native-codec")?;
+        if source.as_deref().is_some_and(|path| !semio_renderer_wgpu_shell_doc_open::native_natural_open_extension_accepted(&declaration, path)) {
+            return Err("open-file.no-native-codec".into());
+        }
+        if !self.opening.start_native_file_open(program, current.app.id.clone(), current.instance_id, declaration, folder, label, source, window, origin_live, revoked, self.prefs.locale_id.clone()) {
             return Err("document.open-busy".into());
         }
         Ok(())

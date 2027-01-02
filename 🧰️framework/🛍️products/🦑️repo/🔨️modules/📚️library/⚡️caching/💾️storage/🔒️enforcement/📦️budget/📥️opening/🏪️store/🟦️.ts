@@ -142,7 +142,7 @@ export function withRepositoryCacheStoreFundedChildStorageV1<T>(store:Repository
   return enrollConsumer(frame,options.control,actualControl=>{requireOwner(owner);return withRepositoryCachePartitionFundedChildStorageV1(store.image,Object.freeze({...options,control:actualControl}),funding,body,lifecycle);},owner);
 }
 /** ♻️ Retires one persisted funded child through an issued partition reader and its recovered parent charge. */
-export function retireRepositoryCacheStoreFundedChildStorageV1(store:RepositoryCacheStoreV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,mode:"ordinary"|"recoverable"="ordinary",beforeRetirement?:(root:string)=>void):Promise<void>{
+export function retireRepositoryCacheStoreFundedChildStorageV1(store:RepositoryCacheStoreV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,mode:"ordinary"|"recoverable"|"resume-only"="ordinary",beforeRetirement?:(root:string)=>void):Promise<void>{
   const owner=issuedStores.get(store);if(!owner||owner.store!==store||owner.kind!=="reader"||!owner.partition)throw Error("Exact issued cache funded child retirement owner required");requireOwner(owner);requireIssuedResourceControlInvocationV1(control,store.invocation);requireIssuedResourceControlRefinementV1(store.control,control);const frame=consumerFrames.getStore();if(!frame||!retainedFrame(owner,frame))throw Error("Original cache funded child consumer frame required");
   return enrollConsumer(frame,control,actualControl=>{requireOwner(owner);return retireRepositoryCachePartitionFundedChildStorageV1(store.image,reservation,reservationControl,actualControl,store.invocation,mode,beforeRetirement);},owner);
 }

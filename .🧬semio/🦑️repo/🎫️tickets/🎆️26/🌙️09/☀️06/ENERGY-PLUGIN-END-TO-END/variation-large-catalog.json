@@ -1,0 +1,280 @@
+{
+  "windows": [
+    {
+      "id": 1,
+      "constructed": false
+    },
+    {
+      "id": 2,
+      "constructed": false
+    },
+    {
+      "id": 3,
+      "constructed": false
+    },
+    {
+      "id": 4,
+      "constructed": false
+    },
+    {
+      "id": 5,
+      "constructed": false
+    },
+    {
+      "id": 6,
+      "constructed": false
+    },
+    {
+      "id": 7,
+      "constructed": false
+    },
+    {
+      "id": 8,
+      "constructed": false
+    },
+    {
+      "id": 9,
+      "constructed": false
+    },
+    {
+      "id": 10,
+      "constructed": false
+    },
+    {
+      "id": 11,
+      "constructed": false
+    },
+    {
+      "id": 12,
+      "constructed": false
+    },
+    {
+      "id": 13,
+      "constructed": false
+    },
+    {
+      "id": 14,
+      "constructed": false
+    },
+    {
+      "id": 15,
+      "constructed": false
+    },
+    {
+      "id": 16,
+      "constructed": false
+    },
+    {
+      "id": 17,
+      "constructed": false
+    },
+    {
+      "id": 18,
+      "constructed": false
+    },
+    {
+      "id": 19,
+      "constructed": false
+    },
+    {
+      "id": 20,
+      "constructed": false
+    },
+    {
+      "id": 21,
+      "constructed": false
+    },
+    {
+      "id": 22,
+      "constructed": false
+    },
+    {
+      "id": 23,
+      "constructed": false
+    },
+    {
+      "id": 24,
+      "constructed": false
+    },
+    {
+      "id": 25,
+      "constructed": false
+    },
+    {
+      "id": 26,
+      "constructed": false
+    },
+    {
+      "id": 27,
+      "constructed": false
+    },
+    {
+      "id": 28,
+      "constructed": false
+    },
+    {
+      "id": 29,
+      "constructed": false
+    },
+    {
+      "id": 30,
+      "constructed": false
+    },
+    {
+      "id": 31,
+      "constructed": false
+    },
+    {
+      "id": 32,
+      "constructed": true
+    }
+  ],
+  "cases": [
+    {
+      "target": null,
+      "expected": "ineffective"
+    },
+    {
+      "target": 1,
+      "expected": "valid"
+    },
+    {
+      "target": 32,
+      "expected": "ineffective"
+    },
+    {
+      "target": 33,
+      "expected": "unknown"
+    }
+  ],
+  "infiltrations": [
+    {
+      "id": 1,
+      "scheduled": true
+    },
+    {
+      "id": 2,
+      "scheduled": true
+    },
+    {
+      "id": 3,
+      "scheduled": true
+    },
+    {
+      "id": 4,
+      "scheduled": true
+    },
+    {
+      "id": 5,
+      "scheduled": true
+    },
+    {
+      "id": 6,
+      "scheduled": true
+    },
+    {
+      "id": 7,
+      "scheduled": true
+    },
+    {
+      "id": 8,
+      "scheduled": true
+    },
+    {
+      "id": 9,
+      "scheduled": true
+    },
+    {
+      "id": 10,
+      "scheduled": true
+    },
+    {
+      "id": 11,
+      "scheduled": true
+    },
+    {
+      "id": 12,
+      "scheduled": true
+    },
+    {
+      "id": 13,
+      "scheduled": true
+    },
+    {
+      "id": 14,
+      "scheduled": true
+    },
+    {
+      "id": 15,
+      "scheduled": true
+    },
+    {
+      "id": 16,
+      "scheduled": true
+    },
+    {
+      "id": 17,
+      "scheduled": true
+    },
+    {
+      "id": 18,
+      "scheduled": true
+    },
+    {
+      "id": 19,
+      "scheduled": true
+    },
+    {
+      "id": 20,
+      "scheduled": true
+    },
+    {
+      "id": 21,
+      "scheduled": true
+    },
+    {
+      "id": 22,
+      "scheduled": true
+    },
+    {
+      "id": 23,
+      "scheduled": true
+    },
+    {
+      "id": 24,
+      "scheduled": true
+    },
+    {
+      "id": 25,
+      "scheduled": true
+    },
+    {
+      "id": 26,
+      "scheduled": true
+    },
+    {
+      "id": 27,
+      "scheduled": true
+    },
+    {
+      "id": 28,
+      "scheduled": true
+    },
+    {
+      "id": 29,
+      "scheduled": true
+    },
+    {
+      "id": 30,
+      "scheduled": true
+    },
+    {
+      "id": 31,
+      "scheduled": true
+    },
+    {
+      "id": 32,
+      "scheduled": false
+    }
+  ]
+}

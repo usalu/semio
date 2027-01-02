@@ -1,0 +1,6 @@
+[
+  { "sourceOpacity": 0, "authoredOpacity": 1, "transparent": false, "castsShadow": false },
+  { "sourceOpacity": 1, "authoredOpacity": 0, "transparent": true, "castsShadow": false },
+  { "sourceOpacity": 1, "authoredOpacity": 0, "transparent": false, "castsShadow": true },
+  { "sourceOpacity": 0.35, "authoredOpacity": 1, "transparent": false, "castsShadow": true }
+]

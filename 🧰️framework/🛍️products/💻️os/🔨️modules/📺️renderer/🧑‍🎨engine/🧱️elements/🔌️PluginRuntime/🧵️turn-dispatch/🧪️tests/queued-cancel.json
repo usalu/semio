@@ -1,0 +1,22 @@
+{
+  "actor": "natural-source-queued-cancel",
+  "queued": [
+    {
+      "id": "after",
+      "order": 3
+    },
+    {
+      "id": "import",
+      "order": 2
+    },
+    {
+      "id": "before",
+      "order": 1
+    }
+  ],
+  "cancel": "import",
+  "survivors": [
+    "before",
+    "after"
+  ]
+}

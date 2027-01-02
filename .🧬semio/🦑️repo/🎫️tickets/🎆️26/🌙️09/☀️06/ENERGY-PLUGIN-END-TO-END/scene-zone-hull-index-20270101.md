@@ -1,0 +1,7 @@
+# Faster scene assembly for large buildings
+
+The shared Energy scene renderer now indexes borrowed surface polygons by zone during its existing mesh pass. It builds each bounded hull from that zone’s indexed polygons in source order. The hull kernel, output order, 4,096-corner limit and handling of empty or degenerate zones stay consistent. The independent 128-zone fixture counts 256 surface visits for mesh and hull membership instead of 33,024. This is a work count from the fixture, not a browser latency measurement.
+
+Hide and Isolate now tessellate only visible entities, while camera and fit still use the full model. The default camera also reuses the bounds already calculated for its center. The editor and viewer share the same scene builder. Native regression laws cover rendered hull geometry and surface visits for interleaved zone faces, retained camera/fit/selection metadata, and the absence of paint calls for hidden geometry.
+
+The previous source paths failed the test-first checks in `20270101T164313561Z-2905-et86ao` and `20270101T164555925Z-6011-dsmm5q`. All three SQLite and source wiring checks passed in `20270101T164712787Z-7410-ac6qlb` and again in the 43-test combined run `20270101T164828969Z-9033-9mxerv`. All five Rust files passed grammar and all three direct native source closures passed. The full Energy/Stdio production source cut passed 995 packages in `20270101T164828967Z-9030-18omot`. Native regression execution and current-candidate browser timing are pending.

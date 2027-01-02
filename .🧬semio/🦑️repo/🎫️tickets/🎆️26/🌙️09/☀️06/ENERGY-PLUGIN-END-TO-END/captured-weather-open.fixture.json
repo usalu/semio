@@ -1,0 +1,23 @@
+[
+  {
+    "route": "captured",
+    "linked": true,
+    "captured": true,
+    "action": "os.open-kept-document",
+    "follow": false
+  },
+  {
+    "route": "external",
+    "linked": true,
+    "captured": false,
+    "action": "os.open-artifact",
+    "follow": true
+  },
+  {
+    "route": "stock",
+    "linked": false,
+    "captured": false,
+    "action": null,
+    "follow": false
+  }
+]

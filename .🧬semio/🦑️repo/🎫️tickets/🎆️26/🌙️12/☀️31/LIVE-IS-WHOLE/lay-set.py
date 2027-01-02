@@ -4,7 +4,7 @@ D=os.path.dirname(os.path.abspath(__file__));name,title,sj=sys.argv[1:4];S=os.pa
 M=json.load(open(sj,encoding='utf8'));gone={x.strip() for x in open(D+'/deleted-on-30-december.txt',encoding='utf8')};h=lambda b:hashlib.sha256(b).hexdigest()
 for p,s in M.items():
     if p in gone:sys.exit('deleted on purpose: '+p)
-    if s and os.path.getsize(s)>1<<20:sys.exit('over 1 MiB: '+p)
+    if s and os.path.getsize(s)>(8<<20 if os.path.basename(p)=='Cargo.lock' and name.endswith(('-lock','-locks')) else 1<<20):sys.exit('over 1 MiB: '+p)
 if os.path.exists(S):
     if '--anew' not in sys.argv:sys.exit('exists already: '+S)
     if 'live-is-whole' not in json.load(open(S+'stage.json',encoding='utf8')).get('laidBy',''):sys.exit('not mine: '+S)

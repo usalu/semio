@@ -1,0 +1,27 @@
+{
+  "cases": [
+    "requires recovery",
+    "invocation",
+    "grant",
+    "body",
+    "original",
+    "loan",
+    "address",
+    "retired"
+  ],
+  "expected": {
+    "allValid": "ok",
+    "invalidAnswer": "invalid",
+    "missingInvocation": "invalid",
+    "loanWorkMismatch": "invalid",
+    "residentWorkMismatch": "work-scope",
+    "notRecovering": "requires recovery",
+    "invocation": "invocation",
+    "grant": "grant",
+    "body": "close request",
+    "original": "close request",
+    "loan": "close request",
+    "address": "physical owner",
+    "retired": "physical owner"
+  }
+}

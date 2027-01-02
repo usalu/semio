@@ -1,0 +1,5 @@
+# Scene resource fixture recovery
+
+Authenticated g1-m21 held the native shared-content and paged-image fixtures and the exact local include owner `a27b19daaeeca46da4b759433403962e9584e7574f34fda94a92a8654a853ca2`. Shared-content recovery `20270101T143903933Z-62929-r3vwg9` restored 72 bytes at `7f9aeea729c5948dbfa8733b6397a1385639ad32fa818a4d854acd7b1a672051`. Paged-image recovery `20270101T144020784Z-70283-5964ha` restored 168 bytes at `0021a36c67cfb8977726e8109e44ddaf625fb464e7527ac67c70583ecb029a22`. Neither operation edited the existing Rust test.
+
+Ajv, SQLite and a streaming TextDecoder checked that the two references share precisely one full byte page, the page survives first removal and clears after the last removal, and the paged image round-trips its UTF-8 bytes across uneven input boundaries. Their checks passed `20270101T144032934Z-71323-270hya`. Plugin-window transient test-source admission passed `20270101T144032934Z-71324-h18dgc` at 234,020 bytes and 3,430 active lines. The native tests remain unexecuted.

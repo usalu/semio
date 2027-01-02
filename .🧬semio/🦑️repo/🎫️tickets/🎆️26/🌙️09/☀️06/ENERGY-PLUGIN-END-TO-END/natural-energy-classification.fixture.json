@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "wire": "{\"schema\":\"energy.model\"}",
+      "expected": "native"
+    },
+    {
+      "wire": "{\"Building\":{}}",
+      "expected": "epjson"
+    },
+    {
+      "wire": "{\"Building\":{},\"schema\":\"other\"}",
+      "expected": "refused"
+    },
+    {
+      "wire": "{\"schema\":null,\"Building\":{}}",
+      "expected": "refused"
+    },
+    {
+      "wire": "{\"Building\":[]}",
+      "expected": "refused"
+    },
+    {
+      "wire": "{}",
+      "expected": "refused"
+    },
+    {
+      "wire": "[]",
+      "expected": "refused"
+    },
+    {
+      "wire": "{\"ignored\":0,\"Building\":{}}",
+      "expected": "epjson"
+    },
+    {
+      "wire": "{\"Building\":{},\"schema\":\"energy.model\"}",
+      "expected": "native"
+    }
+  ],
+  "turns": [
+    {
+      "sameSource": false,
+      "sameWork": true,
+      "funded": true,
+      "cancelled": false,
+      "expected": "refuse"
+    },
+    {
+      "sameSource": true,
+      "sameWork": false,
+      "funded": true,
+      "cancelled": false,
+      "expected": "refuse"
+    },
+    {
+      "sameSource": true,
+      "sameWork": true,
+      "funded": false,
+      "cancelled": false,
+      "expected": "yield"
+    },
+    {
+      "sameSource": true,
+      "sameWork": true,
+      "funded": true,
+      "cancelled": true,
+      "expected": "cancel"
+    },
+    {
+      "sameSource": true,
+      "sameWork": true,
+      "funded": true,
+      "cancelled": false,
+      "expected": "advance"
+    }
+  ]
+}

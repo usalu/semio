@@ -30,3 +30,10 @@ export function requireIfcBrowserOutcome(value: unknown, titles: readonly string
   }
   return specs.length;
 }
+
+/** 🔍 Matches the exact journey title at the end of Playwright's qualified title. */
+export function ifcBrowserJourneyPatternV1(titles: readonly string[]): string {
+  assert.ok(titles.length > 0 && titles.every(title => title.length > 0) && new Set(titles).size === titles.length, "The IFC Playwright journey plan is ambiguous");
+  const escaped = titles.map(title => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return "(?:" + escaped.join("|") + ")$";
+}

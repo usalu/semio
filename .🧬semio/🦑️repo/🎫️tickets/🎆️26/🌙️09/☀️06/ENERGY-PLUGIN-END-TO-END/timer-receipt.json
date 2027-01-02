@@ -1,0 +1,119 @@
+[
+  {
+    "state": "queued",
+    "event": "accept",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "armed",
+    "expectedReceipt": "arm-ok"
+  },
+  {
+    "state": "queued",
+    "event": "refuse",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "refused",
+    "expectedReceipt": "quota"
+  },
+  {
+    "state": "queued",
+    "event": "cancel",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "cancelled",
+    "expectedReceipt": "cancelled"
+  },
+  {
+    "state": "armed",
+    "event": "cancel",
+    "same": true,
+    "sleeper": true,
+    "service": true,
+    "expectedState": "retiring",
+    "expectedReceipt": "pending"
+  },
+  {
+    "state": "retiring",
+    "event": "retired",
+    "same": true,
+    "sleeper": true,
+    "service": false,
+    "expectedState": "retiring",
+    "expectedReceipt": "pending"
+  },
+  {
+    "state": "retiring",
+    "event": "retired",
+    "same": true,
+    "sleeper": false,
+    "service": true,
+    "expectedState": "retiring",
+    "expectedReceipt": "pending"
+  },
+  {
+    "state": "retiring",
+    "event": "retired",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "cancelled",
+    "expectedReceipt": "cancelled"
+  },
+  {
+    "state": "armed",
+    "event": "fire",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "delivered",
+    "expectedReceipt": "none"
+  },
+  {
+    "state": "retiring",
+    "event": "fire",
+    "same": true,
+    "sleeper": true,
+    "service": true,
+    "expectedState": "retiring",
+    "expectedReceipt": "ignored"
+  },
+  {
+    "state": "cancelled",
+    "event": "fire",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "cancelled",
+    "expectedReceipt": "ignored"
+  },
+  {
+    "state": "delivered",
+    "event": "cancel",
+    "same": true,
+    "sleeper": false,
+    "service": false,
+    "expectedState": "delivered",
+    "expectedReceipt": "too-late"
+  },
+  {
+    "state": "armed",
+    "event": "cancel",
+    "same": false,
+    "sleeper": true,
+    "service": true,
+    "expectedState": "armed",
+    "expectedReceipt": "stale"
+  },
+  {
+    "state": "armed",
+    "event": "fire",
+    "same": false,
+    "sleeper": true,
+    "service": true,
+    "expectedState": "armed",
+    "expectedReceipt": "stale"
+  }
+]

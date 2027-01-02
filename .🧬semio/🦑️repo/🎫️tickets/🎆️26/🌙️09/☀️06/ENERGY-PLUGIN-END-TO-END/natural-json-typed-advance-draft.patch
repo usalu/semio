@@ -1,0 +1,29 @@
+===================================================================
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🦀️.rs	
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🦀️.rs	
+@@ -134,8 +134,25 @@
+    let progress=value.as_ref().map(|step|step.progress()).unwrap_or_else(OriginalJsonOutputFailure::retained_progress);
+    OriginalNativeDecodeIssued{value,grant,progress,work:narrow(effect.performed_work())}
+   })
+  }
++ /// ▶️ Advances the caller-held owned-source admission under the original decode effect.
++ pub fn paid_typed_source_advance<V:semio_framework_value::retirement::RetireOwned+Sync+'static>(&mut self,admission:&mut semio_framework_value::retained_clone::StagedSourceAdmission<V,V>,source:&mut Option<semio_framework_value::retained_clone::RetainedCloneSource<V>>,cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{
++  self.decode.receive_effect_step(cx,|control,effect|{
++   let grant=effect.grant();
++   let value=(||{
++    if admission.terminal_is_empty(){return Err(invalid())}
++    let demand=admission.next_owned_demand()?;
++    let work=admission.next_owned_work_demand()?;
++    if !effect.funds(demand,work)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++    control.checkpoint()?;
++    control.charge(demand.capacity_bytes)?;
++    admission.advance_owned(source,effect).result
++   })().map_err(OriginalJsonOutputFailure::from);
++   let progress=value.as_ref().map(|step|step.progress()).unwrap_or_else(OriginalJsonOutputFailure::retained_progress);
++   OriginalNativeDecodeIssued{value,grant,progress,work:narrow(effect.performed_work())}
++  })
++ }
+  pub fn receive_step(&mut self,input:&[u8],cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{let receiver=&mut self.receiver;let limits=self.limits;let fuel=cx.fuel_remaining();self.decode.receive_step(cx,|control,grant|{if let Some(receiver)=receiver.as_mut(){return match control.source_witness(){Ok(witness)=>issued(receiver.advance(input,control,witness,grant.maximum_copy_bytes,fuel,grant),grant),Err(error)=>issued(done(Err(error.into()),0),grant)}}if !retained_clone_grant_admits(grant,OriginalJsonOutputReceiving::<T>::constructor_demand()){return issued(done(Ok(RetainedCloneStep::Progress(Default::default())),0),grant)}match OriginalJsonOutputReceiving::admit(input,limits,control,grant){Ok((owner,progress))=>{*receiver=Some(owner);issued(done(Ok(RetainedCloneStep::Progress(progress)),1),grant)},Err(error)=>issued(done(Err(error.into()),0),grant)}})}
+  pub fn take_step(&mut self,output:&mut Option<T>,cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{let receiver=&mut self.receiver;self.decode.receive_step(cx,|control,grant|{let Some(receiver)=receiver.as_mut()else{return issued(done(Err(invalid().into()),0),grant)};let before=control.actual_work();let ran=control.with_effect(grant,1,|_,effect|receiver.take_into(output,effect));let work=control.actual_work().saturating_sub(before);let turn=match ran{Ok(Some(turn))=>RetainedWorkOutcome{result:turn.result.map_err(Into::into),work},Ok(None)=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work}};issued(RetainedWorkPoll::Complete(turn),grant)})}
+  pub fn ready(&self)->bool{self.receiver.as_ref().is_some_and(OriginalJsonOutputReceiving::ready)}
+  /// 🔎️ Borrows the terminal receiving failure that a stored outcome ticket names.

@@ -1,0 +1,14 @@
+{
+  "original": {
+    "id": "obstacle",
+    "x": 1,
+    "y": 2,
+    "z": 3,
+    "width": 10,
+    "depth": 12,
+    "height": 14
+  },
+  "x": 4,
+  "y": 6,
+  "conflictX": 7
+}

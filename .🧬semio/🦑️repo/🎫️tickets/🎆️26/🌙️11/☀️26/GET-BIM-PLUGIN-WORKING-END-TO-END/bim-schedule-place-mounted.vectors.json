@@ -1,0 +1,101 @@
+{
+  "schema": "semio.bim.schedule-place-mounted.v1",
+  "frame": {
+    "width": 220,
+    "height": 180
+  },
+  "origin": [
+    32,
+    56
+  ],
+  "moved": [
+    67,
+    79
+  ],
+  "width": 120,
+  "paperWidth": 180,
+  "paperHeight": 7.75,
+  "raster": [
+    {
+      "name": "ready dashed outline",
+      "height": 5,
+      "dash": true,
+      "expected": [
+        32,
+        56,
+        120,
+        5
+      ]
+    },
+    {
+      "name": "committed table with separator",
+      "height": 5,
+      "dash": false,
+      "separator": 3,
+      "expected": [
+        32,
+        56,
+        120,
+        5
+      ]
+    },
+    {
+      "name": "fixed-height draft is visibly different",
+      "height": 17,
+      "dash": true,
+      "expected": [
+        32,
+        56,
+        120,
+        17
+      ]
+    },
+    {
+      "name": "pending label alone",
+      "labelOnly": true,
+      "expected": null
+    },
+    {
+      "name": "bottom edge missing",
+      "height": 5,
+      "noBottom": true,
+      "expected": null
+    },
+    {
+      "name": "rail missing",
+      "height": 14,
+      "noRail": true,
+      "expected": null
+    },
+    {
+      "name": "unrelated rectangle is not at pointer",
+      "height": 5,
+      "offset": [
+        14,
+        8
+      ],
+      "expected": null
+    }
+  ],
+  "retry": [
+    52,
+    104
+  ],
+  "lifecycle": [
+    {
+      "name": "a preview at the new pointer leaves no second preview at the original pointer",
+      "problem": "stale-first",
+      "reject": "Moved Schedule preview was not visibly observed"
+    },
+    {
+      "name": "a cancelled preview disappears even at the previous pointer",
+      "problem": "stale-after-cancel",
+      "reject": "Cancelled Schedule preview removal was not visibly observed"
+    },
+    {
+      "name": "a prior target frame cannot satisfy the third-anchor retry",
+      "problem": "stale-retry",
+      "reject": "Retried Schedule preview was not visibly observed"
+    }
+  ]
+}

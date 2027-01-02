@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "type": "mount",
+      "windowId": "plan",
+      "sequence": 1,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": true,
+      "current": 1
+    },
+    {
+      "type": "mount",
+      "windowId": "plan",
+      "sequence": 1,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": true,
+      "current": 1
+    },
+    {
+      "type": "close",
+      "windowId": "plan",
+      "sequence": 3,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": false,
+      "current": 1
+    },
+    {
+      "type": "close",
+      "windowId": "plan",
+      "sequence": 2,
+      "kind": "wrong",
+      "incarnation": "same",
+      "accepted": false,
+      "current": 1
+    },
+    {
+      "type": "mount",
+      "windowId": "section",
+      "sequence": 1,
+      "kind": "canvas",
+      "incarnation": "other",
+      "accepted": true,
+      "current": 1
+    },
+    {
+      "type": "close",
+      "windowId": "plan",
+      "sequence": 2,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": true,
+      "current": null
+    },
+    {
+      "type": "mount",
+      "windowId": "plan",
+      "sequence": 3,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": true,
+      "current": 3
+    },
+    {
+      "type": "mount",
+      "windowId": "plan",
+      "sequence": 1,
+      "kind": "canvas",
+      "incarnation": "same",
+      "accepted": false,
+      "current": 3
+    }
+  ]
+}

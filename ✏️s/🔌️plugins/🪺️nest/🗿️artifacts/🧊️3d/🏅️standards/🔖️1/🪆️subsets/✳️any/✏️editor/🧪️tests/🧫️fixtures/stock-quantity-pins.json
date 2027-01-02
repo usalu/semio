@@ -1,0 +1,192 @@
+{
+  "schema": "semio.nest3d.stock-quantity-pins/v1",
+  "code": "nest3d.quantity.pinned",
+  "en": "Unpin the affected copies before reducing the stock quantity.",
+  "de": "Lösen Sie die Fixierung der betroffenen Exemplare, bevor Sie die Anzahl verringern.",
+  "cases": [
+    {
+      "name": "pinned removed",
+      "part": "item",
+      "copy": 3,
+      "state": "pinned",
+      "quantity": 3,
+      "blocked": true
+    },
+    {
+      "name": "reservation removed",
+      "part": "item",
+      "copy": 3,
+      "state": "reserved",
+      "quantity": 3,
+      "blocked": true
+    },
+    {
+      "name": "pinned retained boundary",
+      "part": "item",
+      "copy": 2,
+      "state": "pinned",
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "reservation retained boundary",
+      "part": "item",
+      "copy": 2,
+      "state": "reserved",
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "other item pin",
+      "part": "other",
+      "copy": 3,
+      "state": "pinned",
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "other item reservation",
+      "part": "other",
+      "copy": 3,
+      "state": "reserved",
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "unpinned removed",
+      "part": "item",
+      "copy": 3,
+      "state": "placed",
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "quantity unchanged",
+      "part": "item",
+      "copy": 3,
+      "state": "pinned",
+      "quantity": 4,
+      "blocked": false
+    },
+    {
+      "name": "quantity increase",
+      "part": "item",
+      "copy": 3,
+      "state": "reserved",
+      "quantity": 5,
+      "blocked": false
+    }
+  ],
+  "targetEn": "Unpin placements on removed targets before reducing the target quantity.",
+  "targetDe": "Lösen Sie die Fixierung der Platzierungen auf entfernten Zielen, bevor Sie die Zielanzahl verringern.",
+  "targetCases": [
+    {
+      "name": "removed pinned",
+      "container": "target",
+      "copy": 3,
+      "pinned": true,
+      "quantity": 3,
+      "blocked": true
+    },
+    {
+      "name": "retained boundary",
+      "container": "target",
+      "copy": 2,
+      "pinned": true,
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "other target",
+      "container": "other",
+      "copy": 3,
+      "pinned": true,
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "removed unpinned",
+      "container": "target",
+      "copy": 3,
+      "pinned": false,
+      "quantity": 3,
+      "blocked": false
+    },
+    {
+      "name": "unchanged",
+      "container": "target",
+      "copy": 3,
+      "pinned": true,
+      "quantity": 4,
+      "blocked": false
+    },
+    {
+      "name": "growth",
+      "container": "target",
+      "copy": 3,
+      "pinned": true,
+      "quantity": 5,
+      "blocked": false
+    }
+  ],
+  "deletePartEn": "Unpin the affected copies before deleting the stock.",
+  "deletePartDe": "Lösen Sie die Fixierung der betroffenen Exemplare, bevor Sie den Bestand löschen.",
+  "deleteTargetEn": "Unpin placements on this target before deleting it.",
+  "deleteTargetDe": "Lösen Sie die Fixierung der Platzierungen auf diesem Ziel, bevor Sie es löschen.",
+  "deleteCases": [
+    {
+      "kind": "part",
+      "owner": "item",
+      "state": "pinned",
+      "blocked": true
+    },
+    {
+      "kind": "part",
+      "owner": "item",
+      "state": "reserved",
+      "blocked": true
+    },
+    {
+      "kind": "part",
+      "owner": "other",
+      "state": "pinned",
+      "blocked": false
+    },
+    {
+      "kind": "part",
+      "owner": "other",
+      "state": "reserved",
+      "blocked": false
+    },
+    {
+      "kind": "part",
+      "owner": "item",
+      "state": "placed",
+      "blocked": false
+    },
+    {
+      "kind": "target",
+      "owner": "target",
+      "state": "pinned",
+      "blocked": true
+    },
+    {
+      "kind": "target",
+      "owner": "other",
+      "state": "pinned",
+      "blocked": false
+    },
+    {
+      "kind": "target",
+      "owner": "target",
+      "state": "placed",
+      "blocked": false
+    },
+    {
+      "kind": "target",
+      "owner": "target",
+      "state": "reserved",
+      "blocked": false
+    }
+  ]
+}

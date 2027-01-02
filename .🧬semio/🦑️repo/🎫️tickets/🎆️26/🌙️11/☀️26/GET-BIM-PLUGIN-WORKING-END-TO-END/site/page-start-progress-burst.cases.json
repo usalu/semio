@@ -1,0 +1,21 @@
+{
+  "file": {
+    "path": "/core",
+    "size": 128,
+    "wire": 512
+  },
+  "beforeFrameChunks": 64,
+  "beforeFrameValues": [
+    0
+  ],
+  "afterFrameValues": [
+    0,
+    50
+  ],
+  "finalValues": [
+    0,
+    50,
+    100
+  ],
+  "stallChecks": 1
+}

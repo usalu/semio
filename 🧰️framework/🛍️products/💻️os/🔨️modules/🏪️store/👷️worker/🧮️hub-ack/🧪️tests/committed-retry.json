@@ -1,0 +1,28 @@
+{
+  "batchId": 17,
+  "ordinary": "o",
+  "queued": "q",
+  "groups": [
+    [
+      "a",
+      "b"
+    ],
+    [
+      "c",
+      "d"
+    ]
+  ],
+  "committed": [
+    "o",
+    "q",
+    "a",
+    "b",
+    "c"
+  ],
+  "remaining": [
+    "c",
+    "d"
+  ],
+  "bytes": 3,
+  "messages": 1
+}

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "paint": 1,
+      "revision": 1,
+      "accepted": true
+    },
+    {
+      "paint": 1,
+      "revision": 2,
+      "accepted": false
+    },
+    {
+      "paint": 2,
+      "revision": 1,
+      "accepted": false
+    },
+    {
+      "paint": 2,
+      "revision": 2,
+      "accepted": true
+    }
+  ]
+}

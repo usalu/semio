@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    "source",
+    "target"
+  ],
+  "edgeCount": 900,
+  "buildActions": [
+    {
+      "action": "addRuleNode",
+      "ids": null
+    },
+    {
+      "action": "addConnectedNode",
+      "ids": "source"
+    },
+    {
+      "action": "connectSelected",
+      "ids": "source target"
+    }
+  ]
+}

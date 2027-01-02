@@ -26,7 +26,7 @@ const cachedByStamp=<T>(path:string,read:()=>T):(()=>T|null)=>{
 export function hostMetricsSourcesV1(input:Readonly<{volumes:()=>readonly string[];directory?:string;platform?:NodeJS.Platform;now?:()=>number}>):MetricsSourcesV1{
  const directory=input.directory??hostCapacityDirectoryV1(),platform=input.platform??process.platform,now=input.now??Date.now;
  const wardenFile=join(hostWardenDirectoryV1(directory),HOST_WARDEN_POLICY_V1.stateFile),sampleFile=join(directory,"sample.json");
- const warden=cachedByStamp(wardenFile,()=>readHostWardenStateV1(directory,0)??null);
+ const warden=cachedByStamp(wardenFile,()=>readHostWardenStateV1(directory,now()));
  const sample=cachedByStamp(sampleFile,()=>(JSON.parse(readFileSync(sampleFile,"utf8")) as {host?:Record<string,unknown>}).host??null);
  return {
   now,

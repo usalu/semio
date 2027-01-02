@@ -1,5 +1,7 @@
 /** 🧭️ The Open file format catalog of the `s` product: the generated stdio format claims (`🤖️generated/stdio-format-claims.json`, produced by the `generate-stdio-format-claims` target of the `s` project) mapped to the dialect coordinate of each owner editor. */
 import type { ShellHostPortsV1 } from "@semio-tech/framework-renderer-react";
+import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
+import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
 import claims from "./🤖️generated/stdio-format-claims.json" with { type: "json" };
 
 type PackageClaimV1 = Readonly<{ mainPartContentTypes: readonly string[]; dialects: readonly Readonly<{ artifactRef: string; namespace: string }>[] }>;
@@ -51,13 +53,111 @@ const ifcSchemaProbe = Object.freeze({
   },
 });
 
+/** 📦️ Prepares the single root IFC member before the shell selects its verified edition. */
+/** 📦️ Prepares the registered text IFC member within the browser command envelope. */
+async function prepareIfcPickedFile(file: File, signal: AbortSignal, progress: (completed: number, total: number) => void): ReturnType<NonNullable<FormatCatalogV1["preparePickedFile"]>> {
+  if (!file.name.toLowerCase().endsWith(".ifczip")) return file;
+  signal.throwIfAborted();
+  const { openIfcZip, IfcZipError } = await import("../../../🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/ifc-zip.ts");
+  try {
+    const member = await openIfcZip(file, { signal, progress: (row) => {
+      if (row.phase === "ifczip-model") progress(row.completed, row.total);
+    } }, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES);
+    signal.throwIfAborted();
+    return new File([member.source], member.name, { type: "application/x-ifc", lastModified: file.lastModified });
+  } catch (reason) {
+    signal.throwIfAborted();
+    return { kind: "refused", reason: reason instanceof IfcZipError && reason.reason === "size_limit" ? "file-too-large" : "content-mismatch" };
+  }
+}
+
+
+const ifcZipExport: ReturnType<NonNullable<FormatCatalogV1["naturalExportTransportsOf"]>>[number] = Object.freeze({
+  id: "ifczip",
+  label: Object.freeze({ en: "Save IFCZIP", de: "IFCZIP speichern" }),
+  prepare(rawFilename: string, signal: AbortSignal) {
+    signal.throwIfAborted();
+    const usable = /^.+\.ifc$/iu.test(rawFilename) && !rawFilename.startsWith("\uFEFF")
+      && !/[\\/<>:"|?*\p{Cc}]/u.test(rawFilename) && new TextEncoder().encode(rawFilename).length <= 250;
+    const member = usable ? rawFilename : "document.ifc";
+    return {
+      filename: member.slice(0, -4) + ".ifczip",
+      mediaType: "application/zip",
+      async wrap(sink) {
+        signal.throwIfAborted();
+        const { openSingleStoredZipMemberV1 } = await import("../../../../🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts");
+        signal.throwIfAborted();
+        const writer = openSingleStoredZipMemberV1(member, undefined, 256 * 1024 * 1024);
+        let started = false;
+        let sealed = false;
+        let retired = false;
+        const live = () => {
+          signal.throwIfAborted();
+          if (retired) throw new Error("natural-file.transport-retired");
+        };
+        const write = async (chunk: Uint8Array) => {
+          live();
+          await sink.write(chunk);
+          live();
+        };
+        return {
+          async write(page) {
+            live();
+            if (sealed) throw new Error("natural-file.transport-sealed");
+            writer.append(page);
+            if (!started) {
+              await write(writer.header);
+              started = true;
+            }
+            await write(page);
+          },
+          async prepareClose() {
+            live();
+            for (const record of writer.finish()) await write(record);
+            sealed = true;
+          },
+          async close() {
+            live();
+            if (!sealed) throw new Error("natural-file.transport-incomplete");
+            await sink.close();
+            retired = true;
+          },
+          async abort(reason) {
+            if (retired) return;
+            retired = true;
+            await sink.abort(reason);
+          },
+        };
+      },
+    };
+  },
+});
+const IFC_ZIP_EXPORT_TRANSPORTS = Object.freeze([ifcZipExport]);
+const ifcExportKinds = new Set([...ifcCoordinates.values()].filter(coordinate => ifcKindsByCoordinate.has(coordinate)).map(coordinate => coordinate.slice(0, -2)));
+
+
+const ifcHeaderPreview = Object.freeze({
+  headBytes: 64 * 1024,
+  async inspect(head: Uint8Array, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const { IFC_FILE_PREVIEW_PROVIDER_V1 } = await import("../../../🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🚪️io/📰️header-preview/🟦️.ts");
+    signal?.throwIfAborted();
+    return IFC_FILE_PREVIEW_PROVIDER_V1.inspect(head);
+  },
+});
+const ifcPreviewKinds = new Set(ifcKindsByCoordinate.values());
+
 const packages = new Map(formats.flatMap((format) => (format.package === undefined ? [] : [[format.kindId, format.package] as const])));
 
 /** 🪝️ Port the shell host reads for natural-file open; descriptors keep their declared extension order. `artifactRefOf` answers every revision kind id, so a sniffed revision routes to its own editor. */
 export const S_FORMAT_CATALOG_V1: SFormatCatalogV1 = Object.freeze({
   descriptors: () => formats,
+  naturalExportTransportsOf: ({ formatKind, extension, mediaType }) => ifcExportKinds.has(formatKind) && extension === ".ifc" && mediaType === "application/x-ifc" ? IFC_ZIP_EXPORT_TRANSPORTS : [],
+  transportExtensions: Object.freeze([".ifczip"]),
+  preparePickedFile: prepareIfcPickedFile,
   artifactRefOf: (kindId: string) => owners.get(kindId),
   revisionsOf: (kindId: string) => revisions.get(kindId) ?? [],
+  previewOf: (kindId: string) => ifcPreviewKinds.has(kindId) ? ifcHeaderPreview : undefined,
   probeOf: (kindId: string) => kindId === ifcOwner?.kindId ? ifcSchemaProbe : undefined,
   packageOf: (kindId: string) => packages.get(kindId),
 });

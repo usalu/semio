@@ -1,0 +1,178 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts
+@@ -61,16 +61,17 @@
+ }
+ 
+ /** 🚪️ Opens one stored document through the shell's own path: a fresh program, the stored archive, the browser binding, then publication. Anything refused or cancelled discards the program. A new blank document is initialized before its first archive is kept. */
+-export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, entry: Pick<BrowserEntryV1, "id" | "name" | "schema">, signal: AbortSignal, birth: "reference" | "blank" = "reference"): Promise<void> {
++export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, entry: Pick<BrowserEntryV1, "id" | "name" | "schema">, signal: AbortSignal, options: Readonly<{ birth?: "blank"; expectedDocumentId?: string }> = {}): Promise<void> {
+   const program = await awaitBrowserOpeningPhaseV1(signal, () => port.start(entry.schema), async value => { await value?.discard(); });
+   if (program === null) throw new Error("browser-document.program-unavailable");
+   try {
+     signal.throwIfAborted();
+     const stored = await awaitBrowserOpeningPhaseV1(signal, () => port.store.read(entry.id));
+     signal.throwIfAborted();
++    if (options.expectedDocumentId !== undefined && (stored === null || stored.recovered)) throw new Error("browser-document.stored-source-unavailable");
+     if (stored !== null) await awaitBrowserOpeningPhaseV1(signal, () => program.load(stored.bytes, signal, stored.revision));
+     else {
+-      if (birth === "blank" && program.initializeNew) await awaitBrowserOpeningPhaseV1(signal, program.initializeNew);
++      if (options.birth === "blank" && program.initializeNew) await awaitBrowserOpeningPhaseV1(signal, program.initializeNew);
+       const archive = await awaitBrowserOpeningPhaseV1(signal, () => program.archive());
+       signal.throwIfAborted();
+       const written = await port.writeInitial(entry.id, archive, entry.schema);
+@@ -80,6 +81,7 @@
+     const documentId = await awaitBrowserOpeningPhaseV1(signal, () => program.identity());
+     signal.throwIfAborted();
+     if (documentId === null) throw new Error("browser-document.identity-unavailable");
++    if (options.expectedDocumentId !== undefined && documentId !== options.expectedDocumentId) throw new Error("browser-document.identity-mismatch");
+     if (!(await program.attach(documentId, entry.id))) throw new Error("browser-document.attachment-refused");
+     signal.throwIfAborted();
+     if (!(await program.publish(entry.name))) throw new Error("browser-document.not-shown");
+@@ -94,7 +96,7 @@
+ export async function createBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, library: Pick<BrowserLibraryV1, "create" | "remove" | "purge">, schema: string, signal: AbortSignal, origin?: string): Promise<string> {
+   const id = await library.create("", schema, origin);
+   try {
+-    await openBrowserDocumentV1(port, { id, name: "", schema }, signal, "blank");
++    await openBrowserDocumentV1(port, { id, name: "", schema }, signal, { birth: "blank" });
+   } catch (error) {
+     await library.remove(id);
+     await library.purge(id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1,type BrowserThumbnailV1,type BrowserRecoverySelectionV1} from "../🟦️.ts";
++import {BROWSER_STORE_POLICY_V1,BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1,type BrowserThumbnailV1,type BrowserRecoverySelectionV1} from "../🟦️.ts";
+ import {browserCustodyHolderV1,withBrowserCustodyV1,type BrowserCustodyAcknowledgementV1} from "../🔒️custody/🟦️.ts";
+ import {recoverBrowserCustodyV1} from "../🔒️custody/🧹️recovery/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+@@ -16,6 +16,7 @@
+ export type BrowserLibraryV1=Readonly<{
+  list(options?:Readonly<{deleted?:boolean}>):Promise<readonly BrowserEntryV1[]>;
+  create(name:string,schema:string,origin?:string):Promise<string>;
++ keepLinkedArchive(name:string,schema:string,documentId:string,archive:Uint8Array,prepare:(id:string,custody:BrowserCustodyAuthorityV1)=>Promise<readonly string[]>,signal:AbortSignal):Promise<string>;
+  rename(id:string,name:string):Promise<void>;
+  duplicate(id:string,name:string,signal?:AbortSignal):Promise<string>;
+  copyVersion(id:string,name:string,selection:BrowserRecoverySelectionV1):Promise<string>;
+@@ -74,6 +75,12 @@
+  finally{signal.removeEventListener("abort",abort);}
+ }
+ 
++/** 🗝️ Maps an exact artifact identity to the browser key reserved for kept links. */
++export function linkedBrowserDocumentKeyV1(documentId: string): string | null {
++ const key = `artifact:${documentId}`;
++ return documentId.length && key.length <= schema.definitions.Id.maxLength ? key : null;
++}
++
+ /** 📚️ The library over the browser store and the blob store: a copy holds the same images, a purged document releases them, and a saved file carries them.
+  * @see ../🧬️schema/🔣️.json */
+ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,identity:()=>string=()=>crypto.randomUUID(),locks:Pick<LockManager,"request">|undefined=typeof navigator==="undefined"?undefined:navigator.locks):BrowserLibraryV1{
+@@ -88,6 +95,24 @@
+  return Object.freeze({
+   list:options=>store.list(options),
+   async create(name,kind,origin){const id=identity();return publish(id,async custody=>{await store.createReserved(id,name,kind,origin,custody.generation,custody.permit);return id;});},
++  async keepLinkedArchive(name,kind,documentId,archive,prepare,signal){
++   const id=linkedBrowserDocumentKeyV1(documentId);
++   if(id===null)throw new BrowserStoreErrorV1("failed");
++   signal.throwIfAborted();
++   if(archive.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)throw new BrowserStoreErrorV1("quota");
++   const bytes=Uint8Array.from(archive);
++   return publish(id,async custody=>{
++    const references=await prepare(id,custody);
++    signal.throwIfAborted();
++    const expected=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(value=>value.toString(16).padStart(2,"0")).join("");
++    await store.openReserved(id,name,kind,bytes,references,custody,signal);
++    signal.throwIfAborted();
++    const saved=await store.savedSnapshot(id);
++    signal.throwIfAborted();
++    if(saved?.head.revision!==1||saved.head.sha256!==expected)throw new BrowserStoreErrorV1("failed");
++    return id;
++   },signal);
++  },
+   rename:(id,name)=>store.rename(id,name),
+   async copyVersion(id,name,selection){
+    const selected={kind:selection.kind,revision:selection.revision,savedAt:selection.savedAt,bytes:selection.bytes.slice()},copy=identity();if(copy===id)throw new BrowserStoreErrorV1("failed");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -16,13 +16,14 @@
+ import { saveBrowserFileV1, savePreparedBrowserFileV1 } from "../../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
+ import { BROWSER_STORE_POLICY_V1, BrowserStoreErrorV1, browserStoreTextV1, createBrowserStoreV1, holdUpdateUntil, persistOnFirstSaveV1, type BrowserPersistenceV1, type BrowserRecoverySelectionV1, type BrowserStoreV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+ import { openIndexedRecordStoreV1 } from "../../../../../🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts";
+-import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, documentFileV1, storedDocumentFileV1, type BrowserBlobsV1, type BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
++import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, documentFileV1, linkedBrowserDocumentKeyV1, storedDocumentFileV1, type BrowserBlobsV1, type BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+ import { browserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
+ import { DocumentLibraryV1, documentLibraryFilesV1, documentLibraryTextV1, type DocumentLibraryCommandV1 } from "../🟦️.tsx";
+ import { createBrowserTabV1, type BrowserTabV1 } from "../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
+ import { leaveDocumentV1, replaceUnattachedV1, storeShownAgainV1, switchShownV1, settlePreviousDocumentV1 } from "../🧳️previous/🟦️.ts";
+ import { documentChangeCountV1 } from "../../🏛️ShellHost/🗃️browser-documents/🟦️.ts";
+ import { readEmbeddedSiteV1, siteDocumentExampleV1 } from "../../../../../🧑‍💻dev/🌐️site/🟦️.ts";
++import { freeDocumentNameV1 } from "../../🏛️ShellHost/🗂️local-documents/🟦️.ts";
+ import { storeHeldDocumentV1, storeImportedDocumentV1 } from "../📥️imported/🟦️.ts";
+ import { browserReferenceBookV1, chooseStartupDocumentV1, keepUnmergedV1, storeRecoveredV1, watchStartV1, openingAfterStallV1, openingOverV1, followNewerV1, visibleWaitV1, drawingFailedToLoadV1, START_WATCH_V1, takeOpeningFaultV1, freshHistoryV1, settleForHandoverV1, readLastDocumentV1, writeLastDocumentV1, rememberRecoveryIntentV1, takeRecoveryIntentV1, type BrowserDocumentRoleV1 } from "../🧭️session/🟦️.ts";
+ import { pluginUiRefusedV1 } from "../../🔌️PluginRuntime/🧺️handle-ui-intake/rejection.ts";
+@@ -587,13 +588,21 @@
+ 
+   /** 🆕️ Opens a document a program of this page created and kept in the browser, the way the list opens one; `false` when
+    * `documentId` names none. */
+-  function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {
+-    return createdDocuments.open(documentId, async (key) => {
+-      const { library } = await browserSession(), entry = (await library.list()).find((row) => row.id === key);
+-      if (entry === undefined) return false;
+-      await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(key); await openBrowserDocumentV1(port, entry, signal); return key; });
++  async function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {
++    const { library } = await browserSession(), entries = await library.list();
++    const open = async (key: string) => {
++      const entry = entries.find((row) => row.id === key);
++      if (!entry) return false;
++      await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => {
++        await roleOf(key);
++        await openBrowserDocumentV1(port, entry, signal, { expectedDocumentId: documentId });
++        return key;
++      });
+       return true;
+-    });
++    };
++    if (await createdDocuments.open(documentId, open)) return true;
++    const key = linkedBrowserDocumentKeyV1(documentId);
++    return key !== null && open(key);
+   }
+ 
+   /** 🚚️ One opening through the shell: the role is fixed before the program starts, and the started program is remembered as the open document. */
+@@ -983,6 +992,29 @@
+     }
+   }
+ 
++  /** 📎️ Verifies the captured archive and keeps it under one atomic browser library publication. */
++  async function keepVerifiedImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal, verifyArchive: (archive: Uint8Array) => Promise<void>): Promise<string> {
++    const schema = app.io?.artifactSchema;
++    if (!schema || !handle.readAppDocumentArchive) throw new Error("browser-document.archive-port-unavailable");
++    signal.throwIfAborted();
++    const identity = await handle.readAppDocumentIdentity(instanceId), documentId = identity.parent_document_id;
++    signal.throwIfAborted();
++    if (documentId === null || identity.app_instance_id !== instanceId) throw new Error("browser-document.identity-unavailable");
++    const { library } = await browserSession();
++    const title = name === "" ? name : freeDocumentNameV1(name, await library.list());
++    const archive = encodeDocumentArchiveBytes(await handle.readAppDocumentArchive(instanceId, signal));
++    signal.throwIfAborted();
++    return library.keepLinkedArchive(title, schema, documentId, archive, async (id, custody) => {
++      await verifyArchive(archive);
++      signal.throwIfAborted();
++      const lines = await archiveByteFileLinesV1(handle, app, instanceId, decodeDocumentArchiveBytes(archive), signal);
++      const current = await handle.readAppDocumentIdentity(instanceId);
++      signal.throwIfAborted();
++      if (current.parent_document_id !== documentId || current.app_instance_id !== instanceId || current.base_revision !== identity.base_revision) throw new Error("browser-document.identity-mismatch");
++      return keepBrowserImagesV1(archiveByteFileStoreV1(), id, lines, signal, undefined, undefined, tellMissingFileV1, custody);
++    }, signal);
++  }
++
+   /** 💽️ Stores the open document as it is right now, over whatever its own writes have stored by then. */
+   async function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array, port: BrowserByteCapturePortV1): Promise<void> {
+     const epoch = tab?.epoch(id);
+@@ -1356,6 +1388,7 @@
+     keepInBrowserV1,
+     openCreatedBrowserDocumentV1,
+     keepImportedProgramV1,
++    keepVerifiedImportedProgramV1,
+     replaceBrowserDocumentV1,
+     ShellDocumentSwitchCoverV1,
+     ShellDocumentSaveStateV1,

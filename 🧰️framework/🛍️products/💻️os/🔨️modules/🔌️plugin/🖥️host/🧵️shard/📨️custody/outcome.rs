@@ -44,6 +44,8 @@ pub enum ShardOutcome {
     Cancelled {
         actor: u64,
     },
+    /// ✅️ The exact registered shard allocation has finished instance retirement.
+    Unregistered { actor: u64, registration: u64, close_generation: u64 },
     /// ⏸️ The grant ended before the guest's turn returned: a resumable (owned) instance was cut on
     /// its wall or fuel grant and owns the host's next call, which must resume it with no events —
     /// an `Event::Wake` grant (see [`turn_events`]). Distinct from a turn whose guest answered
@@ -59,7 +61,7 @@ impl ShardOutcome {
     /// `Event::JobCompleted` turn this shard ran without a grant of its own.
     pub fn actor(&self) -> u64 {
         match self {
-            Self::OriginalRange{actor,..}|Self::OriginalMesh{actor,..}|Self::OriginalCall{actor,..}|Self::Turn { actor, .. } | Self::Job { actor, .. } | Self::Fault { actor, .. } | Self::Checkpoint { actor, .. } | Self::Resumed { actor, .. } | Self::Cancelled { actor } | Self::Preempted { actor } => *actor,
+            Self::OriginalRange{actor,..}|Self::OriginalMesh{actor,..}|Self::OriginalCall{actor,..}|Self::Turn { actor, .. } | Self::Job { actor, .. } | Self::Fault { actor, .. } | Self::Checkpoint { actor, .. } | Self::Resumed { actor, .. } | Self::Cancelled { actor } | Self::Unregistered { actor, .. } | Self::Preempted { actor } => *actor,
         }
     }
 
@@ -118,6 +120,13 @@ impl ShardOutcome {
                 semio_framework_actor::pack::write_u8(out, 5).await;
                 semio_framework_actor::pack::write_u64(out, *actor).await;
             }
+            Self::Unregistered { actor, registration, close_generation } => {
+                semio_framework_actor::pack::write_u8(out,10).await;
+                semio_framework_actor::pack::write_u64(out,*actor).await;
+               
+                semio_framework_actor::pack::write_u64(out,*registration).await;
+                semio_framework_actor::pack::write_u64(out,*close_generation).await;
+            }
             Self::Preempted { actor } => {
                 semio_framework_actor::pack::write_u8(out, 6).await;
                 semio_framework_actor::pack::write_u64(out, *actor).await;
@@ -158,6 +167,7 @@ impl ShardOutcome {
             4 => Ok(Self::Resumed { actor, operation: JobOperation::pack_decode(bytes, pos).await? }),
             5 => Ok(Self::Cancelled { actor }),
             6 => Ok(Self::Preempted { actor }),
+            10 => Ok(Self::Unregistered { actor, registration: semio_framework_actor::pack::read_u64(bytes,pos,"Unregistered::registration").await?, close_generation: semio_framework_actor::pack::read_u64(bytes,pos,"Unregistered::generation").await? }),
             7=>{let returned=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let continuation=semio_framework_actor::pack::read_bool(bytes,pos,"OriginalCall::continuation").await?;let call=if semio_framework_actor::pack::read_bool(bytes,pos,"OriginalCall::fixed").await?{let end=pos.checked_add(semio_plugin_guest_contract::original_actor_context::OriginalActorFixedReceipt::empty().bytes().len()).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call is truncated"))?;let(call,_)=semio_plugin_guest_contract::original_actor_context::OriginalActorFixedReceipt::read(source).map_err(|_|semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call header is malformed"))?;*pos=end;Some(call)}else{None};Ok(Self::OriginalCall{actor,returned,continuation,call})},
             8=>{let raw=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let retained_policy=semio_framework_actor::retained_turn::pack_decode_grant(bytes,pos).await?;let work_fuel=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::work-fuel").await?;let deadline_us=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::deadline-us").await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::sequence").await?;let end=pos.checked_add(semio_ui_runtime::UI_NATIVE_MESH_MESSAGE_BYTES).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original mesh fixed extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original mesh packet truncated"))?;let mut packet=[0;semio_ui_runtime::UI_NATIVE_MESH_MESSAGE_BYTES];packet.copy_from_slice(source);*pos=end;Ok(Self::OriginalMesh{actor,input:raw.input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent:raw.spent,source_work_units_spent:raw.work_units_spent,bytes:packet})},
             9=>{let raw=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let retained_policy=semio_framework_actor::retained_turn::pack_decode_grant(bytes,pos).await?;let work_fuel=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::work-fuel").await?;let deadline_us=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::deadline-us").await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::sequence").await?;let end=pos.checked_add(ORIGINAL_RANGE_SOURCE_BYTES).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original range fixed extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original range packet truncated"))?;let mut packet=[0;ORIGINAL_RANGE_SOURCE_BYTES];packet.copy_from_slice(source);*pos=end;Ok(Self::OriginalRange{actor,input:raw.input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent:raw.spent,source_work_units_spent:raw.work_units_spent,bytes:packet})},
@@ -165,7 +175,3 @@ impl ShardOutcome {
         }
     }
 }
-
-/// 🧵️ design-runtime.md §2. One `ShardLoop` per shard (an OS thread today, a `[[bin]]` process in
-/// P1) — never shared across shards, since [`super::GuestRuntime`] instances are `Send + Sync` but a
-/// [`GuestInstance`] is pinned to whichever shard activated it (`ShardTable`'s own pinning rule).

@@ -1,0 +1,68 @@
+[
+  {
+    "name": "exact",
+    "epoch": 3,
+    "refresh": 9,
+    "requestInstance": 3,
+    "surfaceInstance": 3,
+    "requestWindow": "plan",
+    "surfaceWindow": "plan",
+    "body": "body",
+    "expected": true
+  },
+  {
+    "name": "zero refresh",
+    "epoch": 3,
+    "refresh": 0,
+    "requestInstance": 3,
+    "surfaceInstance": 3,
+    "requestWindow": "plan",
+    "surfaceWindow": "plan",
+    "body": "body",
+    "expected": false
+  },
+  {
+    "name": "stale epoch",
+    "epoch": 2,
+    "refresh": 9,
+    "requestInstance": 3,
+    "surfaceInstance": 3,
+    "requestWindow": "plan",
+    "surfaceWindow": "plan",
+    "body": "body",
+    "expected": false
+  },
+  {
+    "name": "foreign surface instance",
+    "epoch": 3,
+    "refresh": 9,
+    "requestInstance": 3,
+    "surfaceInstance": 4,
+    "requestWindow": "plan",
+    "surfaceWindow": "plan",
+    "body": "body",
+    "expected": false
+  },
+  {
+    "name": "foreign surface",
+    "epoch": 3,
+    "refresh": 9,
+    "requestInstance": 3,
+    "surfaceInstance": 3,
+    "requestWindow": "plan",
+    "surfaceWindow": "section",
+    "body": "body",
+    "expected": false
+  },
+  {
+    "name": "missing body",
+    "epoch": 3,
+    "refresh": 9,
+    "requestInstance": 3,
+    "surfaceInstance": 3,
+    "requestWindow": "plan",
+    "surfaceWindow": "plan",
+    "body": "",
+    "expected": false
+  }
+]

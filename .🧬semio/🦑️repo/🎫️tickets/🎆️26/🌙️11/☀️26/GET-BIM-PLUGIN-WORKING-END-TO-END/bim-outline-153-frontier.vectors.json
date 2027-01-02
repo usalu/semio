@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "plan exact",
+      "surface": "plan",
+      "current": "plan",
+      "presented": "01",
+      "document": "01",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": true
+    },
+    {
+      "name": "section exact",
+      "surface": "section",
+      "current": "section",
+      "presented": "01",
+      "document": "01",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": true
+    },
+    {
+      "name": "sheet exact",
+      "surface": "sheet",
+      "current": "sheet",
+      "presented": "01",
+      "document": "01",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": true
+    },
+    {
+      "name": "stale document",
+      "surface": "plan",
+      "current": "plan",
+      "presented": "01",
+      "document": "02",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": false
+    },
+    {
+      "name": "rolled-back generation",
+      "surface": "section",
+      "current": "section",
+      "presented": "01",
+      "document": "01",
+      "generation": 3,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": false
+    },
+    {
+      "name": "replaced window",
+      "surface": "sheet",
+      "current": "sheet",
+      "presented": "01",
+      "document": "01",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "b",
+      "accepted": false
+    },
+    {
+      "name": "wrong pane kind",
+      "surface": "sheet",
+      "current": "plan",
+      "presented": "01",
+      "document": "01",
+      "generation": 4,
+      "currentGeneration": 4,
+      "epoch": "a",
+      "currentEpoch": "a",
+      "accepted": false
+    }
+  ]
+}

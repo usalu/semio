@@ -1,0 +1,47 @@
+{
+  "schema": "semio.bim.ifc-column-type-profile/v1",
+  "cases": [
+    {
+      "name": "unannotated zero placeholder",
+      "existing": "rectangle:0:0",
+      "incoming": "rectangle:.4:.8",
+      "authored": false,
+      "expected": "reconcile"
+    },
+    {
+      "name": "equal real geometry",
+      "existing": "rectangle:.4:.8",
+      "incoming": "rectangle:.4:.8",
+      "authored": true,
+      "expected": "keep"
+    },
+    {
+      "name": "conflicting populated geometry",
+      "existing": "rectangle:.4:.8",
+      "incoming": "rectangle:.6:.25",
+      "authored": true,
+      "expected": "derive"
+    },
+    {
+      "name": "authored zero is not placeholder",
+      "existing": "rectangle:0:0",
+      "incoming": "rectangle:.4:.8",
+      "authored": true,
+      "expected": "derive"
+    },
+    {
+      "name": "empty custom placeholder",
+      "existing": "custom:empty",
+      "incoming": "rectangle:.4:.8",
+      "authored": true,
+      "expected": "reconcile"
+    },
+    {
+      "name": "second occurrence preserves first",
+      "existing": "rectangle:.4:.8",
+      "incoming": "rectangle:.6:.25",
+      "authored": false,
+      "expected": "derive"
+    }
+  ]
+}

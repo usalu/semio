@@ -1,0 +1,57 @@
+{
+  "capacity": 1200,
+  "pageBytes": 3,
+  "lookupWork": 5,
+  "cases": [
+    {
+      "name": "ascii-literal",
+      "json": "true",
+      "valid": true
+    },
+    {
+      "name": "split-utf8",
+      "json": "[\"é🌞\"]",
+      "valid": true
+    },
+    {
+      "name": "split-surrogate",
+      "json": "[\"\\uD83C\\uDF1E\"]",
+      "valid": true
+    },
+    {
+      "name": "escaped-and-number",
+      "json": "{\"quoted\\\\key\":-1.234567890123456e-107}",
+      "valid": true
+    },
+    {
+      "name": "empty-array",
+      "json": "[]",
+      "valid": true
+    },
+    {
+      "name": "unterminated",
+      "json": "[\"unterminated",
+      "valid": false
+    },
+    {
+      "name": "trailing-comma",
+      "json": "[1,]",
+      "valid": false
+    },
+    {
+      "name": "bad-unicode-escape",
+      "json": "[\"\\uD80X\"]",
+      "valid": false
+    },
+    {
+      "name": "segmented-escaped-object",
+      "json": "{\"z\":\"\\uD83C\\uDF1E🌞\",\"a\":\"x\\ny\",\"m\":{\"b\":true,\"a\":false},\"tail\":[]}",
+      "valid": true
+    },
+    {
+      "name": "segmented-long-object",
+      "json": "{\"tail\":\"abécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabécabéc\\\\end\",\"empty\":{}}",
+      "valid": true
+    }
+  ]
+}

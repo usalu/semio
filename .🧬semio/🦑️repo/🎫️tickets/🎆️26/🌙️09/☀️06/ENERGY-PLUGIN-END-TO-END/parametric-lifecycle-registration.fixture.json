@@ -1,0 +1,422 @@
+[
+  {
+    "name": "register before completion",
+    "state": "new",
+    "event": "register",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "completion before registration",
+    "state": "new",
+    "event": "register",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": true,
+    "expected": "delivered"
+  },
+  {
+    "name": "unfunded registration",
+    "state": "new",
+    "event": "register",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": false,
+    "terminal": true,
+    "expected": "refused"
+  },
+  {
+    "name": "completion after registration",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "delivered"
+  },
+  {
+    "name": "duplicate completion",
+    "state": "delivered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "delivered"
+  },
+  {
+    "name": "closed owner",
+    "state": "registered",
+    "event": "cancel",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "cancelled"
+  },
+  {
+    "name": "late completion",
+    "state": "cancelled",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "cancelled"
+  },
+  {
+    "name": "stale instance",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 101,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale window",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 102,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale revision",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 103,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale queue",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 104,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale round",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 105,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale entry",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 106,
+      "run": 7,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale run",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 107,
+      "generation": 8
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  },
+  {
+    "name": "stale generation",
+    "state": "registered",
+    "event": "complete",
+    "bound": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 8
+    },
+    "seen": {
+      "instance": 1,
+      "window": 2,
+      "revision": 3,
+      "queue": 4,
+      "round": 5,
+      "entry": 6,
+      "run": 7,
+      "generation": 108
+    },
+    "paid": true,
+    "terminal": false,
+    "expected": "registered"
+  }
+]

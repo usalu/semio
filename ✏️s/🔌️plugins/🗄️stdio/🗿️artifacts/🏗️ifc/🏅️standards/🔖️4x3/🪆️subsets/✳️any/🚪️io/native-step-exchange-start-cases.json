@@ -1,0 +1,37 @@
+[
+  {
+    "id": "plain",
+    "source": "ISO-10303-21;HEADER;FILE_DESCRIPTION",
+    "after": 20
+  },
+  {
+    "id": "unicode-trivia",
+    "source": "/*é*/\r\nISO-10303-21; /*pre*/ HEADER;ENDSEC;",
+    "after": 37
+  },
+  {
+    "id": "wrong-first-command",
+    "source": "HEADER;ISO-10303-21;",
+    "error": 0
+  },
+  {
+    "id": "missing-first-semicolon",
+    "source": "ISO-10303-21 HEADER;",
+    "error": 13
+  },
+  {
+    "id": "wrong-header-command",
+    "source": "ISO-10303-21;DATA;",
+    "error": 13
+  },
+  {
+    "id": "missing-header-semicolon",
+    "source": "ISO-10303-21;HEADER",
+    "error": 19
+  },
+  {
+    "id": "empty",
+    "source": "",
+    "error": 0
+  }
+]

@@ -1,6 +1,7 @@
 //! ♻️ Incremental equality of the geometry retained for compiled stock.
 
-use crate::problem::{Contour, PlanarStock};
+use super::compiled_ring::ContourComparison;
+use crate::problem::PlanarStock;
 
 #[derive(Default)]
 enum Phase {
@@ -18,7 +19,7 @@ enum Phase {
 pub(super) struct StockComparison {
     phase: Phase,
     region: usize,
-    edge: Option<usize>,
+    contour: ContourComparison,
 }
 
 impl StockComparison {
@@ -32,7 +33,7 @@ impl StockComparison {
                 self.phase = Phase::Outline;
             }
             Phase::Outline => {
-                if let Some(equal) = self.contour(&old.outline, &new.outline) {
+                if let Some(equal) = self.contour.advance(&old.outline, &new.outline) {
                     if !equal { return self.finish(false); }
                     self.phase = Phase::Holes;
                 }
@@ -42,7 +43,7 @@ impl StockComparison {
                 if self.region == old.holes.len() {
                     self.region = 0;
                     self.phase = Phase::Defects;
-                } else if let Some(equal) = self.contour(&old.holes[region], &new.holes[region]) {
+                } else if let Some(equal) = self.contour.advance(&old.holes[region], &new.holes[region]) {
                     if !equal { return self.finish(false); }
                     self.region += 1;
                 }
@@ -52,7 +53,7 @@ impl StockComparison {
                 if self.region == old.defects.len() {
                     self.region = 0;
                     self.phase = Phase::Zones;
-                } else if let Some(equal) = self.contour(&old.defects[region], &new.defects[region]) {
+                } else if let Some(equal) = self.contour.advance(&old.defects[region], &new.defects[region]) {
                     if !equal { return self.finish(false); }
                     self.region += 1;
                 }
@@ -61,8 +62,8 @@ impl StockComparison {
                 if self.region == old.zones.len() { return self.finish(true); }
                 let a = &old.zones[self.region];
                 let b = &new.zones[self.region];
-                if self.edge.is_none() && a.grade != b.grade { return self.finish(false); }
-                if let Some(equal) = self.contour(&a.contour, &b.contour) {
+                if self.contour.at_start() && a.grade != b.grade { return self.finish(false); }
+                if let Some(equal) = self.contour.advance(&a.contour, &b.contour) {
                     if !equal { return self.finish(false); }
                     self.region += 1;
                 }
@@ -70,25 +71,6 @@ impl StockComparison {
             Phase::Done(equal) => return Some(equal),
         }
         None
-    }
-
-    fn contour(&mut self, old: &Contour, new: &Contour) -> Option<bool> {
-        match self.edge {
-            None => {
-                if old.start != new.start || old.edges.len() != new.edges.len() { return Some(false); }
-                self.edge = Some(0);
-                None
-            }
-            Some(edge) if edge == old.edges.len() => {
-                self.edge = None;
-                Some(true)
-            }
-            Some(edge) => {
-                if old.edges[edge] != new.edges[edge] { return Some(false); }
-                self.edge = Some(edge + 1);
-                None
-            }
-        }
     }
 
     fn finish(&mut self, equal: bool) -> Option<bool> {
@@ -100,7 +82,7 @@ impl StockComparison {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::problem::{Edge, Zone};
+    use crate::problem::{Contour, Edge, Zone};
 
     fn compare(a: &PlanarStock, b: &PlanarStock) -> (bool, usize) {
         let mut comparison = StockComparison::default();

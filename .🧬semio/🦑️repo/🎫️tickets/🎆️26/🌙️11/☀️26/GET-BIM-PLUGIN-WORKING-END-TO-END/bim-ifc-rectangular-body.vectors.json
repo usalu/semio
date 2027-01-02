@@ -1,0 +1,125 @@
+{
+  "schema": "semio.bim.ifc-rectangular-body-vectors/v1",
+  "cases": [
+    {
+      "name": "three treads",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle",
+        "rectangle",
+        "rectangle"
+      ],
+      "placementValid": true,
+      "expected": true
+    },
+    {
+      "name": "single landing",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle"
+      ],
+      "placementValid": true,
+      "expected": true
+    },
+    {
+      "name": "none",
+      "representationCount": 0,
+      "representationType": "",
+      "items": [],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "duplicate body",
+      "representationCount": 2,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "wrong representation",
+      "representationCount": 1,
+      "representationType": "Brep",
+      "items": [
+        "rectangle"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "empty",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "mixed",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle",
+        "circle"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "unknown item",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle",
+        "other"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "dimensions",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "invalid-dimensions"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "solid frame",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "invalid-frame"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "direction",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "invalid-direction"
+      ],
+      "placementValid": true,
+      "expected": false
+    },
+    {
+      "name": "placement",
+      "representationCount": 1,
+      "representationType": "SweptSolid",
+      "items": [
+        "rectangle"
+      ],
+      "placementValid": false,
+      "expected": false
+    }
+  ]
+}

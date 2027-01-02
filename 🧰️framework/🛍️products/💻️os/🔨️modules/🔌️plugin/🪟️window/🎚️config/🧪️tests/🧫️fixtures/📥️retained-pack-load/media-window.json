@@ -1,0 +1,38 @@
+{
+  "partitions": [
+    {
+      "kind": "retained-load-a",
+      "window": "ifc-viewer"
+    },
+    {
+      "kind": "retained-load-b",
+      "window": "ifc-inspector"
+    },
+    {
+      "kind": "retained-load-a",
+      "window": "reused-window"
+    },
+    {
+      "kind": "retained-load-b",
+      "window": "reused-window"
+    }
+  ],
+  "lookups": [
+    {
+      "window": "ifc-viewer",
+      "kind": "retained-load-a"
+    },
+    {
+      "window": "ifc-inspector",
+      "kind": "retained-load-b"
+    },
+    {
+      "window": "reused-window",
+      "ambiguous": true
+    },
+    {
+      "window": "removed-window",
+      "kind": null
+    }
+  ]
+}

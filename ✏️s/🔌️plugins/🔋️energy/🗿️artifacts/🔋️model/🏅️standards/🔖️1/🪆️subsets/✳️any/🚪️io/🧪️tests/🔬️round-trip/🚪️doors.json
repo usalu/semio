@@ -1,0 +1,1 @@
+[{"id":42,"name":"Door","surface_id":5,"construction_id":7,"area_m2":2,"height_m":2,"sill_height_m":0,"vertices_m":[[0,0,0],[1,0,0],[1,0,2]]},{"id":43,"name":"Empty vertices","surface_id":5,"construction_id":7,"area_m2":1,"height_m":2,"sill_height_m":0,"vertices_m":[]}]

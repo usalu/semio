@@ -1,0 +1,8 @@
+[
+  {"name":"disabled","author":"plan","epoch":null,"current":"plan","currentEpoch":null,"anchor":"base","valid":true,"offset":35},
+  {"name":"same","author":"plan","epoch":1,"current":"plan","currentEpoch":1,"anchor":"base~0000000000000001.706c616e","valid":true,"offset":35},
+  {"name":"new mount","author":"plan","epoch":1,"current":"plan","currentEpoch":2,"anchor":"base~0000000000000001.706c616e","valid":false,"offset":0},
+  {"name":"another pane","author":"plan","epoch":1,"current":"section","currentEpoch":1,"anchor":"base~0000000000000001.706c616e","valid":false,"offset":0},
+  {"name":"missing authority","author":"plan","epoch":1,"current":"plan","currentEpoch":"missing","anchor":"base~0000000000000001.706c616e","valid":false,"offset":0},
+  {"name":"disabled rejects mounted token","author":"plan","epoch":1,"current":"plan","currentEpoch":null,"anchor":"base~0000000000000001.706c616e","valid":false,"offset":0}
+]

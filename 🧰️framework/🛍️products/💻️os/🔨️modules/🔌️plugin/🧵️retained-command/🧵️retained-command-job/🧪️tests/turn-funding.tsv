@@ -1,0 +1,12 @@
+case	turn-items	turn-copy	turn-capacity	turn-release	turn-depth	turn-fuel	source-items	source-copy	source-capacity	source-release	source-depth	source-fuel	ceiling-items	ceiling-copy	ceiling-capacity	ceiling-release	ceiling-depth	ceiling-fuel	outcome
+required	4	6000	2048	0	3	8	4	6000	2048	0	3	8	4	6000	2048	0	3	8	ready
+exact	4	6000	2048	0	3	8	4	6000	2048	0	3	8	4	6000	2048	0	3	8	ready
+short-turn-items	3	6000	2048	0	3	8	5	7000	4096	0	4	9	4	6000	2048	0	3	8	defer
+short-turn-fuel	4	6000	2048	0	3	7	5	7000	4096	0	4	9	4	6000	2048	0	3	8	defer
+short-turn-copy	4	5999	2048	0	3	8	5	7000	4096	0	4	9	4	6000	2048	0	3	8	defer
+short-source-items	3	6000	2048	0	3	8	3	7000	4096	0	4	9	4	6000	2048	0	3	8	refuse
+short-source-fuel	4	6000	2048	0	3	7	5	7000	4096	0	4	7	4	6000	2048	0	3	8	refuse
+short-source-capacity	4	6000	2047	0	3	8	5	7000	2047	0	4	9	4	6000	2048	0	3	8	refuse
+short-source-depth	4	6000	2048	0	2	8	5	7000	4096	0	2	9	4	6000	2048	0	3	8	refuse
+short-ceiling-items	3	6000	2048	0	3	8	5	7000	4096	0	4	9	3	6000	2048	0	3	8	refuse
+short-ceiling-fuel	4	6000	2048	0	3	7	5	7000	4096	0	4	9	4	6000	2048	0	3	7	refuse

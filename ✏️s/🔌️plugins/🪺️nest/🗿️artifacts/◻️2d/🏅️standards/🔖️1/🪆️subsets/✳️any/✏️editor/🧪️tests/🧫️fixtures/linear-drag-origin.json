@@ -1,0 +1,20 @@
+{
+  "otherCopies": 19999,
+  "targetVertices": 10000,
+  "otherKind": "unrelated inventory",
+  "selectedKind": "profil-ü",
+  "curve": [[0, 0], [20, 10], [50, 0]],
+  "selectedVertex": 1,
+  "copyDrag": {"curve": [[0, 0], [100, 0]], "from": [12, 0], "to": [24, 0], "blockedAt": [48, 0], "maximumBytes": 384},
+  "routeCases": [
+    {"name": "first valid move opens", "at": 24, "phase": "stream", "open": false, "staged": false, "expected": "stream"},
+    {"name": "return to original releases held edit", "at": 12, "phase": "stream", "open": true, "staged": false, "expected": "abort"},
+    {"name": "staged departure releases held edit", "at": -10, "phase": "stream", "open": true, "staged": true, "expected": "abort"},
+    {"name": "invalid staged first move stays idle", "at": -10, "phase": "stream", "open": false, "staged": true, "expected": "idle"},
+    {"name": "normal overlap retains prior valid edit", "at": 48, "phase": "stream", "open": true, "staged": false, "expected": "stream"},
+    {"name": "valid release commits held edit", "at": 24, "phase": "commit", "open": true, "staged": false, "expected": "commit"},
+    {"name": "invalid release aborts held edit", "at": 48, "phase": "commit", "open": true, "staged": false, "expected": "abort"},
+    {"name": "cancel releases held edit", "at": 24, "phase": "cancel", "open": true, "staged": true, "expected": "abort"}
+  ],
+  "maximumBytes": {"vertex": 128, "target": 192, "copy": 448}
+}

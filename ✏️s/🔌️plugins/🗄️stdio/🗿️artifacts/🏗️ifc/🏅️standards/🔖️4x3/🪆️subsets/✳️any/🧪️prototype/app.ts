@@ -25,7 +25,7 @@ import {publishSelectedOwned} from "./selected-owned.ts";
 import { drawMeasurement, drawPreview, pickReferenceGrid, placeReferenceGridLabel, measureReferenceGrid, type ReferenceGridMeasureTarget, focusPreviewBounds, paintPreviewFaces, previewProjection, snapVisibleVertexSteps, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
 import { canRetainIfcTypeTextures, createIfcTexturePreviewSource, prepareTextures, type PreviewTextures, type TexturePreviewSource } from "./texture.ts";
 import { PreviewPickIndex } from "./pick-index.ts";
-import { IfcZipError, ifcZipEnglish, ifcZipMemberName, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
+import { IfcZipError, ifcZipEnglish, ifcZipMemberName, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "../🚪️io/ifc-zip.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
 import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, IfcEditionResponseError, IfcWorkerUnavailableError, EditionSession, isIfcEdition, readIfc4x3WorkerPreview, type EditionChange, type EditionEdit, type EarlierIfcEdition } from "./edition.ts";
 import { beamDimensionsDiff, roundDimensionsDiff, inspectExtrusionDepth, validRectangularExtrusionPreview, validRoundColumnPreview, type BeamSection, type ExtrusionDepth } from "./extrusion.ts";

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "cases",
+    "turns"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "wire",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wire": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "native",
+              "epjson",
+              "refused"
+            ]
+          }
+        }
+      }
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sameSource",
+          "sameWork",
+          "funded",
+          "cancelled",
+          "expected"
+        ],
+        "properties": {
+          "sameSource": {
+            "type": "boolean"
+          },
+          "sameWork": {
+            "type": "boolean"
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "expected": {
+            "enum": [
+              "refuse",
+              "yield",
+              "cancel",
+              "advance"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

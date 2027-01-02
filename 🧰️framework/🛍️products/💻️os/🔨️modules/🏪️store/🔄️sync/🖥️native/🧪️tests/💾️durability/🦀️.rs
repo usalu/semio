@@ -268,3 +268,33 @@ fn a_save_answers_the_archive_the_folder_then_reads() {
         std::fs::remove_dir_all(folder).unwrap();
     });
 }
+
+#[test]
+fn archive_creation_requires_authorization_at_the_locked_publication_point() {
+    semio_framework_async::block_on(async {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("archive-authorization-cases.json")).unwrap();
+        let root = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output"));
+        for (index, row) in cases.as_array().unwrap().iter().enumerate() {
+            let folder = root.join(format!("archive-authorization-{}-{index}", std::process::id()));
+            std::fs::create_dir_all(&folder).unwrap();
+            let storage = FolderEventLogStorage::new(folder.clone());
+            if row["present"].as_bool().unwrap() {
+                storage.write("original", "schema", b"old", b"old-history").await.unwrap();
+            }
+            let carrier = semio_os_spr::DocumentArchivePack { parent_pack: b"new".to_vec(), parent_spr: b"new-history".to_vec(), members: Vec::new() };
+            let archive = semio_os_spr::encode_document_archive_bytes(&carrier).unwrap();
+            let calls = std::cell::Cell::new(0);
+            let result = storage.create_archive_if_absent_when("original", "schema", &archive, || {
+                calls.set(calls.get() + 1);
+                row["authorized"].as_bool().unwrap()
+            }).await.unwrap();
+            let outcome = match result { None => "revoked", Some(true) => "created", Some(false) => "present" };
+            assert_eq!(outcome, row["result"].as_str().unwrap());
+            assert_eq!(calls.get(), row["calls"].as_u64().unwrap());
+            let stored = storage.read("original").await.unwrap().map(|(pack, _)| pack);
+            assert_eq!(stored.as_deref(), row["stored"].as_str().map(str::as_bytes));
+            assert_eq!(storage.events().unwrap().len(), if stored.is_some() { 1 } else { 0 });
+            std::fs::remove_dir_all(folder).unwrap();
+        }
+    });
+}

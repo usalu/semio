@@ -1,0 +1,9 @@
+{
+  "inventoryRows": 19999,
+  "expectedGap": 0.0,
+  "replacementGap": 1.5,
+  "peerGap": 2.0,
+  "expectedPriority": "Input",
+  "replacementPriority": "LongestFirst",
+  "wireLimit": 258048
+}

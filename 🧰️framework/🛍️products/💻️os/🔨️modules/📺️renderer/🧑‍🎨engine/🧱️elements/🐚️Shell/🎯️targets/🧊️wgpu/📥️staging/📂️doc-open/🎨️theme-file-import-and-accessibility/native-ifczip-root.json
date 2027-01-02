@@ -1,0 +1,42 @@
+[
+  {
+    "name": "model.ifc",
+    "accepted": true
+  },
+  {
+    "name": "café.ifc",
+    "accepted": true
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ifc",
+    "accepted": true
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ifc",
+    "accepted": false
+  },
+  {
+    "name": "bad:name.ifc",
+    "accepted": false
+  },
+  {
+    "name": "bad?.ifc",
+    "accepted": false
+  },
+  {
+    "name": "bad<name.ifc",
+    "accepted": false
+  },
+  {
+    "name": "bad\\name.ifc",
+    "accepted": false
+  },
+  {
+    "name": "bad/name.ifc",
+    "accepted": false
+  },
+  {
+    "name": "﻿model.ifc",
+    "accepted": false
+  }
+]

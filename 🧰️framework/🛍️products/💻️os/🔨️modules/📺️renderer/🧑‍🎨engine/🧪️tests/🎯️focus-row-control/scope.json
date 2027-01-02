@@ -1,0 +1,33 @@
+{
+  "row": "building.zone",
+  "cases": [
+    {
+      "id": "active window receives focus",
+      "windowId": "right",
+      "active": true,
+      "current": true,
+      "expected": "right-cell"
+    },
+    {
+      "id": "inactive tab cannot receive focus",
+      "windowId": "right",
+      "active": false,
+      "current": true,
+      "expected": null
+    },
+    {
+      "id": "retired window cannot receive focus",
+      "windowId": "right",
+      "active": true,
+      "current": false,
+      "expected": null
+    },
+    {
+      "id": "a different shell cannot receive focus",
+      "windowId": "outside",
+      "active": true,
+      "current": true,
+      "expected": null
+    }
+  ]
+}

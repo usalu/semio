@@ -1,4 +1,4 @@
-"""🐍️ The independent model of the artifact tools: from the table of the schema alone it says which arguments are refused, how far a job with a tool gets and which components come back from it. Usage: python3 🐍️.py [--check]"""
+"""🐍️ The independent model of the artifact tools: from the table of the schema alone it says which arguments are refused, how far a job with a tool gets, which components come back from it and which words a tool is started with. Usage: python3 🐍️.py [--check]"""
 import json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
@@ -86,6 +86,19 @@ def order(case):
     return said
 
 
+def words(row, filled):
+    """The words a tool is started with, filled from the right so that a value never gets filled itself."""
+    said = []
+    for word in row["arguments"]:
+        head, tail = word, ""
+        while "{" in head:
+            head, rest = head.rsplit("{", 1)
+            name, after = rest.split("}", 1)
+            tail = filled[name] + after + tail
+        said.append(head + tail)
+    return said
+
+
 def file(row, bytes=7, kind="file"):
     return {"name": row["name"], "bytes": bytes, "kind": kind}
 
@@ -104,6 +117,7 @@ refusals = [
     {**good, "packages": "semio-a,semio-b"},
     {key: value for key, value in good.items() if key != "packages"},
 ]
+refusals += [{**good, "artifactTool": "component-pack"}, {**good, "artifactTool": "component-pack", "target": "wasm32-unknown-unknown"}, {**good, "artifactTool": "engine-bind", "target": "wasm32-unknown-unknown"}, {**good, "artifactTool": "engine-bind"}]
 most = (json.loads((here.parents[2] / "🧬️schema" / "🔣️.json").read_text("utf8"))["policy"]["limits"]["maximumArtifactFiles"] - 1) // len(tool["files"])
 refusals += [{**good, "packages": ",".join(f"semio-{index}" for index in range(count))} for count in (most, most + 1)] + [{**good, "packages": "semio-a,semio-b,semio-a"}]
 
@@ -142,9 +156,11 @@ jobs = [
     {"name": "cancelled at the second, the first is kept", "cancel": "semio-b", "components": many()},
     {"name": "the tool does not build for three", "toolBuild": 101, "components": many()},
 ]
+filled = {"artifact": "/w/{output}.wasm", "output": "/w/output", "program": "/l/transpile", "wasm-opt": "/t/wasm-opt", "wasm-bindgen": "/t/wasm-bindgen", "work": "/w/scratch"}
 document = {
     "refusals": [{"values": values, "expected": refusal(values)} for values in refusals],
     "jobs": [{**case, "expected": order(case)} for case in jobs],
+    "words": {"filled": filled, "expected": {name: words(row, filled) for name, row in tools.items()}},
 }
 rendered = json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n"
 target = here / "🔣️.json"

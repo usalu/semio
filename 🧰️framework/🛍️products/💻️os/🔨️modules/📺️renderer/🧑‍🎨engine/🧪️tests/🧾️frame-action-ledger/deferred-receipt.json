@@ -1,0 +1,18 @@
+[
+  {
+    "id": "vacant",
+    "occupied": false,
+    "incoming": 22,
+    "admitted": true,
+    "held": 22,
+    "returned": null
+  },
+  {
+    "id": "occupied",
+    "occupied": true,
+    "incoming": 22,
+    "admitted": false,
+    "held": 11,
+    "returned": 22
+  }
+]

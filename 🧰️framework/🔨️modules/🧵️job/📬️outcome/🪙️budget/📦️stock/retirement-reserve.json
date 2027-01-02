@@ -1,0 +1,38 @@
+{
+  "contract": "semio.original-retirement-stock/v1",
+  "reserve": [
+    12,
+    1808,
+    256,
+    256,
+    240
+  ],
+  "semantic": [
+    3,
+    120,
+    0,
+    0,
+    11
+  ],
+  "retired": [
+    4,
+    512,
+    32,
+    64,
+    70
+  ],
+  "unused": [
+    8,
+    1296,
+    224,
+    192,
+    170
+  ],
+  "deniedAxes": [
+    "items",
+    "copy",
+    "capacity",
+    "release",
+    "work"
+  ]
+}

@@ -1,0 +1,7 @@
+# Snapshot fallback policy review
+
+The session 51923 outer capture reported `entries.get is not a function` after churn. The existing `snapshot-entry-contract-1936.md` identifies all same-text sites and the current adapters at the root and both `⏩️advance` verification/hash calls. The available receipt did not preserve a stack or identify an immutable implementation cut for that failing call, so its exact producer/consumer mismatch and whether source skew caused it remain unproven. Current live source uses typed capture adapters and the journal recovery tests in `snapshot-progress-replay-repair.md` passed after the incident; neither proves what the old loader imported.
+
+Current source policy distinguishes optional capture from explicit required source. `📸️snapshot/🎯️source/🟦️.ts` resolves explicit `--source=snapshot`; `🚪️door/🟦️.ts:98–102` selects root mode and lines 23–25 attach `required:true`. In `📸️snapshot/🟦️.ts:719,788–793`, required capture errors propagate; only optional capture returns inline. `🎯️source/🧪️tests/🟦️.ts:115–122` exercises required refusal versus optional inline. Thus current source does not intentionally fall back for an explicit required snapshot; this source inspection does not prove which sealed implementation the active retry actually pinned.
+
+Outer graph fallback is separate from the release component source attestation; see `component-attestation-after-graph-fallback-1941.md`. No graph load, build, network request, or source mutation was performed.

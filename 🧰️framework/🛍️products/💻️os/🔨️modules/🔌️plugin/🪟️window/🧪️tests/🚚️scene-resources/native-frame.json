@@ -1,0 +1,66 @@
+[
+  {
+    "source": "[]",
+    "frames": 0,
+    "framing": true,
+    "grammar": true,
+    "matches": false,
+    "strict": true
+  },
+  {
+    "source": "[{\"id\":\"a\",\"meshId\":\"ifc-5-2\"}]",
+    "frames": 1,
+    "framing": true,
+    "grammar": true,
+    "matches": true,
+    "strict": true
+  },
+  {
+    "source": "[{\"label\":\"braces } and \\\" quote\",\"meshId\":\"ifc-5-2\"},{\"x\":[1,{\"a\":2}]}]",
+    "frames": 2,
+    "framing": true,
+    "grammar": true,
+    "matches": true,
+    "strict": true
+  },
+  {
+    "source": "[{\"meshId\":}]",
+    "frames": 1,
+    "framing": true,
+    "grammar": false,
+    "matches": false,
+    "strict": false
+  },
+  {
+    "source": "[{} {}]",
+    "frames": 1,
+    "framing": false,
+    "grammar": false,
+    "matches": false,
+    "strict": false
+  },
+  {
+    "source": "[{},]",
+    "frames": 1,
+    "framing": false,
+    "grammar": false,
+    "matches": false,
+    "strict": false
+  },
+  {
+    "source": "[{\"id\":\"ifc-5-3\",\"meshId\":\"ifc-5-3\"}]",
+    "frames": 1,
+    "framing": true,
+    "grammar": true,
+    "matches": false,
+    "strict": true
+  },
+  {
+    "source": "[{\"meshId\":\"ifc-5-3\",\"meshId\":\"ifc-5-2\"}]",
+    "frames": 1,
+    "framing": true,
+    "grammar": true,
+    "strict": false,
+    "matches": false
+  }
+]

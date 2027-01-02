@@ -1,0 +1,90 @@
+{
+  "workspace": "host",
+  "members": [
+    "host/app/Cargo.toml"
+  ],
+  "manifests": {
+    "host/Cargo.toml": "[workspace]\nmembers = [\"app\"]\nresolver = \"2\"\n[workspace.dependencies]\nbuild_alias = { path = \"../build-tool\", package = \"build-tool\" }\nunused_alias = { path = \"../unused-host\", package = \"unused-host\" }\n[patch.crates-io]\npatch_probe = { path = \"../patch-probe\", package = \"patch-probe\" }\n",
+    "host/app/Cargo.toml": "[package]\nname = \"host-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"..\"\n[dependencies]\nforeign = { path = \"../../foreign/member\", package = \"foreign-member\" }\n[build-dependencies]\nbuild_alias = { workspace = true }\n",
+    "foreign/Cargo.toml": "[workspace]\nmembers = [\"member\"]\nresolver = \"2\"\n[workspace.dependencies]\nused_alias = { path = \"../used-foreign\", package = \"used-foreign\" }\noptional_alias = { path = \"../optional-foreign\", package = \"optional-foreign\" }\nunused_alias = { path = \"../unused-foreign\", package = \"unused-foreign\" }\n",
+    "foreign/member/Cargo.toml": "[package]\nname = \"foreign-member\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"..\"\n[target.'cfg(windows)'.dependencies]\nused_alias = { workspace = true }\n[dependencies]\noptional_alias = { workspace = true, optional = true }\n"
+  },
+  "leafPackages": [
+    "build-tool",
+    "used-foreign",
+    "optional-foreign",
+    "unused-host",
+    "unused-foreign",
+    "patch-probe"
+  ],
+  "roots": [
+    "host/app/Cargo.toml"
+  ],
+  "edges": [
+    [
+      "host/app/Cargo.toml",
+      "host/Cargo.toml"
+    ],
+    [
+      "host/app/Cargo.toml",
+      "foreign/member/Cargo.toml"
+    ],
+    [
+      "host/app/Cargo.toml",
+      "build-tool/Cargo.toml"
+    ],
+    [
+      "host/Cargo.toml",
+      "patch-probe/Cargo.toml"
+    ],
+    [
+      "foreign/member/Cargo.toml",
+      "foreign/Cargo.toml"
+    ],
+    [
+      "foreign/member/Cargo.toml",
+      "used-foreign/Cargo.toml"
+    ],
+    [
+      "foreign/member/Cargo.toml",
+      "optional-foreign/Cargo.toml"
+    ]
+  ],
+  "ignored": [
+    "unused-host/Cargo.toml",
+    "unused-foreign/Cargo.toml"
+  ],
+  "explicit": {
+    "manifests": {
+      "outer/Cargo.toml": "[workspace]\nmembers = [\"near/member\"]\n[workspace.dependencies]\npick = { path = \"../correct\" }\nregistry = \"1.0\"\n[replace]\n\"sample:0.1.0\" = { path = \"../replace\" }\n",
+      "outer/near/Cargo.toml": "[workspace]\n[workspace.dependencies]\npick = { path = \"../../decoy\" }\n",
+      "outer/near/member/Cargo.toml": "[package]\nname = \"explicit\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"../..\"\n[dependencies]\npick.workspace = true\n[build-dependencies]\nregistry.workspace = true\n[target.'cfg(windows)'.dev-dependencies]\nfuture = { path = \"../../../future\" }\n",
+      ".cargo/config.toml": "include = [\"extra.toml\", {path = \"optional.toml\", optional = true}]\npaths = [\"local-config\"]\n[patch.crates-io]\nconfig_patch = { path = \"config-patch\" }\n",
+      ".cargo/extra.toml": "[patch.crates-io]\nincluded_patch = { path = \"included-patch\" }\n"
+    },
+    "members": [
+      "outer/near/member/Cargo.toml"
+    ],
+    "packages": [
+      "correct",
+      "decoy",
+      "replace",
+      "local-config",
+      "config-patch",
+      "included-patch"
+    ],
+    "expected": [
+      ".cargo/config.toml",
+      ".cargo/extra.toml",
+      ".cargo/optional.toml",
+      "config-patch/Cargo.toml",
+      "correct/Cargo.toml",
+      "future/Cargo.toml",
+      "included-patch/Cargo.toml",
+      "local-config/Cargo.toml",
+      "outer/Cargo.toml",
+      "outer/near/member/Cargo.toml",
+      "replace/Cargo.toml"
+    ]
+  }
+}

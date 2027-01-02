@@ -1,0 +1,71 @@
+{
+  "schema": "semio.bim.spawned-refresh-ownership/v1",
+  "cases": [
+    {
+      "name": "unchanged",
+      "change": "none",
+      "boundary": "refresh",
+      "publish": true
+    },
+    {
+      "name": "reseed-contribution",
+      "change": "reseed",
+      "boundary": "contribution",
+      "publish": false
+    },
+    {
+      "name": "binding-contribution",
+      "change": "binding",
+      "boundary": "contribution",
+      "publish": false
+    },
+    {
+      "name": "handle-contribution",
+      "change": "handle",
+      "boundary": "contribution",
+      "publish": false
+    },
+    {
+      "name": "mount-contribution",
+      "change": "mount",
+      "boundary": "contribution",
+      "publish": false
+    },
+    {
+      "name": "focus-contribution",
+      "change": "focus",
+      "boundary": "contribution",
+      "publish": false
+    },
+    {
+      "name": "reseed-refresh",
+      "change": "reseed",
+      "boundary": "refresh",
+      "publish": false
+    },
+    {
+      "name": "binding-refresh",
+      "change": "binding",
+      "boundary": "refresh",
+      "publish": false
+    },
+    {
+      "name": "handle-refresh",
+      "change": "handle",
+      "boundary": "refresh",
+      "publish": false
+    },
+    {
+      "name": "mount-refresh",
+      "change": "mount",
+      "boundary": "refresh",
+      "publish": false
+    },
+    {
+      "name": "focus-refresh",
+      "change": "focus",
+      "boundary": "refresh",
+      "publish": false
+    }
+  ]
+}

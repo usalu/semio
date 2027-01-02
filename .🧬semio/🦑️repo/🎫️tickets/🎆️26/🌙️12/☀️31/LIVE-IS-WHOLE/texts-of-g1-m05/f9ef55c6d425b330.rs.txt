@@ -1,0 +1,183 @@
+use super::*;
+
+#[test]
+fn unit_presentations_select_the_shared_fixture() {
+    let variants: ActionArgNumberPresentations = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/variants.json")).expect("variants");
+    for (system, symbol, shown) in [("si", "m", 0.3048), ("mm", "mm", 304.8), ("us", "ft", 1.0)] {
+        let value = variants.select(system).expect("presentation");
+        assert_eq!(value.display_unit, symbol);
+        assert!((0.3048 * value.display_factor - shown).abs() < 1e-12);
+    }
+    assert!(variants.select("unknown").is_none());
+    let mut def = ActionArgDef::number("x", LocalizedLabel::native("X", "X"));
+    def.number_presentations = Some(variants);
+    let round_trip: ActionArgDef = serde_json::from_str(&serde_json::to_string(&def).expect("serialize")).expect("deserialize");
+    assert_eq!(round_trip.number_presentation("mm").expect("millimetres").display_unit, "mm");
+    let native = ActionArgDef::from_value(def.to_value()).expect("value round trip");
+    assert_eq!(native.number_presentation("us").expect("feet").display_unit, "ft");
+    def.schema = ArgSchema::Boolean;
+    assert!(def.number_presentation("si").is_none());
+}
+
+#[test]
+fn dialog_unit_fixture_preserves_stored_values() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/dialog-units.json")).expect("dialog units");
+    let variants: ActionArgNumberPresentations = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/variants.json")).expect("variants");
+    let mut def = ActionArgDef::number("length", LocalizedLabel::native("Length", "Länge"));
+    def.number_presentations = Some(variants);
+    for row in rows.as_array().unwrap() {
+        let system = row["system"].as_str().unwrap();
+        let stored = row["stored"].as_f64().unwrap();
+        let shown = row["shown"].as_f64().unwrap();
+        let facets = def.number_facets_for_unit_system(Locale::En, system).unwrap();
+        assert_eq!(facets.display_unit.as_deref(), row["symbol"].as_str());
+        assert!((semio_ui_contract::ui_number_display(stored, facets.display_factor) - shown).abs() < 1e-12);
+        assert!((semio_ui_contract::ui_number_typed_value(shown, facets.display_factor, None, [stored]) - stored).abs() < 1e-12);
+    }
+}
+
+/// 🧾️ One expected row of `🧫️fixtures/🧫️number-facets`, read field by field (absent = none / default).
+fn expected_facets(value: &serde_json::Value) -> Option<ActionArgNumberFacets> {
+    let facets = value.as_object()?;
+    let number = |key: &str| facets.get(key).and_then(serde_json::Value::as_f64);
+    let text = |key: &str| facets.get(key).and_then(serde_json::Value::as_str).map(ToOwned::to_owned);
+    Some(ActionArgNumberFacets {
+        min: number("min"),
+        max: number("max"),
+        step: number("step"),
+        appearance: serde_json::from_value(facets["appearance"].clone()).expect("fixture appearance"),
+        scale: serde_json::from_value(facets["scale"].clone()).expect("fixture scale"),
+        unit: text("unit"),
+        display_unit: text("displayUnit"),
+        display_factor: number("displayFactor"),
+        precision: facets.get("precision").and_then(serde_json::Value::as_u64).map(|precision| u16::try_from(precision).expect("fixture precision")),
+        snaps: facets["snaps"].as_array().expect("fixture snaps").iter().map(|snap| snap.as_f64().expect("fixture snap")).collect(),
+        limits: serde_json::from_value(facets["limits"].clone()).expect("fixture limits"),
+    })
+}
+
+#[test]
+fn every_descriptor_derives_the_number_facets_of_the_shared_corpus() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/🔣️.json")).expect("number-facets fixture");
+    let cases = fixture["cases"].as_array().expect("cases");
+    assert!(cases.len() >= 9, "the corpus covers dial, log slider, steppers, number field, vector, step/precision edges and non-numbers");
+    for case in cases {
+        let name = case["name"].as_str().expect("case name");
+        let def: ActionArgDef = serde_json::from_value(case["def"].clone()).unwrap_or_else(|error| panic!("{name}: descriptor deserializes: {error}"));
+        let locale = match case["locale"].as_str().expect("locale") {
+            "en" => Locale::En,
+            "de" => Locale::De,
+            other => panic!("{name}: unknown locale {other}"),
+        };
+        assert_eq!(def.number_facets(locale), expected_facets(&case["facets"]), "{name}");
+    }
+}
+
+#[test]
+fn every_facet_row_keeps_the_contract_number_range_and_detent_laws() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/🔣️.json")).expect("number-facets fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("case name");
+        let Some(facets) = serde_json::from_value::<ActionArgDef>(case["def"].clone()).expect("descriptor").number_facets(Locale::En) else { continue };
+        let travel = (facets.min.unwrap_or(f64::NEG_INFINITY), facets.max.unwrap_or(f64::INFINITY));
+        assert!(semio_ui_contract::snaps_are_valid(facets.snaps.iter().copied(), travel.0, travel.1), "{name}: detents obey the detent law");
+        assert!(semio_ui_contract::number_range_is_valid(facets.min, facets.max, facets.scale, facets.display_factor, Some(&facets.limits), facets.snaps.iter().copied()), "{name}: the limits admit the key range and every detent");
+    }
+}
+
+#[test]
+fn the_unit_symbols_read_as_shown() {
+    assert_eq!(action_arg_unit_symbol("deg"), "°");
+    assert_eq!(action_arg_unit_symbol("degrees"), "°");
+    assert_eq!(action_arg_unit_symbol("percent"), "%");
+    assert_eq!(action_arg_unit_symbol("mm"), "mm");
+}
+
+#[test]
+fn view_number_presentation_converts_refusals_without_changing_stored_bounds() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️number-facets/presentation.json")).unwrap();
+    let def: ActionArgDef = serde_json::from_value(serde_json::json!({"id":"length","label":{"native":{"en":"Length","de":"Länge"},"reuse":{"en":"Length","de":"Länge"}},"schema":{"kind":"number","min":1,"minExclusive":true,"max":2,"unit":"m"}})).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let locale = if row["locale"] == "de" { Locale::De } else { Locale::En };
+        let presentation: ActionArgNumberPresentation = serde_json::from_value(row["presentation"].clone()).unwrap();
+        let facets = def.number_facets_with_presentation(locale, Some(&presentation)).unwrap();
+        assert_eq!(facets.limits.min.as_ref().unwrap().value, 1.0);
+        assert_eq!(facets.limits.max.as_ref().unwrap().value, 2.0);
+        assert_eq!(facets.limits.min.as_ref().unwrap().refusal.as_ref().unwrap().0.as_str(), row["minRefusal"].as_str().unwrap());
+        assert_eq!(facets.limits.max.as_ref().unwrap().refusal.as_ref().unwrap().0.as_str(), row["maxRefusal"].as_str().unwrap());
+    }
+    let invalid = ActionArgNumberPresentation { display_unit: "mm".into(), display_factor: 0.0 };
+    assert_eq!(def.number_facets_with_presentation(Locale::En, Some(&invalid)), def.number_facets(Locale::En));
+}
+
+#[test]
+fn discriminated_number_presentations_follow_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧮️arg-schema/🔢️number-facets/🧫️fixtures/variants-by.json")).unwrap();
+    let binding: ActionArgNumberPresentationsBy = serde_json::from_value(fixture["binding"].clone()).unwrap();
+    let mut def = ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert"));
+    def.number_presentations_by = Some(binding.clone());
+    let selector = ActionArgDef::select("dof", LocalizedLabel::native("Degree", "Freiheitsgrad"), ["tx", "ty", "rz"].into_iter().map(|value| ActionArgOption::new(value, LocalizedLabel::data(value))).collect());
+    assert!(validate_number_presentations_by(&[selector.clone(), def.clone()]).is_ok());
+    let encoded = serde_json::to_string(&def).unwrap();
+    assert_eq!(serde_json::from_str::<ActionArgDef>(&encoded).unwrap(), def);
+    assert_eq!(ActionArgDef::from_value(def.to_value()).unwrap(), def);
+    for row in fixture["rows"].as_array().unwrap() {
+        let effective = row["choice"].as_str().map_or_else(|| DslValue::Object(vec![]), |choice| DslValue::object([("dof".into(), DslValue::String(choice.into()))]));
+        let selected = def.select_number_presentation(row["system"].as_str().unwrap(), &effective);
+        assert_eq!(selected.as_ref().and_then(|item| item.alternative), row["alternative"].as_str());
+        let facets = def.number_facets_for_effective_args(Locale::En, row["system"].as_str().unwrap(), &effective);
+        if let Some(selected) = selected {
+            assert_eq!(selected.presentation.display_unit, row["unit"].as_str().unwrap());
+            let shown = row["shown"].as_f64().unwrap();
+            let stored = shown / selected.presentation.display_factor;
+            let facets = facets.unwrap();
+            assert!((semio_ui_contract::ui_number_display(stored, facets.display_factor) - shown).abs() < 1e-10);
+            assert!((semio_ui_contract::ui_number_typed_value(shown, facets.display_factor, None, [stored]) - stored).abs() < 1e-8);
+        } else { assert!(facets.is_none()); }
+    }
+    let mut ambiguous = def.clone();
+    ambiguous.number_presentations = Some(binding.alternative("force").unwrap().clone());
+    assert!(ambiguous.select_number_presentation("si", &DslValue::object([("dof".into(), DslValue::String("tx".into()))])).is_none());
+    assert!(validate_number_presentations_by(&[selector.clone(), ambiguous]).is_err());
+    assert!(validate_number_presentations_by(&[def.clone()]).is_err());
+    let nested = ActionArgDef::object("nested", LocalizedLabel::data("Nested"), vec![def.clone()]);
+    assert!(validate_number_presentations_by(&[nested]).is_err());
+    let nested = ActionArgDef::object("nested", LocalizedLabel::data("Nested"), vec![selector.clone(), def.clone()]);
+    assert!(validate_number_presentations_by(&[nested]).is_ok());
+    let incomplete = ActionArgDef::select("dof", LocalizedLabel::data("dof"), vec![ActionArgOption::new("tx", LocalizedLabel::data("Tx"))]);
+    assert!(validate_number_presentations_by(&[incomplete, def.clone()]).is_err());
+}
+
+#[test]
+fn discriminated_presentation_rejects_invalid_cases_and_factors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧮️arg-schema/🔢️number-facets/🧫️fixtures/variants-by.json")).unwrap();
+    let selector = ActionArgDef::select("dof", LocalizedLabel::data("Dof"), ["tx", "ty", "rz"].into_iter().map(|value| ActionArgOption::new(value, LocalizedLabel::data(value))).collect());
+    let effective = DslValue::object([("dof".into(), DslValue::String("tx".into()))]);
+    for (field, value) in [("displayFactor", serde_json::json!(0)), ("displayUnit", serde_json::json!(""))] {
+        let mut binding = fixture["binding"].clone();
+        binding["alternatives"][0]["presentations"]["si"][field] = value;
+        let mut def = ActionArgDef::number("value", LocalizedLabel::data("Value"));
+        def.number_presentations_by = Some(serde_json::from_value(binding).unwrap());
+        assert!(def.select_number_presentation("mm", &effective).is_none());
+        assert!(def.number_facets_for_effective_args(Locale::En, "mm", &effective).is_none());
+        assert!(validate_number_presentations_by(&[selector.clone(), def]).is_err());
+    }
+    for invalid in [serde_json::json!(null), serde_json::json!(true), serde_json::json!(1)] {
+        let effective = DslValue::object([("dof".into(), serde_json::from_value::<DslValue>(invalid).unwrap())]);
+        let mut def = ActionArgDef::number("value", LocalizedLabel::data("Value"));
+        def.number_presentations_by = Some(serde_json::from_value(fixture["binding"].clone()).unwrap());
+        assert!(def.select_number_presentation("si", &effective).is_none());
+    }
+    let mut incomplete = fixture["binding"].clone();
+    incomplete["alternatives"]["force"].as_object_mut().unwrap().remove("us");
+    let mut incomplete_def = ActionArgDef::number("value", LocalizedLabel::data("Value"));
+    incomplete_def.number_presentations_by = Some(serde_json::from_value(incomplete).unwrap());
+    assert!(incomplete_def.select_number_presentation("mm", &effective).is_none());
+    assert!(validate_number_presentations_by(&[selector.clone(), incomplete_def]).is_err());
+    let mut broken = fixture["binding"].clone();
+    broken["cases"][0]["alternative"] = serde_json::json!("missing");
+    let mut def = ActionArgDef::number("value", LocalizedLabel::data("Value"));
+    def.number_presentations_by = Some(serde_json::from_value(broken).unwrap());
+    assert!(def.select_number_presentation("si", &effective).is_none());
+    assert!(validate_number_presentations_by(&[selector, def]).is_err());
+}

@@ -1,0 +1,16 @@
+# Disabled GIS retirement reservation through Worker preparation
+
+The staged Worker path now acquires the old GIS producer reservation through the actual installed service registry after private candidate construction and before close-lane preparation. It holds the captured candidate and old owner while the GIS driver fences ordinary dispatch. Exact ready/preflight checks revalidate the reservation, document owner, client, candidate, registry and close lane. Exact abort, failed prepare, timeout and ordinary close release the reservation and discard only the private candidate; late settle cannot publish prepared. Normal GIS admission resumes after successful release. The existing Worker feature gate is still false and commit always returns stale.
+
+| Review | SHA-256 | Exact parent review |
+|---|---|---|
+| `bim-gis-retirement-reservation-stage` | `49b66e64c9a11f02231203913711196da699d6bb00e6629af74fded238336a06` | `f9899f74fc957482be80aaa14d49b8bee7a22d54d965d6993687ba0be8848277` |
+| `bim-registry-retirement-reservation-stage` | `7a325e2306def6364420547e1c332c437b39a51e2774e9f89aaa7c60d3ac4bf0` | `5eb3cdd308c9c899a80c02b69a35d7546f169a08ed69e499e2c897a650988186` |
+| `bim-worker-replacement-retirement-custody-stage` | `49100ff4d0cbbe0acb7fd67664b3f0873128f7f670ffc919d681d3b42b752616` | `f61486d51646846f4e92bc6960332a7240e8e524ac3a40858174b3dfdfc00788` |
+| `bim-worker-replacement-retirement-dispatch-stage` | `7befd29b59344ac999b4355b43f4a8b2ead9135b006ea467e15dc5b72b9ba1cf` | `017b3dcd112b537b34f1186484b80ff27fa2893e76939af614da3131acb2634d` |
+
+All review paths are below `🗑️generated/<review>/review.json`; stage scripts validate exact parent and object hashes. The GIS stage is the prior single-driver reservation. The registry admits exactly one installed driver with the required own-data method; it locks roster changes during private custody, retains its exact method/driver and one-shot abort callback, and rechecks the owner. Missing or unsupported rosters refuse. If an unknown driver throws or returns a malformed acquired handle, the registry deliberately remains fenced instead of falsely claiming restoration.
+
+The integrated source-extraction suite run `20270101T154652484Z-58402-0j57wg` passed 31 tests and 143 assertions. The Worker test invokes the staged actual dispatcher, preparation, candidate constructor, close lane, registry and GIS driver with controlled transport, and tests private prepare, owner refusal, failed reservation, exact abort, late settlement and normal admission after release. The real frozen GIS retirement operation is separately source-hash-checked and exercised. SQLite checks the independent language-neutral admission vectors. Strict extracted TypeScript checks with external definitions stubbed reported zero diagnostics in `20270101T154617872Z-55160-tpbd6e` and `20270101T154641659Z-57362-h73btd`. No full Worker build or mounted browser was run.
+
+This is not a cutover or a terminal settlement. The reservation does not cancel external GIS jobs; a natural asynchronous old-port retirement is observed only for that captured port. Accepted remote effects, undo work, detached producers, complete quiescence, reversible activation and the mounted terminal remain unproved. Current release selection and live source remain untouched.

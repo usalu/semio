@@ -725,6 +725,31 @@ pub struct ExtensionActivation {
     pub extension: ExtensionRecord,
 }
 
+/// 📮️ The owned reply and pre-reserved close follow the actual create request.
+#[derive(Default)]
+pub struct ResponseState {
+    pub result: Option<KernelOutcome>,
+    pub waker: Option<Waker>,
+    pub prepared_close: Option<KernelPreparedClose>,
+}
+#[derive(Default)]
+pub struct ResponseSlot {
+    pub state: Mutex<ResponseState>,
+    pub abandoned: std::sync::atomic::AtomicBool,
+}
+impl ResponseSlot {
+    /// 🛑️ Reports that the requester abandoned its original future.
+    pub fn abandoned(&self) -> bool { self.abandoned.load(std::sync::atomic::Ordering::Acquire) }
+    pub fn deliver(&self, outcome: KernelOutcome) {
+        let waker = {
+            let mut state = self.state.lock().expect("response slot lock");
+            state.result = Some(outcome);
+            state.waker.take()
+        };
+        if let Some(waker) = waker { waker.wake(); }
+    }
+}
+
 pub enum KernelRequest {
     /// 🔍️ Checks the exact component before publishing a replacement without activating an app.
     PreflightComponent { owner: CreateAppRequestOwner, component_sha256: [u8; 32], expected_bytes: Option<u64>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>> },
@@ -733,6 +758,7 @@ pub enum KernelRequest {
         purpose: ActorInstanceOpenPurpose,
         component_sha256: Option<[u8; 32]>,
         generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
+        close_preparation: Option<KernelClosePreparation>,
     },
     /// 🧩️ Activates a runtime-installed extension beside a live parent WITHOUT re-creating the parent; answered as `KernelOutcome::Created(instance)`, where `instance` is the extension's own instance id (its surfaces and its close address it like any app instance; `DestroyApp` retires it).
     ActivateExtension {
@@ -838,6 +864,8 @@ const KERNEL_CLOSE_QUEUEING: u8 = 4;
 pub const KERNEL_CLOSE_QUEUED: u8 = 5;
 const KERNEL_CLOSE_COMPLETE: u8 = 6;
 const KERNEL_CLOSE_FAULT: u8 = 7;
+#[cfg(any(test, feature = "testkit"))]
+const KERNEL_CLOSE_DISARMED: u8 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KernelCloseStatus {
@@ -915,6 +943,117 @@ pub struct KernelCloseReservation {
     _pool_use: Arc<semio_framework_async::WorkerPoolUse>,
 }
 
+/// 🎟️ Reserves the worker wake and pool custody before a temporary actor can activate.
+pub struct KernelClosePreparation {
+    queue: Arc<KernelRequestQueue>,
+    pool: semio_framework_async::WorkerPool,
+    registry: Arc<KernelCloseSubmissionRegistry>,
+    generation: u64,
+    reservation: Option<KernelCloseReservation>,
+}
+
+impl KernelClosePreparation {
+    pub fn reserve(queue: Arc<KernelRequestQueue>, pool: semio_framework_async::WorkerPool, registry: Arc<KernelCloseSubmissionRegistry>, generation: u64) -> Result<Self, String> {
+        let pool_use = pool.acquire_use().map_err(|_| "kernel: close pool unavailable".to_string())?;
+        let ticket = pool.install_deferred_wake_partition().map_err(|_| "kernel: close wake reservation unavailable".to_string())?;
+        Ok(Self { queue, pool, registry, generation, reservation: Some(KernelCloseReservation { ticket, _pool_use: pool_use }) })
+    }
+
+    /// 🪪️ Binds the reserved continuation to the exact instance before activation.
+    pub fn bind(mut self, instance: u32) -> Result<KernelPreparedClose, Self> {
+        let owner = Arc::new(KernelCloseSubmission {
+            instance, realm: false, generation: self.generation, queue: self.queue.clone(), pool: self.pool.clone(),
+            registry: Arc::downgrade(&self.registry),
+            phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_ADMITTING),
+            retry_woken: std::sync::atomic::AtomicBool::new(false),
+            reservation: Mutex::new(self.reservation.take()),
+            completion_waker: Mutex::new(None),
+        });
+        match self.registry.try_insert(instance, self.generation, owner.clone()) {
+            Ok(()) => {
+                owner.phase.store(KERNEL_CLOSE_READY, std::sync::atomic::Ordering::Release);
+                Ok(KernelPreparedClose { handle: Some(KernelCloseHandle { owner }) })
+            }
+            Err(rejected) => {
+                self.reservation = rejected.reservation.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+                drop(rejected);
+                drop(owner);
+                Err(self)
+            }
+        }
+    }
+}
+
+impl Drop for KernelClosePreparation {
+    fn drop(&mut self) {
+        if let Some(reservation) = self.reservation.take() {
+            assert!(self.pool.remove_deferred_wake_partition(reservation.ticket).unwrap_or(false), "unused kernel close reservation did not retire");
+        }
+    }
+}
+
+/// 🧳️ Holds a registered close until ownership transfers or its drop schedules retirement.
+#[must_use = "retain the prepared close until the actor is transferred or retired"]
+pub struct KernelPreparedClose {
+    handle: Option<KernelCloseHandle>,
+}
+
+impl KernelPreparedClose {
+    pub fn try_prepare(handle: KernelCloseHandle) -> Result<Self, KernelCloseHandle> {
+        if handle.owner.phase.load(std::sync::atomic::Ordering::Acquire) != KERNEL_CLOSE_UNADMITTED
+            || !handle.owner.try_admit()
+            || handle.owner.phase.load(std::sync::atomic::Ordering::Acquire) != KERNEL_CLOSE_READY {
+            return Err(handle);
+        }
+        Ok(Self { handle: Some(handle) })
+    }
+
+    /// 📤️ Starts close and transfers the exact terminal receipt to the caller.
+    pub fn start_close(mut self) -> KernelCloseHandle {
+        let handle = self.handle.take().expect("prepared kernel close is present");
+        let _ = handle.poll();
+        handle
+    }
+
+    /// 🔓️ Exercises exact reservation return without exposing unproven production transfer.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn disarm(mut self) -> Result<(), Self> {
+        let owner = self.handle.as_ref().expect("prepared kernel close is present").owner.clone();
+        let Some(registry) = owner.registry.upgrade() else { return Err(self) };
+        let Ok(mut slots) = registry.slots.try_lock() else { return Err(self) };
+        let slot = &mut slots[KernelCloseSubmissionRegistry::slot(owner.instance)];
+        if !matches!(slot, Some((instance, generation, retained)) if *instance == owner.instance && *generation == owner.generation && Arc::ptr_eq(retained, &owner)) {
+            return Err(self);
+        }
+        if owner.phase.compare_exchange(KERNEL_CLOSE_READY, KERNEL_CLOSE_ADMITTING, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_err() { return Err(self); }
+        let Ok(mut reservation) = owner.reservation.try_lock() else {
+            owner.phase.store(KERNEL_CLOSE_READY, std::sync::atomic::Ordering::Release);
+            return Err(self);
+        };
+        let released = reservation.as_ref().is_some_and(|retained| owner.pool.remove_deferred_wake_partition(retained.ticket).unwrap_or(false));
+        if !released {
+            owner.phase.store(KERNEL_CLOSE_READY, std::sync::atomic::Ordering::Release);
+            return Err(self);
+        }
+        reservation.take();
+        slot.take();
+        owner.phase.store(KERNEL_CLOSE_DISARMED, std::sync::atomic::Ordering::Release);
+        drop(reservation);
+        drop(slots);
+        self.handle.take();
+        Ok(())
+    }
+}
+
+impl Drop for KernelPreparedClose {
+    fn drop(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            let status = handle.poll();
+            assert!(matches!(status, KernelCloseStatus::Pending | KernelCloseStatus::Complete) || std::thread::panicking(), "prepared kernel close could not be scheduled");
+        }
+    }
+}
+
 struct KernelCloseRunner(Arc<KernelCloseSubmission>);
 
 struct KernelCloseCompletionWake {
@@ -947,7 +1086,7 @@ impl KernelCloseSubmission {
 
     pub fn try_admit(self: &Arc<Self>) -> bool {
         if self.phase.compare_exchange(KERNEL_CLOSE_UNADMITTED, KERNEL_CLOSE_ADMITTING, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_err() {
-            return self.phase.load(std::sync::atomic::Ordering::Acquire) >= KERNEL_CLOSE_READY;
+            return matches!(self.phase.load(std::sync::atomic::Ordering::Acquire), KERNEL_CLOSE_READY | KERNEL_CLOSE_SCHEDULED | KERNEL_CLOSE_QUEUEING | KERNEL_CLOSE_QUEUED);
         }
         let Some(registry) = self.registry.upgrade() else {
             self.phase.store(KERNEL_CLOSE_FAULT, std::sync::atomic::Ordering::Release);

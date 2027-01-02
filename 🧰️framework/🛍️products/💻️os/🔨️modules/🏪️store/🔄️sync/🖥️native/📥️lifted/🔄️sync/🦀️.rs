@@ -249,6 +249,10 @@ impl FolderEventLogStorage {
         self.append_checked_with_sync(event, expected, archive, false, std::fs::File::sync_data)
     }
     fn append_checked_with_sync(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>, append_only: bool, sync: impl Fn(&std::fs::File) -> std::io::Result<()>) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
+        self.append_checked_authorized(event, expected, archive, append_only, sync, || true)
+    }
+
+    fn append_checked_authorized(&self, event: &FolderEvent, expected: Option<Option<(&[u8], &[u8])>>, archive: Option<&[u8]>, append_only: bool, sync: impl Fn(&std::fs::File) -> std::io::Result<()>, authorize: impl FnOnce() -> bool) -> Result<Option<FolderEvent>, semio_os_vcs::VcsError> {
         self.refuse_repository_root()?;
         let mut event = event.clone();
         let _guard = self.writer.lock().map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
@@ -272,6 +276,7 @@ impl FolderEventLogStorage {
             }
         }
         let appended = match current.as_ref().filter(|_| append_only) { Some(prior) => Self::appended(prior, &event)?, None => None };
+        if !authorize() { return Ok(None); }
         let Some((prior, record)) = current.zip(appended) else {
             self.commit_record(file, &event, created, sync)?;
             return Ok(Some(event));
@@ -544,10 +549,27 @@ impl FolderEventLogStorage {
     pub async fn create_archive_if_absent(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<bool, semio_os_vcs::VcsError> {
         self.append_archive(document_id, schema, archive, true).await
     }
+    /// 🛑️ Appends a missing archive only when the caller still authorizes publication under the writer lock.
+    ///
+    /// `None` records a refused publication. `Some(false)` means the document already existed.
+    pub async fn create_archive_if_absent_when(&self, document_id: &str, schema: &str, archive: &[u8], authorize: impl FnOnce() -> bool) -> Result<Option<bool>, semio_os_vcs::VcsError> {
+        let event = Self::prepare_archive_event(document_id, schema, archive).await?;
+        let mut allowed = true;
+        let appended = self.append_checked_authorized(&event, Some(None), None, false, std::fs::File::sync_data, || {
+            allowed = authorize();
+            allowed
+        })?;
+        Ok(allowed.then_some(appended.is_some()))
+    }
+
     async fn append_archive(&self, document_id: &str, schema: &str, archive: &[u8], require_absent: bool) -> Result<bool, semio_os_vcs::VcsError> {
+        let event = Self::prepare_archive_event(document_id, schema, archive).await?;
+        self.append_checked(&event, require_absent.then_some(None), None).map(|event| event.is_some())
+    }
+
+    async fn prepare_archive_event(document_id: &str, schema: &str, archive: &[u8]) -> Result<FolderEvent, semio_os_vcs::VcsError> {
         semio_os_spr::decode_document_archive_bytes(archive).await.map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
-        self.append_checked(&FolderEvent { kind: DOCUMENT_ARCHIVE_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: archive.into(), secondary: Vec::new() }, require_absent.then_some(None), None)
-            .map(|event| event.is_some())
+        Ok(FolderEvent { kind: DOCUMENT_ARCHIVE_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: archive.into(), secondary: Vec::new() })
     }
     /// 📇️ Lists latest document events in newest-write-first order.
     pub async fn document_ids(&self) -> Result<Vec<String>, semio_os_vcs::VcsError> {

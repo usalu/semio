@@ -1,0 +1,9 @@
+# Exact pane-owned byte-range turns
+
+In 268-path review 07032d4d8bcd37714dc8648169fbd14efcbcaed558554d003df95195ed841fcd, an owned current-byte-range can perform both document receipt queries and a later completed-range poll, yet neither carried the actual lane turn into the guarded poll and reconciliation. The isolated successor dc0fcd97bd37e0be64b52a35ed000d5aa0350a306ebcc0d2da6afb09c3e85e0f threads the exact separately issued turn through each crossing only when the existing exact pane read hold is present. The hard-false custody gate remains false. Unowned and disabled flows retain undefined handles.
+
+The actual query service now completes its pane turn hook only after an answered, decoded, source-current query whose final reconciliation reports no more work. An unsettled result refuses instead of marking the hook complete. The range completion retains its read hold through poll, reconciliation and source revalidation; its existing abort and failure behavior remains fail closed.
+
+Test-first run 20270101T104309620Z-18889-s0vsp4 reproduced the missing range handles; run 20270101T104459820Z-21205-bh33nm separately reproduced the missing query-hook completion. Final run 20270101T104550030Z-22185-uez0za passed nine tests and 64 assertions across range turn and existing custody suites. Fixtures execute the staged range scheduler and query service plus actual turn owner and hook, with controlled guest and lane collaborators. They cover pre-read and in-turn queries, completion, disabled behavior, foreign turns, changed binding, and unfinished reconciliation. SQLite independently checks the ownership predicate.
+
+This does not prove complete producer census, real closed-pane roster handling, native terminal receipt, or end-to-end close release. No capability gate, active selection, native build or browser run was changed.

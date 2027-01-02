@@ -1,0 +1,8 @@
+[
+  {"name":"selected only","selected":{"stage":"guest","before":"a","after":"b"},"draft":null,"expected":{"stage":"guest","before":"a","after":"b"}},
+  {"name":"draft only","selected":null,"draft":{"stage":"host","before":null,"after":"c"},"expected":{"stage":"host","before":null,"after":"c"}},
+  {"name":"two exact transitions","selected":{"stage":"guest","before":"a","after":"b"},"draft":{"stage":"guest","before":"b","after":"c"},"expected":{"stage":"guest","before":"a","after":"c"}},
+  {"name":"output cancels the original change","selected":{"stage":"guest","before":"a","after":"b"},"draft":{"stage":"guest","before":"b","after":"a"},"expected":null},
+  {"name":"stale previous bytes","selected":{"stage":"guest","before":"a","after":"b"},"draft":{"stage":"guest","before":"z","after":"c"},"expected":"refused"},
+  {"name":"crosses stage owners","selected":{"stage":"guest","before":"a","after":"b"},"draft":{"stage":"host","before":"b","after":"c"},"expected":"refused"}
+]

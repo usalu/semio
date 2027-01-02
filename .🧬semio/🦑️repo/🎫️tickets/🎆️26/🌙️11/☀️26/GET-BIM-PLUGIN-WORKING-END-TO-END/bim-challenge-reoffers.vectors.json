@@ -1,0 +1,67 @@
+[
+  {
+    "name": "exact",
+    "challenge": "1",
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "incarnation": "one",
+    "valid": true
+  },
+  {
+    "name": "foreign challenge",
+    "challenge": "2",
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "incarnation": "one",
+    "valid": false
+  },
+  {
+    "name": "foreign receipt",
+    "challenge": "1",
+    "receipt": [
+      1,
+      3,
+      7,
+      2
+    ],
+    "revision": 7,
+    "incarnation": "one",
+    "valid": false
+  },
+  {
+    "name": "same id remount",
+    "challenge": "1",
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "incarnation": "two",
+    "valid": false
+  },
+  {
+    "name": "foreign revision",
+    "challenge": "1",
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 8,
+    "incarnation": "one",
+    "valid": false
+  }
+]

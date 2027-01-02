@@ -1,0 +1,65 @@
+{
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "seed",
+      "firstClient",
+      "newerClient",
+      "refreshAfterNewer",
+      "delayed",
+      "newer",
+      "expectedStatuses",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "seed": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "firstClient": {
+        "type": "string",
+        "minLength": 1
+      },
+      "newerClient": {
+        "type": "string",
+        "minLength": 1
+      },
+      "refreshAfterNewer": {
+        "type": "boolean"
+      },
+      "delayed": {
+        "type": "string",
+        "minLength": 1
+      },
+      "newer": {
+        "type": "string",
+        "minLength": 1
+      },
+      "expectedStatuses": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "enum": [
+            200,
+            409
+          ]
+        }
+      },
+      "expected": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

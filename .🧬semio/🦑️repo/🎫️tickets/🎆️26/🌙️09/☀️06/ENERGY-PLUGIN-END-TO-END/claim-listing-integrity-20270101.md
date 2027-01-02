@@ -1,0 +1,7 @@
+# Keep the last complete claim listing after a partial read
+
+A native directory iterator can produce names before returning an I/O error. The previous reader discarded each failed entry and applied the remaining names as the complete directory. That could delete cached claims based on an incomplete enumeration and present a falsely fresh view.
+
+The native reader now rejects the full enumeration when any entry read fails. The existing unreadable-source path keeps its prior snapshot, counts the source as unlisted and reports the snapshot age. Hidden and expired entries are still excluded from a successful directory enumeration. A missing directory at the initial open continues to produce the existing empty-directory result.
+
+The new source check goes red against the previous loop in `20270101T154401537Z-42401-08sk29`. The mounted independent SQLite and Ajv model passed with the capped refresh and natural-file admission checks, 5 tests and 36 assertions in `20270101T154441498Z-46110-d2786u`. Direct native test source admission passed at 34,268 bytes and 664 active lines in `20270101T154441494Z-46108-h49k5r`. The authored native test injects an interrupted entry after a valid event name and asserts that no partial name list is returned. Native compilation and execution remain pending. The installed Repo binary still needs the refresh containing both claim fixes. [Bounded snapshot refresh](claim-cache-release-refresh-20270101.md)

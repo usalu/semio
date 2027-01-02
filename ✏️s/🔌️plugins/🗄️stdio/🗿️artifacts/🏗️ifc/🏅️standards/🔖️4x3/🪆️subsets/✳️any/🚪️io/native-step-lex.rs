@@ -6,14 +6,15 @@ use std::mem::size_of;
 const MAX_NUMBER_BYTES: usize = 65_536;
 #[path = "native-step-census-lexer.rs"]
 pub(super) mod retained;
+pub use retained::{NativeStepSubsetLexer,TextPiece as NativeStepTextPiece};
 #[derive(Clone, Copy, Default, RetireOwned)]
-pub(super) struct Position {
+pub struct Position {
     line: usize,
     column: usize,
     pub offset: usize,
 }
-#[derive(Clone, Copy, Default)]
-pub(super) struct Token {
+#[derive(Clone, Copy, Default, RetireOwned)]
+pub struct Token {
     pub kind: u8,
     pub start: Position,
     pub end: Position,
@@ -229,7 +230,11 @@ impl OwnedStepUtf8 {
     pub(super) fn identity(&self) -> u64 { self.identity }
 
     pub(super) fn check_issuer(&self, effect: &RetainedAllocationEffect<'_>) -> Result<(), ValueError> {
-        if self.issuer.is_some_and(|issuer| effect.work_source_turn().map(|turn| turn.issuer()) != Some(issuer)) {
+        self.check_issuer_identity(effect.work_source_turn())
+    }
+
+    pub(super) fn check_issuer_identity(&self, turn: Option<semio_framework_value::retained_clone::OriginalSourceTurnIdentity>) -> Result<(), ValueError> {
+        if self.issuer.is_some_and(|issuer| turn.map(|turn| turn.issuer()) != Some(issuer)) {
             return Err(invalid("STEP byte owner Source issuer changed"));
         }
         Ok(())
@@ -253,6 +258,10 @@ impl OwnedStepUtf8 {
         turn.result.map(|step| (actual != 0).then_some(step.progress))
     }
     pub fn byte_len(&self) -> usize { self.bytes.as_ref().map_or(0, Vec::len) }
+    /// 📍️ Bytes actually inspected by the retained UTF-8 validator.
+    pub fn validated_bytes(&self) -> usize { self.validator.byte_offset() }
+    /// 🛑️ A physical UTF-8 refusal from this byte owner, independent of turn authority.
+    pub fn invalid_utf8(&self) -> bool { self.validator.invalid_utf8() }
     pub fn ready(&self) -> bool { !self.closing && self.validator.complete() && self.bytes.as_deref().is_some_and(|bytes| self.validator.matches_source(bytes)) }
     pub(super) fn advance(&mut self, grant: RetainedCloneGrant, work: u64) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedUtf8BytesStep> {
         if self.closing { return semio_framework_value::RetainedWorkOutcome { result: Err(invalid("closing STEP UTF-8 source")), work: 0 }; }
@@ -328,7 +337,7 @@ impl StepSource for OwnedUtf8Borrow<'_> {
     fn byte_at(&self, position: Position) -> Option<u8> { self.bytes.get(position.offset).copied() }
     fn advance(&self, position: &mut Position) { position.offset += 1; }
 }
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, RetireOwned)]
 pub(super) struct Lexer {
     pub position: Position,
     record: usize,

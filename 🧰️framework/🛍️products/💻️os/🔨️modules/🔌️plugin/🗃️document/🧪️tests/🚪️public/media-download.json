@@ -1,0 +1,10 @@
+[
+  {"state":"idle","exactHandle":true,"posted":false,"exactRecipient":false,"cancelled":false,"next":"idle","wait":false,"refuse":false},
+  {"state":"pending","exactHandle":false,"posted":false,"exactRecipient":false,"cancelled":false,"next":"pending","wait":true,"refuse":false},
+  {"state":"pending","exactHandle":true,"posted":false,"exactRecipient":false,"cancelled":true,"next":"cancelled","wait":true,"refuse":true},
+  {"state":"cancelled","exactHandle":false,"posted":false,"exactRecipient":false,"cancelled":false,"next":"cancelled","wait":true,"refuse":true},
+  {"state":"cancelled","exactHandle":true,"posted":true,"exactRecipient":true,"cancelled":true,"next":"cancelled","wait":true,"refuse":true},
+  {"state":"pending","exactHandle":false,"posted":true,"exactRecipient":true,"cancelled":false,"next":"pending","wait":true,"refuse":false},
+  {"state":"pending","exactHandle":false,"posted":true,"exactRecipient":false,"cancelled":false,"next":"pending","wait":true,"refuse":true},
+  {"state":"idle","exactHandle":false,"posted":true,"exactRecipient":false,"cancelled":false,"next":"idle","wait":false,"refuse":true}
+]

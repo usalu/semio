@@ -1,0 +1,58 @@
+[
+  {
+    "id": "maximum-scale-negative-zero",
+    "coefficient": "1",
+    "scale": 4294967295,
+    "exponent": 2147483647,
+    "negative": true,
+    "expected": "-0"
+  },
+  {
+    "id": "minimum-exponent",
+    "coefficient": "7",
+    "scale": 4294967295,
+    "exponent": -2147483648,
+    "negative": false,
+    "expected": "0"
+  },
+  {
+    "id": "zero-with-large-exponent",
+    "coefficient": "0",
+    "scale": 0,
+    "exponent": 2147483647,
+    "negative": true,
+    "expected": "-0"
+  },
+  {
+    "id": "overflow",
+    "coefficient": "1",
+    "scale": 0,
+    "exponent": 2147483647,
+    "negative": false,
+    "expected": "Infinity"
+  },
+  {
+    "id": "one-with-padding",
+    "coefficient": "0001000",
+    "scale": 3,
+    "exponent": null,
+    "negative": false,
+    "expected": "1"
+  },
+  {
+    "id": "smallest-subnormal",
+    "coefficient": "5",
+    "scale": 324,
+    "exponent": null,
+    "negative": false,
+    "expected": "5e-324"
+  },
+  {
+    "id": "bad-coefficient",
+    "coefficient": "1é2",
+    "scale": 2,
+    "exponent": null,
+    "negative": false,
+    "expected": null
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "stockRadius": 1,
+  "cutterRadius": 1,
+  "cutterCenter": [
+    1,
+    0,
+    0
+  ],
+  "rimCenter": [
+    0.5,
+    0,
+    0
+  ],
+  "rimNormal": [
+    1,
+    0,
+    0
+  ],
+  "rimRadiusSquared": 0.75,
+  "rimLabel": "42",
+  "maxAngle": 0.6
+}

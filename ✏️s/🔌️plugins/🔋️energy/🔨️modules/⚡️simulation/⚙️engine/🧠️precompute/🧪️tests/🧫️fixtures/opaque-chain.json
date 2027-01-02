@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "massless-wall",
+      "layers": [
+        {
+          "thickness": 0.08,
+          "conductivity": 0.2,
+          "density": 0.0,
+          "heat": 0.0
+        },
+        {
+          "thickness": 0.15,
+          "conductivity": 0.1,
+          "density": 0.0,
+          "heat": 0.0
+        }
+      ],
+      "conductance": 0.5263157894736842,
+      "capacity": 0.0
+    },
+    {
+      "name": "massive-door",
+      "layers": [
+        {
+          "thickness": 0.04,
+          "conductivity": 0.1,
+          "density": 500.0,
+          "heat": 1000.0
+        },
+        {
+          "thickness": 0.02,
+          "conductivity": 0.4,
+          "density": 800.0,
+          "heat": 900.0
+        }
+      ],
+      "conductance": 2.2222222222222223,
+      "capacity": 34400.0
+    }
+  ]
+}

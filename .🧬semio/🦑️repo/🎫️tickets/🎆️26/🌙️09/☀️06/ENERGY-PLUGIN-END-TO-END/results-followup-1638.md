@@ -1,0 +1,3 @@
+# Results workflow follow-up, 16:38
+
+The bounded review inspected current selected-run banner, chart sampling and duration construction in `✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/🦀️.rs` and `✏️editor/📊️results/📑️report/🦀️.rs`. Existing ticket work already covers zone address, range selection, cadence and chart readout. `duration_values` sorts IEEE NaNs before finite values in descending total order, but this inspection did not establish that a normal admitted ledger can contain such missing values; it is not reported as a reachable product defect. No separate common-input defect was proven and no product, claim or native build was changed.

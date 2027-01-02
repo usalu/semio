@@ -25,25 +25,40 @@ pub use native_export_graph::Ifc4NativeExportPreflight;
 /// 📐️ The IFC4 (ADD2 TC1) `FILE_SCHEMA` name a conforming Part-21 file must declare.
 pub const IFC4_SCHEMA_NAME: &str = "IFC4";
 
-struct ExchangeTokens<'a> {
+struct ExchangeTokens<'a,'c> {
     text: &'a str,
     at: usize,
+    next_check: usize,
+    active: &'c mut dyn FnMut() -> bool,
 }
 
-impl<'a> ExchangeTokens<'a> {
+impl<'a,'c> ExchangeTokens<'a,'c> {
+    fn check(&mut self) -> Result<(), String> {
+        if self.at >= self.next_check {
+            if !(self.active)() { return Err("ifc4: cancelled".into()); }
+            self.next_check=self.at.saturating_add(256);
+        }
+        Ok(())
+    }
     fn next(&mut self) -> Result<Option<&'a str>, String> {
         let bytes = self.text.as_bytes();
         loop {
-            while self.at < bytes.len() && bytes[self.at].is_ascii_whitespace() { self.at += 1; }
+            self.check()?;
+            while self.at < bytes.len() && bytes[self.at].is_ascii_whitespace() { self.at += 1; self.check()?; }
             if !bytes[self.at..].starts_with(b"/*") { break; }
-            let end = bytes[self.at + 2..].windows(2).position(|pair| pair == b"*/").ok_or("ifc4: unterminated exchange comment")?;
-            self.at += end + 4;
+            self.at += 2;
+            while !bytes[self.at..].starts_with(b"*/") {
+                if self.at >= bytes.len() { return Err("ifc4: unterminated exchange comment".into()); }
+                self.at += 1; self.check()?;
+            }
+            self.at += 2;
         }
         let Some(&first) = bytes.get(self.at) else { return Ok(None); };
         let start = self.at;
         self.at += 1;
         if first == b'\'' {
             loop {
+                self.check()?;
                 let value = *bytes.get(self.at).ok_or("ifc4: unterminated exchange string")?;
                 self.at += 1;
                 if value != b'\'' { continue; }
@@ -51,21 +66,20 @@ impl<'a> ExchangeTokens<'a> {
             }
         }
         if first.is_ascii_alphanumeric() || first == b'_' {
-            while bytes.get(self.at).is_some_and(|value| value.is_ascii_alphanumeric() || *value == b'_' || *value == b'-') { self.at += 1; }
+            while bytes.get(self.at).is_some_and(|value| value.is_ascii_alphanumeric() || *value == b'_' || *value == b'-') { self.at += 1; self.check()?; }
         } else if !first.is_ascii() {
             return Err("ifc4: non-ASCII token outside an exchange string".into());
         }
         Ok(Some(&self.text[start..self.at]))
     }
-
     fn require(&mut self, expected: &str) -> Result<(), String> {
         if self.next()? == Some(expected) { Ok(()) } else { Err(format!("ifc4: expected exchange token {expected}")) }
     }
 }
 
 /// 🛂 Validates section framing and mandatory header presence without interpreting markers inside strings or comments.
-fn validate_ifc4_exchange(text: &str) -> Result<(), String> {
-    let mut tokens = ExchangeTokens { text, at: 0 };
+fn validate_ifc4_exchange_controlled(text: &str, active:&mut dyn FnMut()->bool) -> Result<(), String> {
+    let mut tokens = ExchangeTokens { text, at: 0, next_check: 0, active };
     for token in ["ISO-10303-21", ";", "HEADER", ";"] { tokens.require(token)?; }
     let mut headers = [0; 3];
     loop {
@@ -105,6 +119,10 @@ fn validate_ifc4_exchange(text: &str) -> Result<(), String> {
 }
 
 fn validate_ifc4_document(document: &semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<(), String> {
+    validate_ifc4_document_controlled(document,&mut ||true)
+}
+
+fn validate_ifc4_document_controlled(document: &semio_s_artifact_stdio_contract::part21::Part21Document, active:&mut dyn FnMut()->bool) -> Result<(), String> {
     use semio_s_artifact_stdio_contract::part21::Part21Value;
     let text_list = |values: &[Part21Value]| !values.is_empty() && values.iter().all(|value| matches!(value, Part21Value::Str(_)));
     if !matches!(document.header.file_description.as_slice(), [Part21Value::List(values), Part21Value::Str(_)] if text_list(values)) {
@@ -118,6 +136,7 @@ fn validate_ifc4_document(document: &semio_s_artifact_stdio_contract::part21::Pa
     }
     let mut ids = std::collections::BTreeSet::new();
     for instance in &document.instances {
+        if !active(){return Err("ifc4: cancelled".into());}
         if instance.id == 0 || !ids.insert(instance.id) {
             return Err(format!("ifc4: instance #{} must have a positive unique id", instance.id));
         }
@@ -125,6 +144,7 @@ fn validate_ifc4_document(document: &semio_s_artifact_stdio_contract::part21::Pa
     for instance in &document.instances {
         let mut pending: Vec<_> = instance.entities.iter().flat_map(|(_, args)| args).collect();
         while let Some(value) = pending.pop() {
+            if !active(){return Err("ifc4: cancelled".into());}
             match value {
                 Part21Value::Ref(id) if !ids.contains(id) => return Err(format!("ifc4: instance #{} references missing instance #{id}", instance.id)),
                 Part21Value::Binary(value) if !semio_s_artifact_stdio_contract::part21::is_part21_binary(value) => return Err(format!("ifc4: instance #{} has an invalid binary literal", instance.id)),
@@ -138,10 +158,18 @@ fn validate_ifc4_document(document: &semio_s_artifact_stdio_contract::part21::Pa
 
 /// 📥️ Decodes an IFC4 exchange graph with a single IFC4 schema declaration, positive unique instance ids and resolved nested references. This does not validate IFC4 EXPRESS rules.
 pub fn decode_ifc4_document(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::part21::Part21Document, String> {
+    decode_ifc4_document_controlled(bytes,&mut ||true)
+}
+
+/// 🛑️ Decodes the same IFC4 exchange with cancellation during framing, parsing and graph checks.
+pub fn decode_ifc4_document_controlled(bytes:&[u8], active:&mut dyn FnMut()->bool) -> Result<semio_s_artifact_stdio_contract::part21::Part21Document,String> {
     let text = std::str::from_utf8(bytes).map_err(|error| format!("ifc4: not valid utf-8: {error}"))?;
-    validate_ifc4_exchange(text)?;
-    let document = semio_s_artifact_stdio_contract::part21::parse_part21(text).map_err(|error| format!("ifc4 parse: {error}"))?;
-    validate_ifc4_document(&document)?;
+    validate_ifc4_exchange_controlled(text,active)?;
+    let document = semio_s_artifact_stdio_contract::part21::parse_part21_controlled(text,&mut |_|active()).map_err(|error| match error {
+        semio_s_artifact_stdio_contract::part21::ControlledPart21Error::Syntax(error)=>format!("ifc4 parse: {error}"),
+        semio_s_artifact_stdio_contract::part21::ControlledPart21Error::Cancelled{..}=>"ifc4: cancelled".into(),
+    })?;
+    validate_ifc4_document_controlled(&document,active)?;
     Ok(document)
 }
 
@@ -451,3 +479,7 @@ pub use native_export_output::Ifc4NativeExportOutput;
 #[path = "native-export-page.rs"]
 mod native_export_page;
 pub use native_export_page::{IfcNaturalFragment,IfcNaturalProof,IfcNaturalPage};
+
+#[cfg(test)]
+#[path = "native-open-cancellation-tests.rs"]
+mod native_open_cancellation_tests;

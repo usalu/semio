@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "declared",
+      "effective",
+      "expected",
+      "expectedShortcuts"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "declared": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "effective": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "expected": {
+        "type": "object",
+        "required": [
+          "all",
+          "selection"
+        ],
+        "properties": {
+          "all": {
+            "type": "object",
+            "required": [
+              "managed",
+              "shortcut"
+            ],
+            "properties": {
+              "managed": {
+                "type": "boolean"
+              },
+              "shortcut": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "selection": {
+            "type": "object",
+            "required": [
+              "managed",
+              "shortcut"
+            ],
+            "properties": {
+              "managed": {
+                "type": "boolean"
+              },
+              "shortcut": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "expectedShortcuts": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "additionalProperties": false
+  }
+}

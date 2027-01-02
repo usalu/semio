@@ -1,0 +1,68 @@
+Index: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts
+===================================================================
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts
+@@ -131,7 +131,7 @@
+ async function commitPickedFileV1<TOwner, TPicked extends Readonly<{ name: string }>>(port: PickedFileFlowPortV1<TOwner, TPicked>, owner: TOwner, instanceId: number, task: PickedFileTaskV1, adopt: () => void): Promise<boolean> {
+   task.signal.throwIfAborted();
+   const controller = new AbortController();
+-  let adopted = false, abort!: () => void;
++  let adopted = false, accepting = true, abort!: () => void;
+   const cancelled = new Promise<never>((_resolve, reject) => {
+     abort = () => {
+       if (adopted) return;
+@@ -143,12 +143,19 @@
+   try {
+     const commit = Promise.resolve().then(() => {
+       controller.signal.throwIfAborted();
+-      return port.commit(owner, instanceId, { ...task, signal: controller.signal }, () => { adopted = true; adopt(); });
++      return port.commit(owner, instanceId, { ...task, signal: controller.signal }, () => {
++        if (!accepting) throw new Error("open-file.commit-closed");
++        controller.signal.throwIfAborted();
++        if (adopted) return;
++        adopted = true;
++        adopt();
++      });
+     });
+     const committed = await Promise.race([commit, cancelled]);
+     if (!adopted) controller.signal.throwIfAborted();
+     return committed;
+   } finally {
++    accepting = false;
+     task.signal.removeEventListener("abort", abort);
+   }
+ }
+@@ -164,9 +171,10 @@
+   }
+   if (picked === undefined) return;
+   if (!port.claim()) return port.notify({ kind: "busy", name: picked.name });
+-  const task = port.track(picked.name);
++  let task: PickedFileTaskV1 | undefined;
+   let created: { owner: TOwner; instanceId: number } | null = null, adopted = false;
+   try {
++    task = port.track(picked.name);
+     task.signal.throwIfAborted();
+     const route = await port.route(picked, task.signal);
+     task.signal.throwIfAborted();
+@@ -184,11 +192,16 @@
+   } catch (error) {
+     if (adopted) { port.report("opened file finalization failed", error); port.notify({ kind: "opened", name: picked.name }); return; }
+     port.report("file open failed", error);
+-    if (created !== null) await port.destroy(created.owner, created.instanceId).catch((destroyError: unknown) => port.report("opened instance could not be closed", destroyError));
+-    if (error instanceof PickedFileRefusedV1 && !task.signal.aborted) port.notify({ kind: "refused", reason: error.reason, name: picked.name });
+-    else port.notify({ kind: task.signal.aborted ? "cancelled" : "failed", name: picked.name });
++    if (created !== null) {
++      try { await port.destroy(created.owner, created.instanceId); }
++      catch (destroyError) { port.report("opened instance could not be closed", destroyError); }
++    }
++    const cancelled = task?.signal.aborted === true;
++    if (error instanceof PickedFileRefusedV1 && !cancelled) port.notify({ kind: "refused", reason: error.reason, name: picked.name });
++    else port.notify({ kind: cancelled ? "cancelled" : "failed", name: picked.name });
+   } finally {
+-    task.finish();
+-    port.release();
++    try { task?.finish(); }
++    catch (error) { port.report("file open task could not be finished", error); }
++    finally { port.release(); }
+   }
+ }

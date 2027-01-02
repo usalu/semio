@@ -1,0 +1,16 @@
+[
+  {
+    "name": "English pause and resume keeps completed assets",
+    "language": "en",
+    "pause": "Pause download",
+    "paused": "Download paused",
+    "resume": "Resume download"
+  },
+  {
+    "name": "German pause and resume keeps completed assets",
+    "language": "de",
+    "pause": "Download pausieren",
+    "paused": "Download pausiert",
+    "resume": "Download fortsetzen"
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "failedActor": "a",
+  "blockedActor": "b",
+  "permittedClicks": [
+    "s-sync-status"
+  ]
+}

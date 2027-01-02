@@ -1,0 +1,88 @@
+{
+  "paths": [
+    {
+      "name": "off-frame straight segment",
+      "endpoints": [
+        [
+          30,
+          20
+        ],
+        [
+          40,
+          20
+        ]
+      ],
+      "bulge": 0,
+      "crop": [
+        -1,
+        -1,
+        1,
+        1
+      ],
+      "keep": false
+    },
+    {
+      "name": "crossing straight segment",
+      "endpoints": [
+        [
+          -3,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "bulge": 0,
+      "crop": [
+        -1,
+        -1,
+        1,
+        1
+      ],
+      "keep": true
+    },
+    {
+      "name": "lower arc reaches crop beyond both endpoints",
+      "endpoints": [
+        [
+          -2,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "bulge": 1,
+      "crop": [
+        -0.1,
+        -2.1,
+        0.1,
+        -1.9
+      ],
+      "keep": true
+    },
+    {
+      "name": "upper arc misses lower crop",
+      "endpoints": [
+        [
+          -2,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "bulge": -1,
+      "crop": [
+        -0.1,
+        -2.1,
+        0.1,
+        -1.9
+      ],
+      "keep": false
+    }
+  ]
+}

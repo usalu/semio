@@ -1,0 +1,5 @@
+# Native media port scope source recovery
+
+The native channel root and active renderer/reactor callers referenced a missing dependency-free port-scope leaf. The g1-server and g1-m14 worktrees held the same 3,009-byte source. Recovery `20270101T125339699Z-77590-dkhtkd` checked the exact server root against local, the existing shared 12-case fixture against local and the new source SHA-256 `4037c05ad76a407b1b6eefd277c4580aa1b9e35a4e4db2da464fc0ac1bade2b9`. The fixture SHA-256 is `5f491fa5bce65a0ff520d7b0a2ca8f8a577af6fa5afb06feb1176fc6a8d0cc4a`. The module qualifies the port with an exact bounded window identifier and unsigned configuration generation.
+
+Independent BigInt, Unicode and UTF-8 comparison matched all 12 shared cases, and the mounted Rust grammar passed in `20270101T125426277Z-78519-inav6f`. The actual source preflight then measured 4,005 production lines and 4,073 test-inclusive lines against the 4,000 cap. The channel owner is preparing a semantic split that keeps every law. Native runtime execution remains pending. [Browser protocol reconciliation](channel-v29-reconciliation-20270101.md)

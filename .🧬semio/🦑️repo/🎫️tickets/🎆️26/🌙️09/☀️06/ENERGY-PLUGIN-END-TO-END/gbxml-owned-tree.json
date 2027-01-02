@@ -1,0 +1,6 @@
+{
+  "xml": "<g:gbXML xmlns:g=\"http://www.gbxml.org/schema\" lengthUnit=\"Meters\">alpha<![CDATA[beta]]><!--ignored--><g:Campus id=\"c\"/>tail</g:gbXML>",
+  "root": "gbXML",
+  "child": "Campus",
+  "text": "alphabetatail"
+}

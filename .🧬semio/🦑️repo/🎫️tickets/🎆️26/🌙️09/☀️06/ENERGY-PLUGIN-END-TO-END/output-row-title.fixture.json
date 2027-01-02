@@ -1,0 +1,31 @@
+{
+  "name": "Zone Mean Air Temperature",
+  "key": "Zone",
+  "cases": [
+    {
+      "id": "Timestep",
+      "en": "Every timestep",
+      "de": "Jeder Zeitschritt"
+    },
+    {
+      "id": "Hourly",
+      "en": "Hourly",
+      "de": "Stündlich"
+    },
+    {
+      "id": "Daily",
+      "en": "Daily",
+      "de": "Täglich"
+    },
+    {
+      "id": "Monthly",
+      "en": "Monthly",
+      "de": "Monatlich"
+    },
+    {
+      "id": "RunPeriod",
+      "en": "Run period",
+      "de": "Simulationszeitraum"
+    }
+  ]
+}

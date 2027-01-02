@@ -1,0 +1,20 @@
+[
+  {
+    "first": "/release.a/core",
+    "second": "/release.a/chunk",
+    "firstCode": 404,
+    "secondCode": 410,
+    "refreshSecond": false,
+    "locale": "en",
+    "saved": "A document does not open? Download the saved copies"
+  },
+  {
+    "first": "/release.a/core",
+    "second": "/release.b/core",
+    "firstCode": 410,
+    "secondCode": 404,
+    "refreshSecond": true,
+    "locale": "de",
+    "saved": "Ein Dokument lässt sich nicht öffnen? Gespeicherte Fassungen herunterladen"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "html": "<main data-shell-id=\"outer\"><section data-shell-id=\"inner\"><div data-slot=\"mode-dock-stack\"><div data-slot=\"mode-dock-tab\" data-window-id=\"weather\" data-stack-active=\"true\"></div><div role=\"tabpanel\" data-dock-window-host id=\"inner-panel\"><button id=\"inner-focus\">Other model</button></div></div></section><div data-slot=\"mode-dock-stack\"><div data-slot=\"mode-dock-tab\" data-window-id=\"weather\" data-stack-active=\"true\"><button role=\"tab\" aria-controls=\"actual-panel\">Weather</button></div><div role=\"tabpanel\" data-dock-window-host id=\"inactive-panel\"></div><div role=\"tabpanel\" data-dock-window-host id=\"actual-panel\"><button id=\"outer-focus\">Read station</button></div></div></main>",
+  "expectedOuter": [
+    "outer-focus"
+  ],
+  "expectedInner": [
+    "inner-focus"
+  ],
+  "outerPanel": "actual-panel",
+  "innerPanel": "inner-panel"
+}

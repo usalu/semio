@@ -5,9 +5,12 @@ import {execFile,spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {processPidExistsV1,readDarwinBootTimeV1,readDarwinProcessStartV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
 import {sendRecordedSignalV1} from "../../../../🪓️termination/🟦️.ts";
-import {appendFileSync,closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {processPidLivenessV1} from "../../../../🔖️identity/🫀️pid-existence/🟦️.ts";
+import {closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,rmSync,statSync,writeFileSync,type BigIntStats} from "node:fs";
 import {dirname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
 import wardenSourceSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+import capacityLedgerSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import {readPhysicalRecordSyncV1} from "../../../../../📁️filesystem/🧾️observation/📋️record/🟦️.ts";
 import {fileURLToPath} from "node:url";
 import {createWardenOfferV1,type WardenOfferV1,type WardenOwnerV1} from "../🤝️handover/🟦️.ts";
 import {HOST_GRANT_LADDER_SUFFIX_V1,mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
@@ -18,7 +21,7 @@ import {readWardenHostSampleV1} from "../📡️sample/🟦️.ts";
 import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
 import {buildScriptOutputDirectoryV1,type CompileBudgetPolicyV1} from "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
-import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,coveredUnadmittedWardenClaimsV1,idleOrphanWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
+import {hostWardenStateFreshV1,ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,coveredUnadmittedWardenClaimsV1,idleOrphanWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {applyHostMemorySafetyV1,decideHostMemorySafetyV1} from "../🪓️memory-safety/🟦️.ts";
 import {findRunawayWardenBranchV1} from "../🚨️runaway/🟦️.ts";
@@ -26,6 +29,7 @@ import {memorySafetyActiveV1} from "../🌊️pressure/🟦️.ts";
 import {createPressureCheckpointsV2} from "../📸️pressure-checkpoint/🟦️.ts";
 import {createUntakenGrantWatchV1} from "../🕳️untaken-grant/🟦️.ts";
 import {noticeWardenEndInRunsV1} from "../📣️notice/🟦️.ts";
+import {appendWardenJournalLineV1,readWardenAlarmTailV1} from "../📓️alarms/🟦️.ts";
 import {runsDirectoryV1} from "../../../📜️run-record/🟦️.ts";
 import {createSystemDaemonWatchV1,systemDaemonPortV1,type SystemDaemonPortV1} from "../../🩻️system-daemons/🟦️.ts";
 import {createRelaunchableServiceWatchV1,relaunchableServicePortV1,type RelaunchableServicePortV1} from "../../🧹️relaunchable-services/🟦️.ts";
@@ -36,8 +40,9 @@ const MEGABYTE=1048576;
 export type HostWardenAdmitRequestV1=Readonly<{pid:number;start:string;kind:string;megabytes:number;label:string}>;
 /** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the start text of one process (for verifying a recorded process when the table cannot be read), the sleep and the mode. */
 export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;sampleEvidence?:()=>Readonly<{atMs:number;availableObserved:boolean}>|undefined;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null;services?:RelaunchableServicePortV1|null}>;
+type WardenLoopOfferV1=Pick<WardenOfferV1,"eligible"|"valid"|"release"|"state"|"cancel">&Partial<Pick<WardenOfferV1,"armedSignal">>;
 /** 🤝️ What a successor is for the loop: the offer of a process that holds its readiness for the exact lock and code (`eligible`, `release`), or a bare liveness probe of a candidate that is ready by construction. */
-export type HostWardenSuccessorV1=Pick<WardenOfferV1,"eligible"|"valid"|"release"|"state"|"cancel">|Readonly<{alive:()=>boolean}>;
+export type HostWardenSuccessorV1=WardenLoopOfferV1|Readonly<{alive:()=>boolean}>;
 /** 🧾️ The bounded reasons a handover fails (`HandoverFailure` of the schema). */
 export type HostWardenHandoverFailureV1=typeof wardenSourceSchema.definitions.HandoverFailure.enum[number];
 
@@ -53,7 +58,7 @@ export function createWardenHandoverReporterV1(write:(line:string)=>void):(code:
 }
 
 /** 🧷️ A successor as the offer the loop drives: a bare liveness probe is ready for exactly its own code. */
-const successorOfferV1=(result:HostWardenSuccessorV1|undefined,wanted:string):Pick<WardenOfferV1,"eligible"|"valid"|"release"|"state"|"cancel">|undefined=>{
+const successorOfferV1=(result:HostWardenSuccessorV1|undefined,wanted:string):WardenLoopOfferV1|undefined=>{
  if(result===undefined)return undefined;
  if("eligible" in result)return result;
  const probe=result;
@@ -69,7 +74,7 @@ export function wardenCollectorMemoryDangerV1(host:Pick<HostWardenHostV1,"totalM
 }
 
 /** 🪣️ The controller receives the current memory decision before it starts or continues a background reclaim. Busy disk recovery keeps the warden alive. @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts */
-export type HostWardenWatermarkV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean;memoryDanger?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>}>;
+export type HostWardenWatermarkV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean;memoryDanger?:boolean}>):void;busy():boolean;settleOrphan?():Promise<void>;stop(options?:Readonly<{detach?:boolean}>):Promise<void>}>;
 /** 🎛️ What one run of the loop may be told besides its ports. */
 export type HostWardenLoopOptionsV1=Readonly<{ports:HostWardenPortsV1;policy?:HostWardenPolicyV1;doors:readonly string[];tables?:HostWardenTablesV1;workspaces?:readonly string[];within?:number;prefixes?:readonly string[];maxTicks?:number;signal?:AbortSignal;code?:string;platform?:NodeJS.Platform;sources?:()=>string|Promise<string>;ceilings?:CompileBudgetPolicyV1;hostPolicy?:HostCapacityPolicyV1;grants?:()=>readonly HostWardenGrantV1[];waiters?:()=>readonly Pick<HostWardenGrantV1,"pid">[];exclusiveStart?:boolean;successor?:(owner:WardenOwnerV1,code:string,deadline:number,failed:(reason:HostWardenHandoverFailureV1,pid?:number)=>void)=>HostWardenSuccessorV1|undefined|Promise<HostWardenSuccessorV1|undefined>;watermark?:HostWardenWatermarkV1;createWatermark?:()=>Promise<HostWardenWatermarkV1|undefined>}>;
 /** 🏁️ How a run ended and what it did. */
@@ -137,6 +142,59 @@ export function hostWardenCodeDigestV1(workspace=OWN_WORKSPACE,loopDirectory=dir
 }
 
 const readJson=(path:string):unknown=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch{return undefined;}};
+const lockStamp=(facts:BigIntStats):string|null=>facts.isFile()&&facts.nlink===1n&&facts.size<=1024n?
+ [facts.dev,facts.ino,facts.size,facts.mtimeNs,facts.ctimeNs].join(":"):null;
+
+/** 🔐️ Observes the singleton lock without opening it. Missing and unreadable are distinct. */
+export function observeWardenLockV1(path:string):string|null|undefined{
+ try{return lockStamp(lstatSync(path,{bigint:true}));}
+ catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?undefined:null;}
+}
+
+/** 📖️ Reads a bounded lock tied to the same physical file before and after the read. */
+export function readWardenLockV1(path:string,stamp=observeWardenLockV1(path)):Readonly<{pid:number;start:string}>|null|undefined{
+ if(typeof stamp!=="string")return stamp;
+ let fd:number|undefined;
+ try{
+  fd=openSync(path,constants.O_RDONLY|(constants.O_NONBLOCK??0)|(constants.O_NOFOLLOW??0));
+  const opened=fstatSync(fd,{bigint:true});
+  if(lockStamp(opened)!==stamp)return null;
+  const bytes=Buffer.alloc(Number(opened.size)+1);
+  let length=0;
+  while(length<bytes.length){
+   const count=readSync(fd,bytes,length,bytes.length-length,length);
+   if(count===0)break;
+   length+=count;
+  }
+  if(length!==Number(opened.size)||lockStamp(fstatSync(fd,{bigint:true}))!==stamp)return null;
+  const current=observeWardenLockV1(path);
+  if(current!==stamp)return current===undefined?undefined:null;
+  const value:unknown=JSON.parse(bytes.toString("utf8",0,length));
+  return isHostWardenV1("Lock",value)?value as Readonly<{pid:number;start:string}>:null;
+ }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?undefined:null;}
+ finally{if(fd!==undefined)closeSync(fd);}
+}
+
+/** 📖️ Reads one fresh Warden publication; recent alarm payloads from newer Wardens are echoed without interpretation. */
+export function readHostWardenStateV1(directory?:string,nowMs:number=Date.now()):HostWardenStateV1|null{
+ const path=join(hostWardenDirectoryV1(directory),POLICY.stateFile),maximum=wardenSourceSchema.definitions.StatePublicationPolicy.const.maximumBytes;
+ const text=readPhysicalRecordSyncV1(path,maximum);
+ if(text===undefined)return null;
+ try{
+  const value:unknown=JSON.parse(text);
+  if(value===null||typeof value!=="object"||!isHostWardenV1("State",{...value,lastAlarms:[]}))return null;
+  const state=value as HostWardenStateV1;
+  return hostWardenStateFreshV1(state.atMs,nowMs,POLICY.staleMilliseconds)?state:null;
+ }catch{return null;}
+}
+
+const readBoundedJson=(path:string,maximum:number):unknown=>{
+ const text=readPhysicalRecordSyncV1(path,maximum);
+ if(text===undefined)return;
+ try{return JSON.parse(text);}catch{return undefined;}
+};
+const readLedgerJson=(path:string):unknown=>readBoundedJson(path,capacityLedgerSchema.definitions.Protocol.const.maximumFileBytes);
+const CLAIM_MAXIMUM_BYTES=wardenSourceSchema.definitions.ClaimPublicationPolicy.const.maximumBytes,CLAIM_OWNER_MAXIMUM_CHARACTERS=Math.floor(CLAIM_MAXIMUM_BYTES/8);
 const writeAtomic=(path:string,text:string):void=>{const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,text);renameSync(temporary,path);};
 /** 🧾️ Overwrites one closed, bounded handover result without affecting the supervisor. */
 export function recordWardenHandoverStatusV1(directory:string,atMs:number,pid:number,code:string,candidateCode:string,outcome:"unready"|"source-unavailable"|"source-changed"|"candidate-lost"|"released"):void{
@@ -163,29 +221,29 @@ export function commitWardenCancelIntentV1<T>(record:unknown,write:(record:unkno
  return signal();
 }
 
+function wardenGrantTotalsV1(grants:readonly HostWardenGrantV1[]):Readonly<{count:number;megabytes:number}>{
+ return {count:grants.length,megabytes:grants.reduce((total,grant)=>total+(grant.nestedIn===undefined?grant.reservedMegabytes:0),0)};
+}
+
 /** 🪪️ Bounds the exact grants relevant to this subject and reports any omitted rows. */
 export function incidentGrantsV1(grants:readonly HostWardenGrantV1[],pid:number,ancestors:readonly number[]):HostWardenIncidentGrantsV1{
  const owners=new Set([pid,...ancestors]),matching=grants.filter(grant=>owners.has(grant.pid)),relevant=matching.filter(grant=>grant.id.length<=256).slice(0,32).map(grant=>({id:grant.id,pid:grant.pid,reservedMegabytes:grant.reservedMegabytes,...grant.startMs===undefined?{}:{startMs:grant.startMs}}));
- return {count:grants.length,megabytes:grants.reduce((total,grant)=>total+grant.reservedMegabytes,0),omitted:matching.length-relevant.length,relevant};
+ return {...wardenGrantTotalsV1(grants),omitted:matching.length-relevant.length,relevant};
 }
 
 const alive=(pid:number):boolean=>processPidExistsV1(pid);
 
-/** 📖️ Reads the state the running warden wrote (validated); null when absent, invalid or older than `staleMilliseconds`. The recent alarms (`lastAlarms`) are only echoed: a warden restarts at once on a code change while a reader may still run the older sealed code, and the alarm records of the newer code must not make a running warden look absent (the 2026-12-08 "no warden is running" with a live warden); the rest of the state stays strictly validated. */
-export function readHostWardenStateV1(directory?:string,nowMs:number=Date.now()):HostWardenStateV1|null{
- const value=readJson(join(hostWardenDirectoryV1(directory),POLICY.stateFile));
- if(value===undefined||value===null||typeof value!=="object"||!isHostWardenV1("State",{...value as object,lastAlarms:[]}))return null;
- const state=value as HostWardenStateV1;
- return nowMs-state.atMs>POLICY.staleMilliseconds?null:state;
-}
-
 /** 🚫️ The newest cancel alarm of `alarms.jsonl` within `cancelStatusWindowMilliseconds` before `nowMs` (a cancel that happened hours ago is still the sender of a death nobody reported); undefined when there is none or the log is unreadable. */
 export function readHostWardenLastCancelV1(directory?:string,nowMs:number=Date.now()):HostWardenAlarmV1|undefined{
  try{
-  const lines=readFileSync(join(hostWardenDirectoryV1(directory),POLICY.alarmsFile),"utf8").split("\n");
+  const tail=readWardenAlarmTailV1(join(hostWardenDirectoryV1(directory),POLICY.alarmsFile),POLICY.alarmsMaximumBytes);
+  if(tail===undefined)return undefined;
+  const lines=tail.toString("utf8").split("\n");
   for(let at=lines.length-1;at>=0;at--){
    if(lines[at]==="")continue;
-   const row=JSON.parse(lines[at]!) as HostWardenAlarmV1;
+   let value:unknown;try{value=JSON.parse(lines[at]!);}catch{continue;}
+   if(!isHostWardenV1("Alarm",value))continue;
+   const row=value as HostWardenAlarmV1;
    if(nowMs-row.atMs>POLICY.cancelStatusWindowMilliseconds)return undefined;
    if(row.action==="cancel"&&!row.observed)return row;
   }
@@ -193,22 +251,23 @@ export function readHostWardenLastCancelV1(directory?:string,nowMs:number=Date.n
  return undefined;
 }
 
-/** 🎟️ Reads the live grants of the capacity gate (`grants/<id>.json` beside the warden directory; the `.attached`, `.phases` and `.upgrade` files of a grant are no grants): the id, the pid that holds it, the megabytes booked for it, the start of that process and the parent id of a labeled cargo-growth reservation. With `charge` (the authored capacity policy and the clock) a grant that retains its reservation is booked what the gate charges it (`chargedHostMegabytesV1`, its row merged with the measurements of its sidecar `<id>.stats`), the same figure the decision books and hold-and-wait releases, so the warden tolerates a decayed grant exactly as much as the gate gave away and a grant that grows back past it is the warden's to end when the host cannot carry it; without it, and for every other grant, the whole reservation. A file that is not a grant is skipped. */
+/** 🎟️ Reads the live grants of the capacity gate (`grants/<id>.json` beside the warden directory; the `.attached`, `.phases` and `.upgrade` files of a grant are no grants): the id, the pid that holds it, the megabytes booked for it, the start of that process, the parent id of a labeled cargo-growth reservation and the lender id of a validated nested lease. With `charge` (the authored capacity policy and the clock) a grant that retains its reservation is booked what the gate charges it (`chargedHostMegabytesV1`, its row merged with the measurements of its sidecar `<id>.stats`), the same figure the decision books and hold-and-wait releases, so the warden tolerates a decayed grant exactly as much as the gate gave away and a grant that grows back past it is the warden's to end when the host cannot carry it; without it, and for every other grant, the whole reservation. A file that is not a grant is skipped. */
 export function readHostWardenGrantsV1(wardenDirectory:string,charge?:Readonly<{policy:HostCapacityPolicyV1;nowMs:number}>):readonly HostWardenGrantV1[]{
  const folder=join(dirname(wardenDirectory),"grants"),found:HostWardenGrantV1[]=[];
  try{for(const name of readdirSync(folder)){
   if(!name.endsWith(".json"))continue;
-  const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown;priority?:unknown}|undefined;
+  const value=readLedgerJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown;priority?:unknown}|undefined;
   if(value!==undefined&&value!==null&&typeof value.id==="string"&&Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.reservedMegabytes==="number"&&value.reservedMegabytes>=0){
    const diskGrant=isHostCapacityV1("Grant",value)?value as unknown as HostGrantV1:undefined;
-   const ladder=diskGrant===undefined?undefined:readJson(join(folder,value.id+HOST_GRANT_LADDER_SUFFIX_V1));
+   const ladder=diskGrant===undefined?undefined:readLedgerJson(join(folder,value.id+HOST_GRANT_LADDER_SUFFIX_V1));
    const row=diskGrant&&isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(diskGrant,ladder as HostGrantLadderV1):diskGrant;
-   const stats=charge!==undefined&&row?.retainReservation===true&&row.footprintUnknown!==true?readJson(join(folder,value.id+".stats")):undefined;
+   const stats=charge!==undefined&&row?.retainReservation===true&&row.footprintUnknown!==true?readLedgerJson(join(folder,value.id+".stats")):undefined;
    const charged=charge!==undefined&&row?.retainReservation===true?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
+   const nestedIn=name===value.id+".json"?diskGrant?.nestedIn:undefined;
    const custody = row === undefined || row.foreign !== undefined || row.lentSinceMs !== undefined || !(typeof row.startMs === "number" && row.startMs > 0)
     ? undefined
     : row.operation !== "unadmitted-run" ? "explicit" : row.priority === "lent" && row.retainReservation === true ? "synthetic" : undefined;
-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...custody === undefined ? {} : { custody },...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...custody === undefined ? {} : { custody },...nestedIn===undefined?{}:{nestedIn},...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
   }
  }}catch{}
  return found;
@@ -220,7 +279,7 @@ export function readHostWardenWaitersV1(wardenDirectory:string):readonly Pick<Ho
  const folder=join(dirname(wardenDirectory),"queue"),found:Pick<HostWardenGrantV1,"pid"|"startMs">[]=[];
  try{for(const name of readdirSync(folder)){
   if(!name.endsWith(".json"))continue;
-  const value=readJson(join(folder,name)) as {request?:{operation?:unknown};pid?:unknown;startMs?:unknown}|undefined;
+  const value=readLedgerJson(join(folder,name)) as {request?:{operation?:unknown};pid?:unknown;startMs?:unknown}|undefined;
   if(value!==undefined&&value!==null&&Number.isInteger(value.pid)&&(value.pid as number)>1&&value.request?.operation!=="unadmitted-run"){
    const startMs = isHostCapacityV1("Waiter", value) && typeof value.startMs === "number" ? value.startMs : undefined;
    found.push({pid:value.pid as number,...startMs===undefined?{}:{startMs}});
@@ -246,9 +305,10 @@ const listCancels=(directory:string|undefined,nowMs:number):HostWardenCancelV1[]
 
 /** 🛟️ Writes the claim of an owner on one of its processes (schema `Claim`): the memory it holds for it at the capacity gate and whether the owner itself stopped it while it waits for more. The warden shelters a process within its grant and does not treat a process the owner stopped as suspended by it; the owner calls this again when the grant or the stop changes and {@link releaseHostWardenClaimV1} when the process ends. */
 export function claimHostWardenSubjectV1(pid:number,claim:Readonly<{grantMegabytes?:number;stopped:boolean;owner?:string;infrastructure?:boolean}>,directory?:string,nowMs:number=Date.now()):void{
+ const text=JSON.stringify({version:1,pid,atMs:nowMs,stopped:claim.stopped,...claim.grantMegabytes===undefined?{}:{grantMegabytes:Math.floor(claim.grantMegabytes)},...claim.owner===undefined?{}:{owner:claim.owner.slice(0,CLAIM_OWNER_MAXIMUM_CHARACTERS)},...claim.infrastructure===true?{infrastructure:true}:{}});
  const folder=join(hostWardenDirectoryV1(directory),POLICY.claimsDirectory);
  mkdirSync(folder,{recursive:true});
- writeAtomic(join(folder,`${pid}.json`),JSON.stringify({version:1,pid,atMs:nowMs,stopped:claim.stopped,...claim.grantMegabytes===undefined?{}:{grantMegabytes:Math.floor(claim.grantMegabytes)},...claim.owner===undefined?{}:{owner:claim.owner},...claim.infrastructure===true?{infrastructure:true}:{}}));
+ writeAtomic(join(folder,`${pid}.json`),text);
 }
 
 /** 🛟️ Removes the claim of a process that ended. */
@@ -264,8 +324,11 @@ export function readHostWardenClaimsV1(directory?:string,nowMs:number=Date.now()
 const readClaimsOfV1=(wardenDirectory:string,nowMs:number):ReadonlyMap<number,HostWardenClaimV1>=>{
  const folder=join(wardenDirectory,POLICY.claimsDirectory),found=new Map<number,HostWardenClaimV1>();
  try{for(const name of readdirSync(folder)){
-  const value=readJson(join(folder,name));
-  if(isHostWardenV1("Claim",value)&&nowMs-(value as HostWardenClaimV1).atMs<=POLICY.claimMaximumMilliseconds)found.set((value as HostWardenClaimV1).pid,value as HostWardenClaimV1);
+  if(!/^[1-9]\d*\.json$/u.test(name))continue;
+  const value=readBoundedJson(join(folder,name),CLAIM_MAXIMUM_BYTES);
+  if(!isHostWardenV1("Claim",value))continue;
+  const claim=value as HostWardenClaimV1;
+  if(name===`${claim.pid}.json`&&nowMs-claim.atMs<=POLICY.claimMaximumMilliseconds)found.set(claim.pid,claim);
  }}catch{}
  return found;
 };
@@ -345,7 +408,7 @@ export function currentHostWardenMirrorV1(directory?:string,nowMs:number=Date.no
 
 /** 📖️ Reads a mirrored `memory.json` (validated against schema `Mirror`); null when absent or invalid. */
 export function readHostWardenMirrorV1(path:string):HostWardenMirrorV1|null{
- const value=readJson(path);
+ const value=readBoundedJson(path,wardenSourceSchema.definitions.StatePublicationPolicy.const.maximumBytes);
  return value!==undefined&&isHostWardenV1("Mirror",value)?value as HostWardenMirrorV1:null;
 }
 
@@ -572,6 +635,15 @@ const readTableSync=(platform:NodeJS.Platform):readonly HostWardenRowV1[]=>{
  return parseWardenProcessTableV1(done.stdout??"");
 };
 
+/** 🪢️ Finds the Warden and its ancestors in one process observation. */
+export function wardenExcludedAncestorsV1(rows:readonly Pick<HostWardenRowV1,"pid"|"parent">[],pid:number):ReadonlySet<number>{
+ const parents=new Map<number,number>();
+ for(const row of rows)parents.set(row.pid,row.parent);
+ const found=new Set([pid]);
+ for(let parent=parents.get(pid);parent!==undefined&&!found.has(parent)&&parent>0;parent=parents.get(parent))found.add(parent);
+ return found;
+}
+
 /** 🔁️ Runs the host warden until it has no subject for `idleMilliseconds`, its sources changed, the signal aborts, another warden holds the lock or `maxTicks` ticks ran. Every tick samples the host and the process table, classifies the subjects, decides, and for each action writes its record first (the journal `suspensions/<pid>.json` with every process it is about to stop, which a failed write turns into no suspension, and `state.json` with the suspended set; the `cancelled/<pid>.<start digest>.json` record for a cancel), then signals (suspend: SIGSTOP to the tree, parent first; resume: SIGCONT; cancel: SIGCONT, then the signal of the kind), then appends the alarm to `alarms.jsonl` and writes it to the standard error in English and German. A resume writes the state after its signal, so a crash never loses a stopped process. In observe mode, and on a platform that cannot suspend, nothing is signalled and alarms are marked observed. Every exit path (idle, code, signal, limit, an error) resumes what this run suspended whatever the mode, with the recorded start texts when the table cannot be read; a switch to observe resumes it at once; a process whose subject vanished or was resumed by its owner is resumed with its recorded members. A starting warden and every tick adopt the journal of any dead warden ({@link adoptHostWardenSuspensionsV1}), as does every {@link ensureHostWardenV1}, so a process the warden stopped never outlives the warden that owns it.
  * @see ../🧬️schema/🔣️.json */
 export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promise<HostWardenLoopResultV1>{
@@ -602,29 +674,27 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  if(locked!==undefined){for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"locked",{pid:locked}));return done("locked",0,{suspended:0,resumed:0,cancelled:0});}
  let watermark=options.watermark;
  const reported=new Set<string>(),counters={suspended:0,resumed:0,cancelled:0,ticks:0},suspended=new Map<string,Record1>(),since=new Map<string,number>(),lastAlarms:HostWardenAlarmV1[]=[],durations:number[]=[],costs:number[]=[],announced=new Set<string>(),marks:{wall:number;cpu:number}[]=[{wall:performance.now(),cpu:(process.cpuUsage().user+process.cpuUsage().system)/1000}];
- let candidate:Readonly<{code:string;deadline:number;state:{offer?:ReturnType<typeof successorOfferV1>;done:boolean}}> | undefined,handoverCleanup=false,handoverRetryAt=0;
+ let candidate:Readonly<{code:string;deadline:number;state:{offer?:ReturnType<typeof successorOfferV1>;done:boolean}}> | undefined,handoverRetryAt=0,woken:WardenLoopOfferV1|undefined;
  const reportHandover=createWardenHandoverReporterV1(line=>ports.write(line));
  let lastResumeMs:number|undefined,lastMemoryActiveMs:number|undefined,lastGuardCancelMs:number|undefined,previous:HostWardenPreviousV1={level:"calm",calmTicks:0},nearCeiling=false,level:"calm"|"guard"|"danger"="calm",lastSubjectAt=ports.now(),lastCodeCheck=ports.now(),stopReason:HostWardenLoopResultV1["reason"]|undefined,quiet=false;
  const memoryQuietV1=(host:Parameters<typeof memorySafetyActiveV1>[1],at:number):{quietSeconds?:number}=>{if(memorySafetyActiveV1(policy,host))lastMemoryActiveMs=at;return lastMemoryActiveMs===undefined?{}:{quietSeconds:Math.floor((at-lastMemoryActiveMs)/1000)};};
  const mode=():"observe"|"enforce"=>observeOnly?"observe":ports.mode();
  const untaken=options.hostPolicy===undefined?undefined:createUntakenGrantWatchV1({directory,policy:options.hostPolicy,write:line=>ports.write(line)});
- const exclusion=(rows:readonly HostWardenRowV1[]):Set<number>=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found=new Set<number>([process.pid]);for(let row=byPid.get(process.pid);row!==undefined&&!found.has(row.parent)&&row.parent>0;row=byPid.get(row.parent))found.add(row.parent);return found;};
- const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree";kind?:string}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[],reason?:string):readonly number[]=>{
-  const pids=planWardenSignalsV1(rows,{pid:subject.pid,...subject.scope===undefined?{}:{scope:subject.scope},spareRoot:subject.kind==="granted"&&names.every(name=>name==="SIGSTOP"||name==="SIGCONT")},tables,exclusion(rows));
+ const signalTree=(rows:readonly HostWardenRowV1[],excluded:ReadonlySet<number>,subject:Readonly<{pid:number;scope?:"process"|"group"|"tree";kind?:string}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[],reason?:string):readonly number[]=>{
+  const pids=planWardenSignalsV1(rows,{pid:subject.pid,...subject.scope===undefined?{}:{scope:subject.scope},spareRoot:subject.kind==="granted"&&names.every(name=>name==="SIGSTOP"||name==="SIGCONT")},tables,excluded);
   for(const name of names)for(const pid of pids)ports.signal(pid,name,reason);
   return pids;
  };
  const appendAlarm=(alarm:HostWardenAlarmV1):void=>{
-  try{
-   appendFileSync(alarmsFile,JSON.stringify(alarm)+"\n");
-   if(statSync(alarmsFile).size>policy.alarmsMaximumBytes){const lines=readFileSync(alarmsFile,"utf8").split("\n").filter(Boolean),kept=lines.slice(Math.floor(lines.length/2));writeAtomic(alarmsFile,kept.join("\n")+"\n");}
-  }catch{}
+  appendWardenJournalLineV1(alarmsFile,JSON.stringify(alarm)+"\n",policy.alarmsMaximumBytes);
   lastAlarms.push(alarm);if(lastAlarms.length>policy.lastAlarms)lastAlarms.splice(0,lastAlarms.length-policy.lastAlarms);
   ports.write(alarm.text.en);ports.write(alarm.text.de);
  };
  let hazardAtMs=0,helplessAtMs=0;
  let others:readonly HostWardenOtherV1[]=[],foreign:Readonly<{megabytes:number;processes:number;heavy:number}>={megabytes:0,processes:0,heavy:0},booked:Readonly<{count:number;megabytes:number}>={count:0,megabytes:0};
  const repoCpu:{known:boolean;total:number;at?:number;seen:ReadonlyMap<string,number>}={known:false,total:0,seen:new Map()};
+ /** ⏳️ How long this machine has been held lately, for those who ask whether waiting is worth it; loaded late and without insisting, because the guard has to start also where that folder has not arrived yet. */
+ const lasting=await import("../⏳️lasting-hold/🟦️.ts").then(module=>module.createLastingHoldV1(directory)).catch(()=>undefined);
  let lastTree:ReturnType<typeof wardenTreeV1>=[];
  let lastOwned:ReadonlyMap<string,Readonly<{cpuSeconds:number;elapsedSeconds:number}>>=new Map();
  let last:{host:HostWardenHostV1;decision:ReturnType<typeof decideHostWardenV1>;subjects:readonly HostWardenSubjectV1[]}|undefined;
@@ -646,6 +716,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
   const state={version:1,atMs:ports.now(),pid:process.pid,mode:mode(),code,host,level,hold:decision.hold,trigger:decision.trigger,others,foreign,grants:booked,guardMegabytes:decision.guardMegabytes,dangerMegabytes:decision.dangerMegabytes,resumeMegabytes:decision.resumeMegabytes,swapRoomMegabytes:decision.swapRoomMegabytes,headroomMegabytes:decision.headroomMegabytes,headroomGuardMegabytes:decision.headroomGuardMegabytes,headroomDangerMegabytes:decision.headroomDangerMegabytes,subjects:{count:own.length,megabytes:own.reduce((sum,subject)=>sum+subject.megabytes,0),...repoCpu.known?{cpuSeconds:Math.round(repoCpu.total*100)/100}:{},byKind,top:own.slice().sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid).slice(0,8).map(subject=>{const cpu=subject.start===undefined?undefined:lastOwned.get(`${subject.pid}.${subject.start}`)?.cpuSeconds;return{pid:subject.pid,kind:subject.kind,...subject.owner===undefined?{}:{owner:subject.owner.slice(0,240)},elapsedSeconds:subject.elapsedSeconds,megabytes:subject.megabytes,...cpu===undefined?{}:{cpuSeconds:cpu}};})},suspended:[...suspended.values()],flapped:flappedCount(ports.now()),counters:{suspended:counters.suspended,resumed:counters.resumed,cancelled:counters.cancelled,ticks:counters.ticks},lastAlarms:[...lastAlarms],...(daemonWatch?.latest().length??0)>0?{daemons:daemonWatch!.latest().map(daemon=>daemonWatch!.refused(daemon.name)?{...daemon,restart:"refused" as const}:daemon)}:{},...(serviceWatch?.recent().length??0)>0?{relaunched:serviceWatch!.recent()}:{},...lastTree.length>0?{tree:lastTree}:{},overhead:{tickMillisecondsP50:round(percentile(durations,0.5)),tickMillisecondsP95:round(percentile(durations,0.95)),cpuBasisPoints:wall>0?round(cpu/wall*10000):0,residentMegabytes:round(process.memoryUsage().rss/MEGABYTE)}};
   if(!isHostWardenV1("State",state)){ports.write(`[warden] state invalid / Zustand ungültig: ${JSON.stringify(state).slice(0,200)}`);return;}
   try{writeAtomic(stateFile,JSON.stringify(state));}catch{}
+  lasting?.note(decision.hold,state.atMs);
  };
  const terminating=new Map<string,{pids:readonly {pid:number;start:string}[];sinceMs:number;megabytes:number;escalate:boolean;killed:boolean}>();
  const escalateTerminations=(rows:readonly HostWardenRowV1[],now:number):ReadonlyMap<string,number>=>{
@@ -675,7 +746,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  const claims=new Map<string,{firstMs:number;granted:boolean;running:boolean}>();
  const idleHistory=new Map<string,Readonly<{atMs:number;cpuSeconds:number}>>(),idleReported=new Set<string>();
  let previousGrants:readonly number[]=[];
- const flagUnadmitted=(rows:readonly HostWardenRowV1[],list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],waiting:readonly Pick<HostWardenGrantV1,"pid"|"startMs">[],now:number):readonly HostWardenSubjectV1[]=>{
+ const flagUnadmitted=(rows:readonly HostWardenRowV1[],excluded:ReadonlySet<number>,list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],waiting:readonly Pick<HostWardenGrantV1,"pid"|"startMs">[],now:number):readonly HostWardenSubjectV1[]=>{
   if(ports.admit===undefined)return list;
   const idlePolicy = options.hostPolicy?.memory.idle;
   if (ports.release && idlePolicy && mode() === "enforce") {
@@ -692,7 +763,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
    idleReported.add(id);
    const acting=entry.kill&&mode()==="enforce";
    ports.write(`[warden] idle orphan ${entry.subject.kind} pid ${entry.subject.pid} (${entry.idleSeconds}s without processor time, parent init): claim released${acting?", ended (test dummy)":""} / verwaister Leerlauf-Baum ${entry.subject.kind} pid ${entry.subject.pid} (${entry.idleSeconds}s ohne Prozessorzeit, Elternprozess init): Zusage freigegeben${acting?", beendet (Testattrappe)":""}`);
-   if(acting)signalTree(rows,{pid:entry.subject.pid,scope:"tree",kind:entry.subject.kind},["SIGKILL"],"idle-orphan");
+   if(acting)signalTree(rows,excluded,{pid:entry.subject.pid,scope:"tree",kind:entry.subject.kind},["SIGKILL"],"idle-orphan");
   }
   for(const root of roots){
    let claim=claims.get(root.id);if(claim===undefined){claim={firstMs:now,granted:false,running:false};claims.set(root.id,claim);}
@@ -758,16 +829,47 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  if(observeOnly)for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"observeOnly",{platform}));
  for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"started",{pid:process.pid,mode:mode(),code,directory}));
  const protectList=():readonly string[]=>{const value=readJson(join(directory,policy.protectFile));return isHostWardenV1("Protect",value)?value as string[]:[];};
+ const advanceHandover=async():Promise<boolean>=>{
+  if(!candidate?.state.done)return false;
+  const ready=candidate,offer=ready.state.offer,retire=(outcome:"unready"|"source-unavailable"|"source-changed"|"candidate-lost",reason?:HostWardenHandoverFailureV1):void=>{
+   candidate=undefined;if(reason!==undefined)handoverRetryAt=ports.now()+policy.handoverWaitMilliseconds;
+   try{offer?.cancel();}catch{}
+   if(!options.signal?.aborted){recordWardenHandoverStatusV1(directory,ports.now(),process.pid,code,ready.code,outcome);if(reason!==undefined)reportHandover(ready.code,reason);}
+  };
+  const read=async():Promise<string|undefined>=>{try{return options.sources===undefined?hostWardenCodeDigestV1():await options.sources();}catch{return undefined;}};
+  const lockNow=()=>readWardenLockV1(lockFile);
+  let current=await read();
+  if(offer===undefined)retire("unready");
+  else if(current===undefined)retire("source-unavailable","unavailable");
+  else if(current!==ready.code)retire("source-changed","source-changed");
+  else if(ports.now()>=ready.deadline||offer.state()==="failed")retire("candidate-lost","candidate-exited");
+  else if(!options.signal?.aborted){
+   if(offer.eligible(lockNow(),current,ports.now()))offer.release();
+   if(offer.state()==="sent"&&offer.valid(lockNow(),current,ports.now())){
+    try{await watermark?.settleOrphan?.();}catch{}
+    if(suspended.size>0){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);resumeAll(rows);if(last!==undefined)writeState(last.host,last.decision,last.subjects);}
+    current=await read();
+    if(current===ready.code&&offer.valid(lockNow(),current,ports.now())&&!options.signal?.aborted){
+     recordWardenHandoverStatusV1(directory,ports.now(),process.pid,code,ready.code,"released");
+     candidate=undefined;return true;
+    }
+    retire(current===undefined?"source-unavailable":current!==ready.code?"source-changed":"candidate-lost",current===undefined?"unavailable":current!==ready.code?"source-changed":"candidate-exited");
+   }
+  }
+  return false;
+ };
  try{
   mkdirSync(cancelled,{recursive:true});
   watermark??=await options.createWatermark?.();
   for(;;){
    if(options.signal?.aborted){stopReason="signal";break;}
    if(options.maxTicks!==undefined&&counters.ticks>=options.maxTicks){stopReason="limit";break;}
+   if(candidate?.state.offer?.state()==="sent"&&await advanceHandover()){stopReason="code";break;}
    if(daemonWatch!==undefined)void daemonWatch.tick(ports.now(),options.signal).catch(()=>{});
    const began=performance.now(),beganMs=ports.now();
    try{
     const[sampled,rows]=await Promise.all([ports.sample(),ports.table()]),now=ports.now();
+    const excluded=wardenExcludedAncestorsV1(rows,process.pid),observedWorkspaces=discoverWardenWorkspacesV1(rows,workspaces);
     for(const id of[...proofs.keys()])if(!suspended.has(id))proofs.delete(id);for(const id of[...roles.keys()])if(!suspended.has(id))roles.delete(id);
     for(const entry of[...suspended.values()]){
      const proof=proofs.get(entry.id);if(proof===undefined)continue;
@@ -779,13 +881,12 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
       for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"pauseIneffective",{kind:entry.kind,pid:entry.pid,seconds:Math.ceil(backoff/1000)}));
      }
     }
-    const owned=new Map<string,Readonly<{cpuSeconds:number;elapsedSeconds:number}>>(),protect=protectList(),found=classifyWardenSubjectsV1(rows,tables,{owned,protect,workspaces:discoverWardenWorkspacesV1(rows,workspaces),...options.within===undefined?{}:{within:options.within},prefixes:options.prefixes??[],nowMs:now,suspendedSince:since,...options.ceilings===undefined?{}:{ceilings:options.ceilings}});
+    const owned=new Map<string,Readonly<{cpuSeconds:number;elapsedSeconds:number}>>(),protect=protectList(),found=classifyWardenSubjectsV1(rows,tables,{owned,protect,workspaces:observedWorkspaces,...options.within===undefined?{}:{within:options.within},prefixes:options.prefixes??[],nowMs:now,suspendedSince:since,...options.ceilings===undefined?{}:{ceilings:options.ceilings}});
     lastOwned=owned;
-    lastTree=wardenTreeV1(rows,discoverWardenWorkspacesV1(rows,workspaces),12,found.map(subject=>subject.pid));
+    lastTree=wardenTreeV1(rows,observedWorkspaces,12,found.map(subject=>subject.pid));
     const stopped=new Map(rows.filter(row=>row.stopped).map(row=>[row.pid,row]));
-    const excluded=stopped.size>0?exclusion(rows):undefined;
-    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
-     if(!subject.suspended||excluded===undefined)return subject;
+    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,flagUnadmitted(rows,excluded,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
+     if(!subject.suspended||stopped.size===0)return subject;
      const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree",spareRoot:subject.kind==="granted"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
      if(members.some(row=>row.nonresidentKilobytes===undefined)){
       const footprint=members.reduce((sum,row)=>sum+row.memoryKilobytes,0);
@@ -806,10 +907,10 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     for(const entry of[...suspended.values()]){const subject=subjects.find(candidate=>candidate.id===entry.id);if(subject===undefined||!subject.suspended){if(claimsNow.get(entry.pid)?.stopped!==true)releaseEntry(entry,rows,true);forget(entry.id);dirty=true;}}
     if(mode()==="observe"&&suspended.size>0){resumeAll(rows);dirty=true;}
     if(dirty)try{writeJournal();}catch{}
-    booked={count:listed.length,megabytes:listed.reduce((sum,grant)=>sum+grant.reservedMegabytes,0)};foreign=foreignWardenHoldersV1(rows,subjects,policy.foreignHeavyMegabytes,exclusion(rows));
+    booked=wardenGrantTotalsV1(listed);foreign=foreignWardenHoldersV1(rows,subjects,policy.foreignHeavyMegabytes,excluded);
     if(subjects.length>0||listed.length>0||foreign.heavy>0)lastSubjectAt=now;
-    const host:HostWardenHostV1={...sampled,compressedOwnedMegabytes:ownedCompressedWardenV1(rows,subjects,tables,exclusion(rows))};
-    const protectedSubjects=growingWardenSubjectsV1(growth,protectInteractiveWardenSubjectsV1(rows,subjects,listed,now,tables),now,policy),raw=decideHostWardenV1(policy,host,protectedSubjects,{...previous,...lastResumeMs===undefined?{}:{resumedSeconds:Math.max(0,Math.floor((now-lastResumeMs)/1000))},...lastGuardCancelMs===undefined?{}:{cancelledSeconds:Math.max(0,Math.floor((now-lastGuardCancelMs)/1000))}}),pending=escalateTerminations(rows,now),safety=decideHostMemorySafetyV1(policy,host,protectedSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(host,now)}),runaway=safety.depth===2&&safety.trigger!==null&&pending.size===0?findRunawayWardenBranchV1(policy,host,rows,protectedSubjects,listed,now,protect,tables,exclusion(rows)):undefined,chosen=runaway===undefined?protectedSubjects:[...protectedSubjects.filter(subject=>subject.id!==runaway.subject.id),runaway.subject],prioritized=runaway===undefined?safety:{...safety,terminate:[{id:runaway.subject.id,trigger:safety.trigger!}],suspend:[]},safe=applyHostMemorySafetyV1(runaway===undefined?raw:{...raw,actions:[]},prioritized,chosen),decision=safe.decision,terminated=safe.terminated,effective=mode(),byId=new Map(chosen.map(subject=>[subject.id,subject] as const)),keys=new Set(decision.actions.map(action=>`${action.action}.${action.id}`));
+    const host:HostWardenHostV1={...sampled,compressedOwnedMegabytes:ownedCompressedWardenV1(rows,subjects,tables,excluded)};
+    const protectedSubjects=growingWardenSubjectsV1(growth,protectInteractiveWardenSubjectsV1(rows,subjects,listed,now,tables),now,policy),raw=decideHostWardenV1(policy,host,protectedSubjects,{...previous,...lastResumeMs===undefined?{}:{resumedSeconds:Math.max(0,Math.floor((now-lastResumeMs)/1000))},...lastGuardCancelMs===undefined?{}:{cancelledSeconds:Math.max(0,Math.floor((now-lastGuardCancelMs)/1000))}}),pending=escalateTerminations(rows,now),safety=decideHostMemorySafetyV1(policy,host,protectedSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(host,now)}),runaway=safety.depth===2&&safety.trigger!==null&&pending.size===0?findRunawayWardenBranchV1(policy,host,rows,protectedSubjects,listed,now,protect,tables,excluded):undefined,chosen=runaway===undefined?protectedSubjects:[...protectedSubjects.filter(subject=>subject.id!==runaway.subject.id),runaway.subject],prioritized=runaway===undefined?safety:{...safety,terminate:[{id:runaway.subject.id,trigger:safety.trigger!}],suspend:[]},safe=applyHostMemorySafetyV1(runaway===undefined?raw:{...raw,actions:[]},prioritized,chosen),decision=safe.decision,terminated=safe.terminated,effective=mode(),byId=new Map(chosen.map(subject=>[subject.id,subject] as const)),keys=new Set(decision.actions.map(action=>`${action.action}.${action.id}`));
     level=decision.level;others=topWardenOthersV1(rows,subjects,policy.othersMaximum,options.prefixes??[]);previous={level:decision.level,calmTicks:decision.calmTicks,swapMilliseconds:decision.swapMilliseconds,calmMilliseconds:decision.calmTicks===0?0:(previous.calmMilliseconds??0)+(host.intervalMilliseconds??policy.tightMilliseconds)};last={host,decision,subjects:subjects};
      if(serviceWatch?.tick({level:decision.level,totalMegabytes:host.totalMegabytes,nowMs:now,rows})===true)dirty=true;
      if(watermark!==undefined){
@@ -838,22 +939,22 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
      if(acting){
       let runawayPids:readonly number[]|undefined,incidentRecheck:Readonly<{sample:HostWardenHostV1;grants:readonly HostWardenGrantV1[]}>|undefined;
       if(runaway!==undefined&&action.id===runaway.subject.id){
-       const [refreshed,freshHost]=await Promise.all([ports.table(),ports.sample()]),nowAgain=ports.now(),freshGrants=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:nowAgain})))(),freshSubjects=protectInteractiveWardenSubjectsV1(refreshed,protectedSubjects,freshGrants,nowAgain,tables),freshMeasured={...freshHost,compressedOwnedMegabytes:ownedCompressedWardenV1(refreshed,freshSubjects,tables,exclusion(refreshed))},freshSafety=decideHostMemorySafetyV1(policy,freshMeasured,freshSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(freshMeasured,nowAgain)}),fresh=findRunawayWardenBranchV1(policy,freshMeasured,refreshed,freshSubjects,freshGrants,nowAgain,protectList(),tables,exclusion(refreshed)),oldPids=new Set(planWardenSignalsV1(rows,{pid:subject.pid,scope:'tree'},tables,exclusion(rows))),oldStarts=new Map(rows.map(row=>[row.pid,row.start] as const)),freshStarts=new Map(refreshed.map(row=>[row.pid,row.start] as const));
+       const [refreshed,freshHost]=await Promise.all([ports.table(),ports.sample()]),nowAgain=ports.now(),freshExcluded=wardenExcludedAncestorsV1(refreshed,process.pid),freshGrants=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:nowAgain})))(),freshSubjects=protectInteractiveWardenSubjectsV1(refreshed,protectedSubjects,freshGrants,nowAgain,tables),freshMeasured={...freshHost,compressedOwnedMegabytes:ownedCompressedWardenV1(refreshed,freshSubjects,tables,freshExcluded)},freshSafety=decideHostMemorySafetyV1(policy,freshMeasured,freshSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(freshMeasured,nowAgain)}),fresh=findRunawayWardenBranchV1(policy,freshMeasured,refreshed,freshSubjects,freshGrants,nowAgain,protectList(),tables,freshExcluded),oldPids=new Set(planWardenSignalsV1(rows,{pid:subject.pid,scope:'tree'},tables,excluded)),oldStarts=new Map(rows.map(row=>[row.pid,row.start] as const)),freshStarts=new Map(refreshed.map(row=>[row.pid,row.start] as const));
        if(freshSafety.depth!==2||!fresh||fresh.door.pid!==runaway.door.pid||fresh.door.start!==runaway.door.start||fresh.subject.pid!==subject.pid||fresh.subject.start!==subject.start)continue;
-       runawayPids=planWardenSignalsV1(refreshed,{pid:subject.pid,scope:'tree'},tables,exclusion(refreshed)).filter(pid=>oldPids.has(pid)&&oldStarts.has(pid)&&oldStarts.get(pid)!==''&&oldStarts.get(pid)===freshStarts.get(pid));
+       runawayPids=planWardenSignalsV1(refreshed,{pid:subject.pid,scope:'tree'},tables,freshExcluded).filter(pid=>oldPids.has(pid)&&oldStarts.has(pid)&&oldStarts.get(pid)!==''&&oldStarts.get(pid)===freshStarts.get(pid));
        if(!runawayPids.includes(subject.pid))continue;
        incidentRecheck={sample:freshMeasured,grants:freshGrants};
       }
       const start=subject.start??"",scope=subject.scope??"tree";
       if(action.action==="suspend"){
-       const byPid=new Map(rows.map(row=>[row.pid,row.start] as const));members.set(subject.id,planWardenSignalsV1(rows,{pid:subject.pid,scope,spareRoot:subject.kind==="granted"},tables,exclusion(rows)).map(pid=>({pid,start:byPid.get(pid)??""})));
+       const byPid=new Map(rows.map(row=>[row.pid,row.start] as const));members.set(subject.id,planWardenSignalsV1(rows,{pid:subject.pid,scope,spareRoot:subject.kind==="granted"},tables,excluded).map(pid=>({pid,start:byPid.get(pid)??""})));
        suspended.set(subject.id,{id:subject.id,pid:subject.pid,start,kind:subject.kind,sinceMs:now});roles.set(subject.id,wardenPauseRoleKeyV1(subject));
        try{writeJournal();}catch(error){forget(subject.id);ports.write(`[warden] journal failed, not suspended / Journal fehlgeschlagen, nicht angehalten: ${String((error as Error)?.message??error).split("\n")[0]}`);continue;}
        savePauses(suspended.get(subject.id)!,members.get(subject.id)!);
        since.set(subject.id,now);{const known=flaps.get(subject.id)??{suspends:[]};known.suspends.push(now);flaps.set(subject.id,known);}writeState(host,decision,subjects);
-       signalTree(rows,{pid:subject.pid,scope,kind:subject.kind},["SIGSTOP"],`warden-pause ${alarm.id} ${action.reason}${alarm.trigger===undefined?"":"/"+alarm.trigger} ${subject.kind} root ${subject.pid}`);counters.suspended++;proofs.set(subject.id,{churnAtPause:host.swapOutMegabytesPerSecond??0,tick:counters.ticks});
+       signalTree(rows,excluded,{pid:subject.pid,scope,kind:subject.kind},["SIGSTOP"],`warden-pause ${alarm.id} ${action.reason}${alarm.trigger===undefined?"":"/"+alarm.trigger} ${subject.kind} root ${subject.pid}`);counters.suspended++;proofs.set(subject.id,{churnAtPause:host.swapOutMegabytesPerSecond??0,tick:counters.ticks});
       }else if(action.action==="resume"){
-       {const entry=suspended.get(subject.id);if(entry!==undefined)releaseEntry(entry,rows);else signalTree(rows,{pid:subject.pid,scope,kind:subject.kind},["SIGCONT"]);}forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
+       {const entry=suspended.get(subject.id);if(entry!==undefined)releaseEntry(entry,rows);else signalTree(rows,excluded,{pid:subject.pid,scope,kind:subject.kind},["SIGCONT"]);}forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
       }else{
        if(action.reason==="guard")lastGuardCancelMs=now;
        const command=rows.find(row=>row.pid===subject.pid)?.command??"",buildScriptOutput=buildScriptOutputDirectoryV1(command);
@@ -861,8 +962,8 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
        const record:HostWardenCancelV1={version:1,pid:subject.pid,start,kind:subject.kind,owner:subject.owner??"",command:command.slice(0,512),megabytes:subject.megabytes,atMs:now,reason:action.reason,ancestors,incident:{phase:"intent",sample:host,grants:incidentGrantsV1(listed,subject.pid,ancestors),alarm,...incidentRecheck===undefined?{}:{recheck:{sample:incidentRecheck.sample,grants:incidentGrantsV1(incidentRecheck.grants,subject.pid,ancestors)}}},...buildScriptOutput&&buildScriptOutput.length<=256?{buildScriptOutput}:{},...action.capMegabytes===undefined?{}:{capMegabytes:action.capMegabytes},...subject.grantMegabytes===undefined?{}:{grantMegabytes:subject.grantMegabytes},...action.reason==="ceiling"&&subject.ceiling!==undefined?{ceiling:subject.ceiling}:{}};
        const signal=action.reason==="unadmitted"?"SIGTERM":subject.signal??"SIGKILL";
        const entry=suspended.get(subject.id);if(signal==="SIGTERM"&&entry!==undefined)savePauses(entry,members.get(subject.id)??[],ports.now());
-       const why=`warden-cancel ${alarm.id} ${action.reason}${alarm.trigger===undefined?"":"/"+alarm.trigger} ${subject.kind} root ${subject.pid} owned ${alarm.host.ownership?.ownedMegabytes??"unknown"}/${alarm.host.ownership?.backingMegabytes??"unknown"} MB share ${alarm.host.ownership?.ownedShareBasisPoints??"unknown"} bp`,signalled=commitWardenCancelIntentV1(record,value=>(ports.cancelWrite??writeAtomic)(join(cancelled,`${subject.pid}.${createHash("sha256").update(start).digest("hex").slice(0,8)}.json`),JSON.stringify(value)),()=>{const pids=runawayPids??signalTree(rows,{pid:subject.pid,scope},signal==="SIGTERM"?[signal,"SIGCONT"]:[signal],why);if(runawayPids)for(const name of (signal==="SIGTERM"?[signal,"SIGCONT"]:[signal]) as ("SIGTERM"|"SIGCONT"|"SIGKILL")[])for(const pid of runawayPids)ports.signal(pid,name,why);return pids;},error=>ports.write(`[warden] cancellation intent write failed / Absicht konnte nicht gespeichert werden: ${String((error as Error)?.message??error).split("\n")[0]}`));
-       {const runs=discoverWardenWorkspacesV1(rows,workspaces).flatMap(root=>{try{return[runsDirectoryV1(root)];}catch{return[];}});noticeWardenEndInRunsV1(runs,[...new Set([subject.pid,...signalled])],[alarm.text.en,alarm.text.de]);}
+       const why=`warden-cancel ${alarm.id} ${action.reason}${alarm.trigger===undefined?"":"/"+alarm.trigger} ${subject.kind} root ${subject.pid} owned ${alarm.host.ownership?.ownedMegabytes??"unknown"}/${alarm.host.ownership?.backingMegabytes??"unknown"} MB share ${alarm.host.ownership?.ownedShareBasisPoints??"unknown"} bp`,signalled=commitWardenCancelIntentV1(record,value=>(ports.cancelWrite??writeAtomic)(join(cancelled,`${subject.pid}.${createHash("sha256").update(start).digest("hex").slice(0,8)}.json`),JSON.stringify(value)),()=>{const pids=runawayPids??signalTree(rows,excluded,{pid:subject.pid,scope},signal==="SIGTERM"?[signal,"SIGCONT"]:[signal],why);if(runawayPids)for(const name of (signal==="SIGTERM"?[signal,"SIGCONT"]:[signal]) as ("SIGTERM"|"SIGCONT"|"SIGKILL")[])for(const pid of runawayPids)ports.signal(pid,name,why);return pids;},error=>ports.write(`[warden] cancellation intent write failed / Absicht konnte nicht gespeichert werden: ${String((error as Error)?.message??error).split("\n")[0]}`));
+       {const runs=observedWorkspaces.flatMap(root=>{try{return[runsDirectoryV1(root)];}catch{return[];}});noticeWardenEndInRunsV1(runs,[...new Set([subject.pid,...signalled])],[alarm.text.en,alarm.text.de]);}
        if(terminated.has(subject.id)){const starts=new Map(rows.map(row=>[row.pid,row.start] as const));terminating.set(subject.id,{pids:signalled.map(pid=>({pid,start:starts.get(pid)??""})),sinceMs:now,megabytes:subject.megabytes,escalate:signal==="SIGTERM"&&platform!=="win32",killed:false});}
        forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.cancelled++;writeState(host,decision,subjects);
       }
@@ -891,39 +992,16 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     try{const folder=join(directory,WARDEN_PAUSE_DIRECTORY_V1);for(const name of readdirSync(folder))if(/^\d+\.json$/u.test(name))retireWardenPauseV1(join(folder,name),ports.now());}catch{}
     try{for(const name of readdirSync(cancelled)){const value=readJson(join(cancelled,name));if(!isHostWardenV1("Cancel",value)||ports.now()-(value as HostWardenCancelV1).atMs>policy.cancelRecordMaximumAgeMilliseconds)rmSync(join(cancelled,name),{force:true});}}catch{}
    }
-   if(candidate?.state.done){
-    const ready=candidate,offer=ready.state.offer,retire=(outcome:"unready"|"source-unavailable"|"source-changed"|"candidate-lost",reason?:HostWardenHandoverFailureV1):void=>{
-     candidate=undefined;if(reason!==undefined)handoverRetryAt=ports.now()+policy.handoverWaitMilliseconds;
-     try{offer?.cancel();}catch{}
-     if(!options.signal?.aborted){recordWardenHandoverStatusV1(directory,ports.now(),process.pid,code,ready.code,outcome);if(reason!==undefined)reportHandover(ready.code,reason);}
-    };
-    const read=async():Promise<string|undefined>=>{try{return options.sources===undefined?hostWardenCodeDigestV1():await options.sources();}catch{return undefined;}};
-    const lockNow=():unknown=>readJson(lockFile);
-    let current=await read();
-    if(offer===undefined)retire("unready");
-    else if(current===undefined)retire("source-unavailable","unavailable");
-    else if(current!==ready.code)retire("source-changed","source-changed");
-    else if(ports.now()>=ready.deadline||offer.state()==="failed")retire("candidate-lost","candidate-exited");
-    else if(!options.signal?.aborted){
-     if(offer.eligible(lockNow(),current,ports.now()))offer.release();
-     if(offer.state()==="sent"&&offer.valid(lockNow(),current,ports.now())){
-      try{await watermark?.stop({detach:true});}catch{}
-      if(suspended.size>0){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);resumeAll(rows);if(last!==undefined)writeState(last.host,last.decision,last.subjects);}
-      current=await read();
-      if(current===ready.code&&offer.valid(lockNow(),current,ports.now())&&!options.signal?.aborted){
-       recordWardenHandoverStatusV1(directory,ports.now(),process.pid,code,ready.code,"released");
-       candidate=undefined;handoverCleanup=true;stopReason="code";break;
-      }
-      retire(current===undefined?"source-unavailable":current!==ready.code?"source-changed":"candidate-lost",current===undefined?"unavailable":current!==ready.code?"source-changed":"candidate-exited");
-     }
-    }
-   }
+   if(candidate?.state.done&&await advanceHandover()){stopReason="code";break;}
    const tight=level!=="calm"||nearCeiling;
-   await ports.sleep(paceHostWardenV1(policy,{baseMilliseconds:observeOnly?policy.observeOnlyMilliseconds:tight?policy.tightMilliseconds:quiet?policy.quietMilliseconds:policy.calmMilliseconds,costMilliseconds:percentile(costs,0.5),tight,urgent:last!==undefined&&last.host.pressure==="critical"&&(last.host.swapOutMegabytesPerSecond??0)>=policy.memoryChurnMegabytesPerSecond}),options.signal);
+   const offer=candidate?.state.offer,phase=offer?.state(),armed=offer!==woken&&(phase==="sending"||phase==="sent")?offer?.armedSignal:undefined;
+   const wake=armed===undefined?options.signal:options.signal===undefined?armed:AbortSignal.any([options.signal,armed]);
+   await ports.sleep(paceHostWardenV1(policy,{baseMilliseconds:observeOnly?policy.observeOnlyMilliseconds:tight?policy.tightMilliseconds:quiet?policy.quietMilliseconds:policy.calmMilliseconds,costMilliseconds:percentile(costs,0.5),tight,urgent:last!==undefined&&last.host.pressure==="critical"&&(last.host.swapOutMegabytesPerSecond??0)>=policy.memoryChurnMegabytesPerSecond}),wake);
+   if(armed?.aborted)woken=offer;
   }
  }finally{
   try{candidate?.state.offer?.cancel();}catch{}
-  if(!handoverCleanup)try{await watermark?.stop({detach:stopReason==="code"});}catch{}
+  try{await watermark?.stop({detach:stopReason==="code"});}catch{}
   if(suspended.size>0){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);resumeAll(rows);if(last!==undefined)writeState(last.host,last.decision,last.subjects);}
   try{const held=readJson(lockFile);if(isHostWardenV1("Lock",held)&&(held as {pid:number}).pid===process.pid)rmSync(lockFile,{force:true});}catch{}
  }
@@ -959,7 +1037,7 @@ export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1
 }
 
 let digestMemory:string|undefined;
-const ensured=new Map<string,Readonly<{atMs:number;result:Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>}>>();
+const ensured=new Map<string,Readonly<{atMs:number;reason:"running"|"replacing";owner?:Readonly<{stamp:string;pid:number}>}>>();
 
 /** 🔐️ The process that holds the lock of the warden, `0` when none does: the recorded process is alive and either records no birth or was born as recorded, so a reused process id never keeps a lock.
  * @see ../🧪️tests/🔐️ensure-lock/🟦️.ts */
@@ -967,34 +1045,57 @@ export function wardenLockHolderV1(lock:Readonly<{pid:number;start:string}>,prob
  return lock.pid>0&&probe.alive(lock.pid)&&(lock.start===""||probe.start(lock.pid)===lock.start)?lock.pid:0;
 }
 
-/** 🚀️ Makes sure a warden runs on this machine, cheaply: the source digest is read once per process, a process that ensured less than `ensureMilliseconds` ago (same directory and code, `memoise` not `false`) returns its earlier answer without any file read, otherwise one small file read (`state.json`) and one liveness probe of the recorded pid; no spawn while a holder with a fresh state is alive (a holder whose code differs from the caller's digest is left to end itself), else it spawns the entry detached with its output in `warden.log` (rotated at `logMaximumBytes`) and `unref`s it. Never throws. A process under a test runner (`NODE_ENV=test`) that names neither a directory nor a spawn port never spawns the real warden of the machine. */
-export function ensureHostWardenV1(options:Readonly<{directory?:string;code?:string;nowMs?:number;spawn?:(command:string,args:readonly string[],log:number)=>void;observe?:boolean;main?:string;memoise?:boolean}>={}):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>{
+/** 🚀️ Ensures the observed singleton or starts the detached entry. A pending launch is debounced until its lock can be observed. */
+export function ensureHostWardenV1(options:Readonly<{directory?:string;code?:string;nowMs?:number;spawn?:(command:string,args:readonly string[],log:number,settled:()=>void)=>void;observe?:boolean;main?:string;memoise?:boolean}>={}):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>{
  try{
   if(options.spawn===undefined&&options.directory===undefined&&process.env.NODE_ENV==="test")return{started:false,reason:"failed"};
-  const now=options.nowMs??Date.now(),code=options.code??(digestMemory??=hostWardenCodeDigestV1()),key=`${options.directory??""}\n${code}`,known=options.memoise===false?undefined:ensured.get(key);
-  if(known!==undefined&&now-known.atMs<POLICY.ensureMilliseconds&&now>=known.atMs)return known.result;
-  const result=ensureOnce(options,now,code);
-  if(options.memoise!==false&&result.reason!=="failed")ensured.set(key,{atMs:now,result:{started:false,reason:result.reason==="spawned"?"running":result.reason}});
-  return result;
- }catch{return{started:false,reason:"failed"};}
-}
+  const now=options.nowMs??Date.now(),code=options.code??(digestMemory??=hostWardenCodeDigestV1()),key=`${options.directory??""}\n${code}`,memo=options.memoise===false?undefined:ensured.get(key);
+  const known=memo!==undefined&&now>=memo.atMs&&now-memo.atMs<POLICY.ensureMilliseconds?memo:undefined;
+  const directory=hostWardenDirectoryV1(options.directory),path=join(directory,POLICY.lockFile),stamp=observeWardenLockV1(path);
+  if(stamp===null)return{started:false,reason:"failed"};
+  if(known?.owner?.stamp===stamp&&known?.owner!==undefined&&processPidLivenessV1(known.owner.pid)==="present")return{started:false,reason:known.reason};
+  const pending=known!==undefined&&known.owner===undefined;
+  if(pending&&stamp===undefined)return{started:false,reason:known.reason};
 
-const ensureOnce=(options:Readonly<{directory?:string;spawn?:(command:string,args:readonly string[],log:number)=>void;observe?:boolean;main?:string}>,now:number,code:string):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>=>{
- try{
-  const directory=hostWardenDirectoryV1(options.directory);
   try{adoptHostWardenSuspensionsV1({directory,rows:()=>readTableSync(process.platform),signal:(pid,name)=>{sendRecordedSignalV1(pid,name,"warden resume");}});}catch{}
-  const state=readJson(join(directory,POLICY.stateFile)) as {atMs?:unknown;pid?:unknown;code?:unknown}|undefined;
-  if(state!==undefined&&typeof state.atMs==="number"&&typeof state.pid==="number"&&now-state.atMs<=POLICY.staleMilliseconds&&alive(state.pid))return{started:false,reason:state.code===code?"running":"replacing"};
-  const lock=readJson(join(directory,POLICY.lockFile));
-  if(isHostWardenV1("Lock",lock)&&wardenLockHolderV1(lock as {pid:number;start:string},{alive,start:pid=>wardenProcessStartV1(pid)})>0)return{started:false,reason:"running"};
+  if(stamp!==undefined){
+   const lock=readWardenLockV1(path,stamp);
+   if(lock==null)return{started:false,reason:"failed"};
+   const present=processPidLivenessV1(lock.pid);
+   if(present==="unknown")return{started:false,reason:"failed"};
+   if(present==="present"){
+    const observed=lock.start===""?"":wardenProcessStartV1(lock.pid);
+    if(!observed&&lock.start!=="")return{started:false,reason:"failed"};
+    if(observed===lock.start){
+     const state=readHostWardenStateV1(options.directory,now);
+     if(observeWardenLockV1(path)!==stamp)return{started:false,reason:"failed"};
+     const reason=state?.pid===lock.pid&&state.code!==code?"replacing":"running";
+     if(options.memoise!==false)ensured.set(key,{atMs:now,owner:{stamp,pid:lock.pid},reason});
+     return{started:false,reason};
+    }
+   }
+  }
+  if(pending)return{started:false,reason:known.reason};
+
   mkdirSync(directory,{recursive:true});
+  if(observeWardenLockV1(path)!==stamp)return{started:false,reason:"failed"};
   const log=join(directory,POLICY.logFile);
   try{if(statSync(log).size>=POLICY.logMaximumBytes)renameSync(log,`${log}.1`);}catch{}
   const handle=openSync(log,"a"),main=options.main??fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,import.meta.url)),args=[main,...options.directory===undefined?[]:["--directory",options.directory],...options.observe?["--observe"]:[]];
+  const launch={atMs:now,reason:"running" as const};
+  const settled=():void=>{if(ensured.get(key)===launch)ensured.delete(key);};
+  if(options.memoise!==false)ensured.set(key,launch);
   try{
-   if(options.spawn)options.spawn(process.execPath,args,handle);
-   else spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",handle,handle],windowsHide:true}).unref();
-  }finally{closeSync(handle);}
-  return{started:true,reason:"spawned"};
+   if(options.spawn)options.spawn(process.execPath,args,handle,settled);
+   else{
+    const child=spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",handle,handle],windowsHide:true});
+    child.once("error",settled);
+    child.once("exit",settled);
+    if(child.pid===undefined){settled();return{started:false,reason:"failed"};}
+    child.unref();
+   }
+   return{started:true,reason:"spawned"};
+  }catch(error){settled();throw error;}
+  finally{closeSync(handle);}
  }catch{return{started:false,reason:"failed"};}
-};
+}

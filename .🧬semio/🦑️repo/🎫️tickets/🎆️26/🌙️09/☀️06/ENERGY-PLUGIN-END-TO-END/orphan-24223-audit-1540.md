@@ -1,0 +1,5 @@
+# Named process custody, 15:40
+
+Read-only process sample `20270101T153944676Z-18534-yp3klk`: PID 24223 is Bun, PPID 1, elapsed 22:53:18; PID 24325 is its Bun child. 52914 remains parented by 52911, and 53043 by 53027. A bounded scan of run metadata found no run whose recorded top-level PID is 24223 or 24325 (`20270101T154003827Z-20298-shu1cl`); that is not proof no active lease or recoverable work exists. Earlier process observations identify descendants but do not establish terminal task status.
+
+The maintained `🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧹️leaked-processes/🟦️.ts` requires a listed repository subject, orphan/reaper or proven capacity-stranded state, readable grants with none covering any tree member, known creation time, minimum age and tree memory. It pins PID plus creation time when executing. PPID 1 and age alone do not satisfy the remaining criteria. A supported collector dry-run would provide the actual decision, but it was not started here and no process was signaled. Previous managed GC evidence found no completed sufficient eligible archive plan; no new safe archive reclaim is established.

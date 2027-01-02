@@ -1,0 +1,10 @@
+{
+  "kind": "action",
+  "id": "previous",
+  "iconId": "chevron-left",
+  "label": "Previous camera",
+  "onActivate": {
+    "controllerId": "remodel",
+    "action": "previousCamera"
+  }
+}

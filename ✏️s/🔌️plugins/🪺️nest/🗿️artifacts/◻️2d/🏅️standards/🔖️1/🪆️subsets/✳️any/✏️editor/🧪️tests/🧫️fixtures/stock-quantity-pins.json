@@ -1,0 +1,169 @@
+{
+  "schema": "semio.nest2d.stock-quantity-pins/v1",
+  "code": "nest2d.stock.pinned",
+  "en": "Unpin placements on removed sheets before reducing the stock quantity.",
+  "de": "Lösen Sie die Fixierung der Platzierungen auf den entfernten Materialbögen, bevor Sie die Materialanzahl verringern.",
+  "cases": [
+    {
+      "name": "removed pinned sheet",
+      "stock": "sheet",
+      "sheet": 2,
+      "pinned": true,
+      "quantity": 2,
+      "blocked": true,
+      "selected": false
+    },
+    {
+      "name": "boundary retained sheet",
+      "stock": "sheet",
+      "sheet": 1,
+      "pinned": true,
+      "quantity": 2,
+      "blocked": false,
+      "selected": true
+    },
+    {
+      "name": "different stock",
+      "stock": "other",
+      "sheet": 2,
+      "pinned": true,
+      "quantity": 2,
+      "blocked": false,
+      "selected": false
+    },
+    {
+      "name": "unpinned removed sheet",
+      "stock": "sheet",
+      "sheet": 2,
+      "pinned": false,
+      "quantity": 2,
+      "blocked": false,
+      "selected": false
+    },
+    {
+      "name": "unchanged quantity",
+      "stock": "sheet",
+      "sheet": 2,
+      "pinned": true,
+      "quantity": 3,
+      "blocked": false,
+      "selected": true
+    },
+    {
+      "name": "increased quantity",
+      "stock": "sheet",
+      "sheet": 2,
+      "pinned": true,
+      "quantity": 4,
+      "blocked": false,
+      "selected": false
+    }
+  ],
+  "deleteEn": "Unpin placements on this stock before deleting it.",
+  "deleteDe": "Lösen Sie die Fixierung der Platzierungen auf diesem Material, bevor Sie es löschen.",
+  "deleteCases": [
+    {
+      "name": "pinned on selected stock",
+      "stock": "sheet",
+      "pinned": true,
+      "selected": false,
+      "blocked": true
+    },
+    {
+      "name": "pinned on selected stock through selection",
+      "stock": "sheet",
+      "pinned": true,
+      "selected": true,
+      "blocked": true
+    },
+    {
+      "name": "pin on other stock",
+      "stock": "other",
+      "pinned": true,
+      "selected": false,
+      "blocked": false
+    },
+    {
+      "name": "unpinned placement",
+      "stock": "sheet",
+      "pinned": false,
+      "selected": true,
+      "blocked": false
+    }
+  ],
+  "partEn": "Unpin the affected copies before removing them.",
+  "partDe": "Lösen Sie die Fixierung der betroffenen Exemplare, bevor Sie diese entfernen.",
+  "partCode": "nest2d.part.pinned",
+  "partCases": [
+    {
+      "action": "delete",
+      "owner": "part",
+      "copy": 2,
+      "state": "pinned",
+      "blocked": true
+    },
+    {
+      "action": "delete",
+      "owner": "part",
+      "copy": 2,
+      "state": "reserved",
+      "blocked": true
+    },
+    {
+      "action": "delete",
+      "owner": "other",
+      "copy": 2,
+      "state": "pinned",
+      "blocked": false
+    },
+    {
+      "action": "delete",
+      "owner": "part",
+      "copy": 2,
+      "state": "placed",
+      "blocked": false
+    },
+    {
+      "action": "quantity",
+      "owner": "part",
+      "copy": 2,
+      "state": "pinned",
+      "blocked": true
+    },
+    {
+      "action": "quantity",
+      "owner": "part",
+      "copy": 2,
+      "state": "reserved",
+      "blocked": true
+    },
+    {
+      "action": "quantity",
+      "owner": "part",
+      "copy": 1,
+      "state": "pinned",
+      "blocked": false
+    },
+    {
+      "action": "quantity",
+      "owner": "part",
+      "copy": 1,
+      "state": "reserved",
+      "blocked": false
+    },
+    {
+      "action": "quantity",
+      "owner": "other",
+      "copy": 2,
+      "state": "pinned",
+      "blocked": false
+    },
+    {
+      "action": "quantity",
+      "owner": "part",
+      "copy": 2,
+      "state": "placed",
+      "blocked": false
+    }
+  ]
+}

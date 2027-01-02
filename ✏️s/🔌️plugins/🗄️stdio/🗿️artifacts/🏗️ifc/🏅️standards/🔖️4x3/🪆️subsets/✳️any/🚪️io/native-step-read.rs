@@ -5,7 +5,7 @@ use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, RetainedClo
 use std::{cell::Cell, mem::size_of};
 #[path = "native-step-lex.rs"]
 mod lex;
-pub use lex::{OwnedStepUtf8, OwnedUtf8Borrow};
+pub use lex::{NativeStepSubsetLexer,NativeStepTextPiece,Position as NativeStepPosition,Token as NativeStepToken,OwnedStepUtf8, OwnedUtf8Borrow};
 #[path = "native-step-record.rs"]
 mod record;
 pub use record::{NativeStepRecordCursor, NativeStepRecordLimits, NativeStepRecordRange, NativeStepRecordStep};
@@ -21,11 +21,11 @@ pub(super) use identities::{IdentityFrontier, PagedIdentityRows};
 mod exchange_start;
 #[path = "native-step-file-description.rs"]
 mod file_description;
-pub use file_description::{NativeStepDescriptionFailure, NativeStepFileDescription};
+pub use file_description::{NativeStepDescriptionFailure,NativeStepDescriptionPrefix, NativeStepFileDescription};
 #[path = "native-step-header-preparation.rs"]
 mod header_preparation;
 pub use header_preparation::NativeStepHeaderPreparation;
-pub use exchange_start::NativeStepExchangeStart;
+pub use exchange_start::{NativeStepExchangeStart,NativeStepOpeningTokens};
 #[path = "native-step-decoded-text.rs"]
 mod decoded_text;
 pub use decoded_text::NativeStepDecodedText;
@@ -80,32 +80,32 @@ impl Port<'_, '_, '_> {
     pub(super) fn effect<T: Copy>(&mut self, bytes: usize, operation: impl FnOnce() -> T) -> Result<T, ValueError> {
         self.native.checkpoint()?;
         self.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: bytes, maximum_depth: 2, ..Default::default() })?;
+        self.native.step()?;
         let value = operation();
         self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
-        self.native.step()?;
         Ok(value)
     }
     pub(super) fn vector<T>(&mut self, count: usize, out: &mut Vec<T>) -> Result<(), ValueError> {
-        self.body.allocate_vec_into(self.native, count, out, 2)?;
-        self.native.step()
+        self.native.step()?;
+        self.body.allocate_vec_into(self.native, count, out, 2)
     }
     pub(super) fn text(&mut self, count: usize, out: &mut String) -> Result<(), ValueError> {
         if out.capacity() != 0 {
             return Err(invalid("STEP token receiving text was not retired or transferred"));
         }
         self.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<String>(), maximum_capacity_bytes: count, maximum_depth: 2, ..Default::default() })?;
+        self.native.step()?;
         self.native.charge(count)?;
         out.try_reserve_exact(count).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "STEP token text allocation failed"))?;
-        self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), retained_capacity_bytes: out.capacity(), ..Default::default() })?;
-        self.native.step()
+        self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), retained_capacity_bytes: out.capacity(), ..Default::default() })
     }
     pub(super) fn release_text(&mut self, out: &mut String) -> Result<(), ValueError> {
         let capacity = out.capacity();
         self.native.checkpoint()?;
         self.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<String>(), maximum_release_bytes: capacity, maximum_depth: 2, ..Default::default() })?;
+        self.native.step()?;
         drop(std::mem::take(out));
-        self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), released_bytes: capacity, ..Default::default() })?;
-        self.native.step()
+        self.body.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), released_bytes: capacity, ..Default::default() })
     }
     pub(super) fn at(&self, offset: usize) {
         self.offset.set(offset);
@@ -148,8 +148,14 @@ pub fn read_preflight_owned(source: &OwnedStepUtf8, preflight: &NativeStepPrefli
     read_original(source, owner, Preparation::Census(counts), None)
 }
 
+fn check_receiving_scope(owner: &NativeSnapshotDecodeOwner<'_, '_>, effect: &semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(), NativeStepReadError> {
+    let turn = effect.work_source_turn().filter(|turn| owner.original_source_turn_identity() == Some(*turn));
+    turn.map(|_| ()).ok_or_else(|| NativeStepReadError { cause: invalid("STEP receiving scope differs from the prepared original Source turn"), offset: 0 })
+}
+
 /// 📖️ Receives the native IFC graph with an already indexed original source.
 pub fn read_prepared_owned(source: &OwnedStepUtf8, start: &NativeStepExchangeStart, table: &NativeStepListTable, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, effect: &semio_framework_value::RetainedAllocationEffect<'_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    check_receiving_scope(owner, effect)?;
     let counts = table.ready_counts_for(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
     let after_header = start.ready_frontier(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
     read_original(source, owner, Preparation::Lists { table, counts, after_header }, None)
@@ -157,6 +163,7 @@ pub fn read_prepared_owned(source: &OwnedStepUtf8, start: &NativeStepExchangeSta
 
 /// 📖️ Receives the native IFC graph with its exact original first header record already owned.
 pub fn read_after_description_owned(source: &OwnedStepUtf8, description: &mut NativeStepFileDescription, table: &NativeStepListTable, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, effect: &semio_framework_value::RetainedAllocationEffect<'_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    check_receiving_scope(owner, effect)?;
     let counts = table.ready_counts_for(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
     let after_header = description.ready_frontier(source, effect).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
     read_original(source, owner, Preparation::Lists { table, counts, after_header }, Some(description))
@@ -170,6 +177,7 @@ pub(super) enum Preparation<'a> {
 }
 
 fn read_original(source: &OwnedStepUtf8, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, preparation: Preparation<'_>, description: Option<&mut NativeStepFileDescription>) -> Result<IfcSnapshot, NativeStepReadError> {
+    source.check_issuer_identity(owner.original_source_turn_identity()).map_err(|cause| NativeStepReadError { cause, offset: 0 })?;
     let input = source.original().ok_or_else(|| NativeStepReadError { cause: invalid("validated original STEP source required"), offset: 0 })?;
     read_source(&input, owner, preparation, description, |port| {
         let length = port.effect(size_of::<usize>(), || source.byte_len())?;

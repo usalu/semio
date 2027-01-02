@@ -1,0 +1,20 @@
+# Hub release lock source-edge audit
+
+Read-only 2027-01-01. Run 20270101T122353313Z-41470-r34cmy walked mandatory, unconditional nonoptional normal and build path dependencies from the live Energy, Stdio Binary and Stdio component manifests. It resolved workspace dependencies to actual path manifests, checked declared package identity, and compared the Hub Cargo.lock unique local package rows. It visited 963 source manifests. No missing edge was found where both parent and local child had unique local lock rows; there were no missing manifests. This is not a Cargo resolution: target-specific, dev and optional/feature-conditioned edges were intentionally excluded, and external name checks do not prove registry version resolution.
+
+A separately material exception is two mandatory direct source dependencies of the uniquely locked semio-s-artifact-energy-model-editor whose actual local path packages have no Hub lock row at all:
+- semio-s-artifact-energy-model-editor-direct-reduce: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️direct-reduce/📦️packages/🦀️rust/Cargo.toml.
+- semio-s-artifact-energy-model-editor-air-design: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🌬️air-design/📦️packages/🦀️rust/Cargo.toml.
+
+The editor manifest declares both via workspace true and resolution leads to those exact matching package names. Both are absent from its Hub lock dependency array and all Hub local package rows. Run 20270101T122402792Z-41576-fxpoe6 independently printed the declarations, source package identities and current editor lock row. This is newer source drift than the file-transfer one-edge repair; a locked descriptor Cargo invocation would require an updated coherent lock. Regeneration or repair was not attempted and execution failure was not independently tested.
+
+## Authenticated current source lock rows
+
+Repository lock scan 20270101T122426599Z-41980-s4nhrz (excluding cache, generated directories, node_modules and targets) found exactly one live lock containing either local child row: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock. It contains both local 0.1.0 rows and its local editor 0.1.0 parent row lists both edges. 🌎️hub/Cargo.lock contains neither child nor edge. This establishes existing lock evidence, not that copying rows alone constitutes a complete Cargo resolution.
+
+Current unconditional required direct dependencies, each uniquely represented in Hub lock by a local 0.1.0 row, and each present in its corresponding authenticated Energy model lock row (run 20270101T122455822Z-42457-5pdx98):
+
+- air-design: semio-framework; semio-s-artifact-energy-model-editor-commands; semio-s-artifact-energy-model-editor-interaction; semio-s-artifact-energy-model-mutations; semio-s-artifact-energy-model-snapshot; semio-s-plugin-energy-engine-model.
+- direct-reduce: semio-framework; semio-framework-pack-json; semio-framework-value; semio-plugin; semio-s-artifact-energy-model-editor-commands; semio-s-artifact-energy-model-editor-config; semio-s-artifact-energy-model-editor-edit; semio-s-artifact-energy-model-editor-interaction; semio-s-artifact-energy-model-mut-boundary; semio-s-artifact-energy-model-mut-construction; semio-s-artifact-energy-model-mut-fenestration; semio-s-artifact-energy-model-mut-fenestration-geometry; semio-s-artifact-energy-model-mut-material; semio-s-artifact-energy-model-mut-surface; semio-s-artifact-energy-model-mut-surface-properties; semio-s-artifact-energy-model-mut-zone; semio-s-artifact-energy-model-mutations; semio-s-artifact-energy-model-snapshot; semio-s-plugin-energy-engine-model; semio-ui-locale.
+
+The source lock includes additional live dev dependencies, verified by manifest run 20270101T122502429Z-42541-72xiqw: direct-reduce semio-os-kernel; air-design semio-framework-pack-json and serde_json. Do not remove them based on the mandatory-edge filter. Full Cargo lock reconciliation should resolve all kinds and inspect a parsed full-file diff, rather than invent rows or blindly assume this narrower reachability walk is complete.

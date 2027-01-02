@@ -1,0 +1,9 @@
+# Picked-file routing and task recovery
+
+The renderer claimed its Open File slot before creating the tracked transfer. An exception while starting that task escaped the import failure boundary and held the slot. An exception while finishing the task likewise skipped slot release. Routing's head and package reads also stopped awaiting a cancelled read without aborting the platform reader.
+
+Task creation now occurs inside the guarded flow, and the slot is released after both successful and failing task finalization. A failure during task creation reports a failed open and leaves the next attempt eligible. A failure finishing an open that already succeeded is reported without changing the open result. Head and package range reads use the existing bounded-slice reader, which aborts a platform FileReader and preserves the cancellation reason. Structural blobs still use the existing array-buffer fallback.
+
+Before the fix, the registered flow suite reproduced the two thrown task errors and the unhandled routing reader in `20270101T052721168Z-51301-os9ato`. The neutral fixture specifies the two primary outcomes, the successful next action and exact import counts. SQLite independently reproduced those outcomes in `20270101T052759097Z-52689-rvab4f`. The test instruments a real JSDOM FileReader's abort, which fired exactly once with the original cancellation reason. The mounted picked-file and package routing suites passed 123 tests in `20270101T052759104Z-52688-l73imf`; the five natural-file lifecycle tests passed separately in `20270101T052830225Z-53748-478tfx`. The Energy and site-publisher source-cut check passed in `20270101T052830225Z-53747-pfd266`.
+
+These checks cover renderer file inspection, task recovery and package routing. The native Energy parser and a candidate browser import remain unverified.

@@ -196,6 +196,8 @@ impl Drop for OriginalJobDecodeOwner{fn drop(&mut self){semio_framework_trace::a
 impl StepContext<'_>{
  /// 🎯️ A quoted scope names the capacity and release its action needs, so a held scope that cannot fund them tops up or waits instead of serving a grant nobody can run.
  pub(super) fn quote_floor(quote:G)->G{G{maximum_capacity_bytes:quote.maximum_capacity_bytes,maximum_release_bytes:quote.maximum_release_bytes,..G::default()}}
+ /// 📐️ Quotes an exact receiving frontier while retaining the standard Source infrastructure share.
+ pub fn native_receiving_exact_quote(&self,demand:RetirementDemand,work:u64)->(G,u64){let share=unquoted_receiving_grant(self.retained_grant());(G{maximum_items:share.maximum_items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth},work)}
  /// 🪫️ The capacity and release one indivisible next action needs, which held stock may never shrink a quote below.
  pub(super) fn floor_grant(floor:RetirementDemand)->G{G{maximum_capacity_bytes:floor.capacity_bytes,maximum_release_bytes:floor.release_bytes,..G::default()}}
  /// 🚫️ Whether an indivisible next action exceeds the whole turn quantum, so no scope share could ever fund it.

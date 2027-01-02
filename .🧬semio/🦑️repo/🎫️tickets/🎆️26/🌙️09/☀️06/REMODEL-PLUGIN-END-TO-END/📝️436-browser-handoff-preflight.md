@@ -1,0 +1,9 @@
+# Browser handoff preflight
+
+Read-only inspection while 436 runs. The authored verifier is 📜️verify-remodel-local-site.mjs: provide the candidate, its exact receipt SHA-256 and separately authenticated native core path, with SEMIO_REMODEL_EXPECTED_CORE_SHA256 from the producer. It checks the candidate roster and independent core before and after the browser suite. The output path is announced before tests: only a successful exit and browser-journeys-passed.json after all required groups establish a complete witness. The legacy release-verify-1226.sh targets the older packed format.
+
+📜️handoff-remodel-release.mjs accepts an owned successful producer log and Pages checkout. It requires exactly one matching receipt and site line, plus one independent named Remodel core, and invokes verification followed by both a dry run and actual installation. It is not a verify-only command. The source log and witness must remain in ticket generated custody; the core must remain available.
+
+The authored suite serially runs focused Chromium and broad Chromium, WebKit and Firefox groups. Firefox is required; the system Firefox is chosen when present unless the explicit executable override is set. A focused failure is collected and the broad suite still runs, so early output is not success and runtime can be long. Fresh failure skips its dependent focused archive checks. Diagnostic environment flags are cleared, reopen routes are both required, and reopen observations are bounded to 60 seconds.
+
+Chromium 1248, WebKit 2370, Playwright Firefox 1555 and system Firefox executable paths passed executable-access checks. PLAYWRIGHT_BROWSERS_PATH and SEMIO_REMODEL_FIREFOX_EXECUTABLE were unset in this process. No browser launch, build, install or source mutation occurred; executable presence does not prove runtime functionality.

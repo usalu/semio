@@ -1,0 +1,6 @@
+{
+  "__proto__": {"kind": "ordinary JSON member"},
+  "\uFEFFname": "\uFEFFvalue",
+  "safeMinimum": -9007199254740991,
+  "safeMaximum": 9007199254740991
+}

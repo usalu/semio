@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "ring": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "crossed": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "notch": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "area": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "originalFanArea": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "translatedBy": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "ring",
+    "crossed",
+    "notch",
+    "area",
+    "originalFanArea",
+    "translatedBy"
+  ],
+  "additionalProperties": false
+}

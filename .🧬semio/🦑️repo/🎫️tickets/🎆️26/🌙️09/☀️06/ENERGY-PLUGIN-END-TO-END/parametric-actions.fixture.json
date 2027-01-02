@@ -1,0 +1,83 @@
+[
+  {
+    "action": "start-parametric-runs",
+    "args": {},
+    "valid": true
+  },
+  {
+    "action": "advance-parametric-run",
+    "args": {},
+    "valid": true
+  },
+  {
+    "action": "advance-parametric-run",
+    "args": {
+      "resume": false
+    },
+    "valid": false
+  },
+  {
+    "action": "cancel-parametric-runs",
+    "args": {},
+    "valid": true
+  },
+  {
+    "action": "cancel-parametric-runs",
+    "args": {
+      "run": 3
+    },
+    "valid": true
+  },
+  {
+    "action": "cancel-parametric-runs",
+    "args": {
+      "run": -1
+    },
+    "valid": false
+  },
+  {
+    "action": "cancel-parametric-runs",
+    "args": {
+      "run": 1.5
+    },
+    "valid": false
+  },
+  {
+    "action": "apply-parametric-variant",
+    "args": {},
+    "valid": false
+  },
+  {
+    "action": "apply-parametric-variant",
+    "args": {
+      "run": 0
+    },
+    "valid": true
+  },
+  {
+    "action": "apply-parametric-variant",
+    "args": {
+      "run": 4294967296
+    },
+    "valid": false
+  },
+  {
+    "action": "discard-parametric-runs",
+    "args": {},
+    "valid": true
+  },
+  {
+    "action": "advance-parametric-run",
+    "args": {
+      "resume": "true"
+    },
+    "valid": true
+  },
+  {
+    "action": "cancel-parametric-runs",
+    "args": {
+      "run": "3"
+    },
+    "valid": true
+  }
+]

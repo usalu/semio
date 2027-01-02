@@ -8,7 +8,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import foldTable from "../🔤️fold/🔣️.json" with {type:"json"};
+import foldTable from "../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json" with {type:"json"};
 import gitignoreOracle from "ignore";
 import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,litterFilesV1,litterPathV1,litterVolumeWarningV1,LITTER_POLICY_V1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetPathRefusalV1} from "../🟦️.ts";
 

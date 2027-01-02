@@ -1,0 +1,13 @@
+import {expect,test} from "bun:test";
+import {readFile} from "node:fs/promises";
+import {join} from "node:path";
+import {Database} from "bun:sqlite";
+import {prepareWorkerViewOrderV1} from "./bim-worker-view-order-stage.ts";
+test("a counter at the old producer certifies a delayed stale session as newer",async()=>{
+ const g=join(import.meta.dirname,"\u{1f5d1}\uFE0Fgenerated"),receipt=JSON.parse(await readFile(join(g,"bim-candidate-source-1625.json"),"utf8"));const path="\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f4fa}\uFE0Frenderer/\u{1f9d1}\u200D\u{1f3a8}engine/\u{1f9f1}\uFE0Felements/\u{1f3db}\uFE0FShellHost/\u{1f3ae}\uFE0Ffocus-and-input/\u2328\uFE0Fregisters-and-context-menu/\u{1f7e6}\uFE0F.tsx",source=await readFile(join(receipt.root,path),"utf8");
+ const start=source.indexOf("(worker: Worker, entry: OpenDocumentSession, targetSession: ActiveSession = entry.session) => {"),end=source.indexOf("\n    [resolvedTargetViewState]",start);expect(start).toBeGreaterThan(0);expect(end).toBeGreaterThan(start);const body=source.slice(start,end).trim().replace(/,\s*$/u,"");const js=new Bun.Transpiler({loader:"ts"}).transformSync("const post = "+body+"; return post;");
+ const ordered=await prepareWorkerViewOrderV1(),worker=ordered.files.find(x=>x.path.endsWith("\u{1f477}\uFE0Fworker/\u{1f7e6}\uFE0F.ts"))!.source,from=worker.indexOf("case \"browser-actor-view-state\":"),until=worker.indexOf("case \"browser-actor-ui-patch-result\":",from);let revision=0;
+ const state={openClientInstanceId:"opening",closed:false,docAbort:new AbortController(),browserActorViewState:null as any,browserActorViewRevision:null as string|null,browserActorReservation:{refreshHostView(){}}};const receive=new Function("parseBrowserActorViewStateRequest","artifactState","return request => { switch(request.kind){"+worker.slice(from,until)+"} }")((x:any)=>x,()=>state);
+ const post=new Function("encodeBackboneWorkerRequest","resolvedTargetViewState",js)((x:any)=>({...x,viewRevision:String(++revision)}),(session:any)=>session.viewState),w={postMessage({wire}:any){receive(wire)}},latest={pluginId:"bim",instanceId:7,app:{id:"editor"},viewState:{marker:"latest"}},stale={...latest,viewState:{marker:"obsolete"}},entry={clientInstanceId:"opening",scope:{spaceId:"s",documentId:"d"},session:latest};
+ expect(post(w,entry,latest)).toBe(true);expect(post(w,entry,stale)).toBe(true);using db=new Database(":memory:");expect((db.query("select ?1 > ?2 as latest").get(2,1) as {latest:number}).latest).toBe(1);expect(state.browserActorViewRevision).toBe("2");expect(state.browserActorViewState.marker).toBe("obsolete");
+});

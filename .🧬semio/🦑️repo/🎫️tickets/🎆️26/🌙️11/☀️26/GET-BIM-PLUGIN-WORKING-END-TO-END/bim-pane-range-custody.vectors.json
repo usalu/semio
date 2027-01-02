@@ -1,0 +1,26 @@
+[
+  {
+    "terminal": true,
+    "reply": true,
+    "readDone": true,
+    "ok": true
+  },
+  {
+    "terminal": false,
+    "reply": true,
+    "readDone": true,
+    "ok": false
+  },
+  {
+    "terminal": true,
+    "reply": false,
+    "readDone": true,
+    "ok": false
+  },
+  {
+    "terminal": true,
+    "reply": true,
+    "readDone": false,
+    "ok": false
+  }
+]

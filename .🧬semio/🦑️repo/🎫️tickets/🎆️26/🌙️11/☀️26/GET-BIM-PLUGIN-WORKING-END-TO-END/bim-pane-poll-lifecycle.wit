@@ -1,0 +1,15 @@
+package semio:framework@1.0.0;
+
+/// 🪟️ Dedicated platform poll facts; this interface is not exported or referenced yet.
+interface pane-poll-lifecycle {
+  use instance-lifetime.{lifetime};
+  enum pane-poll-kind { committed-mount, retired }
+  record pane-poll-input {
+    lifetime: lifetime,
+    transition-sequence: u64,
+    pane-epoch: u64,
+    window-id: string,
+    window-kind-id: string,
+    kind: pane-poll-kind,
+  }
+}

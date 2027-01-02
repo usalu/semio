@@ -1,0 +1,74 @@
+{
+  "patches": [
+    { "held": null, "build": 1, "basis": null, "roots": 3, "changed": [0], "expected": null },
+    { "held": 1, "build": 2, "basis": 1, "roots": 3, "changed": [1], "expected": [1] },
+    { "held": 2, "build": 4, "basis": 3, "roots": 3, "changed": [1], "expected": null },
+    { "held": 4, "build": 5, "basis": 4, "roots": 2, "changed": [2], "expected": null },
+    { "held": 5, "build": 5, "basis": 4, "roots": 2, "changed": [0], "expected": [] },
+    { "held": 5, "build": 6, "basis": null, "roots": 2, "changed": [], "expected": null },
+    { "held": 6, "build": 7, "basis": 6, "roots": 2, "changed": [], "expected": [] }
+  ],
+  "selectionFit": {
+    "artwork": [
+      {
+        "id": "locked-panel",
+        "locked": true,
+        "bounds": [
+          10,
+          20,
+          110,
+          80
+        ]
+      },
+      {
+        "id": "open-panel",
+        "locked": false,
+        "bounds": [
+          70,
+          60,
+          150,
+          140
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "selection": [
+          "locked-panel"
+        ],
+        "frame": [
+          10,
+          20,
+          110,
+          80
+        ],
+        "handles": null
+      },
+      {
+        "selection": [
+          "open-panel"
+        ],
+        "frame": [
+          70,
+          60,
+          150,
+          140
+        ],
+        "handles": true
+      },
+      {
+        "selection": [
+          "locked-panel",
+          "open-panel"
+        ],
+        "frame": [
+          10,
+          20,
+          150,
+          140
+        ],
+        "handles": true
+      }
+    ]
+  }
+}

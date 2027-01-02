@@ -31,6 +31,7 @@
     "https://json.schemas.assets.semio-tech.com/s/energy/model/diff/reference.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧊️reference/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/energy/model/editor/catalogue/schema.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/energy/model/inference.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/energy/model/internal/restore-fenestration/schema.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/⚡️model/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/add-air-loop-terminal-zone/schema.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌬️air-loop/🪺️add-terminal-zone/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/add-annual-schedule-holiday/schema.json": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📆️year-schedule/🎉️add-holiday/🧬️schema/🔣️.json",

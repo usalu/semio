@@ -201,11 +201,11 @@ impl ArtifactEditor for Ifc4AnyEditor {
     }
 
     fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
-        Ok(semio_plugin::build_buffered_natural_decode(bytes, contract, Self::decode_natural_file))
+        Ok(semio_plugin::build_cancellable_buffered_natural_decode(bytes, contract, |bytes,active| { let document=crate::standards::v4::subsets::any::io::decode_ifc4_document_controlled(bytes,active).map_err(|detail|semio_plugin::MediaError::Payload("artifact:native".into(),detail))?; Ok(semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::from_part21_document(IFC4_ANY_DOCUMENT_SCHEMA,&document)) }))
     }
 
     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        semio_plugin::admit_buffered_natural_decode(bytes, contract, Self::decode_natural_file, receiving, cx)
+        semio_plugin::admit_cancellable_buffered_natural_decode(bytes, contract, |bytes,active| { let document=crate::standards::v4::subsets::any::io::decode_ifc4_document_controlled(bytes,active).map_err(|detail|semio_plugin::MediaError::Payload("artifact:native".into(),detail))?; Ok(semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::from_part21_document(IFC4_ANY_DOCUMENT_SCHEMA,&document)) }, receiving, cx)
     }
 
     /// 📂️ Opening a natural file or a document pack is the whole-document LOAD (genesis path), never a history mutation.
@@ -293,7 +293,7 @@ impl ArtifactEditor for Ifc4AnyEditor {
             return crate::standards::v4::subsets::any::io::inspector::render(doc,_interaction,view_state,"s.stdio.ifc@4/*#editor",true,cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         if body_key == main::BODY_KEY {
-            return crate::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc.snapshot, cx, _interaction, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            return crate::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc, cx, _interaction, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into)
     }

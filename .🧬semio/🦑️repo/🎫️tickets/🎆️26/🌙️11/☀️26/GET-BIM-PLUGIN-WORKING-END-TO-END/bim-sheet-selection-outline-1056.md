@@ -1,0 +1,9 @@
+# Accessible Sheet viewport selection and Arrange proof
+
+The corrected source previously painted `selected:<viewport>` accent paths without publishing a Sheet selection outline. The independent browser probe could see a blue handle but could not identify the selected viewport from an authoritative row. Red run `20270101T105324378Z-31451-sskp35` reproduced the missing outline on the normal Sheet render path.
+
+The [staging generator](bim-stage-sheet-selection-outline.ts) uses the existing paged BIM outline and element selection domain. It builds the index from the displayed Sheet layout, keeps it with the retained artwork, and renders the page using the current selection and exact Sheet and full model revision anchor. When a current committed operation is unavailable, the outline stays absent. The native underlay window route now carries the page in the ordinary Canvas scene alongside its drawing. The compact stage pin is `c47ff656eb2fe3b6eba0856fadaec3f23943bf909ea8eeb84556024a8d7e97ea`.
+
+The source test parsed both exact staged Rust images. Independent SQLite vectors verified that a selected viewport appears on the proper page and that a viewport from another Sheet cannot appear there. Native compilation and actual keyboard selection remain unverified.
+
+The [standalone browser scope](bim-sheet-cropped-arrange-scope.md) opens a constrained House fixture, measures the paper from raster evidence, checks the exact selected viewport and painted scale handle, then checks changed held pixels near the predicted frame corner. It exports the native model before, after and after reopening to verify scale and unchanged crop and position. The scope has not been run on a sealed candidate. In particular, raster contrast, real scale-handle targeting and exposure of a held gesture remain runtime checks. The scope has not been made a production promotion requirement.

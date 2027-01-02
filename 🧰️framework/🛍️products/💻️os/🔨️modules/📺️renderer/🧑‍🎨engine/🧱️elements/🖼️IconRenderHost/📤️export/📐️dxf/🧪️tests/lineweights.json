@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "width": 0.24,
+      "lineweight": 25
+    },
+    {
+      "width": 2.5,
+      "lineweight": 211
+    },
+    {
+      "width": 0.25,
+      "lineweight": 25
+    },
+    {
+      "width": 0.04,
+      "lineweight": 5
+    },
+    {
+      "width": 0,
+      "lineweight": 0
+    }
+  ]
+}

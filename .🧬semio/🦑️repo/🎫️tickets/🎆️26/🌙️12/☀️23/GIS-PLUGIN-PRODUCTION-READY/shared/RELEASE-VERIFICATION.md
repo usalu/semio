@@ -949,3 +949,9 @@ At 17:44 UTC the standalone Stdio command had passed initial admission and reach
 At 18:09 UTC the live Stdio Cargo child was compiling `semio-plugin-describe` in the release profile, using its descriptor-tool manifest and the exact held checkout (`20270101T180947154Z-77898-s3y3sf`, `20270101T180956201Z-79025-2dgroe`). The Stdio Wasm component had not started. The descriptor tool is also a prerequisite for the GIS browser publication.
 
 After the product partition removal and partial recovery, a new full inventory recheck matched the previous 1,243 Pages files (`20270101T182356827Z-82305-gxm0yd`). The separate HTTP smoke passed three routes, 22 assets, six gzip cores and GIS/Stdio channel 29 on that previous checkout (`20270101T182356837Z-82304-ezvjod`). These results concern the preserved build.
+
+### 18:44 UTC admission renewal
+
+The previous watcher recorded 173 samples by 18:40 UTC. Headroom ranged from negative 1,457 MB to positive 1,094 MB, below its 5,632 MB requirement (`20270101T184014902Z-2953-6xdl34`). Its 90-minute window expired with no GIS child, no claim and no matching running or queued scheduler key (`20270101T184345345Z-28848-6sglkp`). Its coordinator then exited on that prerequisite result.
+
+The replacement holder `20270101T184353623Z-29897-lfhh2q` verified the same snapshot. Watcher `20270101T184359514Z-30630-bc4exq` and recovery coordinator `20270101T184412397Z-32121-5hr54s` are live. The separate Stdio owner remained active throughout and resumed compiling additional descriptor-tool units after its prolonged reservation wait. No managed GIS or Stdio publication has been reported yet.

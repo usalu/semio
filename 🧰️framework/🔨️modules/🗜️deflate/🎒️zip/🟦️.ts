@@ -32,7 +32,7 @@ export type ZipEntryMetadata = {
 };
 
 /** 🧱️ Build the local and central entry records around a known member payload. */
-export const zipRecordFromMetadata = (entry: ZipEntryMetadata, offset: number): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
+export const zipRecordFromMetadata = (entry: ZipEntryMetadata, offset: number, dosDate = DOS_DATE): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
   const name = encoder.encode(entry.name);
   const local = new Uint8Array(30 + name.length);
   const l = new DataView(local.buffer);
@@ -40,7 +40,7 @@ export const zipRecordFromMetadata = (entry: ZipEntryMetadata, offset: number): 
   l.setUint16(4, 20, true);
   l.setUint16(6, 0x0800, true);
   l.setUint16(8, entry.method, true);
-  l.setUint16(12, DOS_DATE, true);
+  l.setUint16(12, dosDate, true);
   l.setUint32(14, entry.crc, true);
   l.setUint32(18, entry.payloadSize, true);
   l.setUint32(22, entry.originalSize, true);
@@ -53,7 +53,7 @@ export const zipRecordFromMetadata = (entry: ZipEntryMetadata, offset: number): 
   d.setUint16(6, 20, true);
   d.setUint16(8, 0x0800, true);
   d.setUint16(10, entry.method, true);
-  d.setUint16(14, DOS_DATE, true);
+  d.setUint16(14, dosDate, true);
   d.setUint32(16, entry.crc, true);
   d.setUint32(20, entry.payloadSize, true);
   d.setUint32(24, entry.originalSize, true);

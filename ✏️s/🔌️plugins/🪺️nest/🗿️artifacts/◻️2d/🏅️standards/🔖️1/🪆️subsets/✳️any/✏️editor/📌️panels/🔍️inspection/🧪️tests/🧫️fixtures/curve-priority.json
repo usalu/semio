@@ -1,0 +1,22 @@
+{
+  "field": "linearPriority",
+  "en": "Processing order",
+  "de": "Sortierreihenfolge",
+  "choices": [
+    [
+      "Input",
+      "Input order",
+      "Eingabereihenfolge"
+    ],
+    [
+      "LongestFirst",
+      "Longest first",
+      "Längste zuerst"
+    ],
+    [
+      "ShortestFirst",
+      "Shortest first",
+      "Kürzeste zuerst"
+    ]
+  ]
+}

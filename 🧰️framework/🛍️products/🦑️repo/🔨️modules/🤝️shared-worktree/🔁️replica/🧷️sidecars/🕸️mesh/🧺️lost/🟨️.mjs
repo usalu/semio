@@ -2,15 +2,18 @@
  * @see ../🧬️schema/🔣️.json `Policy.lost`
  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts */
 import {createHash} from "node:crypto";
-import {closeSync,copyFileSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {closeSync,constants,copyFileSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 
-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),tracked:worktree=>{const list=args=>{const out=spawnSync("git",["-C",worktree,...args],{maxBuffer:1<<30});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
+const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)),fstat:fd=>fstatSync(fd),readAt:(fd,buffer,position)=>readSync(fd,buffer,0,buffer.length,position),close:fd=>{closeSync(fd);},cancelled:()=>false,git:args=>spawnSync("git",args,{maxBuffer:1<<30}),tracked:(worktree,git)=>{const list=args=>{const out=git(["-c","core.fsmonitor=false","-C",worktree,...args]);return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
 const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
 
-/** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
-export function lostPathVerdictV1(path,policy,root=false){
+/** 🔓️ The root of `policy.readable` a worktree-relative path equals or lies below, compared exactly, else `null`: the folders below a protected root that `listing` and `read` may look into, named one by one. No verb that moves or writes asks this. */
+export const lostReadableV1=(path,policy)=>(policy.readable??[]).find(root=>path===root||path.startsWith(`${root}/`))??null;
+
+/** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). With `reading` a path `lostReadableV1` names is acceptable. */
+export function lostPathVerdictV1(path,policy,root=false,reading=false){
  if(typeof path!=="string")return "empty";
  if(path==="")return root?null:"empty";
  if(path.length>policy.maximumPathCharacters)return "too-long";
@@ -18,6 +21,7 @@ export function lostPathVerdictV1(path,policy,root=false){
  if(/[\\\u0000]/u.test(path))return "separator";
  const parts=path.split("/");
  if(parts.some(part=>part===""||part==="."||part===".."))return "traversal";
+ if(reading&&lostReadableV1(path,policy)!==null)return null;
  const first=parts[0].normalize("NFC").toLowerCase();
  return policy.protected.some(name=>name.normalize("NFC").toLowerCase()===first)?"protected":null;
 }
@@ -39,7 +43,7 @@ export function lostListV1(worktree,dirs,policy,ports=portsV1){
  const rows=[],rest=[],truncated=[];let entries=0;
  for(const [index,dir] of dirs.entries()){
   if(index>=policy.maximumDirectories||entries>=policy.maximumListedEntries){rest.push(dir);continue;}
-  const refusal=lostPathVerdictV1(dir,policy,true)??lostWalkV1(worktree,dir===""?[]:dir.split("/"),ports);
+  const refusal=lostPathVerdictV1(dir,policy,true,true)??lostWalkV1(worktree,dir===""?[]:dir.split("/"),ports);
   if(refusal!==null){rows.push({dir,error:refusal});continue;}
   let items;try{items=ports.readdir(dir===""?worktree:join(worktree,...dir.split("/")));}catch{rows.push({dir,error:"error"});continue;}
   items.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
@@ -68,7 +72,7 @@ export function lostSweepV1(worktree,stamp,rows,policy,given={}){
  const report={version:1,stamp,directory:policy.directory,moved:0,bytes:0,missing:0,changed:0,exists:0,live:0,refused:0,failed:0,samples:{refused:[],failed:[]}};
  if(!new RegExp(policy.stampPattern,"u").test(stamp))throw Error(`stamp refused / Zeitstempel abgelehnt: ${String(stamp).slice(0,60)}`);
  if(rows.length>policy.maximumPaths)throw Error(`more than ${policy.maximumPaths} paths / mehr als ${policy.maximumPaths} Pfade`);
- const tracked=rows.length===0?null:ports.tracked(worktree);
+ const tracked=rows.length===0?null:ports.tracked(worktree,ports.git);
  if(rows.length>0&&tracked===null)throw Error("live source unknown: the git index and HEAD could not be read / Lebende Quelle unbekannt: Git-Index und HEAD nicht lesbar");
  const note=(kind,path,why)=>{report[kind]++;if(report.samples[kind==="failed"?"failed":"refused"].length<policy.samples)report.samples[kind==="failed"?"failed":"refused"].push({path:String(path).slice(0,240),reason:why});};
  for(const row of rows){
@@ -94,34 +98,76 @@ export function lostSweepV1(worktree,stamp,rows,policy,given={}){
  return report;
 }
 
-/** 📖️ Reads the files `paths` (worktree-relative) whole and read-only: at most `maximumReadPaths` per call and `maximumReadTotalBytes` in all (the paths beyond a bound are in `rest`, to ask again), none above `maximumReadFileBytes`. A row is `{path,bytes,mtimeMs,sha256,base64}` or `{path,error}` with the refusal of `lostPathVerdictV1`, `ignored` (a part named in `policy.readIgnored`, compared without case and in NFC), `link` (a link on the way or the file itself), `escape` (its real path leaves the worktree), `missing`, `not-file`, `too-large` or `error`. Nothing is written and no link is followed.
- * @see ../🧬️schema/🔣️.json `Policy.lost` */
-export function lostReadV1(worktree,paths,policy,ports=portsV1){
- const rows=[],rest=[],ignored=policy.readIgnored.map(name=>name.normalize("NFC").toLowerCase());let total=0,full=false,base;
+const lostSameFileV1=(a,b)=>a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ino===b.ino&&a.dev===b.dev;
+
+/** 🧩️ The bytes `offset` to `offset+length` of one file and the sha256 of the whole file, from one streamed pass in chunks: the file is stat-ed before and after (the open file and the path), so bytes and digest belong to one version; `changed` when size, modification time or identity moved, `cancelled` when `ports.cancelled` said so between two chunks. `buffer` is the one chunk the call streams through; `length` 0 asks for the digest alone. */
+function lostPartV1(source,offset,length,listed,ports,buffer){
+ let fd;
+ try{fd=ports.open(source);}catch{return {error:"error"};}
+ try{
+  const before=ports.fstat(fd);
+  if(!lostSameFileV1(listed,before))return {error:"changed"};
+  const hash=createHash("sha256"),data=Buffer.alloc(length);let at=0;
+  while(at<=before.size){
+   if(ports.cancelled())return {error:"cancelled"};
+   const count=ports.readAt(fd,buffer,at);
+   if(count===0)break;
+   hash.update(buffer.subarray(0,count));
+   const from=Math.max(at,offset),to=Math.min(at+count,offset+length);
+   if(to>from)buffer.copy(data,from-offset,from-at,to-at);
+   at+=count;
+  }
+  let after,named;
+  try{after=ports.fstat(fd);named=ports.lstat(source);}catch{return {error:"changed"};}
+  return at===before.size&&lostSameFileV1(before,after)&&lostSameFileV1(before,named)?{data,sha256:hash.digest("hex")}:{error:"changed"};
+ }catch{return {error:"error"};}finally{ports.close(fd);}
+}
+
+/** 📖️ Reads files (worktree-relative) read-only: at most `maximumReadPaths` entries per call. An entry that is a path asks for the whole file: none above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all; its row is `{path,bytes,mtimeMs,sha256,base64}`. An entry `{path,offset,length}` asks for one part of a file of at most `maximumPartFileBytes`; an answer to a call with a part carries at most `maximumReadFileBytes` in all, `length` is cut to that bound and to the end of the file; its row is `{path,offset,length,bytes,mtimeMs,sha256,base64}` with `bytes` the size and `sha256` the digest of the whole file and `end` when the part reaches the end. The entries beyond a bound are in `rest`, to ask again. A refused entry answers `{path,error}` with the refusal of `lostPathVerdictV1`, `ignored` (a part named in `policy.readIgnored`, compared without case and in NFC), `link` (a link on the way or the file itself), `escape` (its real path leaves the worktree), `missing`, `not-file`, `too-large` or `error`, and for a part `range` (`offset` or `length` no whole number, negative, or `length` 0), `offset` (beyond the end), `changed` (written while read) or `cancelled`. With `digests` no content is answered: a row is `{path,bytes,mtimeMs,sha256}` of the whole file, only for files a part could read (at most `maximumPartFileBytes`, a part entry is refused as `part`), at most `maximumDigestPaths` entries and `maximumDigestTotalBytes` hashed per call, one file above that budget alone, one file after another in small chunks, and the answer says `digests:true`. Nothing is written and no link is followed.
+ * @see ../🧬️schema/🔣️.json `Policy.lost` `ReadEntry` */
+export function lostReadV1(worktree,paths,policy,given={},digests=false){
+ const ports={...portsV1,...given},rows=[],rest=[],ignored=policy.readIgnored.map(name=>name.normalize("NFC").toLowerCase()),partial=entry=>entry!==null&&typeof entry==="object",limit=digests?policy.maximumDigestTotalBytes:paths.some(partial)?policy.maximumReadFileBytes:policy.maximumReadTotalBytes,most=digests?policy.maximumDigestPaths:policy.maximumReadPaths,buffer=Buffer.alloc(digests?1<<16:1<<20);let total=0,full=false,base;
  try{base=ports.real(worktree);}catch{base=null;}
- for(const [index,path] of paths.entries()){
-  if(full||index>=policy.maximumReadPaths){rest.push(path);continue;}
-  const refusal=lostPathVerdictV1(path,policy);
+ for(const [index,entry] of paths.entries()){
+  if(full||index>=most){rest.push(entry);continue;}
+  const part=partial(entry),path=part?entry.path:entry,refusal=lostPathVerdictV1(path,policy,false,true);
   if(refusal!==null){rows.push({path:String(path).slice(0,240),error:refusal});continue;}
   const parts=path.split("/");
-  if(parts.some(part=>ignored.includes(part.normalize("NFC").toLowerCase()))){rows.push({path,error:"ignored"});continue;}
+  if(parts.slice(lostReadableV1(path,policy)?.split("/").length??0).some(name=>ignored.includes(name.normalize("NFC").toLowerCase()))){rows.push({path,error:"ignored"});continue;}
   const walked=lostWalkV1(worktree,parts.slice(0,-1),ports);
   if(walked!==null){rows.push({path,error:walked});continue;}
   const source=join(worktree,...parts);let info;
   try{info=ports.lstat(source);}catch(error){rows.push({path,error:error?.code==="ENOENT"||error?.code==="ENOTDIR"?"missing":"error"});continue;}
   if(info.isSymbolicLink()){rows.push({path,error:"link"});continue;}
   if(!info.isFile()){rows.push({path,error:"not-file"});continue;}
-  if(info.size>policy.maximumReadFileBytes){rows.push({path,error:"too-large"});continue;}
-  if(total+info.size>policy.maximumReadTotalBytes){full=true;rest.push(path);continue;}
+  if(info.size>(part||digests?policy.maximumPartFileBytes:policy.maximumReadFileBytes)){rows.push({path,error:"too-large"});continue;}
+  if(digests&&part){rows.push({path,error:"part"});continue;}
+  if(part&&!(Number.isSafeInteger(entry.offset)&&entry.offset>=0&&Number.isSafeInteger(entry.length)&&entry.length>0)){rows.push({path,error:"range"});continue;}
+  if(part&&entry.offset>info.size){rows.push({path,error:"offset"});continue;}
+  const length=part?Math.min(entry.length,policy.maximumReadFileBytes,info.size-entry.offset):info.size;
+  if(total+length>limit&&!(digests&&total===0)){full=true;rest.push(entry);continue;}
   try{
    const real=ports.real(source);
    if(base===null||real!==join(base,...parts)){rows.push({path,error:"escape"});continue;}
+   if(digests){
+    total+=length;
+    const read=lostPartV1(source,0,0,info,ports,buffer);
+    rows.push(read.error===undefined?{path,bytes:info.size,mtimeMs:info.mtimeMs,sha256:read.sha256}:{path,error:read.error});
+    continue;
+   }
+   if(part){
+    const read=lostPartV1(source,entry.offset,length,info,ports,buffer);
+    if(read.error!==undefined){rows.push({path,error:read.error});continue;}
+    total+=length;
+    rows.push({path,offset:entry.offset,length,bytes:info.size,mtimeMs:info.mtimeMs,sha256:read.sha256,base64:read.data.toString("base64"),...entry.offset+length===info.size?{end:true}:{}});
+    continue;
+   }
    const data=ports.read(source);
    total+=data.length;
    rows.push({path,bytes:data.length,mtimeMs:info.mtimeMs,sha256:createHash("sha256").update(data).digest("hex"),base64:data.toString("base64")});
   }catch{rows.push({path,error:"error"});}
  }
- return {version:1,rows,rest,bytes:total};
+ return {version:1,...digests?{digests:true}:{},rows,rest,bytes:total};
 }
 
 /** 🗂️ Why a round folder of the lost directory is unusable (`not-directory` for a link or a file in its place, `manifest-missing`, `manifest-invalid` for a manifest that is a link, too large, not JSON or not the closed record of `🗃️lost-layout` with a plain file name, `not-file` for kept bytes that are missing, a link or not a file), `null` when the round is whole. Reads the manifest and looks at the kept file, nothing else; nothing is followed through a link.

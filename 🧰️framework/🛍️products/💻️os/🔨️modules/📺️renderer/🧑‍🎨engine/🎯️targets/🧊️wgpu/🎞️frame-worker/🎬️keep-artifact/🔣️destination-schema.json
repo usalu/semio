@@ -1,0 +1,8 @@
+{
+  "invalid": [
+    null,
+    17,
+    "",
+    "bad\nname"
+  ]
+}

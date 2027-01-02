@@ -1,0 +1,34 @@
+{
+  "before": {
+    "phase": "before",
+    "run": "framework.toolRun.7",
+    "status": "Running · Solving",
+    "quantity": 4,
+    "instances": [
+      "copy:carton-large#0",
+      "copy:carton-large#3"
+    ],
+    "state": "pinned [P]"
+  },
+  "shrunk": {
+    "phase": "shrunk",
+    "run": "framework.toolRun.7",
+    "status": "Running · Solving",
+    "quantity": 3,
+    "instances": [
+      "copy:carton-large#0"
+    ],
+    "state": ""
+  },
+  "undone": {
+    "phase": "undone",
+    "run": "framework.toolRun.7",
+    "status": "Running · Solving",
+    "quantity": 4,
+    "instances": [
+      "copy:carton-large#0",
+      "copy:carton-large#3"
+    ],
+    "state": "pinned [P]"
+  }
+}

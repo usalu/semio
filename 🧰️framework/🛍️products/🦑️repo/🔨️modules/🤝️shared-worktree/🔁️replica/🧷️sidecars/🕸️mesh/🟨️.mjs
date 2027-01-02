@@ -17,7 +17,7 @@ import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectT
 import {connect as netConnect} from "node:net";
 import {createHash,createPrivateKey,createPublicKey,randomBytes} from "node:crypto";
 import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,truncateSync,writeSync} from "node:fs";
-import {homedir,loadavg,networkInterfaces,uptime,userInfo} from "node:os";
+import {constants as osConstants,homedir,loadavg,networkInterfaces,setPriority,uptime,userInfo} from "node:os";
 import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 
@@ -186,7 +186,7 @@ const writeAtomic=(file,text,mode)=>{
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
 /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
-export const meshGateVersionV1=41;
+export const meshGateVersionV1=42;
 
 /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
 export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
@@ -814,13 +814,15 @@ export async function meshSweepLostV1(stream,platform=meshPlatformV1(),policy=me
  return {...report,notice:meshNoticeV1("lost.swept",{moved:report.moved,bytes:report.bytes,directory:report.directory,missing:report.missing,changed:report.changed,exists:report.exists,refused:report.refused,failed:report.failed})};
 }
 
-/** 📖️ The answer of the gate verb `read`: the files `{paths}` of the stdin JSON below the worktree of this machine, whole and read-only (`lostReadV1`: path, size, modification time, sha256, base64), bounded per call, per file and in all, `rest` names the paths left; nothing is written.
+/** 📖️ The answer of the gate verb `read`: the files `{paths}` of the stdin JSON below the worktree of this machine, whole or as `{path,offset,length}` parts and read-only (`lostReadV1`: path, size, modification time, sha256 of the whole file, base64), bounded per call, per file and in all, `rest` names the entries left; nothing is written. With `{digests:true}` the answer holds the sha256 of each file and no content, and the gate process, which serves this one call, lowers its own priority first.
  * @see ./🧬️schema/🔣️.json `Policy.lost` */
 export async function meshReadV1(stream,platform=meshPlatformV1(),policy=meshPolicyV1.lost){
  const worktree=entryManifest(platform)?.worktree;
  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
- const input=await lostReadJsonV1(stream,policy.maximumInputBytes),result=lostReadV1(worktree,Array.isArray(input.paths)?input.paths.filter(path=>typeof path==="string"):[],policy);
- return {...result,notice:meshNoticeV1("lost.read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
+ const input=await lostReadJsonV1(stream,policy.maximumInputBytes),digests=input.digests===true;
+ if(digests)try{setPriority(osConstants.priority.PRIORITY_LOW);}catch{}
+ const result=lostReadV1(worktree,Array.isArray(input.paths)?input.paths.filter(path=>typeof path==="string"||typeof path?.path==="string"):[],policy,{},digests);
+ return {...result,notice:meshNoticeV1(digests?"lost.hashed":"lost.read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
 }
 
 /** 🗃️ The answer of the read-only gate verb `lost`: what the replica and `sweep-lost` set aside under `.cache/f/lost` of the worktree of this machine, the one place below the protected `.cache` the gate looks into. `{op:"list",sinceMs,after,limit}` (the default) lists the rounds (`lostRoundsV1`), `{op:"read",rounds}` reads named rounds (`lostRoundReadV1`), `{op:"entries",sinceMs,after,limit}` lists the older children that are no rounds (`lostEntriesV1`), `{op:"tree",entry}` the files below one of them (`lostTreeV1`) and `{op:"fetch",files:[{entry,path}]}` reads named files of them (`lostFilesReadV1`), all within the limits of `read`; nothing is written and no link is followed.

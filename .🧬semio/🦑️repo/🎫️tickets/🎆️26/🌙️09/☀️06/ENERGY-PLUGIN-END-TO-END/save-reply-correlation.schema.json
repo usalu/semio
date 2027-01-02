@@ -1,0 +1,1 @@
+{"type":"array","minItems":4,"items":{"type":"object","required":["name","replies","matching","result"],"additionalProperties":false,"properties":{"name":{"type":"string"},"replies":{"type":"integer","minimum":0},"matching":{"type":"boolean"},"result":{"enum":["missing","ambiguous","foreign","typed"]}}}}

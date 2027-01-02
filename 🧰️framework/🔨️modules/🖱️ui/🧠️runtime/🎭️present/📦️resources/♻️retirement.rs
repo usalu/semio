@@ -44,7 +44,7 @@ impl UiNativeRenderBundle {
             return Err(UiNativeResourceFailure::Mesh(Mesh3dFault::Closing));
         }
         let mut demand = self.resources.as_ref().ok_or(UiNativeResourceFailure::Mesh(Mesh3dFault::Order))?.admission_demands()?;
-        if self.identity.is_none() && demand.copy_bytes != 0 {
+        if self.identity.is_none() {
             demand.copy_bytes = demand.copy_bytes.checked_add(size_of::<Option<Mesh3dResourceIdentity>>()).ok_or(UiNativeResourceFailure::Mesh(Mesh3dFault::ByteCapacity))?;
         }
         Ok(demand)
@@ -70,7 +70,7 @@ impl UiNativeRenderBundle {
         if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes {
             return Ok(Default::default());
         }
-        let first = self.identity.is_none() && demand.copy_bytes != 0;
+        let first = self.identity.is_none();
         let mut row_grant = grant;
         if first {
             row_grant.maximum_copy_bytes -= size_of::<Option<Mesh3dResourceIdentity>>();

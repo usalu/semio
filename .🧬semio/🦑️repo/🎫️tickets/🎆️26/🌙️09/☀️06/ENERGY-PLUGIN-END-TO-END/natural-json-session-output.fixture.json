@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "unfunded",
+      "ready": true,
+      "occupied": false,
+      "funded": false,
+      "expected": "yield"
+    },
+    {
+      "name": "occupied",
+      "ready": true,
+      "occupied": true,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "not-ready",
+      "ready": false,
+      "occupied": false,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "funded",
+      "ready": true,
+      "occupied": false,
+      "funded": true,
+      "expected": "move"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {"kind":"missing", "value":null, "read":"1"},
+  {"kind":"null", "value":null, "read":null},
+  {"kind":"boolean", "value":true, "read":null},
+  {"kind":"signed", "value":"-1", "read":null},
+  {"kind":"signed", "value":"0", "read":"0"},
+  {"kind":"unsigned", "value":"9007199254740993", "read":"9007199254740993"},
+  {"kind":"unsigned", "value":"18446744073709551615", "read":"18446744073709551615"},
+  {"kind":"float", "value":"3.0", "read":"3"},
+  {"kind":"float", "value":"2.5", "read":null},
+  {"kind":"float", "value":"1.0e20", "read":null},
+  {"kind":"float", "value":"NaN", "read":null},
+  {"kind":"text", "value":" 4e0 ", "read":"4"},
+  {"kind":"text", "value":"2.5", "read":null},
+  {"kind":"text", "value":"-1", "read":null},
+  {"kind":"text", "value":"invalid", "read":null},
+  {"kind":"text", "value":"18446744073709551616", "read":null}
+]

@@ -1,6 +1,10 @@
 //! 🗜️ Bounded content check of a zip-based (OPC) file before any document is created: the central directory names `[Content_Types].xml`, its `Override` for a declared main part content type names the main part, and the root namespace of that part selects the dialect. Reads only the zip tail, the central directory and two small entries and never materializes the whole file. Rust twin of the TypeScript `ShellHelpers/🗜️package-sniff`, driven by the shared `package-routing` fixture.
 
 use semio_framework_deflate::inflate_head;
+
+#[path = "📦️single-file/🦀️.rs"]
+mod single_file;
+pub use single_file::{SingleFileZip, SingleFileZipRefusal, read_single_file_zip};
 use std::collections::HashMap;
 
 /// 📜️ What a format claims about its package: the main part content types that make the file a valid package of this format, and the dialect each root namespace of the main part routes to.

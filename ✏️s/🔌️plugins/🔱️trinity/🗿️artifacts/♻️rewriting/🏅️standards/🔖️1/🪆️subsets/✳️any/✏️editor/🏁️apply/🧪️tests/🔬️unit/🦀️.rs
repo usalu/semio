@@ -16,7 +16,7 @@ fn graph() -> SemioGraphSnapshot {
     graph
 }
 
-fn result_of(rule: Rule, graph: &SemioGraphSnapshot) -> Vec<Arc<Step>> {
+fn result_of(rule: Rule, graph: &SemioGraphSnapshot) -> Vec<SharedStep> {
     let mut store = PreviewStore::default();
     store.request(PreviewRequest { rule, layout: Default::default(), bindings: Default::default(), selected: None, graph: Arc::new(graph.clone()), digest: 1 });
     while store.owes_work() {
@@ -79,7 +79,7 @@ fn replacing_ports_keeps_stored_values_and_connections_on_retained_ports() {
     let mut ports = crate::editor::rewriting::preview::working_graph::engine_node(&before.nodes[0]).ports;
     ports[0].kind = text("afterKind").into();
     ports.push(semio_s_trinity_port_graph_rewriting::Port { id: text("added").into(), direction: PortDirection::Out, ..Default::default() });
-    let steps = [Arc::new(Step { matches: Vec::new(), effects: vec![Effect::SetPorts { node: "x".into(), ports }] })];
+    let steps = [SharedStep::new(Step { matches: Vec::new(), effects: vec![Effect::SetPorts { node: "x".into(), ports }] })];
     let mut after = before.clone();
     for leaf in graph_leaves(&before, &steps) {
         assert!(admit(&mut after, &leaf), "{leaf:?}");
@@ -129,7 +129,7 @@ fn preserved_edge_keeps_authored_label_typed_properties_and_position() {
     let changed = fixture["changed"].as_f64().unwrap();
     let mut rerouted = edge.clone();
     rerouted.target.node = "z".into();
-    let steps = vec![Arc::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(edge.id.clone()), Effect::CreateEdge(edge.clone()), Effect::SetProperty { target: Target::Edge(edge.id.clone()), property: "changed".into(), value: Some(PropertyValue::Number(changed)) }, Effect::DeleteEdge(edge.id.clone()), Effect::CreateEdge(rerouted)] })];
+    let steps = vec![SharedStep::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(edge.id.clone()), Effect::CreateEdge(edge.clone()), Effect::SetProperty { target: Target::Edge(edge.id.clone()), property: "changed".into(), value: Some(PropertyValue::Number(changed)) }, Effect::DeleteEdge(edge.id.clone()), Effect::CreateEdge(rerouted)] })];
     let leaves = graph_leaves(&before, &steps);
     let mut after = before.clone();
     for leaf in &leaves { assert!(admit(&mut after, leaf), "{leaf:?}"); }
@@ -141,7 +141,7 @@ fn preserved_edge_keeps_authored_label_typed_properties_and_position() {
     assert_eq!(after.edges[1].properties[2], before.edges[1].properties[2]);
     assert_eq!(after.edges[1].properties[1].value, SemioValue::Float { lexeme: binary64_lexeme(changed) });
     let replacement = Edge { id: text("id"), source: edge.source.clone(), target: edge.target.clone(), ..Default::default() };
-    let unrelated = vec![Arc::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(text("id")), Effect::CreateEdge(replacement)] })];
+    let unrelated = vec![SharedStep::new(Step { matches: vec![], effects: vec![Effect::DeleteEdge(text("id")), Effect::CreateEdge(replacement)] })];
     let leaves = graph_leaves(&before, &unrelated);
     let mut after = before.clone();
     for leaf in &leaves { assert!(admit(&mut after, leaf)); }

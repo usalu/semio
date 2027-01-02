@@ -1,0 +1,233 @@
+//! 🪟️ Host view projections isolate concrete windows, including windows of the same kind.
+
+use crate::{resolved_host_context_tests::Retiring,ViewModel};
+
+/// 🪪️ Both native JSON decoders and scoped projections preserve the exact live incarnation.
+#[test]
+fn window_incarnation_matches_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-incarnation.json")).unwrap();
+    let base: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let id = fixture["window"].as_str().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let windows = case.get("windows").unwrap_or(&fixture["defaultWindows"]).as_array().unwrap();
+        let mut input = base["view"].clone();
+        input["windowInstances"] = windows.iter().map(|id| serde_json::json!({"id": id, "windowKindId": "graph"})).collect();
+        input["windowIncarnations"] = case.get("stamps").cloned().unwrap_or_else(|| serde_json::json!([]));
+        let decoded = serde_json::from_value::<ViewModel>(input.clone()).map(Retiring::new);
+        let packed = semio_framework_pack_json::from_json_str::<ViewModel>(&input.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map(Retiring::new);
+        if decoded.is_err() {
+            assert!(packed.is_err(), "{case}");
+            assert!(case["invalid"] == true, "{case}");
+            continue;
+        }
+        let view = decoded.unwrap();
+        let packed = packed.unwrap();
+        assert_eq!(view.window_incarnation(id), case["expected"].as_str(), "{case}");
+        assert_eq!(packed.window_incarnation(id), view.window_incarnation(id), "{case}");
+        let panel = Retiring::new(view.for_panel());
+        assert_eq!(panel.window_incarnations, view.window_incarnations);
+        assert!(panel.is_panel_projection_of(&view));
+        if let Some(window) = view.for_window_instance(id) {
+            let window = Retiring::new(window);
+            assert_eq!(window.window_incarnations, view.window_incarnations);
+            assert_eq!(window.window_incarnation(id), view.window_incarnation(id));
+            assert!(window.is_window_projection_of(&view, id));
+        }
+    }
+}
+
+/// 🔒️ Duplicate live identities and oversized stamp sets never resolve.
+#[test]
+fn window_incarnation_rejects_ambiguous_rosters_and_oversized_sets() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let mut input = fixture["view"].clone();
+    input["windowIncarnations"] = serde_json::json!([{ "id": "left", "incarnation": "1" }]);
+    let view = Retiring::new(serde_json::from_value::<ViewModel>(input.clone()).unwrap());
+    assert_eq!(view.window_incarnation("left"), Some("1"));
+    let panel = Retiring::new(view.for_panel());
+    let mut stale = serde_json::to_value(&*panel).unwrap();
+    stale["windowIncarnations"][0]["incarnation"] = serde_json::json!("2");
+    let stale = Retiring::new(serde_json::from_value::<ViewModel>(stale).unwrap());
+    assert!(!stale.is_panel_projection_of(&view));
+    let window = Retiring::new(view.for_window_instance("left").unwrap());
+    let mut stale = serde_json::to_value(&*window).unwrap();
+    stale["windowIncarnations"][0]["incarnation"] = serde_json::json!("2");
+    let stale = Retiring::new(serde_json::from_value::<ViewModel>(stale).unwrap());
+    assert!(!stale.is_window_projection_of(&view, "left"));
+    let mut empty = input.clone();
+    empty["windowIncarnations"] = serde_json::json!([]);
+    let empty = Retiring::new(serde_json::from_value::<ViewModel>(empty).unwrap());
+    let stamp = &view.window_incarnations[0];
+    let allocation = std::mem::size_of::<crate::ViewWindowIncarnation>() + stamp.id.len() + stamp.incarnation.len();
+    assert_eq!(view.scoped_copy_heap_bytes(view.host_scope()) - empty.scoped_copy_heap_bytes(empty.host_scope()), allocation);
+    let held = view.window_incarnations.capacity() * std::mem::size_of::<crate::ViewWindowIncarnation>() + stamp.id.capacity() + stamp.incarnation.capacity();
+    assert_eq!(view.held_heap_bytes() - empty.held_heap_bytes(), held);
+    let mut duplicate = input.clone();
+    let first = duplicate["windowInstances"][0].clone();
+    duplicate["windowInstances"].as_array_mut().unwrap().push(first);
+    let duplicate = Retiring::new(serde_json::from_value::<ViewModel>(duplicate).unwrap());
+    assert_eq!(duplicate.window_incarnation("left"), None);
+    input["windowIncarnations"] = serde_json::Value::Array(vec![serde_json::json!({ "id": "left", "incarnation": "1" }); 65]);
+    let oversized = Retiring::new(serde_json::from_value::<ViewModel>(input).unwrap());
+    assert_eq!(oversized.window_incarnation("left"), None);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn window_view_context_uses_the_addressed_instance() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let view = Retiring::new(serde_json::from_value::<ViewModel>(fixture["view"].clone()).unwrap());
+    for key in ["locale", "terminology"] {
+        let mut missing = fixture["view"].clone();
+        missing.as_object_mut().unwrap().remove(key);
+        assert!(serde_json::from_value::<ViewModel>(missing).map(Retiring::new).is_err());
+    }
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["windowId"].as_str().unwrap();
+        let projected = view.for_window_instance(id).map(Retiring::new);
+        if case["absent"] == true {
+            assert!(projected.is_none());
+            continue;
+        }
+        let projected = projected.unwrap();
+        assert_eq!(projected.window_id.as_deref(), Some(id));
+        assert_eq!(projected.active_window_kind_id.as_deref(), Some("graph"));
+        assert_eq!(projected.active_utility_id.as_deref(), case["activeUtilityId"].as_str());
+        if view.active_utility_by_window_id.get(id) == Some(&None) {
+            assert_eq!(projected.contextual_utility(), None);
+        }
+        let oracle = &fixture["view"]["activeUtilityByWindowId"][id];
+        assert_eq!(serde_json::to_value(&projected.active_utility_id).unwrap(), *oracle);
+        assert_eq!(projected.locale, view.locale);
+        assert_eq!(projected.terminology, view.terminology);
+        assert_eq!(projected.active_mode_id, view.active_mode_id);
+    }
+    assert_eq!(view.window_id.as_deref(), Some("left"));
+    assert_eq!(view.active_utility_id.as_deref(), Some("pan"));
+    let panel = Retiring::new(view.for_panel());
+    assert!(panel.window_id.is_none());
+    assert!(panel.active_window_kind_id.is_none());
+    assert!(panel.active_utility_id.is_none());
+    assert_eq!(panel.locale, view.locale);
+    assert_eq!(panel.terminology, view.terminology);
+    assert_eq!(panel.active_mode_id, view.active_mode_id);
+    assert_eq!(panel.active_utility_by_window_id, view.active_utility_by_window_id);
+    assert_eq!(panel.focused_window_id, view.focused_window_id, "fails-before: an app-level panel that authors per-window settings loses the pane the user is looking at and retunes the roster's first entry");
+    let window_only = Retiring::new(view.for_window_instance("left").unwrap());
+    assert_eq!(window_only.focused_window_id, view.focused_window_id, "a windowed projection carries the focused pane alongside its own render target");
+    assert!(window_only.active_tool_id.is_none(), "fails-before: windowed dispatch without host overlay drops the armed tool");
+    for case in fixture["hostArmed"].as_array().unwrap() {
+        let host_tool = case["hostActiveToolId"].as_str();
+        let window_id = case["windowId"].as_str();
+        let projected = Retiring::new(view.for_host_armed_action(host_tool, window_id).unwrap());
+        assert_eq!(projected.active_tool_id.as_deref(), case["activeToolId"].as_str());
+        assert_eq!(projected.active_utility_id.as_deref(), case["activeUtilityId"].as_str());
+    }
+    for row in fixture["panelFocus"].as_array().unwrap() {
+        let focused = row["focusedWindowId"].as_str().unwrap();
+        let raised = Retiring::new(ViewModel { focused_window_id: Some(focused.to_string()), ..view.clone() });
+        let panel = Retiring::new(raised.for_panel());
+        assert_eq!(panel.focused_window_id.as_deref(), row["keptFocusedWindowId"].as_str(), "panel focus row {}", row["id"]);
+        assert_eq!(panel.window_instances, view.window_instances, "panel focus row {} must not touch the roster", row["id"]);
+    }
+}
+
+/// 🧰️ Window utility lookup resolves roster identities and never borrows a sibling's overlay.
+#[test]
+fn window_utility_uses_exact_instance_ownership() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    for case in fixture["utilityCases"].as_array().unwrap() {
+        let mut input = fixture["view"].clone();
+        for (source, target) in [("currentWindowId", "windowId"), ("focusedWindowId", "focusedWindowId"), ("utilities", "activeUtilityByWindowId"), ("windows", "windowInstances")] {
+            if let Some(value) = case.get(source) { input[target] = value.clone(); }
+        }
+        let view = Retiring::new(serde_json::from_value::<ViewModel>(input.clone()).unwrap());
+        let owned = Retiring::new(semio_framework_pack_json::from_json_str::<ViewModel>(&input.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        let actual = owned.window_utility(case["windowId"].as_str());
+        assert_eq!(actual, case["activeUtilityId"].as_str(), "{case}");
+        assert_eq!(actual, view.window_utility(case["windowId"].as_str()));
+    }
+}
+
+/// 🛟️ A section's window reads return both exact map aliases even when a request exits early.
+#[test]
+fn scoped_window_section_returns_its_original_map_aliases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let view = Retiring::new(serde_json::from_value::<ViewModel>(fixture["view"].clone()).unwrap());
+    let utilities = view.active_utility_by_window_id.original_root_identity().unwrap();
+    let trace = view.tool_run_trace_cursor_by_window_id.original_root_identity().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["windowId"].as_str().unwrap();
+        let read = || {
+            let projected = view.scope_window_instance(id)?;
+            assert_eq!(projected.active_utility_by_window_id.original_root_identity(), Some(utilities));
+            assert_eq!(projected.tool_run_trace_cursor_by_window_id.original_root_identity(), Some(trace));
+            assert_eq!(projected.window_id.as_deref(), Some(id));
+            assert_eq!(projected.focused_window_id, view.focused_window_id);
+            assert_eq!(projected.active_utility_id.as_deref(), case["activeUtilityId"].as_str());
+            if view.active_utility_by_window_id.get(id) == Some(&None) {
+                return Some(None);
+            }
+            Some(projected.tool_run_trace_cursor_by_window_id.get(id).map(|cursor| cursor.run))
+        };
+        assert_eq!(read(), (case["absent"] != true).then(|| case["traceRun"].as_u64()));
+        assert_eq!(view.active_utility_by_window_id.original_root_identity(), Some(utilities));
+        assert_eq!(view.tool_run_trace_cursor_by_window_id.original_root_identity(), Some(trace));
+        assert_eq!(view.window_id.as_deref(), Some("left"));
+    }
+}
+
+/// 🔎️ A slot's stored projection is recognised as current exactly when it equals the projection the host view would produce, for every window of the roster and for the panel, and for every single-field departure from it.
+#[test]
+fn projection_equality_agrees_with_the_projection_it_replaces() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let host = Retiring::new(serde_json::from_value::<ViewModel>(fixture["view"].clone()).unwrap());
+    let mut checked = 0;
+    for window in fixture["view"]["windowInstances"].as_array().unwrap() {
+        let id = window["id"].as_str().unwrap();
+        let projection = Retiring::new(host.for_window_instance(id).unwrap());
+        assert!(projection.is_window_projection_of(&host, id), "{id} equals its own projection");
+        assert!(!projection.is_window_projection_of(&host, "missing"), "an absent window has no projection");
+        for mutation in fixture["projectionMutations"].as_array().unwrap() {
+            let mut value = serde_json::to_value(&*projection).unwrap();
+            match &mutation["value"] {
+                serde_json::Value::Null => { value.as_object_mut().unwrap().remove(mutation["field"].as_str().unwrap()); }
+                replacement => { value[mutation["field"].as_str().unwrap()] = replacement.clone(); }
+            }
+            let slot = Retiring::new(serde_json::from_value::<ViewModel>(value).unwrap());
+            assert_eq!(slot.is_window_projection_of(&host, id), *slot == *projection, "window {id} mutation {mutation}");
+            checked += 1;
+        }
+    }
+    let panel = Retiring::new(host.for_panel());
+    assert!(panel.is_panel_projection_of(&host));
+    for mutation in fixture["projectionMutations"].as_array().unwrap() {
+        let mut value = serde_json::to_value(&*panel).unwrap();
+        match &mutation["value"] {
+            serde_json::Value::Null => { value.as_object_mut().unwrap().remove(mutation["field"].as_str().unwrap()); }
+            replacement => { value[mutation["field"].as_str().unwrap()] = replacement.clone(); }
+        }
+        let slot = Retiring::new(serde_json::from_value::<ViewModel>(value).unwrap());
+        assert_eq!(slot.is_panel_projection_of(&host), *slot == *panel, "panel mutation {mutation}");
+        checked += 1;
+    }
+    assert_eq!(checked, 5 * fixture["projectionMutations"].as_array().unwrap().len());
+}
+
+/// 🔗️ A view is recognised as already bound to a window exactly when it equals the window projection of itself: the shell-sent view is not, the projection is, and a foreign kind or a stale utility is not.
+#[test]
+fn a_projection_is_bound_to_its_window_and_nothing_else() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window-view-context/🔣️.json")).unwrap();
+    let host = Retiring::new(serde_json::from_value::<ViewModel>(fixture["view"].clone()).unwrap());
+    for window in fixture["view"]["windowInstances"].as_array().unwrap() {
+        let (id, kind) = (window["id"].as_str().unwrap(), window["windowKindId"].as_str().unwrap());
+        let bound = Retiring::new(host.for_window_instance(id).unwrap());
+        assert!(bound.is_bound_to(id, kind), "{id} is bound to itself");
+        assert!(!bound.is_bound_to(id, "foreign"), "{id} with a foreign kind");
+        assert!(!bound.is_bound_to("missing", kind), "an absent window");
+        let mut stale = serde_json::to_value(&*bound).unwrap();
+        stale["activeUtilityId"] = serde_json::json!("stale");
+        let stale = Retiring::new(serde_json::from_value::<ViewModel>(stale).unwrap());
+        assert!(!stale.is_bound_to(id, kind), "{id} with a stale utility");
+    }
+    assert!(!host.is_bound_to("left", "graph") || host.window_id.as_deref() == Some("left"));
+}

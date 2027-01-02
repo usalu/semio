@@ -10,6 +10,7 @@ import { nativeStorageUsedBytesV1,type NativeStorageStateV1 } from "../../../../
 import { nativeStorageSiblingHashV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
 import { bindNativeBackingIdentityV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/📋️plan/🟦️.ts";
 import { DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt } from "../🧾️receipt/🟦️.ts";
+import { persistentFundedRetirementPendingV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.ts";
 
 type CompilerRetirementPlacementV1=Readonly<{
  parent:Readonly<{directory:string}>;
@@ -49,5 +50,42 @@ export async function makeRoomForDarwinCompilerChildV1(workspace:string,parent:R
   await control.publish({resource:"compiler-child:retiring-obsolete",mode:"exclusive",elapsedMs:performance.now()-start});
   const reservation=await recoverNativeStorageReservationV1({...reservationOptions,id});
   await retireRepositoryCacheStoreFundedChildStorageV1(parent,reservation,control,control,"recoverable");
+ }finally{writer.release();}
+}
+
+/** 🪪️ Selects only the requested compiler child when its one original funded row agrees with the current parent. */
+export function selectPendingDarwinCompilerChildV1(input:Readonly<{placement:CompilerRetirementPlacementV1;parentIdentity:string;state:NativeStorageStateV1}>):string|undefined{
+ const {placement,parentIdentity,state}=input,{parent,child}=placement;
+ const rows=state.allocations.filter(row=>row.child?.directory===child.directory);
+ if(rows.length!==1)return;
+ const row=rows[0]!,held=row.child!;
+ const charge=nativeStorageFundedChildChargeV1({version:1,maximumPhysicalBytes:child.maximumPhysicalBytes,metadataBytes:receipt.metadataBytes});
+ if(row.kind!=="compiler-state"||row.owner!==receipt.owner||(row.phase!=="committed"&&row.phase!=="retiring")||row.bytes!==charge||
+    held.allocation!==row.id||bindNativeBackingIdentityV1(held.parentIdentity,parentIdentity)==="mismatch"||held.policySha256!==receipt.policySha256||
+    held.filesystemBytes!==child.filesystemBytes||held.maximumPhysicalBytes!==child.maximumPhysicalBytes||
+    nativeStorageSiblingHashV1(parent.directory,held.directory)===undefined)return;
+ return row.id;
+}
+
+/** 🔎️ Observes only the selected compiler child’s own unresolved retirement markers. */
+export function pendingDarwinCompilerChildRetirementV1(placement:CompilerRetirementPlacementV1):boolean{return persistentFundedRetirementPendingV1(placement.child.directory);}
+
+/** ♻️ Resumes only this placement's recorded retirement through the actual issued parent and recovered child charge. */
+export async function recoverPendingDarwinCompilerChildV1(workspace:string,parent:RepositoryCacheStoreV1,placement:CompilerRetirementPlacementV1,control:ResourceLeaseControl):Promise<boolean>{
+ requireRepositoryCacheStoreV1(parent,workspace,"darwinCompilerParent");
+ if(!persistentFundedRetirementPendingV1(placement.child.directory))return false;
+ const policy=readNativeStorageReservationPolicyV1(parent.storage,parent.control),port=parent.image.port;
+ const options={policy,port,control},find=async()=>selectPendingDarwinCompilerChildV1({placement,parentIdentity:parent.storage.backing.identity,state:await observeNativeStorageStateV1(options)});
+ const initial=await find();if(!initial)throw Error("Exact original pending compiler allocation required");
+ const resource=protocol.resourcePrefix+repositoryPartitionBaseDirectoryV1(workspace,protocol.partition),start=performance.now();
+ await control.publish({resource:"compiler-child:retirement-recovery-wait",mode:"exclusive",elapsedMs:0});
+ const writer=await acquireQueuedResourceLease({directory:policy.leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("hex"),control,signal:control.signal});
+ try{
+  if(!persistentFundedRetirementPendingV1(placement.child.directory))return false;
+  const id=await find();if(id!==initial)throw Error("Original pending compiler allocation changed");
+  const reservation=await recoverNativeStorageReservationV1({...options,id});
+  await control.publish({resource:"compiler-child:recovering-retirement",mode:"exclusive",elapsedMs:performance.now()-start});
+  await retireRepositoryCacheStoreFundedChildStorageV1(parent,reservation,control,control,"resume-only");
+  return true;
  }finally{writer.release();}
 }

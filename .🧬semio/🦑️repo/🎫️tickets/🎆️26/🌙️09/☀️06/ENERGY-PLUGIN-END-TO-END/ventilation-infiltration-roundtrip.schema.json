@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases",
+    "method",
+    "source",
+    "decoded",
+    "equalFields",
+    "lostFields",
+    "counterexample"
+  ],
+  "properties": {
+    "cases": {
+      "const": [
+        "650",
+        "950"
+      ]
+    },
+    "method": {
+      "const": "ScheduledAch"
+    },
+    "source": {
+      "$ref": "#/definitions/row"
+    },
+    "decoded": {
+      "$ref": "#/definitions/row"
+    },
+    "equalFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lostFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "counterexample": {
+      "type": "object",
+      "required": [
+        "schedule",
+        "volumeM3",
+        "deltaT",
+        "windMps",
+        "flowCoefficient",
+        "stackCoefficient",
+        "windCoefficient",
+        "shelter",
+        "exponent",
+        "nativeFlowM3s",
+        "energyPlusFlowM3s"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schedule": {
+          "type": "number"
+        },
+        "volumeM3": {
+          "type": "number"
+        },
+        "deltaT": {
+          "type": "number"
+        },
+        "windMps": {
+          "type": "number"
+        },
+        "flowCoefficient": {
+          "type": "number"
+        },
+        "stackCoefficient": {
+          "type": "number"
+        },
+        "windCoefficient": {
+          "type": "number"
+        },
+        "shelter": {
+          "type": "number"
+        },
+        "exponent": {
+          "type": "number"
+        },
+        "nativeFlowM3s": {
+          "type": "number"
+        },
+        "energyPlusFlowM3s": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "row": {
+      "type": "object",
+      "required": [
+        "designFlowAch",
+        "dischargeCoefficient",
+        "stackHeightM",
+        "coefficients"
+      ],
+      "properties": {
+        "designFlowAch": {
+          "type": "number"
+        },
+        "dischargeCoefficient": {
+          "type": "number"
+        },
+        "stackHeightM": {
+          "type": "number"
+        },
+        "coefficients": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

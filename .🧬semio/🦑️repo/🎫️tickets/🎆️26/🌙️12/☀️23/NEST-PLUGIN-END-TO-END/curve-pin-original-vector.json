@@ -1,0 +1,54 @@
+{
+  "payloadSize": 16,
+  "capacity": 12,
+  "pins": [
+    {
+      "part": 0,
+      "copy": 2,
+      "distance": 4
+    },
+    {
+      "part": 1,
+      "copy": 0,
+      "distance": 9
+    },
+    {
+      "part": 0,
+      "copy": 1,
+      "distance": 14
+    }
+  ],
+  "cuts": [
+    {
+      "taken": 0,
+      "remainingCopies": [
+        2,
+        0,
+        1
+      ]
+    },
+    {
+      "taken": 1,
+      "remainingCopies": [
+        0,
+        1
+      ]
+    },
+    {
+      "taken": 2,
+      "remainingCopies": [
+        1
+      ]
+    },
+    {
+      "taken": 3,
+      "remainingCopies": []
+    }
+  ],
+  "insufficient": [
+    "item",
+    "copy",
+    "depth",
+    "work"
+  ]
+}

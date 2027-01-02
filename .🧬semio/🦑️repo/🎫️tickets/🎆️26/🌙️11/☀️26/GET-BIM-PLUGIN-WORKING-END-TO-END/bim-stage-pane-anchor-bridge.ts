@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const ticket = import.meta.dirname, gen = join(ticket, "🗑️generated"), parent = join(gen, "schedule-outline-disabled-mount-custody"), out = join(gen, "bim-pane-anchor-bridge-stage");
+const sha = (x: string | Uint8Array) => Bun.SHA256.hash(x, "hex");
+const receipt = readFileSync(join(parent, "review.json"));
+assert.equal(sha(receipt), "6028fe97a13688cbf5edb1a961d01d1d4f5129d09a0577272aa79890f98f47c9");
+const row = JSON.parse(receipt.toString()).changes.find((r: {path:string}) => r.path.endsWith("window/🫧️transient/🦀️.rs"));
+assert.ok(row);
+let source = readFileSync(join(parent, row.after), "utf8");
+assert.equal(sha(source), row.after);
+function replace(a: string, b: string) { assert.equal(source.split(a).length, 2, a); source = source.replace(a, b); }
+replace("window_id:self.window_id.clone(),window_kind_id:self.window_kind_id,generation:self.generation,document_generation:self.document_generation,snapshot:", "window_id:self.window_id.clone(),window_kind_id:self.window_kind_id,generation:self.generation,document_generation:self.document_generation,pane_epoch:self.pane_epoch,snapshot:");
+replace("pub struct WindowTransientSnapshot {\n", "pub struct WindowTransientSnapshot {\n    pane_epoch: Option<NonZeroU64>,\n");
+replace("impl WindowTransientSnapshot {\n    pub fn document_generation", "impl WindowTransientSnapshot {\n    /// 🌱️ Returns the epoch captured with this operation's transient authority.\n    pub fn pane_epoch(&self) -> Option<NonZeroU64> { self.pane_epoch }\n\n    pub fn document_generation");
+replace("window_kind_id:O::WINDOW_KIND_ID,generation,document_generation,snapshot,mutation_issuer}", "window_kind_id:O::WINDOW_KIND_ID,generation,document_generation,pane_epoch:partition.pane_epoch.captured(),snapshot,mutation_issuer}");
+replace("generation: partition.store.generation_now(), document_generation, snapshot,mutation_issuer", "generation: partition.store.generation_now(), document_generation, pane_epoch: partition.pane_epoch.captured(), snapshot,mutation_issuer");
+replace("document_generation:authority.snapshot.document_generation,snapshot,mutation_issuer:", "document_generation:authority.snapshot.document_generation,pane_epoch:authority.pane_epoch,snapshot,mutation_issuer:");
+mkdirSync(out, {recursive:true});
+const after = sha(source);
+writeFileSync(join(out, after), source);
+const review = JSON.stringify({schema:"semio.bim.source-layer-review/v1",changes:[{path:row.path,before:row.after,after,source:"object",stage:row.stage}],parent:sha(receipt)}, null, 2)+"\n";
+writeFileSync(join(out, "review.json"), review);
+console.log(JSON.stringify({reviewSha256:sha(review),after}));

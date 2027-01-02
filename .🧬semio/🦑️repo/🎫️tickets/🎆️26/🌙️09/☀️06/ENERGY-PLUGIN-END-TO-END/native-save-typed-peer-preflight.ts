@@ -1,0 +1,7 @@
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {build} from "./native-save-typed-peer-stage";
+import {createRustSourceAnalysisV1,readRustSourceClosureV1,rustSourceCountsV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
+const root=resolve("."),dir=resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange"),entry=resolve(dir,"🦀️.rs"),manifestDirectory=resolve(dir,"📦️packages/🦀️rust");
+const overlay=new Map([...build()].map(([p,v])=>[resolve(root,p),Buffer.from(v.after)]));const cfg=["target_arch=aarch64","target_os=macos","target_family=unix","target_vendor=apple","unix","target_pointer_width=64","target_endian=little","panic=abort",..."8 16 32 64 ptr".split(" ").map(x=>"target_has_atomic="+x)];
+for(const test of [false,true]){const inputs=await readRustSourceClosureV1([entry],root,test?[...cfg,"test","debug_assertions"]:cfg,async path=>{if(overlay.has(path))return overlay.get(path)!;try{return await readFile(path)}catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return null;throw e}}, {manifestDirectory,generated(){},compilerGenerated(){}},createRustSourceAnalysisV1(),false);const counts=rustSourceCountsV1(inputs),ok=counts.files<=32&&counts.bytes<=262144&&counts.lines<=4000;console.log(JSON.stringify({test,counts,ok}));if(!ok)process.exitCode=1;}

@@ -1,0 +1,8 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+const base="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/";
+const fixture=JSON.parse(readFileSync(base+"save-owner.fixture.json","utf8"));const schema=JSON.parse(readFileSync(base+"save-owner.schema.json","utf8"));
+test("Save owner identity agrees with independent SQLite comparison",()=>{expect(new Ajv().validate(schema,fixture)).toBe(true);const db=new Database(":memory:");for(const c of fixture.cases){const o=fixture.owner;const row=db.query("select ((?1=?2 and ?3=?4 and ?5=?6) or ?11) and ?1=?2 and ?7 is ?8 and ?9 is ?10 as current").get(o.plugin,c.plugin,o.app,c.app,o.instance,c.instance,o.package,c.package,o.component,c.component,Number(c.backgroundOriginal)) as {current:number};expect(Boolean(row.current)).toBe(c.current)}db.close()});
+test("native completion captures original owner and cancellation state",async()=>{const s=readFileSync(base+"💾️save.rs","utf8");expect(s).toContain("owner: task.owner.clone(), owner_current: mounted && unchanged, cancel_requested: task.cancel.is_cancelled_now(), outcome");expect(s).toContain("save_completion_keeps_its_original_owner_when_the_active_app_changes");const Parser=(await import("web-tree-sitter")).default;await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm").replace(/^file:\/\//,"")));const tree=parser.parse(s);expect(tree.rootNode.hasError()).toBe(false);tree.delete();parser.delete()});

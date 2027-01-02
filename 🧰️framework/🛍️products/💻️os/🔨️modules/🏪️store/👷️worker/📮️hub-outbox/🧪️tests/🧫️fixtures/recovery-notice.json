@@ -1,0 +1,10 @@
+{
+  "first": "a",
+  "afterRecovery": "b",
+  "duringNotice": "c",
+  "expected": [
+    "a",
+    "b",
+    "c"
+  ]
+}

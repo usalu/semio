@@ -33,6 +33,27 @@ pub struct ParallelRuntime {
 }
 
 impl ParallelRuntime {
+    /// 🎫 Captures a route for testkit; production refuses until close authority is issued.
+    pub fn reserve_exact_shard_close(&self, actor: ActorId, close_generation: u64) -> Option<(semio_framework_actor::activation::ActorShardKey, semio_plugin_host::shard::ExactCloseReservation)> {
+        if self.kernel.original_actor_close_readiness(actor) != semio_framework_actor::OriginalActorCloseReadiness::Ready { return None; }
+        let key = self.kernel.transport_key(actor)?;
+        let shard = self.shards.get(key.shard.0 as usize)?;
+        let reservation = shard.reserve_exact_close(key.actor, key.registration.get(), close_generation)?;
+        Some((key, reservation))
+    }
+
+    /// 🧭 Checks the original executor owner and route without granting actor authority.
+    pub fn owns_exact_shard_close(&self, key: semio_framework_actor::activation::ActorShardKey, generation: u64, attempt: &semio_plugin_host::shard::executor::ExactCloseAttempt) -> bool {
+        self.shards.get(key.shard.0 as usize).is_some_and(|shard| attempt.belongs_to(shard, key.actor, key.registration.get(), generation))
+    }
+
+    /// 📦 Keeps a refused exact close frame with its original reserved shard.
+    pub fn prepare_exact_shard_close(&self, key: semio_framework_actor::activation::ActorShardKey, reservation: semio_plugin_host::shard::ExactCloseReservation, frame: Vec<u8>) -> Result<semio_plugin_host::shard::executor::ExactCloseAttempt, (semio_plugin_host::shard::ExactCloseReservation, Vec<u8>)> {
+        if key.actor != reservation.actor() || key.registration.get() != reservation.registration() { return Err((reservation, frame)); }
+        let Some(shard) = self.shards.get(key.shard.0 as usize) else { return Err((reservation, frame)) };
+        shard.prepare_exact_close(reservation, frame)
+    }
+
     /// ▶️ Builds `shard_count.max(1)` [`ShardExecutor`]s sharing the CALLER'S OWN `pool`, and one
     /// [`Kernel`]. No threads are spawned by this constructor — every `ShardExecutor` is
     /// pool-scheduled, only actually running a job once its first `ShardFrame` arrives via

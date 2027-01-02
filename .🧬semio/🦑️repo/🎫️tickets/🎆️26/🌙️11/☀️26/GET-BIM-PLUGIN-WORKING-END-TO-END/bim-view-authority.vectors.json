@@ -1,0 +1,173 @@
+{
+  "schema": "semio.bim.ordered-view-authority/v1",
+  "cases": [
+    {
+      "name": "primary-none",
+      "owner": "primary",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "name": "primary-opening",
+      "owner": "primary",
+      "change": "opening",
+      "accepted": false
+    },
+    {
+      "name": "primary-client",
+      "owner": "primary",
+      "change": "client",
+      "accepted": false
+    },
+    {
+      "name": "primary-scope",
+      "owner": "primary",
+      "change": "scope",
+      "accepted": false
+    },
+    {
+      "name": "primary-worker",
+      "owner": "primary",
+      "change": "worker",
+      "accepted": false
+    },
+    {
+      "name": "primary-session",
+      "owner": "primary",
+      "change": "session",
+      "accepted": false
+    },
+    {
+      "name": "primary-plugin",
+      "owner": "primary",
+      "change": "plugin",
+      "accepted": false
+    },
+    {
+      "name": "primary-resolver",
+      "owner": "primary",
+      "change": "resolver",
+      "accepted": false
+    },
+    {
+      "name": "primary-busy",
+      "owner": "primary",
+      "change": "busy",
+      "accepted": false
+    },
+    {
+      "name": "primary-pending",
+      "owner": "primary",
+      "change": "pending",
+      "accepted": false
+    },
+    {
+      "name": "primary-cancel",
+      "owner": "primary",
+      "change": "cancel",
+      "accepted": false
+    },
+    {
+      "name": "primary-view",
+      "owner": "primary",
+      "change": "view",
+      "accepted": false
+    },
+    {
+      "name": "spawned-none",
+      "owner": "spawned",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "name": "spawned-opening",
+      "owner": "spawned",
+      "change": "opening",
+      "accepted": false
+    },
+    {
+      "name": "spawned-client",
+      "owner": "spawned",
+      "change": "client",
+      "accepted": false
+    },
+    {
+      "name": "spawned-scope",
+      "owner": "spawned",
+      "change": "scope",
+      "accepted": false
+    },
+    {
+      "name": "spawned-worker",
+      "owner": "spawned",
+      "change": "worker",
+      "accepted": false
+    },
+    {
+      "name": "spawned-session",
+      "owner": "spawned",
+      "change": "session",
+      "accepted": false
+    },
+    {
+      "name": "spawned-plugin",
+      "owner": "spawned",
+      "change": "plugin",
+      "accepted": false
+    },
+    {
+      "name": "spawned-resolver",
+      "owner": "spawned",
+      "change": "resolver",
+      "accepted": false
+    },
+    {
+      "name": "spawned-busy",
+      "owner": "spawned",
+      "change": "busy",
+      "accepted": false
+    },
+    {
+      "name": "spawned-pending",
+      "owner": "spawned",
+      "change": "pending",
+      "accepted": false
+    },
+    {
+      "name": "spawned-cancel",
+      "owner": "spawned",
+      "change": "cancel",
+      "accepted": false
+    },
+    {
+      "name": "spawned-view",
+      "owner": "spawned",
+      "change": "view",
+      "accepted": false
+    },
+    {
+      "name": "spawned-binding",
+      "owner": "spawned",
+      "change": "binding",
+      "accepted": false
+    },
+    {
+      "name": "spawned-workspace",
+      "owner": "spawned",
+      "change": "workspace",
+      "accepted": false
+    },
+    {
+      "name": "primary-scope-in-place",
+      "owner": "primary",
+      "change": "scope-in-place",
+      "accepted": false
+    },
+    {
+      "name": "spawned-scope-in-place",
+      "owner": "spawned",
+      "change": "scope-in-place",
+      "accepted": false
+    }
+  ]
+}

@@ -174,10 +174,20 @@ fn original_step_syntax_keeps_coordinates_and_physical_fault_bytes() {
             prefix.to_owned()
         };
         let source = format!("{header}{}{end}", row["body"].as_str().unwrap());
+        if let Some(token) = row["cancelAt"].as_str() {
+            let offset = source.find(token).unwrap();
+            let cancelled = parse_ifc4x3_step_controlled(&source, &mut |event| event.phase != "decimal-values" || event.completed != offset).unwrap_err();
+            assert_eq!(cancelled.code, "io.cancelled");
+            assert_eq!(cancelled.offset, offset);
+        }
         if let Some(code) = row["fault"]["code"].as_str() {
             let error = parse_ifc4x3_step(&source).unwrap_err();
             assert_eq!(error.code, code, "{}", row["id"]);
-            assert_eq!(error.offset, source.find(row["fault"]["token"].as_str().unwrap()).unwrap(), "{}", row["id"]);
+            let offset = source.find(row["fault"]["token"].as_str().unwrap()).unwrap();
+            assert_eq!(error.offset, offset, "{}", row["id"]);
+            if matches!(code, "step.header" | "step.syntax") {
+                assert!(error.message.contains(&format!(" at {offset},")), "{}", error.message);
+            }
         } else {
             let graph = parse_ifc4x3_step(&source).unwrap();
             let generic = part21::parse_part21(&source).unwrap();

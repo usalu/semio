@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join,resolve } from "node:path";
+import { parsePatch,applyPatch } from "diff";
+import { Matrix4,Vector3 } from "three";
+import Parser from "web-tree-sitter";
+const ticket=import.meta.dirname,generated=join(ticket,"🗑️generated"),stage=join(generated,"bim-ifc-beam-body-patch"),sha=(b:Uint8Array|string)=>Bun.SHA256.hash(b,"hex");
+const d=await readFile(join(stage,"patch-stage.json"));assert.equal(sha(d),"b6ecfa4082caa4f1c59d41864d248717ec9f34bdfb6648d641d8b297b62680f0");const descriptor=JSON.parse(d.toString());assert.equal(descriptor.baseReviewSha256,"eccf13afcf658c51e65871204dd3596d0088cc80241372a247bc94f4fdfb8dbf");
+const patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),descriptor.patchSha256);const sections=parsePatch(patch.toString());assert.equal(sections.length,2);
+const elements=await readFile(join(generated,"bim-ifc-world-placement-stage",descriptor.files[0].pre)),notes0=await readFile(join(generated,"bim-ifc-world-placement-stage","95f5cae4e616b4ea10cf8a5528b19c097166db74958c20b6e3799db52595a86d"));
+const wall=await readFile(join(generated,"bim-ifc-wall-body-patch","input.patch")),notes1=applyPatch(notes0.toString(),parsePatch(wall.toString())[1]);assert.equal(typeof notes1,"string");
+const inputs=[elements.toString(),notes1 as string];await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));
+const outputs=inputs.map((input,n)=>{assert.equal(sha(input),descriptor.files[n].pre);const out=applyPatch(input,sections[n]);assert.equal(typeof out,"string");assert.equal(sha(out as string),descriptor.files[n].post);const tree=parser.parse(out as string);assert.ok(tree&&!tree.rootNode.hasError(),"Rust syntax");return out as string});
+const [source,notes]=outputs,beam=source.split("fn beam(i:")[1]!.split("fn space(i:")[0]!;
+for(const token of ["fn rectangular_beam_frame(","solid.vector(body.direction)","body.profile_frame.transformed_by(&solid)","direction[2].abs() > 1e-9","Profile::Rectangle { width: lateral, depth: vertical }"])assert.ok(source.includes(token),token);
+for(const token of ["from_json_str::<Beam>","i.checked_in_building(","rectangular_beam_frame(&to_building, &body)","unsupported-beam-body","let adjusted = BeamType"])assert.ok(beam.includes(token),token);
+assert.ok(notes.includes("unsupported-beam-body"));
+const fixture=await readFile(join(ticket,"ifc-horizontal-beam.ifc"));assert.equal(sha(fixture),"74ee7326ce28f296c22dcbecdcfd2af70b359e3f88dbcf5f7b34f12d283aaca3");
+const solid=new Matrix4().makeBasis(new Vector3(0,0,1),new Vector3(0,-1,0),new Vector3(1,0,0)).setPosition(.5,-.25,0);
+const frame=new Matrix4().makeTranslation(-4,2,0).multiply(solid).multiply(new Matrix4().makeTranslation(-.2,.1,0));
+const centre=new Vector3().setFromMatrixPosition(frame),axis=new Vector3(0,0,1).transformDirection(frame),end=centre.clone().addScaledVector(axis,2.4);
+const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-9,JSON.stringify({a,b}));
+near(centre.x,-3.5);near(centre.y,1.65);near(centre.z,-.2);near(end.x,-1.1);near(end.y,1.65);near(centre.z+.6/2,.1);
+const corners=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[0,2.4].map(z=>new Vector3(a*.6/2,b*.25/2,z).applyMatrix4(frame))));
+for(const [axisName,low,high] of [["x",-3.5,-1.1],["y",1.525,1.775],["z",-.5,.1]] as const){const xs=corners.map(v=>v[axisName]);near(Math.min(...xs),low);near(Math.max(...xs),high);}
+console.log("Pinned beam patch, Rust parses and IFC solid frame match independent three.js geometry");

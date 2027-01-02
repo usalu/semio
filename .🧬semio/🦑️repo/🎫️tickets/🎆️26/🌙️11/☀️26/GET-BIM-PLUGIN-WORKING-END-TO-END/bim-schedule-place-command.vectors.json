@@ -1,0 +1,67 @@
+{
+  "schema": "semio.bim.prepare-schedule-place/v1",
+  "action": "prepareSchedulePlace",
+  "keyword": "prepare-schedule-place",
+  "publication": [
+    "HostOnly"
+  ],
+  "properties": {
+    "window": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "format": "uint64-decimal"
+    }
+  },
+  "additionalProperties": false,
+  "cases": [
+    {
+      "window": "sheet-a",
+      "generation": "1",
+      "accepted": true
+    },
+    {
+      "window": "sheet-a",
+      "generation": "18446744073709551615",
+      "accepted": true
+    },
+    {
+      "window": "sheet-a",
+      "generation": "18446744073709551616",
+      "accepted": false
+    },
+    {
+      "window": "sheet-a",
+      "generation": "0",
+      "accepted": false
+    },
+    {
+      "window": "sheet-a",
+      "generation": "01",
+      "accepted": false
+    },
+    {
+      "window": "sheet-a",
+      "generation": "-1",
+      "accepted": false
+    },
+    {
+      "window": "sheet-a",
+      "generation": "2e3",
+      "accepted": false
+    },
+    {
+      "window": "sheet-a",
+      "generation": 1,
+      "accepted": false
+    },
+    {
+      "window": "",
+      "generation": "7",
+      "accepted": false
+    }
+  ]
+}

@@ -32,3 +32,24 @@ Both sides test with a script that imports nothing. Then both sums could agree. 
 **A alone does not bring back the seven:** they receive no files, and their agent is gone. It protects every Mac whose sync is switched off later.
 
 **A second effect of the same fault (read, not tried):** an agent is meant to outlive a restart of the sync service. By this comparison the service ends it instead. So a restart of the service on a switched-off Mac would also cost it its agent.
+
+# 🔨 Can a Mac with its sync off still carry jobs? (added 2 January, 02:47)
+
+## By design: yes, with one condition
+- **Read:** the agent is kept away on purpose while the sync is off. The stated reason: "the checkout may be stale". The jobs themselves are not named as a reason.
+- **Measured:** g1-m17 has its sync off and its agent runs. On 31 December the hub's scheduler let 43 jobs through to it, one by one. How they ended is not in that log; remote-exec should know.
+- **Measured:** g1-m21's agent ran from 22:31 to 00:46 with the sync off and said that it serves. Whether it carried a job in that time is not known.
+- **The condition (inferred):** the agent's own code comes from the checkout. An old agent must still understand the hub's scheduler. So it has to run from a text proven on that Mac, and has to be refused when the scheduler's contract has changed. A sign for that exists already (`serving.json`).
+- **Besides:** g1-m17 is closed for jobs at the hub until 3 January, 18:18 UTC. Such marks have to be opened one by one, or an agent alone brings nothing.
+
+## For the six: what is needed
+1. The sync program with the care role, and as its second half: carrying jobs while the sync is off.
+2. That program on the Mac, over `adopt`. This restarts the sync service.
+3. Shown before: with the sync off, a restart neither sends, nor sets aside, nor replaces anything.
+
+**Shortest honest time: not today.** Point 1 is not built, and the first Mac with a new program is g1-m14 this afternoon.
+
+## g1-m21 alone
+- **No small, tried way exists this morning.** No order starts an agent there, and no order writes a file there.
+- **Read:** the service reads the list of its roles from a file in the checkout when it starts. One changed word there and a restart would bring the agent back. Nothing today can bring that word there, and both steps are untried. Not recommended.
+- **Proposal: g1-m21 becomes the first Mac for the care role, with its sync still off.** It has no agent to lose, 175 GiB free, and its texts were secured at 22:41. It would test exactly the case that matters. It need not wait for g1-m01, because with its sync off it sends nothing.

@@ -1,0 +1,39 @@
+{
+  "methods": [
+    {
+      "value": "ScheduledAch",
+      "ordinal": 0,
+      "tag": "scheduled-ach"
+    },
+    {
+      "value": "PerExteriorArea",
+      "ordinal": 1,
+      "tag": "per-exterior-area"
+    },
+    {
+      "value": "EffectiveLeakageArea",
+      "ordinal": 2,
+      "tag": "effective-leakage-area"
+    },
+    {
+      "value": "WindAndStack",
+      "ordinal": 3,
+      "tag": "wind-and-stack"
+    },
+    {
+      "value": "PerExteriorWallArea",
+      "ordinal": 4,
+      "tag": "per-exterior-wall-area"
+    }
+  ],
+  "sharedMagnitude": 0.00018,
+  "booleans": [
+    false,
+    true
+  ],
+  "invalidBoolean": 2,
+  "label": {
+    "en": "Per exterior wall area",
+    "de": "Pro Außenwandfläche"
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "case": "guest open rejected",
+    "cancelAtOpen": false,
+    "reported": "guest",
+    "retired": []
+  },
+  {
+    "case": "cancellation wins during a failed open",
+    "cancelAtOpen": true,
+    "reported": "cancelled",
+    "retired": []
+  }
+]

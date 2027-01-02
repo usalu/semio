@@ -1,0 +1,59 @@
+[
+  {
+    "id": "canonical",
+    "schema": "energy.model",
+    "building": false,
+    "omit": [],
+    "valid": true
+  },
+  {
+    "id": "foreign schema",
+    "schema": "energy.model.example",
+    "building": false,
+    "omit": [],
+    "valid": false,
+    "notice": "energy.import.not-energy-json"
+  },
+  {
+    "id": "foreign envelope with building group",
+    "schema": "energy.model.example",
+    "building": true,
+    "omit": [],
+    "valid": false,
+    "notice": "energy.import.not-energy-json"
+  },
+  {
+    "id": "canonical envelope with foreign building group",
+    "schema": "energy.model",
+    "building": true,
+    "omit": [],
+    "valid": false
+  },
+  {
+    "id": "missing portable weather header",
+    "schema": "energy.model",
+    "building": false,
+    "omit": [
+      "portableWeather"
+    ],
+    "valid": false
+  },
+  {
+    "id": "missing weather link header",
+    "schema": "energy.model",
+    "building": false,
+    "omit": [
+      "weatherLink"
+    ],
+    "valid": false
+  },
+  {
+    "id": "missing reference header",
+    "schema": "energy.model",
+    "building": false,
+    "omit": [
+      "referencedModel"
+    ],
+    "valid": false
+  }
+]

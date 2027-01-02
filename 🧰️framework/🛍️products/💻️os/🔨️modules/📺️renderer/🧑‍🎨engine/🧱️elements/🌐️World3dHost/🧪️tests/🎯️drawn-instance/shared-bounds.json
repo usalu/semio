@@ -1,0 +1,6 @@
+{
+  "positions": [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0],
+  "indices": [0, 1, 2, 0, 2, 3],
+  "copies": 24,
+  "expectedProjectionReads": 12
+}

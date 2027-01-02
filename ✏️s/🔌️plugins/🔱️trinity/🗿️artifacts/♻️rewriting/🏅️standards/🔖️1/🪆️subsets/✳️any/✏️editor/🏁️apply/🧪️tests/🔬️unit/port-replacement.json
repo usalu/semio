@@ -1,0 +1,12 @@
+{
+  "retained": "out",
+  "added": "spare",
+  "beforeKind": "signal",
+  "afterKind": "protocol",
+  "integerLexeme": "9007199254740993",
+  "bytePayload": [
+    0,
+    255,
+    42
+  ]
+}

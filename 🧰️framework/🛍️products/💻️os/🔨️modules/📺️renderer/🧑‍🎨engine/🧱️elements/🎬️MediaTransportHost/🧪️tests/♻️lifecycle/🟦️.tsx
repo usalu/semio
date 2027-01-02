@@ -279,6 +279,29 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(view.container.querySelector("progress")).toBeNull();
     });
 
+    it("restores keyboard focus through cancellation, retry and a fresh completed preview", async () => {
+      vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+      vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:media-retry");
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      const port = makePort();
+      let releasePoll: ((value: ReturnType<typeof status>) => void) | null = null;
+      port.pollMediaExport.mockResolvedValueOnce(status("running", 1n));
+      port.pollMediaExport.mockImplementationOnce(() => new Promise((resolve) => { releasePoll = resolve; }));
+      const view = mount(port);
+      await waitFor(() => expect(releasePoll).not.toBeNull());
+      const cancel = view.getByRole("button", { name: "Cancel" });
+      cancel.focus();
+      fireEvent.click(cancel);
+      expect(view.queryByRole("button", { name: "Retry" })).toBeNull();
+      await React.act(async () => { releasePoll!(status("running", 1n)); });
+      await waitFor(() => expect(view.getByRole("button", { name: "Retry" })).toBe(document.activeElement));
+      expect(port.cancelMediaExport).toHaveBeenCalledExactlyOnceWith(fixture.identity.instanceId, handle);
+      fireEvent.click(view.getByRole("button", { name: "Retry" }));
+      await waitFor(() => expect(view.getByRole("button", { name: "Play" })).toBe(document.activeElement));
+      expect(port.submitMediaExport).toHaveBeenCalledTimes(2);
+    });
+
     it("refuses a stale app/controller owner before any export bytes are requested", async () => {
       const port = makePort();
       const invalid = { ...props(), resource: { ...props().resource, appInstanceId: fixture.identity.instanceId + 1 } };

@@ -1,5 +1,5 @@
-"""🧺 Takes the result of each finished piece of play into one table and frees the hub's disk: notes size, size after gzip, sum, machine, seconds and counters, then removes the .wasm and the log copy from the output folder and leaves `measured.json` there. The file comes again from the cache whenever it is needed; the job's own output stays with remote-exec's logs. Touches only folders `<job>-out` of pieces named in the pieces file. Usage: python3 -I harvest.py <pieces.jsonl> <folder of the pool> <table.jsonl> [--minutes=600] [--once]"""
-import hashlib, json, os, re, sys, time, zlib
+"""🧺 Takes the result of each finished piece of play into one table and frees the hub's disk: notes size, size after gzip, sum, machine, seconds and counters, then keeps the .wasm only compressed (`.wasm.gz`, read back before the plain one goes), removes the log copy and leaves `measured.json` there. The cache drops the parts of this source, so the file at home is the one that lasts. Touches only folders `<job>-out` of pieces named in the pieces file. Usage: python3 -I harvest.py <pieces.jsonl> <folder of the pool> <table.jsonl> [--minutes=600] [--once]"""
+import gzip, hashlib, json, os, re, sys, time, zlib
 
 pieces, pool, table = [word for word in sys.argv[1:] if not word.startswith("--")]
 minutes = float(next((word[10:] for word in sys.argv if word.startswith("--minutes=")), 600))
@@ -14,7 +14,7 @@ def measure(path):
 
 end = time.time() + 60 * minutes
 while time.time() < end:
-    known = {piece["id"]: piece["packages"] for piece in rows(pieces)}
+    known = {piece["id"]: piece["packages"] for piece in rows(pieces) if piece["id"].startswith("play-")}
     noted = {row["job"] for row in rows(table)}
     for row in rows(os.path.join(pool, "pool-taken.jsonl")):
         piece = re.sub(r"-r\d+$", "", row["id"])
@@ -36,8 +36,15 @@ while time.time() < end:
             json.dump(line, open(os.path.join(out, "measured.json"), "w", encoding="utf8"), ensure_ascii=False)
             for base, _, names in os.walk(out):
                 for name in names:
+                    path = os.path.join(base, name)
+                    if name.endswith(".wasm"):
+                        with open(path, "rb") as source, gzip.GzipFile(path + ".gz", "wb", 6, mtime=0) as packed:
+                            packed.write(source.read())
+                        kept = hashlib.sha256(gzip.open(path + ".gz").read()).hexdigest()
+                        if kept != next(one["sha256"] for one in files if one["file"] == name):
+                            sys.exit(f"{path}.gz does not hold the same bytes; the plain file stays")
                     if name.endswith(".wasm") or name == "cargo.log":
-                        os.remove(os.path.join(base, name))
+                        os.remove(path)
         print(time.strftime("%T"), piece, row["by"], "exit", row["exit"], result.get("seconds"), "s", *[f"{one['file'][:50]} {one['bytes'] / 1e6:.1f} MB, gzip {one['gzip'] / 1e6:.1f}" for one in files if one["file"].endswith(".wasm")], file=sys.stderr, flush=True)
     if "--once" in sys.argv:
         break

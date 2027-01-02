@@ -1,0 +1,26 @@
+[
+  {
+    "action": true,
+    "control": true,
+    "pending": true,
+    "ok": true
+  },
+  {
+    "action": false,
+    "control": true,
+    "pending": true,
+    "ok": false
+  },
+  {
+    "action": true,
+    "control": false,
+    "pending": true,
+    "ok": false
+  },
+  {
+    "action": true,
+    "control": true,
+    "pending": false,
+    "ok": false
+  }
+]

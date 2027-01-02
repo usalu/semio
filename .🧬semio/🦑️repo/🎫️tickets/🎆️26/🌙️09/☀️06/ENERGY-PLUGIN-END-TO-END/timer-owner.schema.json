@@ -1,0 +1,34 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "capacity": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "queued": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "admitted": {
+        "type": "boolean"
+      },
+      "released": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "capacity",
+      "queued",
+      "admitted",
+      "released",
+      "accepted"
+    ],
+    "additionalProperties": false
+  }
+}

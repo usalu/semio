@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "missing-link",
+      "link": "missing",
+      "captured": false,
+      "resolve": "unused",
+      "success": false,
+      "code": "energy.weather.required",
+      "ownerReturned": true
+    },
+    {
+      "name": "wrong-dialect",
+      "link": "invalid",
+      "captured": false,
+      "resolve": "unused",
+      "success": false,
+      "code": "energy.weather.dialect",
+      "ownerReturned": true
+    },
+    {
+      "name": "linked-failure",
+      "link": "linked",
+      "captured": false,
+      "resolve": "failure",
+      "success": false,
+      "code": "host.failure",
+      "ownerReturned": true
+    },
+    {
+      "name": "linked-success",
+      "link": "linked",
+      "captured": false,
+      "resolve": "success",
+      "success": true,
+      "prepared": "linked",
+      "ownerReturned": false
+    },
+    {
+      "name": "captured",
+      "link": "linked",
+      "captured": true,
+      "resolve": "unused",
+      "success": true,
+      "prepared": "captured",
+      "ownerReturned": false
+    },
+    {
+      "name": "built-in",
+      "link": "built-in",
+      "captured": false,
+      "resolve": "unused",
+      "success": true,
+      "prepared": "built-in",
+      "ownerReturned": false
+    }
+  ]
+}

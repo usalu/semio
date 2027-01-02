@@ -1,0 +1,34 @@
+{
+  "pageBytes": 3,
+  "lookupWork": 5,
+  "cases": [
+    {
+      "name": "short-exponent",
+      "prefix": "-1.234567890123456",
+      "digit": "0",
+      "repeat": 0,
+      "suffix": "e-107"
+    },
+    {
+      "name": "long-sticky-fraction",
+      "prefix": "1.",
+      "digit": "2",
+      "repeat": 1210,
+      "suffix": "3e-5"
+    },
+    {
+      "name": "leading-zero-history",
+      "prefix": "0.",
+      "digit": "0",
+      "repeat": 1210,
+      "suffix": "123456789e+50"
+    },
+    {
+      "name": "integer-boundary",
+      "prefix": "18446744073709551616",
+      "digit": "0",
+      "repeat": 0,
+      "suffix": ""
+    }
+  ]
+}

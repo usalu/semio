@@ -4,25 +4,59 @@ import Ajv from "ajv";
 import cases from "./ifc-pages-stage-journal-cases.json";
 import schema from "./ifc-pages-stage-journal-cases.schema.json";
 import {createHash} from "node:crypto";
-import {cp,mkdir,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
+import {mkdir,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {preparePagesJournal,resumePagesJournal} from "./ifc-pages-stage-journal.ts";
 import {readPinnedStandaloneIfcSite} from "./ifc-pinned-standalone-site.ts";
 
-const generated=resolve(import.meta.dirname,"🗑️generated"),prior=resolve(generated,"r369-auth"),next=resolve(generated,"r370-auth");
-const priorPin="8b3ae78d4953dd5db45c30b3dbb63dde03b94cb3a89ca131b907ed0b4b7890d8";
-const nextPin="8a337375adb78fc2734d38d20a9ae6bf6e262454f2f0f6905248c9354c45b62a";
-const [partial,switched]=cases.recoveries;
-const phasePin=(name:string)=>name==="prior"?priorPin:nextPin;
-const digest=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+const generated = resolve(import.meta.dirname,"🗑️generated");
+const [partial,switched] = cases.recoveries;
+const phasePin = (name:string) => name === "prior" ? priorPin : nextPin;
+const digest = (bytes:Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
+
+function authoredRelease({ id, chunk, app, wall }: (typeof cases.releases)[number]) {
+  const sources = new Map<string,string>([
+    [".nojekyll",""], ["404.html","<p>Journal fixture</p>"], ["CNAME","ifc.semio-tech.com\n"],
+    ["app.js",app], ["edition-worker.js",`import "./${chunk}";\n`], [chunk,`export const release = "${id}";\n`],
+    ["loader.js",'navigator.serviceWorker.register("./offline.js");\n'], ["wall.ifc",wall],
+  ]);
+  const worker = createHash("sha256");
+  for (const path of [chunk,"edition-worker.js"].sort()) worker.update(path).update(new Uint8Array([0])).update(sources.get(path)!);
+  const workerVersion = worker.digest("hex").slice(0,16);
+  const short = (path:string) => digest(sources.get(path)!).slice(0,16);
+  sources.set("index.html",`<!doctype html><html data-ifc-worker-version="${workerVersion}" data-ifc-sample-version="${short("wall.ifc")}"><script type="module" src="./loader.js?v=${short("loader.js")}"></script></html>\n`);
+  const versions = new Map([["app.js",short("app.js")],["loader.js",short("loader.js")],["wall.ifc",short("wall.ifc")],["edition-worker.js",workerVersion]]);
+  const rows = [...sources].filter(([path]) => path === "index.html" || path === "wall.ifc" || path.endsWith(".js"))
+    .map(([path,body]) => ({ path, sha256:digest(body), bytes:Buffer.byteLength(body), version:versions.get(path) }))
+    .sort((a,b) => a.path < b.path ? -1 : 1);
+  const roster = JSON.stringify(rows);
+  sources.set("offline.js",`const IFC_OFFLINE_ASSETS=${roster};\nconst IFC_OFFLINE_VERSION="${digest(roster)}";\n`);
+  const assets = new Map([...sources].map(([path,body]) => [path,Buffer.from(body)] as const));
+  const manifest = JSON.stringify({ version:1, build:"ifc-proof-of-concept", files:[...assets]
+    .map(([path,body]) => ({ path, bytes:body.length, sha256:digest(body) })) }) + "\n";
+  return { assets, manifest, pin:digest(manifest) };
+}
+
+const prior = authoredRelease(cases.releases[0]!);
+const next = authoredRelease(cases.releases[1]!);
+const { pin:priorPin } = prior, { pin:nextPin } = next;
+
+async function keepRelease(root:string, release:ReturnType<typeof authoredRelease>) {
+  await mkdir(root);
+  for (const [path,body] of release.assets) await writeFile(join(root,path),body);
+  await writeFile(join(root,".ifc-poc.json"),release.manifest);
+}
+
 async function virtual(test:(scope:Awaited<ReturnType<typeof preparePagesJournal>>)=>Promise<void>){
+ await mkdir(generated,{recursive:true});
  const base=await mkdtemp(join(generated,"stage-journal-"));
  try{
-  const checkout=join(base,"pages");
-  await cp(prior,checkout,{recursive:true});
+  const checkout=join(base,"pages"),candidate=join(base,"next-site");
+  await keepRelease(checkout,prior);
+  await keepRelease(candidate,next);
   await mkdir(join(checkout,".git"));
   await writeFile(join(checkout,"README.md"),"user-owned");
-  await test(await preparePagesJournal({checkout,candidate:next,journal:join(base,"recovery"),priorPin,nextPin}));
+  await test(await preparePagesJournal({checkout,candidate,journal:join(base,"recovery"),priorPin,nextPin}));
  }finally{await rm(base,{recursive:true,force:true});}
 }
 
@@ -74,8 +108,8 @@ test("an abruptly exited managed process can resume from disk in a fresh process
 }));
 
 test("a partial owned temporary write is retried and an unowned temporary keeps its bytes",()=>virtual(async scope=>{
- const priorNames=(await readPinnedStandaloneIfcSite(prior,priorPin)).keys();
- const nextAssets=await readPinnedStandaloneIfcSite(next,nextPin);
+ const priorNames=prior.assets.keys();
+ const nextAssets=next.assets;
  const names=[...new Set([...priorNames,...nextAssets.keys(),".ifc-poc.json"])].sort();
  const index=names.indexOf("app.js"),temp=join(scope.checkout,".ifc-pub-"+scope.pin.slice(0,12)+"-"+index);
  const source=nextAssets.get("app.js")!;

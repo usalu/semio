@@ -1,0 +1,10 @@
+[
+  {"checkpoint":"bim-candidate-source.json","common":true},
+  {"checkpoint":"bim-candidate-source-1625.json","common":true},
+  {"checkpoint":"bim-candidate-source-1739.json","common":true},
+  {"checkpoint":"bim-candidate-source-mounted-dxf.json","common":true},
+  {"checkpoint":"bim-candidate-source-dxf-inflate.json","common":true},
+  {"checkpoint":"bim-candidate-source-ifc-preview.json","common":true},
+  {"checkpoint":"bim-candidate-source-schedule-outline-product.json","common":false},
+  {"checkpoint":"bim-candidate-source-schedule-outline-release.json","common":false}
+]

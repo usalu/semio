@@ -1,0 +1,30 @@
+[
+  {
+    "label":"close before same-ID mount",
+    "initial":["plan","sheet"],
+    "operations":[["close","plan"],["mount","plan"],["close-original","plan"]],
+    "receipts":[[1,"plan",["sheet"]]],
+    "final":["sheet","plan"]
+  },
+  {
+    "label":"two ordered receipts",
+    "initial":["plan","sheet","model"],
+    "operations":[["close","plan"],["close","sheet"]],
+    "receipts":[[1,"plan",["sheet","model"]],[2,"sheet",["model"]]],
+    "final":["model"]
+  },
+  {
+    "label":"same pane through layout-only reorder",
+    "initial":["plan","sheet"],
+    "operations":[["reverse","sheet"],["close-original","plan"]],
+    "receipts":[[2,"plan",["sheet"]]],
+    "final":["sheet"]
+  },
+  {
+    "label":"external removal and remount invalidate the old close",
+    "initial":["plan","sheet"],
+    "operations":[["remove","plan"],["mount","plan"],["close-original","plan"]],
+    "receipts":[],
+    "final":["sheet","plan"]
+  }
+]

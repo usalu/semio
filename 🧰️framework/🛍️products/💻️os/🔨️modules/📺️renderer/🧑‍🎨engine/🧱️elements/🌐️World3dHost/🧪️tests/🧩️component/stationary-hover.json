@@ -1,0 +1,4 @@
+[
+  {"id":"moving onto and away from pointer","revisions":[1,2,2,3],"inside":[true,true,true,true],"positions":[2,0,0,2],"hits":[null,"piece","piece",null],"casts":2},
+  {"id":"no pointer after leaving","revisions":[1,2,3],"inside":[true,false,false],"positions":[2,0,2],"hits":[null,null,null],"casts":0}
+]

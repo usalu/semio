@@ -1,0 +1,12 @@
+[
+  {
+    "name": "shared-snapshot",
+    "lastLease": false,
+    "strongBeforeClose": 2
+  },
+  {
+    "name": "last-snapshot",
+    "lastLease": true,
+    "strongBeforeClose": 1
+  }
+]

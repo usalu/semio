@@ -62,3 +62,7 @@ semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-s-artifact-energy-model-examples = { workspace = true }
 serde_json = { workspace = true }
+
+[[test]]
+name = "energy_weather_contract"
+path = "../../🧪️tests/🔬️unit/🌦️integration.rs"

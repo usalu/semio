@@ -15,6 +15,8 @@ mod linked_artifact;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🔐️linked-catalog.rs"]
 mod linked_catalog;
+#[cfg(not(target_arch = "wasm32"))]
+use linked_catalog::try_route_native_catalog_backbone;
 #[path = "🗂️artifact-dialog.rs"]
 mod artifact_dialog;
 

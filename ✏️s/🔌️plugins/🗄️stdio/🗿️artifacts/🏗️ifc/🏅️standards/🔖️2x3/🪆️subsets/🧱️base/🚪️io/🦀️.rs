@@ -12,7 +12,7 @@
 use semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3EdmPreamble;
 use semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3Snapshot;
 use semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::STDIO_IFC2X3_DOCUMENT_SCHEMA;
-use semio_s_artifact_stdio_contract::part21::{parse_part21_with_comments, write_part21_with, Part21WriteOptions};
+use semio_s_artifact_stdio_contract::part21::{write_part21_with, Part21WriteOptions};
 use semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::io::{binary,text};
 use semio_s_artifact_stdio_ifc_2x3_base_mutations::standards::v2x3::subsets::base::io::{binary::mutations as mutation_binary,text::mutations as mutation_text};
 use semio_s_artifact_stdio_ifc_2x3_base_mutations::standards::v2x3::subsets::base::schema::mutations;
@@ -34,11 +34,23 @@ pub const IFC2X3_SCHEMA_NAME: &str = "IFC2X3";
 /// beyond generic Part-21 parsing: rejects any file whose `FILE_SCHEMA` doesn't declare
 /// `IFC2X3` (so this decoder never silently accepts an IFC4 or plain STEP AP214 file).
 pub fn decode_ifc2x3(bytes: &[u8]) -> Result<Ifc2x3Snapshot, String> {
+    decode_ifc2x3_controlled(bytes, &mut || true)
+}
+
+/// 🛑️ Decodes the same IFC2X3 exchange while observing the caller's cancellation token.
+pub fn decode_ifc2x3_controlled(bytes: &[u8], active: &mut dyn FnMut() -> bool) -> Result<Ifc2x3Snapshot, String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("ifc2x3: not valid utf-8: {e}"))?;
     let mut edm_preamble=Ok(None);
-    let document=parse_part21_with_comments(text,&mut |start,end|{if edm_preamble.is_err(){return;}match parse_edm_preamble(&text[start..end]){Ok(Some(value))=>{if matches!(edm_preamble,Ok(Some(_))){edm_preamble=Err("ifc2x3: duplicate EDM preamble".into());}else{edm_preamble=Ok(Some(value));}},Ok(None)=>{},Err(error)=>edm_preamble=Err(error)}}).map_err(|e|format!("ifc2x3 parse: {e}"))?;
+    let document=semio_s_artifact_stdio_contract::part21::parse_part21_with_comments_controlled(text,&mut |start,end|{if edm_preamble.is_err(){return;}match parse_edm_preamble(&text[start..end]){Ok(Some(value))=>{if matches!(edm_preamble,Ok(Some(_))){edm_preamble=Err("ifc2x3: duplicate EDM preamble".into());}else{edm_preamble=Ok(Some(value));}},Ok(None)=>{},Err(error)=>edm_preamble=Err(error)}},&mut |_|active()).map_err(|e|match e {semio_s_artifact_stdio_contract::part21::ControlledPart21Error::Syntax(error)=>format!("ifc2x3 parse: {error}"),semio_s_artifact_stdio_contract::part21::ControlledPart21Error::Cancelled{..}=>"ifc2x3: cancelled".into()})?;
     let snapshot=Ifc2x3Snapshot { schema: STDIO_IFC2X3_DOCUMENT_SCHEMA.into(), document, edm_preamble: edm_preamble? };
-    validate_ifc2x3_exchange(&snapshot)?;
+    let mut work=0usize;
+    validate_ifc2x3_exchange_with(&snapshot,&mut |depth| {
+        if !active() { return Err("ifc2x3: cancelled".into()); }
+        work=work.checked_add(1).ok_or("ifc2x3: work limit")?;
+        if work>64_000_000 { return Err("ifc2x3: work limit".into()); }
+        if depth>64 { return Err("ifc2x3: depth limit".into()); }
+        Ok(())
+    })?;
     Ok(snapshot)
 }
 
@@ -433,3 +445,7 @@ mod native_export_request;
 #[path = "native-export-job.rs"]
 mod native_export_job;
 pub use native_export_job::{Ifc2x3NaturalMediaJob,Ifc2x3NaturalMediaFactory};
+
+#[cfg(test)]
+#[path = "native-open-cancellation-tests.rs"]
+mod native_open_cancellation_tests;

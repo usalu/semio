@@ -1,0 +1,3 @@
+# Energy SVG preview bounds
+
+The mounted file-transfer owner excludes single-point rings from preview bounds, matching its existing rule that draws polygons only for rings of at least two points. It still validates all coordinates and counts all vertices. Empty and one-point window rings no longer alter the viewBox; visible two-point geometry still contributes. Native regression and schema-first neutral fixture are in the file-transfer test owner. Independent Ajv/Three.js oracle failed before the change and passed 14 assertions in run 20261230T194954636Z-5951-hvv6zo. Grammar and source admission passed in 20261230T195019141Z-7261-cvf73j (test 732/4000 active lines). Native test has not run: host admission headroom was negative and no duplicate compiler was started.

@@ -1,0 +1,5 @@
+# Cost basis in parametric run completion records
+
+A completed run stores the exact authored currency, all eight rate slots and present floating-point bits in a bounded journal field of at most 163 bytes. A mask distinguishes an entered zero from a blank rate, and the same cost-basis validation refuses nonfinite or negative inputs. The driver fold and reopen law checks both cost comparison and strict execution replay against the restored outcome. The change fixes the earlier loss of cost context on the first fold.
+
+An independent DataView decoder verified the exact CHF fields and SQLite distinguished an entered zero from a blank rate and a different currency. Ajv validated the fixtures and Rust grammar passed in `20270101T115208349Z-3190-hentf8`. The current journal still has an 8,192-byte all-or-nothing transaction limit. Dense valid plans and repeated continuation can need a bounded checkpoint/reservation before interactive queue execution is ready. [Checked replay](journal-exact-replay.md) · [Parametric checkpoint](parametric-checkpoint.md)

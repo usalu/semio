@@ -121,16 +121,19 @@
        "name": "state",
        "path": "{home}/Library/Caches/semio/state",
        "pattern": "^[0-9a-f]{8,64}$",
-       "depth": null
+       "depth": null,
+       "proof": true,
+       "minimumAgeMilliseconds": 604800000
       },
       {
        "name": "store",
        "path": "{home}",
        "pattern": "^\\.l-[A-Za-z0-9._-]{1,32}$",
-       "depth": 3
+       "depth": 3,
+       "proof": true
       }
      ],
-     "description": "Where orphan roots live: the machine state base (`<home>/Library/Caches/semio/state/<id>`) and the retired snapshot-lane stores next to the home directory (`<home>/.l-<revision>`, never written once their revision is gone). Only directories named like `pattern` are touched; `depth` bounds the walk for the newest write (null: the entry budget alone). / Wo verwaiste Verzeichnisse liegen: die Maschinenzustandsbasis und die ausgemusterten Snapshot-Lane-Speicher neben dem Home-Verzeichnis. Nur nach `pattern` benannte Verzeichnisse werden berührt; `depth` begrenzt die Suche nach dem neuesten Schreibzugriff."
+     "description": "Where orphan roots live: the machine state base (`<home>/Library/Caches/semio/state/<id>`) and the retired snapshot-lane stores next to the home directory (`<home>/.l-<revision>`, never written once their revision is gone). Only directories named like `pattern` are touched; `depth` bounds the walk for the newest write (null: the entry budget alone). / Wo verwaiste Verzeichnisse liegen: die Maschinenzustandsbasis und die ausgemusterten Snapshot-Lane-Speicher neben dem Home-Verzeichnis. Nur nach `pattern` benannte Verzeichnisse werden berührt; `depth` begrenzt die Suche nach dem neuesten Schreibzugriff. A row with `proof` goes only when its records prove the checkout gone, and not before nothing wrote to it for its own `minimumAgeMilliseconds`, where it has one. / Eine Zeile mit `proof` geht nur, wenn ihre Vermerke den Checkout als verschwunden belegen, und nicht, bevor so lange nichts hineinschrieb, wie ihr eigenes `minimumAgeMilliseconds` verlangt, falls sie eines hat."
     },
     "trashPrefix": {
      "const": ".orphan-",
@@ -220,7 +223,8 @@
     "path": "{home}/Library/Caches/semio/state",
     "pattern": "^[0-9a-f]{8,64}$",
     "depth": null,
-    "proof": false
+    "proof": true,
+    "minimumAgeMilliseconds": 604800000
    },
    {
     "name": "store",

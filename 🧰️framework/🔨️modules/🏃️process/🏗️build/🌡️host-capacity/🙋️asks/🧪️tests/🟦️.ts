@@ -3,7 +3,7 @@ import{afterAll,expect,test}from"bun:test";
 import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import publicationCases from"./publication.json" with{type:"json"};
-import{existsSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,mkdirSync}from"node:fs";
+import{existsSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync,mkdirSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{HOST_ASK_POLICY_V1 as P,createHostAskV1,hostAskClaimV1,hostAskDirectoryV1,hostAskLiveV1,readHostAsksV1}from"../🟦️.ts";
@@ -116,4 +116,29 @@ test("stale claim cleanup preserves a writer's replacement from the liveness che
  })).toEqual([]);
  expect(readFileSync(path,"utf8")).toBe(newer);
  expect(readHostAsksV1(directory,now,alive).map(ask=>ask.key)).toEqual(["new"]);
+});
+
+test("a live ask that replaces a dead one while the asks are read is never removed, over many rounds against a writing thread",async()=>{
+ const directory=temp(),folder=hostAskDirectoryV1(directory),path=join(folder,"7.json"),now=5_000_000,rounds=400;mkdirSync(folder);
+ const row=(startMs:number)=>JSON.stringify({version:1,pid:7,startMs,key:"k",needMegabytes:1000,alone:false,sinceMs:now-10,updatedMs:now-10,heartbeatMilliseconds:1000});
+ const shared=new Int32Array(new SharedArrayBuffer(8)),source=`import{renameSync,writeFileSync}from"node:fs";onmessage=({data:{path,dead,live,shared,rounds}})=>{const put=text=>{writeFileSync(path+".writer",text);renameSync(path+".writer",path);};for(let round=1;round<=rounds;round++){while(Atomics.load(shared,0)<round);put(dead);for(let wait=0;wait<round%40*50;wait++);put(live);Atomics.store(shared,1,round);}postMessage("end");};`;
+ const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"})),writer=new Worker(url),ended=new Promise<void>((done,fail)=>{writer.onmessage=()=>{done();};writer.onerror=event=>{fail(Error(event.message));};});
+ writer.postMessage({path,dead:row(1),live:row(2),shared,rounds});
+ const living=(_:number,startMs?:number)=>startMs===2;let missing=0;
+ for(let round=1;round<=rounds;round++){
+  Atomics.store(shared,0,round);
+  while(Atomics.load(shared,1)<round)readHostAsksV1(directory,now,living);
+  if(readHostAsksV1(directory,now,living).length!==1)missing++;
+ }
+ await ended;writer.terminate();URL.revokeObjectURL(url);
+ expect(missing,"rounds whose live ask was gone").toBe(0);
+ expect(readdirSync(folder),"nothing of the clean-up stays behind").toEqual(["7.json"]);
+},30000);
+
+test("an ask written while the asks are read is live by a clock that is asked after the file, and from the future by one that was read before",()=>{
+ const dir=temp(),folder=hostAskDirectoryV1(dir);mkdirSync(folder);let clock=1000;
+ writeFileSync(join(folder,"7.json"),JSON.stringify({version:1,pid:7,key:"a",needMegabytes:1000,alone:false,sinceMs:1001,updatedMs:1001,heartbeatMilliseconds:1000}));
+ expect(readHostAsksV1(dir,()=>++clock,alive).map(ask=>ask.pid)).toEqual([7]);
+ expect(readHostAsksV1(dir,1000,alive)).toEqual([]);
+ expect(existsSync(join(folder,"7.json")),"what comes from the future is not ours to remove").toBe(true);
 });

@@ -1,0 +1,151 @@
+{
+  "cases": [
+    {
+      "method": "Flow/Zone",
+      "magnitude": 0.018,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0497988
+    },
+    {
+      "method": "Flow/Area",
+      "magnitude": 0.000375,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0497988
+    },
+    {
+      "method": "Flow/ExteriorArea",
+      "magnitude": 0.00012,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0497988
+    },
+    {
+      "method": "Flow/ExteriorWallArea",
+      "magnitude": 0.00018,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0497988
+    },
+    {
+      "method": "AirChanges/Hour",
+      "magnitude": 0.5,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0497988
+    },
+    {
+      "method": "Flow/Zone",
+      "magnitude": 0.018,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 0.5,
+      "deltaT": 40,
+      "windMps": 6,
+      "coefficients": [
+        0.606,
+        0.03636,
+        0.1177,
+        0
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0248994
+    },
+    {
+      "method": "Flow/Zone",
+      "magnitude": 0.018,
+      "geometry": {
+        "volumeM3": 129.6,
+        "floorAreaM2": 48,
+        "exteriorAreaM2": 150,
+        "exteriorWallAreaM2": 100
+      },
+      "schedule": 1,
+      "deltaT": 40,
+      "windMps": 5,
+      "coefficients": [
+        1,
+        0,
+        0,
+        0.01
+      ],
+      "expectedBaseM3s": 0.018,
+      "expectedFlowM3s": 0.0225
+    }
+  ]
+}

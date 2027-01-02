@@ -1,0 +1,20 @@
+{
+  "first": [
+    "drawing",
+    "properties",
+    "outline"
+  ],
+  "second": [
+    "drawing",
+    "outline"
+  ],
+  "retired": [
+    "properties"
+  ],
+  "targets": [
+    "primary-visible",
+    "primary-in-background",
+    "primary-visible-without-authored-layout",
+    "primary-in-background-without-authored-layout"
+  ]
+}

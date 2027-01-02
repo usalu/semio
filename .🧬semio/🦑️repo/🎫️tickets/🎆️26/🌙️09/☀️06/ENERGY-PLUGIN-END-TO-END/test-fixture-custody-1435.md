@@ -1,0 +1,7 @@
+# Missing test fixture custody, 14:35
+
+Exact include owners: mesh `🏗️mesh-engine/🎯️component-references/🧪️tests/🦀️.rs:24`; UI `🖱️ui/🧬️contract/📊️table-cell-pick/🦀️.rs:23`; manifest `🛂️manifest/⌨️shortcuts/🧪️tests/🦀️.rs:7`; plugin `🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs:352`. All corresponding local fixtures are absent.
+
+Authenticated g1-m01 read `20270101T143540813Z-42649-awwvdp` returned missing mesh, UI and manifest fixtures. Its UI owner matches live SHA `aa5af0d634a5231ba2c536a18de93750e02614a177aa642fc4acf6f0f067f006`, manifest owner matches `4ff65be3dded43f64fe274e880157141f4a39a94f4e3f3f90fa8f14a563927f3`; mesh owner conflicts: peer `d8e540eed3d7a4c6f22d755cb38f5515ce0a8e6942e43531fbe778f8ec76e852`, live `723056f676d9059e31b84e75838af417095942b94e10be63c39a85de3eb11e81`. g1-m07 read `20270101T143607528Z-45118-mbhmbd` also returned all three missing. g1-m01 scene read `20270101T143618334Z-46290-dtcevh` returned missing fixture; peer owner begins `cabfc590` and differs from live `a27b19daaeeca46da4b759433403962e9584e7574f34fda94a92a8654a853ca2`.
+
+Published-head scans since 1798700000000 returned no exact puts for the first three (`20270101T143556914Z-44179-t8f74o`) or scene fixture (`20270101T143623617Z-46799-yznrv3`). These are bounded negatives, not proof of global absence; no authenticated fixture bytes or digest were found and claims were not inspected. No files were mounted.

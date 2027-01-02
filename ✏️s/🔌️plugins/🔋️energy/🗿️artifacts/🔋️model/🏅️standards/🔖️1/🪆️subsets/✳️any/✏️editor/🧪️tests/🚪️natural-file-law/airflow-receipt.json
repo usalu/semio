@@ -1,0 +1,25 @@
+{
+  "ordinaryCount": 12,
+  "ordinaryKind": "Material",
+  "ordinaryCode": "epjson.material.note",
+  "ordinaryName": "Imported material detail",
+  "infiltrationKind": "ZoneInfiltration:DesignFlowRate",
+  "baselineName": "Zone Infiltration 61",
+  "wallName": "Wall-only airflow witness",
+  "allName": "All exterior airflow witness",
+  "wallMethod": "Flow/ExteriorWallArea",
+  "allMethod": "Flow/ExteriorArea",
+  "rate": 0.00018,
+  "reason": {
+    "en": "skipped, the calculation method",
+    "de": "übersprungen, für die Berechnungsmethode"
+  },
+  "invalidName": "Invalid exterior airflow witness",
+  "invalidRate": -0.01,
+  "invalidReason": {
+    "en": "must be a finite nonnegative number",
+    "de": "muss eine endliche nichtnegative Zahl sein"
+  },
+  "wallAcceptedName": "Supported outdoor wall airflow witness",
+  "wallSpace": "Airflow proof space"
+}

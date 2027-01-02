@@ -942,3 +942,44 @@ fn actual_real_receiver_preserves_binary64_rounding_with_and_without_original_co
         retire(source);
     }
 }
+
+#[test]
+fn original_step_work_denial_precedes_owned_effects() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/retained-step-atomic-cases.json")).unwrap();
+    for row in fixture["turns"].as_array().unwrap() {
+        let accepted = row["accepted"].as_bool().unwrap();
+        for operation in fixture["operations"].as_array().unwrap() {
+            let name = operation["name"].as_str().unwrap();
+            let mut allow = |event: semio_framework_value::NativeDecodeProgress| event.completed == 0 || accepted;
+            let mut native = NativeDecodeControl::new(1 << 20, &mut allow);
+            native.begin_stage(1).unwrap();
+            let mut wallet = NativeSnapshotBodyWallet::new(grant());
+            let offset = Cell::new(0);
+            let mut port = Port { native: &mut native, body: &mut wallet, offset: &offset };
+            let mut touched = false;
+            let mut vector = Vec::<u8>::new();
+            let mut text = if name == "release_text" { String::from("retained") } else { String::new() };
+            let result = match name {
+                "effect" => port.effect(1, || touched = true),
+                "vector" => port.vector(1, &mut vector),
+                "text" => port.text(8, &mut text),
+                "release_text" => port.release_text(&mut text),
+                _ => panic!("unknown STEP fixture operation {name}"),
+            };
+            assert_eq!(result.is_ok(), accepted, "{name}");
+            assert_eq!(wallet.progress().copied_items, row["performedItems"].as_u64().unwrap() as usize);
+            match name {
+                "effect" => assert_eq!(touched, accepted),
+                "vector" => assert_eq!(vector.capacity() > 0, accepted),
+                "text" => assert_eq!(text.capacity() > 0, accepted),
+                "release_text" => assert_eq!(text.is_empty(), accepted),
+                _ => unreachable!(),
+            }
+            if !accepted {
+                assert_eq!(result.unwrap_err().kind, ValueRefusalKind::Canceled);
+                assert_eq!(native.owned_bytes(), 0);
+            }
+            retire((vector, text));
+        }
+    }
+}

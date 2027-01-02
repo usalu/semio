@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "surfaces": 0,
+      "doors": 0,
+      "windows": 0,
+      "expected": 0
+    },
+    {
+      "surfaces": 3,
+      "doors": 1,
+      "windows": 2,
+      "expected": 6
+    },
+    {
+      "surfaces": 4294967294,
+      "doors": 1,
+      "windows": 0,
+      "expected": 4294967295
+    },
+    {
+      "surfaces": 4294967294,
+      "doors": 1,
+      "windows": 1,
+      "expected": null
+    },
+    {
+      "surfaces": 0,
+      "doors": 4294967296,
+      "windows": 0,
+      "expected": null
+    }
+  ]
+}

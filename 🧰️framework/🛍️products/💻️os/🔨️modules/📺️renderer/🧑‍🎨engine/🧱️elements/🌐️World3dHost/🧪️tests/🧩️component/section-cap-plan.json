@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "a faded solid beside a visible one", "opacities": [0, 0.5], "capped": [0.5] },
+    { "name": "two visible solids", "opacities": [0.25, 0.75], "capped": [0.25, 0.75] },
+    { "name": "only faded solids", "opacities": [0, 0], "capped": null }
+  ]
+}

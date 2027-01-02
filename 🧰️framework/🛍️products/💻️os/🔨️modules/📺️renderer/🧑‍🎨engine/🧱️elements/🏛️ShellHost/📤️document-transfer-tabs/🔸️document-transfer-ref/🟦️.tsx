@@ -49,7 +49,7 @@ import { gestureCommandBindingV1, gestureCommandsOfActionsV1, registerGestureCom
 import { captureShortcutDispatchV1, runAfterGestureLanesV1, runAfterReleaseV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1, type NaturalFileTreeV1 } from "../../🛬️natural-file-drop/🟦️.ts";
-import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningOwnerV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
+import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningOwnerV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, retainedDropOwnerV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
@@ -101,18 +101,22 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         action: { controllerId: primary.app.controllerId, action: "paste", args: { windowId } },
       });
     };
+    const tellTargetUnavailable = () => showTransientNotice(droppedOpeningTextV1("target-unavailable", "", uiLocale), "warning", droppedOpeningCodeV1("target-unavailable"));
     const owner = resolveOwner();
-    if (!owner) return Promise.resolve();
+    if (!owner) {
+      tellTargetUnavailable();
+      return Promise.resolve();
+    }
     const { app } = owner;
     const scanOwner = JSON.stringify([owner.pluginId, app.id, owner.instanceId]);
     const scans = directoryScans.current;
     scans.get(scanOwner)?.abort();
-    const current = () => {
+    const current = retainedDropOwnerV1(() => {
       const live = resolveOwner();
       return live?.pluginId === owner.pluginId && live.instanceId === owner.instanceId && live.app.id === app.id;
-    };
+    }, tellTargetUnavailable);
     const importDroppedFiles = (files: readonly File[], tree?: NaturalFileTreeV1) => {
-      const ports: Parameters<typeof importDroppedFilesV1>[3] = { open: (file) => documentTransferRef.current.openNaturalFile(file), dispatch: async (action) => { if (current()) await onAction(action); }, refuse: (name, maximumBytes) => documentTransferRef.current.notifyDocumentTransfer("import-size-limit", name, "error", { maximumBytes }), report: (report) => {
+      const ports: Parameters<typeof importDroppedFilesV1>[3] = { open: async (file) => { if (current()) await documentTransferRef.current.openNaturalFile(file); }, dispatch: async (action) => { if (current()) await onAction(action); }, refuse: (name, maximumBytes) => documentTransferRef.current.notifyDocumentTransfer("import-size-limit", name, "error", { maximumBytes }), report: (report) => {
         const text = droppedSetNoticeTextV1(report, uiLocale);
         if (text !== undefined) showTransientNotice(text, "warning", "file-drop.skipped");
       } };
@@ -162,7 +166,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       }
       const single = routed.groups.filter((entry) => entry.port.maximumCount === undefined).flatMap((entry) => entry.files);
       const steps = await planDroppedFilesV1(single, point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)) && !ports.some((port) => naturalFileActionV1(app, port.action) !== null), commandWireMarkupBytesV1(session?.pluginId ?? ""));
-      if (!current()) return;
+      if ((steps.length > 0 || routed.unrouted.length > 0) && !current()) return;
       if (steps.length > 1) showTransientNotice(mediaClipboardNoticeTextV1("drop-steps", uiLocale), "warning", mediaClipboardNoticeCodeV1("drop-steps"));
       for (const step of steps) {
         if (!current()) return;

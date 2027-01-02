@@ -23,7 +23,7 @@ impl<'ctx> SessionCtx<'ctx> {
         match source {
             NativeLinkedReadSource::Blob(expected) => self.sync.sync_channel.as_ref()
                 .and_then(|channel| channel.native_catalog_document_for(owner)).as_ref() == Some(expected),
-            NativeLinkedReadSource::Mounted(actor) => self.linked_actor_is_current(actor),
+            NativeLinkedReadSource::Mounted { actor, is_live, .. } => is_live() && self.linked_actor_is_current(actor),
             NativeLinkedReadSource::Kept { file, observed_actors, runtime } => {
                 let mut rows = self.history.local_files.iter().filter(|row| row.document_id == file.document_id);
                 if !rows.next().is_some_and(|row| file.matches_row(&row.document_id, &row.schema, &row.name, &row.target, &row.plugin_id, &row.app_id, row.admitted_at_ms))
@@ -89,11 +89,11 @@ impl<'ctx> SessionCtx<'ctx> {
                 Some(ShellIoCompletion::PickSelection(selection)) => { self.opening.pending_pick_selections.push(selection); changed = true; }
                 Some(ShellIoCompletion::MediaFrames { owner, controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, owner),
                 #[cfg(not(target_arch = "wasm32"))]
-                Some(ShellIoCompletion::LinkedArtifactRead { requester, owner, capture, controller_id, request, answer }) => {
+                Some(ShellIoCompletion::LinkedArtifactRead { requester, requester_live, owner, capture, controller_id, request, answer }) => {
                     if !self.plugins.plugins.iter().any(|entry| entry.same_native_identity(&requester) && entry.owns_native_app_instance(owner.1)) {
                         continue;
                     }
-                    let mounted = self.docs.activation_owner(|session| {
+                    let mounted = requester_live() && self.docs.activation_owner(|session| {
                         session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id
                     }).is_some();
                     let current = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
@@ -103,13 +103,23 @@ impl<'ctx> SessionCtx<'ctx> {
                         _ => (Err("link-read.cancelled"), None),
                     };
                     self.settle.submit_shell_io_future(async move {
+                        let target_current = match source.as_ref() {
+                            Some(NativeLinkedReadSource::Mounted { actor, document, revision, is_live }) if is_live() => {
+                                actor.program.read_app_document_identity(actor.instance).await.is_ok_and(|identity|
+                                    identity.parent_document_id.as_deref() == Some(document.as_str()) && identity.base_revision == *revision && is_live())
+                            }
+                            Some(NativeLinkedReadSource::Mounted { .. }) => false,
+                            _ => true,
+                        };
+                        let (answer, source) = if target_current && requester_live() { (answer, source) }
+                            else { (Err("link-read.cancelled"), None) };
                         let answer = requester.complete_linked_artifact_request(owner.1, request, answer).await;
-                        ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, source, answer }
+                        ShellIoCompletion::LinkedArtifact { requester_live, owner, capture, controller_id, source, answer }
                     });
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                Some(ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, source, answer }) => {
-                    if self.docs.activation_owner(|session| session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id).is_none() {
+                Some(ShellIoCompletion::LinkedArtifact { requester_live, owner, capture, controller_id, source, answer }) => {
+                    if !requester_live() || self.docs.activation_owner(|session| session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id).is_none() {
                         continue;
                     }
                     if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == owner.0 && entry.owns_native_app_instance(owner.1)) {

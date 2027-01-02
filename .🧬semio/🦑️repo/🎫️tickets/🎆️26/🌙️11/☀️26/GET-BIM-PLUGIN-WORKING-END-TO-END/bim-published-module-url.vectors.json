@@ -1,0 +1,42 @@
+{
+  "origin": "https://preview.example",
+  "base": "/releases/sha-01/",
+  "routes": [
+    "/plugins/",
+    "/loader.mjs"
+  ],
+  "cases": [
+    {
+      "input": "https://preview.example/plugins/bim.mjs?rev=1#component",
+      "expected": "https://preview.example/releases/sha-01/plugins/bim.mjs?rev=1#component"
+    },
+    {
+      "input": "https://preview.example/releases/sha-01/plugins/bim.mjs",
+      "expected": "https://preview.example/releases/sha-01/plugins/bim.mjs"
+    },
+    {
+      "input": "https://preview.example/loader.mjs",
+      "expected": "https://preview.example/releases/sha-01/loader.mjs"
+    },
+    {
+      "input": "https://preview.example/loader.mjs/other",
+      "expected": "https://preview.example/loader.mjs/other"
+    },
+    {
+      "input": "https://preview.example/api/bim.mjs",
+      "expected": "https://preview.example/api/bim.mjs"
+    },
+    {
+      "input": "https://cdn.example/plugins/bim.mjs",
+      "expected": "https://cdn.example/plugins/bim.mjs"
+    },
+    {
+      "input": "https://preview.example/plugins%2Fbim.mjs",
+      "expected": "https://preview.example/plugins%2Fbim.mjs"
+    },
+    {
+      "input": "https://preview.example/%70lugins/bim.mjs",
+      "expected": "https://preview.example/releases/sha-01/%70lugins/bim.mjs"
+    }
+  ]
+}

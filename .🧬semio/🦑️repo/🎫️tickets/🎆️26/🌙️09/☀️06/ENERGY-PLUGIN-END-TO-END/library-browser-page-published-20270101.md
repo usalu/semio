@@ -1,0 +1,5 @@
+# DocumentLibrary browser page published source
+
+Read-only 2027-01-01. Advertised-head journal scan `20270101T060222829Z-88048-eyujdz` examined 12 eligible origins back to 1798430000000 and found three puts for `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🌍️browser/🚪️page.tsx`. The latest observed is g1-m10 HLC `1798657900805-000000-g1-m10`, set `1798657831536-000000-g1-m10` of four, SHA-256 `5080ba0da58f2f0c6a5c2cac5a65bfb8a8680c6e0b6a7b881986395ec85f7719`, 2,286 bytes.
+
+Run `20270101T060232558Z-88958-tdrhzf` read and hashed its content-addressed published blob and the live page: they are byte-identical to that digest. The page seeds with `store.write(..., null)` then dereferences `savedSnapshot(id)!.head`, and the only harness members are `log` and `mount`; it has no `recover`. Thus this latest bounded published page does not supply the missing recovery contract, and cannot be a newer exact repair of either requested issue. No later record was found in the eligible advertised history; that is a bounded negative, not a claim about unpublished or older work. No source was modified.

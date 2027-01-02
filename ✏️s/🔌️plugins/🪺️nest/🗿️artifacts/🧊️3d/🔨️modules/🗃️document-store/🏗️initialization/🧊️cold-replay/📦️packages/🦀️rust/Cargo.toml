@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-s-artifact-nest-3d-document-cold-replay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Cold replay owners for 3D nesting"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-nest-3d-mut-any = { workspace = true }

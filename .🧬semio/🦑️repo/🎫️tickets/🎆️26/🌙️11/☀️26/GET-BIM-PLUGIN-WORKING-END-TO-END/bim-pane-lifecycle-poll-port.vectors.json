@@ -1,0 +1,34 @@
+[
+  {
+    "name": "mount",
+    "type": "mount",
+    "sequence": 3,
+    "incarnation": "new",
+    "kind": "committed-mount",
+    "valid": true
+  },
+  {
+    "name": "close",
+    "type": "close",
+    "sequence": 4,
+    "incarnation": "new",
+    "kind": "retired",
+    "valid": true
+  },
+  {
+    "name": "gap",
+    "type": "close",
+    "sequence": 5,
+    "incarnation": "new",
+    "kind": "retired",
+    "valid": false
+  },
+  {
+    "name": "old pane",
+    "type": "close",
+    "sequence": 4,
+    "incarnation": "old",
+    "kind": "retired",
+    "valid": false
+  }
+]

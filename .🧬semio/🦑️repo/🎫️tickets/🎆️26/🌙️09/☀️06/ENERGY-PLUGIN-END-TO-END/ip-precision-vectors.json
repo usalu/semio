@@ -1,0 +1,42 @@
+[
+  {
+    "name": "unchanged",
+    "typed": "0.1",
+    "shown": "0.1",
+    "baseline": "0.000123456789123",
+    "current": "0.000123456789123",
+    "expected": true
+  },
+  {
+    "name": "edited",
+    "typed": "0.2",
+    "shown": "0.1",
+    "baseline": "0.000123456789123",
+    "current": "0.000123456789123",
+    "expected": false
+  },
+  {
+    "name": "stale",
+    "typed": "0.1",
+    "shown": "0.1",
+    "baseline": "0.000123456789123",
+    "current": "0.000123456789124",
+    "expected": false
+  },
+  {
+    "name": "blank",
+    "typed": "",
+    "shown": "",
+    "baseline": "1",
+    "current": "1",
+    "expected": false
+  },
+  {
+    "name": "nonfinite",
+    "typed": "NaN",
+    "shown": "NaN",
+    "baseline": "1",
+    "current": "1",
+    "expected": false
+  }
+]

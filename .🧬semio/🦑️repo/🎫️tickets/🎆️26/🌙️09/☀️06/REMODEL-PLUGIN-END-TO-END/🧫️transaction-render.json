@@ -1,0 +1,30 @@
+[
+  {
+    "store": null,
+    "run": null,
+    "mesh": false,
+    "import": false,
+    "any": false
+  },
+  {
+    "store": "import",
+    "run": null,
+    "mesh": false,
+    "import": true,
+    "any": true
+  },
+  {
+    "store": "other",
+    "run": null,
+    "mesh": false,
+    "import": false,
+    "any": true
+  },
+  {
+    "store": null,
+    "run": "mesh",
+    "mesh": true,
+    "import": false,
+    "any": false
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {"prefix":"part","requested":"","ids":["part-3","part-1","part-02","part-+2","stock-2"],"next":"part-2"},
+  {"prefix":"stock","requested":"","ids":["stock-4","stock-2","stock-1","stock-3"],"next":"stock-5"},
+  {"prefix":"stock","requested":"stock-2","ids":["stock-2","stock-3"],"next":null},
+  {"prefix":"stock","requested":"named","ids":["stock-2","stock-3"],"next":"named"}
+]

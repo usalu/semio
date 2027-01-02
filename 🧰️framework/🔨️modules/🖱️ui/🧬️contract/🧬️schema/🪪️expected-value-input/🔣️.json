@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Expected Value Input V1",
+  "description": "A blur-committed input carries its original stored value with the authored value.",
+  "type": "object",
+  "properties": {
+    "type": { "const": "input" },
+    "commit": { "const": "blurExpected" }
+  },
+  "required": ["type", "commit"],
+  "definitions": {
+    "commitInput": {
+      "type": "object",
+      "properties": {
+        "value": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }] },
+        "expectedValue": { "type": "string" }
+      },
+      "required": ["value", "expectedValue"],
+      "additionalProperties": false
+    }
+  }
+}

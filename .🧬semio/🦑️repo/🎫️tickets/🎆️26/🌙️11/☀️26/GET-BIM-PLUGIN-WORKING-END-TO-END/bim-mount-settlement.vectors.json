@@ -1,0 +1,22 @@
+[
+  {
+    "name": "reply before acknowledged terminal",
+    "order": ["reply", "terminal", "wrong-ack", "ack"],
+    "ready": [false, false, false, true]
+  },
+  {
+    "name": "terminal acknowledged before reply",
+    "order": ["terminal", "ack", "reply"],
+    "ready": [false, false, true]
+  },
+  {
+    "name": "confirmed guest fault still drains the operation",
+    "order": ["fault", "reply", "ack"],
+    "ready": [false, false, true]
+  },
+  {
+    "name": "a reply from another action does not release the pane",
+    "order": ["terminal", "wrong-reply", "ack", "reply"],
+    "ready": [false, false, false, true]
+  }
+]

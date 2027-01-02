@@ -1,0 +1,6 @@
+{
+  "before": { "surface": "first", "controller": "first-app" },
+  "after": { "surface": "second", "controller": "second-app" },
+  "selection": "part",
+  "expectedController": "second-app"
+}

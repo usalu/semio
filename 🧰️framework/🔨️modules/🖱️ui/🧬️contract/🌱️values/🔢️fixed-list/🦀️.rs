@@ -64,6 +64,12 @@ impl<T, const N: usize> UiFixedList<T, N> {
     pub fn next_allocation_bytes(&self) -> Result<usize, PagedListError> {
         self.storage.next_allocation_bytes()
     }
+    /// 📏️ Quotes the reserved-list metadata before the next page birth.
+    pub fn next_reserve_copy_byte_demand(&self)->Result<usize,PagedListError>{self.storage.next_reserve_copy_byte_demand()}
+    /// 🪜️ Quotes the prospective page path before its next allocation.
+    pub fn next_reserve_depth_demand(&self)->Result<usize,PagedListError>{self.storage.next_reserve_depth_demand()}
+    /// 🪜️ Quotes the actual path of the next already-reserved item.
+    pub fn next_push_depth_demand(&self)->Result<usize,PagedListError>{self.storage.next_push_depth_demand()}
     /// 🧊️ Cold page admission at an explicitly synchronous boundary whose caller already charged the exact page bytes; retained owners use try_reserve_one_funded.
     pub fn try_reserve_one(&mut self, bytes: usize) -> Result<PagedListProgress, PagedListAllocationError> {
         self.storage.reserve_one_cold(bytes)

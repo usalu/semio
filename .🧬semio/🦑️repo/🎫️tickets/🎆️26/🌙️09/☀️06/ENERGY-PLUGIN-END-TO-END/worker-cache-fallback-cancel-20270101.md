@@ -1,0 +1,7 @@
+# Keep startup cancellation available when CacheStorage is denied
+
+The worker previously returned an untracked network request when CacheStorage could not open. A matching startup cancellation could arrive while the fetch or response body was still pending and find no active transfer.
+
+The fallback now uses the combined request and startup abort signal. For a tagged response with a body, the worker forwards bytes through a backpressured Web Stream and keeps the original startup scope until that stream finishes or is cancelled. It forwards status, status text and headers. A successful body completion removes the scope, and cancellation messages still match the exact tab and download ID. The normal cached path and fallback use the same request header filtering.
+
+The mounted worker test bundles the actual TypeScript worker. It forces CacheStorage denial, observes cancellation before and after the network headers, checks the body stops, exercises wrong-tab and obsolete download messages, and verifies a subsequent cancellation cannot abort a completed transfer. The old worker reproduced the missing signal in `20270101T161810873Z-69913-nrp5el`. The current test passed 15 assertions in `20270101T162127812Z-75271-hwc03z`, and the isolated stager passed `20270101T161838928Z-70793-qt8f8z`. Current native browser and installed-release verification remain pending. [Independent failure analysis](worker-cache-fallback-cancel-1615.md)

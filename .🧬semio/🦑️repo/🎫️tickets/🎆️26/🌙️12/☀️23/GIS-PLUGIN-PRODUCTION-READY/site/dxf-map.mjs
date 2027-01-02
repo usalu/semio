@@ -5,18 +5,21 @@ import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./tests/browser.mjs";
 
-const [folder, port = "7362", format = "dxf"] = process.argv.slice(2);
-if (!folder || !["dxf", "gpx"].includes(format)) throw Error("Usage: dxf-map.mjs <assembled site> [port] [dxf|gpx]");
+const [target, option, requestedFormat] = process.argv.slice(2);
+const externalOrigin = /^https?:\/\//.test(target || "");
+const port = externalOrigin ? undefined : option || "7362";
+const format = (externalOrigin ? option : requestedFormat) || "dxf";
+if (!target || !["dxf", "gpx"].includes(format)) throw Error("Usage: dxf-map.mjs <assembled site> [port] [dxf|gpx] | <origin> [dxf|gpx]");
 const serverPath = fileURLToPath(new URL("./serve.py", import.meta.url));
-const server = spawn("repo", ["tools", "exec", "--light", "python", "--", "-I", serverPath, folder, port], { stdio: "ignore" });
-const origin = `http://localhost:${port}`;
+const server = externalOrigin ? undefined : spawn("repo", ["tools", "exec", "--light", "python", "--", "-I", serverPath, target, port], { stdio: "ignore" });
+const origin = externalOrigin ? target : `http://localhost:${port}`;
 const dxf = "0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n8\n0\n10\n-70.5\n20\n-33.5\n40\n0.001\n0\nLINE\n8\n0\n10\n-70.5\n20\n-33.5\n11\n-70.0\n21\n-33.25\n0\nENDSEC\n0\nEOF\n";
 
 const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="semio-test" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="-33.5" lon="-70.5"/><rte><rtept lat="-33.5" lon="-70.5"/><rtept lat="-33.25" lon="-70"/></rte></gpx>`;
 
 let browser;
 try {
-  await wait(1000);
+  if (server) await wait(1000);
   browser = await launchBrowser();
   const page = await browser.context.newPage();
   const diagnostics = [];
@@ -84,6 +87,6 @@ try {
   assert.equal(added.length, 2);
   console.log(JSON.stringify({ coldMs, importMs, reopenReadyMs, features: exported.features.length }));
 } finally {
-  server.kill();
+  server?.kill();
   await browser?.close();
 }

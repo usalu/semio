@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "before-metadata",
+      "before": "pending",
+      "exact": true,
+      "posted": false,
+      "recipient": false,
+      "after": "cancelled",
+      "refuses": true
+    },
+    {
+      "id": "partial-metadata",
+      "before": "pending",
+      "exact": true,
+      "posted": false,
+      "recipient": false,
+      "after": "cancelled",
+      "refuses": true
+    },
+    {
+      "id": "after-donation",
+      "before": "pending",
+      "exact": true,
+      "posted": false,
+      "recipient": false,
+      "after": "cancelled",
+      "refuses": true
+    },
+    {
+      "id": "posted-before-acknowledgement",
+      "before": "pending",
+      "exact": true,
+      "posted": true,
+      "recipient": false,
+      "after": "cancelled",
+      "refuses": true
+    },
+    {
+      "id": "repeated-cancel",
+      "before": "cancelled",
+      "exact": true,
+      "posted": true,
+      "recipient": false,
+      "after": "cancelled",
+      "refuses": true
+    },
+    {
+      "id": "wrong-handle",
+      "before": "pending",
+      "exact": false,
+      "posted": true,
+      "recipient": true,
+      "after": "pending",
+      "refuses": false
+    },
+    {
+      "id": "wrong-handle-before-registration",
+      "before": "pending",
+      "exact": false,
+      "posted": false,
+      "recipient": false,
+      "after": "pending",
+      "refuses": false
+    },
+    {
+      "id": "recipient-vanished",
+      "before": "pending",
+      "exact": false,
+      "posted": true,
+      "recipient": false,
+      "after": "pending",
+      "refuses": true
+    },
+    {
+      "id": "unchanged-recipient",
+      "before": "pending",
+      "exact": false,
+      "posted": true,
+      "recipient": true,
+      "after": "pending",
+      "refuses": false
+    },
+    {
+      "id": "after-acknowledgement",
+      "before": "idle",
+      "exact": true,
+      "posted": true,
+      "recipient": true,
+      "after": "idle",
+      "refuses": false
+    }
+  ]
+}

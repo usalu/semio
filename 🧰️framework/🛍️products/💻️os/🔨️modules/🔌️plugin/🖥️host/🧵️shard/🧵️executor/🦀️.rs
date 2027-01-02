@@ -415,6 +415,7 @@ impl Drop for NativeRangeFrameLease {
 /// inject inbound frames and for [`ShardExecutor::run`] to drain the outbound [`ShardOutcome`]s the
 /// SAME pump call just produced — no external caller ever sees either transport end.
 pub struct ShardExecutor {
+    exact_close: semio_plugin_host_shard::ExactCloseLane,
     state: Mutex<ShardExecutorState>,
     kernel_side: ThreadTransport,
     range_frame: Mutex<NativeRangeFrameSlot>,
@@ -455,6 +456,52 @@ pub struct ShardExecutor {
     terminal_overflow_occupied: AtomicBool,
     failure: Mutex<FixedOwnerRing<semio_plugin_guest_contract::PluginHostError, SHARD_DEFERRED_ITEMS>>,
     terminal_failure: Mutex<Option<semio_plugin_guest_contract::PluginHostError>>,
+}
+
+/// 📥 An exact close request and its original result reservation across admission refusal.
+#[must_use]
+pub struct ExactCloseAttempt {
+    executor: Arc<ShardExecutor>,
+    reservation: semio_plugin_host_shard::ExactCloseReservation,
+    frame: Option<Vec<u8>>,
+    admitted: bool,
+    refusal: Option<IngressCloseReason>,
+}
+
+impl ExactCloseAttempt {
+    /// 🧭 Checks the actual retained executor owner and exact close identity.
+    pub fn belongs_to(&self, executor: &Arc<ShardExecutor>, actor: ActorId, registration: u64, generation: u64) -> bool {
+        self.reservation.is_active() && Arc::ptr_eq(&self.executor, executor) && self.reservation.actor() == actor && self.reservation.registration() == registration && self.reservation.close_generation() == generation
+    }
+
+    /// 🚦 Attempts one physical admission while keeping a refused frame in this owner.
+    pub fn try_submit(&mut self) -> bool {
+        let Some(frame) = self.frame.take() else { return self.admitted };
+        match self.executor.send_frame_now(frame, ActorLane::Maintenance) {
+            FrameIngress::Admitted => { self.refusal = None; self.admitted = true; true }
+            FrameIngress::Rejected(owner) => {
+                self.refusal = Some(owner.reason());
+                self.frame = Some(owner.into_frame());
+                false
+            }
+        }
+    }
+
+    pub fn refusal(&self) -> Option<IngressCloseReason> { self.refusal }
+
+    /// ↩️ Settles an actual refused admission and returns the original frame owner.
+    pub fn try_cancel_refused(&mut self) -> Option<Vec<u8>> {
+        if self.refusal.is_none() || self.frame.is_none() { return None; }
+        if !self.executor.exact_close.settle_refused(&mut self.reservation) { return None; }
+        self.refusal = None;
+        self.frame.take()
+    }
+
+    /// 🔔 Polls only after the exact request has entered its originating executor.
+    pub fn poll(&mut self, cx: &mut Context<'_>) -> Poll<Option<semio_plugin_host_shard::ExactCloseReceipt>> {
+        if !self.admitted { return if self.frame.is_some() { Poll::Pending } else { Poll::Ready(None) }; }
+        self.reservation.poll(cx)
+    }
 }
 
 struct PendingIngressFrame {
@@ -576,6 +623,8 @@ impl ShardExecutor {
     pub async fn new(pool: Arc<WorkerPool>, runtime: Arc<GuestRuntimes>, initial: Vec<(ActorId, GuestInstance)>, outcomes: Arc<OutcomeSink>,identity:semio_plugin_host_shard::identity::OriginalShardIdentityIssuer) -> Arc<ShardExecutor> {
         let (kernel_side, shard_side) = ThreadTransport::new_pair().await;
         let mut shard = ShardLoop::new(runtime, ShardTransports::SharedThread(SharedThreadTransport(Arc::new(shard_side))),identity).await;
+        let exact_close = semio_plugin_host_shard::ExactCloseLane::new();
+        assert!(shard.attach_exact_close_lane(exact_close.clone()));
         for (actor, instance) in initial {
             if let Err(rejected) = shard.register(actor, instance) {
                 shard.runtime.drop_instance(rejected.instance).await;
@@ -583,6 +632,7 @@ impl ShardExecutor {
             }
         }
         Arc::new(ShardExecutor {
+            exact_close,
             state: Mutex::new(ShardExecutorState { shard: Some(shard), drive: None, polling: false, fixed_range_retirement_requested: false, registrations: FixedOwnerRing::new(SHARD_DEFERRED_BYTES) }),
             kernel_side,
             range_frame: Mutex::new(NativeRangeFrameSlot::default()),
@@ -612,6 +662,24 @@ impl ShardExecutor {
             failure: Mutex::new(FixedOwnerRing::new(SHARD_DEFERRED_BYTES)),
             terminal_failure: Mutex::new(None),
         })
+    }
+
+    /// 🎫 Reserves the exact close slot only in testkit until close authority is issued.
+    pub fn reserve_exact_close(&self, actor: ActorId, registration: u64, generation: u64) -> Option<semio_plugin_host_shard::ExactCloseReservation> {
+        #[cfg(any(test, feature = "testkit"))]
+        { self.exact_close.reserve(actor, registration, generation) }
+        #[cfg(not(any(test, feature = "testkit")))]
+        { let _ = (actor, registration, generation); None }
+    }
+
+    /// 📦 Binds the caller-owned exact frame to its originating reserved executor.
+    pub fn prepare_exact_close(self: &Arc<Self>, mut reservation: semio_plugin_host_shard::ExactCloseReservation, frame: Vec<u8>) -> Result<ExactCloseAttempt, (semio_plugin_host_shard::ExactCloseReservation, Vec<u8>)> {
+        if !self.exact_close.owns(&reservation) { return Err((reservation, frame)); }
+        let mut offset = 0;
+        let decoded = poll_drive_once(semio_plugin_host_shard::ShardFrame::pack_decode(&frame, &mut offset));
+        let exact = matches!(decoded, Some(Ok(semio_plugin_host_shard::ShardFrame::UnregisterExact { actor, registration, close_generation })) if actor == reservation.actor() && registration == reservation.registration() && close_generation == reservation.close_generation());
+        if !exact || offset != frame.len() || !reservation.seal() { return Err((reservation, frame)); }
+        Ok(ExactCloseAttempt { executor: Arc::clone(self), reservation, frame: Some(frame), admitted: false, refusal: None })
     }
 
     /// 🧪 Enables the original range sender and bounded executor capture only in an explicit testkit build.
@@ -754,6 +822,10 @@ impl ShardExecutor {
     /// schedules a pump job on `lane`. The next drive selects the most urgent retained lane while
     /// preserving arrival order within equal lanes.
     pub async fn send_frame(self: &Arc<Self>, bytes: Vec<u8>, lane: ActorLane) -> FrameIngress {
+        self.send_frame_now(bytes, lane)
+    }
+
+    fn send_frame_now(self: &Arc<Self>, bytes: Vec<u8>, lane: ActorLane) -> FrameIngress {
         let ingress = self.ingress_gate.lock().unwrap_or_else(PoisonError::into_inner);
         if bytes.len() > SHARD_FRAME_MAX_BYTES {
             return FrameIngress::Rejected(TerminalFrameOwner { reason: IngressCloseReason::OverCapacity, frame: bytes });

@@ -1,0 +1,7 @@
+[
+  {"id":"rotated", "vertices":[2,3,4,1], "mixedCase":false, "differs":false},
+  {"id":"reverse winding", "vertices":[4,3,2,1], "mixedCase":false, "differs":false},
+  {"id":"case insensitive", "vertices":[1,2,3,4], "mixedCase":true, "differs":false},
+  {"id":"crossed edges", "vertices":[1,3,2,4], "mixedCase":false, "differs":true},
+  {"id":"duplicate corner", "vertices":[1,1,3,4], "mixedCase":false, "differs":true}
+]

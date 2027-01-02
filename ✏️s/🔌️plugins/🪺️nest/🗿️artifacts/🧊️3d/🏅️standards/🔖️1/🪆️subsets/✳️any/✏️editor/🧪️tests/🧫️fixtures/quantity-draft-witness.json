@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "peer quantity changed", "expected": 5, "current": 8, "desired": 4, "accepted": false},
+    {"name": "unrelated field changed", "expected": 5, "current": 5, "desired": 4, "accepted": true},
+    {"name": "unchanged desired with stale source", "expected": 5, "current": 8, "desired": 8, "accepted": false},
+    {"name": "unchanged desired and source", "expected": 5, "current": 5, "desired": 5, "accepted": true}
+  ]
+}

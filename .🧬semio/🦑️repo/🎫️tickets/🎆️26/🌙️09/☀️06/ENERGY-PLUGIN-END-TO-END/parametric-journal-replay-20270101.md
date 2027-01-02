@@ -1,0 +1,7 @@
+# Parametric journal replay boundary
+
+The mounted journal reader accepts reset events anywhere in a retained string. In the native law `a_figure_that_is_not_available_survives_the_journal_and_damaged_records_are_skipped`, the good queue #2 is followed by `x~0`. That record is syntactically valid and the current reader passes it to `RunQueue::apply`, which resets the queue to ID 0. The law’s expected completed baseline cannot survive. The same issue applies to a second syntactically valid queued record, which could replace the saved plan. A valid writer always clears earlier records before appending either type of reset, so either record belongs only in the first position. A valid empty discarded journal must continue to carry its queue identity so a subsequent start does not reuse an old tool tag.
+
+The reader’s `plan_of` also accepts more than 16 runs or three settings per run within the 8,192-byte string cap. The writer explicitly refuses those shapes. Validation must run before the decoded plan can allocate its run state. The browser’s saved parametric progress is fed by this reader.
+
+Evidence comes from the mounted source and the actual native test source in repo run `20270101T104331174Z-19387-rnz3d7`. The current Rust target remains uncompiled. The journal and test implementation paths are claimed by `codex-mcp-client-6fabfc63`. This report records the concrete failure and the minimum replay repair for that owner. [Plan capacity and execution boundary](energy-parametric-journal-boundary.md)

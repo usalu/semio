@@ -3,7 +3,7 @@
 import hashlib,json,os,re,subprocess,sys,tempfile,time
 S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");W=os.path.dirname(os.path.abspath(__file__))+"/../EVERY-WORKER-READY-AND-SELF-HEALING/who-has.py"
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import macs
-ALL=",".join(macs.asked())
+ALL=",".join(macs.to_ask(json.load(open(S+sys.argv[1]+"/stage.json",encoding="utf8"))["bases"]) if len(sys.argv)>1 and os.path.isfile(S+sys.argv[1]+"/stage.json") else macs.asked())
 TAKES=re.compile(r"""\b(?:import|export)\b\s*(type\b(?!\s*,|\s*from)\s*)?([^;"']*?)\s*\bfrom\s*["'](\.[^"']+)["']|\bimport\s*\(?\s*["'](\.[^"']+)["']|new URL\(\s*["'](\.[^"']+)["']\s*,\s*import\.meta\.url""")
 def asks(path,text):
     got={}
@@ -75,6 +75,26 @@ def twin(line,paths,ask=reads):
         b=open(L+p,"rb").read();same={hashlib.sha256(b).hexdigest()}|({hashlib.sha256(b[:-1]).hexdigest()} if b.endswith(b"\n\n") else set())
         if got.get(p) not in same:return line
     return f"ok  {m[1]} read {time.strftime('%T')} | has: all, some without the last empty line, the same program"
+def bare(text):
+    """🦴️ A program without the comments that begin a line: what is left runs."""
+    return "\n".join(l.rstrip() for l in re.sub(r"^[ \t]*/\*.*?\*/[ \t]*$","",text,flags=re.S|re.M).split("\n") if l.strip() and not l.lstrip().startswith("//"))
+def fetched(m,p,x):
+    """📥️ The text with this sum from a machine, kept among its secured texts."""
+    import importlib.util as u;f=os.path.dirname(os.path.abspath(__file__))+"/own-texts.py";k=u.spec_from_file_location("own",f);o=u.module_from_spec(k);k.loader.exec_module(o)
+    if not o.secure("g1-"+m,p,x):return None
+    b=open(S+"own-texts-secured/g1-"+m+"/"+x,"rb").read();return b.decode() if hashlib.sha256(b).hexdigest()==x else None
+def reworded(line,paths,ask=reads,fetch=fetched):
+    """💬️ A machine that lacks nothing passes too when each other text of it differs from live in comments alone: it loads and does the same (g1-m18's ✂️cut-tolerance.ts held a stage twice for its docstring, 2 January 2027, 09:58)."""
+    m=re.match(r"NOT +(m\d\d) ",line)
+    if not m or "OTHER TEXT" not in line or "MISSING" in line:return line
+    got=ask(m[1],paths)
+    for p in paths:
+        live=open(L+p,"rb").read();x=got.get(p)
+        if x==hashlib.sha256(live).hexdigest():continue
+        if not x or not re.search(r"\.[cm]?tsx?$",p):return line
+        t=fetch(m[1],p,x)
+        if t is None or bare(t)!=bare(live.decode()):return line
+    return f"ok  {m[1]} read {time.strftime('%T')} | has: all, some with other comments, the same program"
 def test():
     old='import {a,b as c} from "./x.ts";import t from "./t.json";import type {T} from "./k.ts"'
     assert news("d/f.ts",old,old)=={};assert news("d/f.ts",old,old.replace("a,","a,n,"))=={"d/x.ts":["n"]};assert news("d/f.ts",old,old+';import "../y.ts";const z=await import("./z.ts")')=={"y.ts":[],"d/z.ts":[]}
@@ -96,6 +116,9 @@ def test():
         L=d+"/";open(L+"a","wb").write(b"x\n\n");open(L+"b","wb").write(b"y\n");h=lambda b:hashlib.sha256(b).hexdigest();o="NOT m18 queue 9 read | OTHER TEXT: all"
         assert direct("m01",["a"],lambda m,q:{"a":h(b"x\n\n")}).startswith("ok  m01 ") and "MISSING: 1" in direct("m01",["a","b"],lambda m,q:{"a":h(b"x\n\n"),"b":None}) and "OTHER TEXT: 1" in direct("m01",["a"],lambda m,q:{"a":"z"}) and direct("m01",["a"],lambda m,q:{})==""
         assert twin(o,["a","b"],lambda m,q:{"a":h(b"x\n"),"b":h(b"y\n")}).startswith("ok  m18 ");assert twin(o,["a"],lambda m,q:{"a":h(b"x")})==o,"two lines less is another text";assert twin(o,["b"],lambda m,q:{"b":h(b"y")})==o,"only an empty line, not the end of the last one";assert twin(o,["a"],lambda m,q:{})==o,"no answer is no yes";n=o+"; MISSING: 2";assert twin(n,["a"],lambda m,q:{"a":h(b"x\n")})==n
+    with tempfile.TemporaryDirectory() as d:
+        L=d+"/";A="/** live */\nexport const T = 1;\n";B="/** other\n * words */\n// more\nexport const T = 1;\n";C=B.replace("1","2");open(L+"a.ts","w").write(A);o="NOT m18 queue 9 read | OTHER TEXT: all"
+        assert reworded(o,["a.ts"],lambda m,q:{"a.ts":"x"},lambda *a:B).startswith("ok  m18 ") and reworded(o,["a.ts"],lambda m,q:{"a.ts":"x"},lambda *a:C)==o and reworded(o,["a.ts"],lambda m,q:{"a.ts":"x"},lambda *a:None)==o and reworded(o,["a.ts"],lambda m,q:{})==o and bare('const u="/* no */";')=='const u="/* no */";'
     SEEN,L=keep
     print("passes")
 def main(s):
@@ -124,7 +147,7 @@ def main(s):
         if w not in left:print("ORDER PROVEN, by a named word:",w[-95:])
     wait=left
     if wait:print("TWO LANDINGS: the stage brings this itself and it is not on live yet:",*wait,sep="\n  ");return 2
-    out=[twin(l,sorted(need)) for l in answers(sorted(need))];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
+    out=[reworded(twin(l,sorted(need)),sorted(need)) for l in answers(sorted(need))];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
     print(macs.said())
     if lost:print("RECEIVERS: not read:",", ".join(lost));return 2
     print("RECEIVERS:",f"all {len(out)} asked have it" if not bad else f"{len(bad)} lack something");return 1 if bad else 0

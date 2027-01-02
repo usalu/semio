@@ -1,0 +1,6 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+const gen=new URL("./🗑️generated/",import.meta.url),dir=new URL("bim-sheet-request-owner-close-stage/",gen),sha=(v:Uint8Array)=>Bun.SHA256.hash(v,"hex");
+test("owner close uses exact alias-checked paid Sheet retirement",()=>{const r=JSON.parse(readFileSync(new URL("review.json",dir),"utf8"));expect(r.baseReviewSha256).toBe("533c951489011364a05dae98c3dabd756a21b95fd0bf0e04131cef289c8a03d3");const row=r.changes[0],source=readFileSync(new URL(row.after,dir));expect(sha(source)).toBe(row.after);for(const x of ["sheet_request_paid_close_waits_for_alias_and_attachment","sheet_outline.retirement_demand", "sheet_outline.close_request", "ArcLease<SheetOutlineRequest>","Arc::strong_count", "Sheet work needs its original command close turn"])expect(source.toString()).toContain(x)});
+test("request retirement gate agrees with SQLite",()=>{const db=new Database(),q=db.query("select (?1 and not ?2 and ?3 and ?4) as ok");for(const [cancelled,attached,sole,funded] of [[1,0,1,1],[0,0,1,1],[1,1,1,1],[1,0,0,1],[1,0,1,0]])expect(Boolean((q.get(cancelled,attached,sole,funded) as any).ok)).toBe(Boolean(cancelled&&!attached&&sole&&funded));db.close()});

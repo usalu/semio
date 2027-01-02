@@ -228,6 +228,8 @@ impl<'owner,'control> NativeSnapshotDecodeOwner<'owner,'control>{
  fn with_io<T,E:Into<NativeSnapshotFailure>>(&mut self,operation:impl FnOnce(&mut IoRunControl<'_,'control>)->RetainedWorkOutcome<T,E>)->RetainedWorkOutcome<T,NativeSnapshotFailure>{let mut run=IoRunControl::borrowed_decoding(self.native,self.grant,&mut self.progress,self.pending.as_deref_mut());let turn=operation(&mut run);RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work}}
  /// 🫴️ Binds authentic caller authority without reconstructing any grant currency.
  pub fn new(native:&'owner mut NativeDecodeControl<'control>,grant:RetainedCloneGrant)->Self{Self{native,grant,progress:Default::default(),wallet:None,pending:None,resumable:false}}
+ /// 🪪️ Observes the exact live Source dispatch bound to this receiving owner, when supplied by its caller.
+ pub fn original_source_turn_identity(&self)->Option<semio_framework_value::retained_clone::OriginalSourceTurnIdentity>{self.native.source_witness().ok().map(|witness|witness.identity())}
  /// ⏸️ Lets a receive that spends this turn's grant park its frame and resume on a later turn with the same owner.
  pub fn resumable(mut self)->Self{self.resumable=true;self}
  /// ⏯️ Whether a spent grant suspends the receive instead of failing it.

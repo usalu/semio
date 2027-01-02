@@ -1500,3 +1500,29 @@ fn hosted_sibling_utility_chords_use_the_hosted_roster() {
     assert_eq!(shell.windows.active_utility_for_window("guest::second"), Some("pane.brush"));
     assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).dispatch_app_keybinding(descriptor())).unwrap());
 }
+
+/// 🎫️ Windowless Open is bound to the exact issued session, including same-ID replacement.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_open_session_witness_tracks_exact_primary_and_hosted_incarnations() {
+    let mut shell = split_pane_shell();
+    let primary = shell.docs.session.clone().expect("primary fixture");
+    shell.docs.replace_session(Some(primary.clone()));
+    let old = shell.docs.capture_native_session(&primary.plugin_id, primary.instance_id, &primary.app.id).expect("primary witness");
+    assert!(old.is_live());
+    assert!(shell.docs.capture_native_session(&primary.plugin_id, primary.instance_id + 1, &primary.app.id).is_none());
+    let mut hosted = primary.clone();
+    hosted.instance_id += 1;
+    shell.docs.replace_spawned_session(Some(hosted.clone()));
+    let other = shell.docs.capture_native_session(&hosted.plugin_id, hosted.instance_id, &hosted.app.id).expect("hosted witness");
+    shell.docs.replace_session(Some(primary.clone()));
+    let replacement = shell.docs.capture_native_session(&primary.plugin_id, primary.instance_id, &primary.app.id).expect("new incarnation");
+    assert!(!old.is_live() && replacement.is_live() && other.is_live());
+    shell.docs.replace_spawned_session(Some(primary.clone()));
+    assert!(!other.is_live());
+    assert!(shell.docs.capture_native_session(&primary.plugin_id, primary.instance_id, &primary.app.id).is_none(), "ambiguous owners must be refused");
+    shell.docs.replace_spawned_session(None);
+    assert!(replacement.is_live());
+    shell.docs.replace_session(None);
+    assert!(!replacement.is_live());
+}

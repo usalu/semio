@@ -1,0 +1,15 @@
+{
+  "lengths": [
+    2,
+    2,
+    7
+  ],
+  "targetLength": 5,
+  "placed": [
+    0,
+    1
+  ],
+  "unplaced": [
+    2
+  ]
+}

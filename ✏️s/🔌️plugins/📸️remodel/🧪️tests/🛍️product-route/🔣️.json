@@ -1,6 +1,15 @@
 {
   "variant": "remodel",
   "app": "s.remodel.remodeling@1/*#editor",
+  "moduleUrl": "https://example.test/remodel.js",
+  "descriptorUrl": "https://example.test/🔣️.json",
+  "descriptor": {
+    "manifest": {
+      "pluginId": "remodel",
+      "version": "1.0.0",
+      "apps": [{ "id": "s.remodel.remodeling@1/*#editor" }]
+    }
+  },
   "hidden": "os.openHub",
   "visible": "unrestricted-action",
   "excludedProjection": "cabinet",

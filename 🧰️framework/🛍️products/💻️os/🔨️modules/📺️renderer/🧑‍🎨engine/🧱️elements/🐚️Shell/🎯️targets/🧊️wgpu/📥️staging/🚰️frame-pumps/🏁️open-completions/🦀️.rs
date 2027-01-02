@@ -18,10 +18,10 @@ use semio_renderer_wgpu_shell_sync::ShellPreparedDocumentOpen;
 use semio_os_kernel::sync::PersistenceBinding;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn picked_native_target_current(ctx: &ActionsCtx<'_>, imported: &NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>) -> bool {
+fn picked_native_target_current(ctx: &ActionsCtx<'_>, imported: &NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>, origin_live: Option<&(dyn Fn() -> bool + Send + Sync)>) -> bool {
     let Some(source_app) = imported.source_app.as_ref() else { return true; };
     let plugin_id = &imported.program.plugin_id;
-    cancel.is_none_or(|cancel| !cancel.is_cancelled_now()) && window.is_none_or(|window| window.is_live())
+    origin_live.is_none_or(|is_live| is_live()) && cancel.is_none_or(|cancel| !cancel.is_cancelled_now()) && window.is_none_or(|window| window.is_live())
         && ctx.docs.session.as_ref().is_some_and(|session| session.instance_id == imported.source_instance && &session.plugin_id == plugin_id && &session.app.id == source_app)
         && !ctx.plugins.suppressed_native_plugins.contains(plugin_id)
         && ctx.plugins.native_program_for_new_actor(plugin_id).is_ok_and(|program| program.same_native_identity(&imported.program) && program.native_generation_is_active())
@@ -31,7 +31,7 @@ fn picked_native_target_current(ctx: &ActionsCtx<'_>, imported: &NativeOpenedFil
 #[allow(async_fn_in_trait)]
 pub trait ActionsOpenCompletion {
     #[cfg(not(target_arch = "wasm32"))]
-    async fn finish_native_open(&mut self, imported: NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>) -> Result<(), String>;
+    async fn finish_native_open(&mut self, imported: NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>, origin_live: Option<&(dyn Fn() -> bool + Send + Sync)>) -> Result<(), String>;
     #[cfg(target_arch = "wasm32")]
     async fn continue_browser_routed(&mut self, opening: ShellDocumentOpening, routing: BrowserOpenRouting);
     #[cfg(target_arch = "wasm32")]
@@ -42,7 +42,7 @@ pub trait ActionsOpenCompletion {
 
 impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
     #[cfg(not(target_arch = "wasm32"))]
-    async fn finish_native_open(&mut self, imported: NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>) -> Result<(), String> {
+    async fn finish_native_open(&mut self, imported: NativeOpenedFile, window: Option<&semio_renderer_wgpu_program_bridge::NativeWindowWitness>, cancel: Option<&semio_framework_async::CancelToken>, origin_live: Option<&(dyn Fn() -> bool + Send + Sync)>) -> Result<(), String> {
         let app_id = imported.app_id.as_str();
         if imported.is_kept_output() {
             use semio_os_config::opening_config::mutations::{LocalFolderBinding, LocalFolderRef};
@@ -72,32 +72,73 @@ impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
             .ok_or("open-file.source-editor-closed")?;
         if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == imported.program.plugin_id
             && entry.package_id == imported.program.package_id && entry.component_sha256 == imported.program.component_sha256)
-            || !picked_native_target_current(self, &imported, window, cancel)
+            || !picked_native_target_current(self, &imported, window, cancel, origin_live)
         { return Err("open-file.editor-package-changed".into()); }
         let app = if previous.plugin_id == imported.program.plugin_id && previous.app.id == app_id { previous.app.clone() }
             else { imported.program.manifest.apps.iter().find(|app| app.id == app_id).cloned().ok_or("natural-file.kept-surface-unavailable")? };
         let previous_program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == previous.plugin_id).cloned().unwrap_or_else(|| imported.program.clone());
+        let previous_authority = self.docs.capture_native_session(&previous.plugin_id, previous.instance_id, &previous.app.id)
+            .ok_or("open-file.source-editor-closed")?;
         let previous_folder = self.sync.sync_channel.as_ref().filter(|owner| owner.owns_program(&previous.plugin_id, &previous.app.id, previous.instance_id))
             .and_then(|owner| self.sync.sync_backbone_uri.as_deref().and_then(|uri| uri.strip_prefix("folder://").map(|path| (owner.document_id.clone(), uri.to_owned(), std::path::PathBuf::from(path)))));
         self.checkpoint_before_detach().await;
-        if !picked_native_target_current(self, &imported, window, cancel) { return Err("open-file.editor-package-changed".into()); }
+        if !picked_native_target_current(self, &imported, window, cancel, origin_live) { return Err("open-file.editor-package-changed".into()); }
         self.detach_sync_backbone_internal().await?;
         let previous_window = self.windows.active_window_id.clone();
         let folder = imported.folder.clone();
-        let completed = if picked_native_target_current(self, &imported, window, cancel) {
+        let mut candidate = None;
+        let source_replaced = picked_native_target_current(self, &imported, window, cancel, origin_live);
+        let mut completed = if source_replaced {
             self.windows.install_app_session(&imported.program.plugin_id, app.clone(), imported.instance, &self.prefs, &mut self.directory, &mut self.docs);
             let session = self.docs.session.clone().expect("installed native file session");
-            let prepared = ShellPreparedDocumentOpen {
-                document_id: imported.document_id.clone(), schema: session.app.io.artifact_schema.clone(),
-                bindings: vec![PersistenceBinding::Folder { path: folder.clone() }],
-                backbone_uri: Some(format!("folder://{}", folder.display())),
-                seed: None, plugin: imported.program.clone(), session,
-            };
-            self.finish_document_open(prepared, None).await
+            candidate = self.docs.capture_native_session(&session.plugin_id, session.instance_id, &session.app.id);
+            if candidate.is_some() {
+                let prepared = ShellPreparedDocumentOpen {
+                    document_id: imported.document_id.clone(), schema: session.app.io.artifact_schema.clone(),
+                    bindings: vec![PersistenceBinding::Folder { path: folder.clone() }],
+                    backbone_uri: Some(format!("folder://{}", folder.display())),
+                    seed: None, plugin: imported.program.clone(), session,
+                };
+                self.finish_document_open(prepared, None).await
+            } else {
+                Err("open-file.candidate-session-unavailable".into())
+            }
         } else {
             Err("open-file.editor-package-changed".into())
         };
+        if let Some(candidate) = candidate.as_ref() {
+            if !candidate.is_live() {
+                if self.sync.sync_channel.as_ref().is_some_and(|owner|
+                    owner.owns_program(&imported.program.plugin_id, app_id, imported.instance))
+                {
+                    imported.publish();
+                }
+                return Err("open-file.candidate-session-changed".into());
+            }
+            if completed.is_ok() && imported.source_app.is_some() {
+                if cancel.is_some_and(|cancel| cancel.is_cancelled_now()) {
+                    completed = Err("open-file.cancelled-during-attachment".into());
+                } else if !imported.program.native_generation_is_active() {
+                    completed = Err("open-file.editor-package-changed".into());
+                }
+            }
+        }
         if let Err(error) = completed {
+            if !source_replaced && !previous_authority.is_live() {
+                return Err(error);
+            }
+            if candidate.is_some() && self.sync.sync_channel.as_ref().is_some_and(|owner|
+                owner.owns_program(&imported.program.plugin_id, app_id, imported.instance))
+            {
+                if let Err(retire) = self.detach_sync_backbone_internal().await {
+                    imported.publish();
+                    previous_program.destroy_app(previous.instance_id);
+                    return Err(format!("{error} ({retire})"));
+                }
+                if candidate.as_ref().is_some_and(|candidate| !candidate.is_live()) {
+                    return Err("open-file.candidate-session-changed".into());
+                }
+            }
             let _ = self.docs.replace_session(Some(previous.clone()));
             self.windows.active_window_id = previous_window;
             self.settle.owe_refresh(UiDirtyScope::Full);
@@ -107,7 +148,7 @@ impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
                     bindings: vec![PersistenceBinding::Folder { path }], backbone_uri: Some(uri),
                     seed: None, plugin: previous_program.clone(), session: previous,
                 };
-            if let Err(restore) = self.finish_document_open(restored, None).await {
+                if let Err(restore) = self.finish_document_open(restored, None).await {
                     return Err(format!("{error} ({restore})"));
                 }
             }

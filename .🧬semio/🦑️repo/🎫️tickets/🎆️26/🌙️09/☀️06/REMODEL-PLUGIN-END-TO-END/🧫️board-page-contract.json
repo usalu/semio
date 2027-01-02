@@ -1,0 +1,69 @@
+{
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "requested",
+      "resolved",
+      "generation"
+    ],
+    "properties": {
+      "requested": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "resolved": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "generation": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    }
+  },
+  "cases": [
+    {
+      "value": {
+        "requested": 5,
+        "resolved": 0,
+        "generation": 7
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "requested": 0,
+        "resolved": 0,
+        "generation": 0
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "requested": 5,
+        "resolved": 0
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "requested": 5,
+        "resolved": 0,
+        "generation": -1
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "requested": 5,
+        "resolved": 0,
+        "generation": 4294967296
+      },
+      "valid": false
+    }
+  ]
+}

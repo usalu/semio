@@ -1,0 +1,35 @@
+===================================================================
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🦀️.rs	
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🎟️source/🦀️.rs	
+@@ -111,8 +111,31 @@
+    let progress=value.as_ref().map(|step|step.progress()).unwrap_or_else(OriginalJsonOutputFailure::retained_progress);
+    OriginalNativeDecodeIssued{value,grant,progress,work:narrow(effect.performed_work())}
+   })
+  }
++ /// 📏️ Quotes the original value and staged-source header transfer.
++ pub fn paid_typed_source_birth_demand<V:semio_framework_value::retirement::RetireOwned+Sync+'static>()->Result<(RetirementDemand,u64),ValueError>{
++  let bytes=size_of::<Option<V>>().checked_add(size_of::<Option<semio_framework_value::retained_clone::StagedSourceAdmission<V,V>>>()).ok_or_else(invalid)?;
++  Ok((RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()},1))
++ }
++ /// 🧺️ Transfers the original value into the caller-held staged source only after funding.
++ pub fn paid_typed_source_birth_step<V:semio_framework_value::retirement::RetireOwned+Sync+'static>(&mut self,input:&mut semio_framework_value::retirement::controlled::ControlledRetirement<V>,source:&mut Option<semio_framework_value::retained_clone::StagedSourceAdmission<V,V>>,cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{
++  self.decode.receive_effect_step(cx,|control,effect|{
++   let grant=effect.grant();
++   let value=(||{
++    let input=input.original_slot_mut().ok_or_else(invalid)?;
++    if input.is_none()||source.is_some(){return Err(invalid())}
++    let(demand,work)=Self::paid_typed_source_birth_demand::<V>()?;
++    if !effect.funds(demand,work)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++    control.checkpoint()?;
++    if !effect.performed(work)?{return Err(invalid())}
++    *source=Some(semio_framework_value::retained_clone::StagedSourceAdmission::owned(input.take().ok_or_else(invalid)?));
++    Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
++   })().map_err(OriginalJsonOutputFailure::from);
++   let progress=value.as_ref().map(|step|step.progress()).unwrap_or_else(OriginalJsonOutputFailure::retained_progress);
++   OriginalNativeDecodeIssued{value,grant,progress,work:narrow(effect.performed_work())}
++  })
++ }
+  pub fn receive_step(&mut self,input:&[u8],cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{let receiver=&mut self.receiver;let limits=self.limits;let fuel=cx.fuel_remaining();self.decode.receive_step(cx,|control,grant|{if let Some(receiver)=receiver.as_mut(){return match control.source_witness(){Ok(witness)=>issued(receiver.advance(input,control,witness,grant.maximum_copy_bytes,fuel,grant),grant),Err(error)=>issued(done(Err(error.into()),0),grant)}}if !retained_clone_grant_admits(grant,OriginalJsonOutputReceiving::<T>::constructor_demand()){return issued(done(Ok(RetainedCloneStep::Progress(Default::default())),0),grant)}match OriginalJsonOutputReceiving::admit(input,limits,control,grant){Ok((owner,progress))=>{*receiver=Some(owner);issued(done(Ok(RetainedCloneStep::Progress(progress)),1),grant)},Err(error)=>issued(done(Err(error.into()),0),grant)}})}
+  pub fn take_step(&mut self,output:&mut Option<T>,cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{let receiver=&mut self.receiver;self.decode.receive_step(cx,|control,grant|{let Some(receiver)=receiver.as_mut()else{return issued(done(Err(invalid().into()),0),grant)};let before=control.actual_work();let ran=control.with_effect(grant,1,|_,effect|receiver.take_into(output,effect));let work=control.actual_work().saturating_sub(before);let turn=match ran{Ok(Some(turn))=>RetainedWorkOutcome{result:turn.result.map_err(Into::into),work},Ok(None)=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work}};issued(RetainedWorkPoll::Complete(turn),grant)})}
+  pub fn ready(&self)->bool{self.receiver.as_ref().is_some_and(OriginalJsonOutputReceiving::ready)}
+  /// 🔎️ Borrows the terminal receiving failure that a stored outcome ticket names.

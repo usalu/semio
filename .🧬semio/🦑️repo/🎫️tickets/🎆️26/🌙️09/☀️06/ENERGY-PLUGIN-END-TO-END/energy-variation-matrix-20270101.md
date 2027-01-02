@@ -1,0 +1,7 @@
+# Variation plan configuration preview
+
+The Results window lists the baseline and each specific run configuration of a valid draft, in the same order used by the numerical variation expander. It shows the exact entered values, model names, physical units and localized labels. German decimals use a comma and entity names stay as authored. Drafts that fail validation keep their diagnostics and show no executable configurations. The existing limit of 16 configurations applies before expansion, and selected names are bounded once in the preview catalogue.
+
+The independent SQLite enumeration and Cartesian-product counts, Ajv fixture validation, Rust grammar and existing browser scenario inventory passed in `20270101T113543957Z-83212-bjmfjc` with 3 tests and 200 assertions. The test-inclusive native Results source closure passed its admission limits at 91,258 bytes and 1,405 active lines in `20270101T113630658Z-84219-h6wogj`. An authored Rust law checks localized row contents and invalid-input suppression after window config round-trip. Compilation and native execution remain pending.
+
+The existing Results browser scenario expects the exact first and last three-axis combinations, checks invalid input removes the rows and observes a German combination and decimal formatting. The browser check still requires the certified candidate. The preview does not execute parametric simulations. [Variant job lifecycle handoff](parametric-variant-job-handoff-1134.md)

@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "id": "matching source retires with its window", "active": true, "plugin": "same", "app": "same", "instance": 7, "admitted": true },
+    { "id": "foreign instance cannot open a stage", "active": true, "plugin": "same", "app": "same", "instance": 8, "admitted": false },
+    { "id": "foreign plugin cannot open a stage", "active": true, "plugin": "foreign", "app": "same", "instance": 7, "admitted": false },
+    { "id": "foreign app cannot open a stage", "active": true, "plugin": "same", "app": "foreign", "instance": 7, "admitted": false },
+    { "id": "retired source cannot open a stage", "active": false, "plugin": "same", "app": "same", "instance": 7, "admitted": false }
+  ]
+}

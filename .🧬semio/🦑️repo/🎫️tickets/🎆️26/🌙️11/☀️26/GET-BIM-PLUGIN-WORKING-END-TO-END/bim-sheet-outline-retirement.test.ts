@@ -1,0 +1,4 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+const gen=new URL("./🗑️generated/",import.meta.url),dir=new URL("bim-sheet-outline-retirement-stage/",gen),sha=(v:Uint8Array)=>Bun.SHA256.hash(v,"hex");
+test("Sheet scan hands off only into the existing paid retirement owner",()=>{const r=JSON.parse(readFileSync(new URL("review.json",dir),"utf8"));expect(r.baseReviewSha256).toBe("f41104560a9be1def1c19487a7b8af758e9267c495802d77a2a2a82fe4d99f54");expect(r.changes).toHaveLength(2);for(const row of r.changes){const source=readFileSync(new URL(row.after,dir));expect(sha(source)).toBe(row.after);if(row.path.includes("canvas-outline")){expect(source.toString()).toContain("pub fn into_retirement");expect(source.toString()).toContain("sheet_scan_retirement_handoff_retains_original_rows")}else{expect(source.toString()).toContain("fn retain_sheet");expect(source.toString()).toContain("sheet_retirement_waits_for_the_occupied_paid_slot")}}});

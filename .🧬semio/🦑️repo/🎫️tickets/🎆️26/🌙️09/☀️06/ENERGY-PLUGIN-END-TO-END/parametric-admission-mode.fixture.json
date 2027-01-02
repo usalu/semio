@@ -1,0 +1,92 @@
+[
+  {
+    "state": "starting",
+    "purpose": "run",
+    "admission": "initial"
+  },
+  {
+    "state": "starting",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "running",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "running",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "paused",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "paused",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "complete",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "complete",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "finalizing",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "finalizing",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "finalized",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "finalized",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "aborting",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "aborting",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "aborted",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "aborted",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  },
+  {
+    "state": "faulted",
+    "purpose": "run",
+    "admission": "continuation"
+  },
+  {
+    "state": "faulted",
+    "purpose": "revalidate",
+    "admission": "continuation"
+  }
+]

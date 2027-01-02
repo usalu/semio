@@ -4,7 +4,24 @@ import type { AppDocumentIdentity } from "@semio-tech/framework/wire-contracts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { MEDIA_PLAYBACK_OUTPUT_PORT, type MediaTransportResource } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
 import { MediaExportReferenceRequired, receiveMediaExportBytes, type MediaTransportPort } from "../🚚️lifecycle/🟦️.ts";
-import type { SegmentedDownloadSink, SegmentedDownloadSinkFactory } from "../../🧱️elements/📤️SegmentedDownload/🟦️.ts";
+import type { SegmentedDownloadSink } from "../../🧱️elements/📤️SegmentedDownload/🟦️.ts";
+
+
+export type NaturalMediaFileFormatV1 = Readonly<{ formatKind: string; mediaType: string; extension: string }>;
+
+export type MediaFileDeliverySinkV1 = SegmentedDownloadSink & {
+  readonly prepareClose?: () => Promise<void>;
+};
+
+export type NaturalMediaFileExportTransportV1 = Readonly<{
+  id: string;
+  label: Readonly<Record<string, string>>;
+  prepare(filename: string, signal: AbortSignal): Readonly<{
+    filename: string;
+    mediaType: string;
+    wrap(sink: SegmentedDownloadSink): Promise<MediaFileDeliverySinkV1>;
+  }>;
+}>;
 
 export type MediaFileExportV1 = {
   readonly outputPort: string;
@@ -48,7 +65,7 @@ export type MediaFileExportOperationV1 = {
   readonly signal: AbortSignal;
   readonly current: () => boolean;
   readonly progress: (completed: number, total: number | null) => void;
-  readonly sinkFactory: SegmentedDownloadSinkFactory;
+  readonly sinkFactory: (filename: string, mediaType: string) => Promise<MediaFileDeliverySinkV1>;
   readonly yieldTurn?: () => Promise<void>;
   readonly beforeDelivery?: () => Promise<void>;
 };
@@ -143,7 +160,7 @@ export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOper
   const { declaration, port, instanceId, signal, selection } = operation;
   const cancelled = (): boolean => signal.aborted || !operation.current();
   const cancellationReason = () => signal.aborted ? signal.reason : "media-export.cancelled";
-  const delivery: { sink?: SegmentedDownloadSink } = {};
+  const delivery: { sink?: MediaFileDeliverySinkV1 } = {};
   const abort = (reason: unknown): false => {
     const sink = delivery.sink;
     delete delivery.sink;
@@ -197,14 +214,18 @@ export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOper
       },
     }, generation);
     if (!exported || cancelled()) return abort(cancellationReason());
-    if (delivery.sink === undefined) throw new Error("media-export.sink-unavailable");
+    const sink = delivery.sink;
+    if (sink === undefined) throw new Error("media-export.sink-unavailable");
+    const { prepareClose } = sink;
+    if (prepareClose !== undefined) await waitForDeliveryV1(signal, () => prepareClose.call(sink));
+    if (cancelled()) return abort(cancellationReason());
     if (operation.beforeDelivery !== undefined) await waitForDeliveryV1(signal, () => operation.beforeDelivery!());
     if (cancelled()) return abort(cancellationReason());
     const beforeDelivery = await waitForDeliveryV1(signal, () => port.readAppDocumentIdentity(instanceId));
     if (cancelled()) return abort(cancellationReason());
     if (!sourceCurrent(beforeDelivery)) throw new Error("media-export.source-changed");
     closing = true;
-    await delivery.sink.close();
+    await sink.close();
     return true;
   } catch (error) {
     if (!closing && cancelled()) return abort(cancellationReason());

@@ -7,13 +7,31 @@ pub struct NativePickedFileProbe {
     extension: &'static str,
     head_bytes: usize,
     identify: fn(&[u8]) -> Option<&'static str>,
+    zip: Option<NativeSingleFileTransport>,
+}
+
+/// 📦️ A product-declared ZIP alias for a natural document codec.
+#[derive(Clone, Copy)]
+pub struct NativeSingleFileTransport { pub member_suffix: &'static str, pub maximum_bytes: usize }
+
+fn native_file_extension_valid(extension: &str) -> bool {
+    extension.starts_with('.') && extension.len() > 1 && extension[1..].bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
 impl NativePickedFileProbe {
     /// 🌱️ Declares one extension and its maximum inspected prefix.
     pub const fn new(extension: &'static str, head_bytes: usize, identify: fn(&[u8]) -> Option<&'static str>) -> Self {
-        Self { extension, head_bytes, identify }
+        Self { extension, head_bytes, identify, zip: None }
     }
+
+    /// 📦️ Declares that edition inspection runs on the one verified inner file.
+    pub const fn single_file_zip(extension: &'static str, member_suffix: &'static str, maximum_bytes: usize, head_bytes: usize, identify: fn(&[u8]) -> Option<&'static str>) -> Self {
+        Self { extension, head_bytes, identify, zip: Some(NativeSingleFileTransport { member_suffix, maximum_bytes }) }
+    }
+
+    /// 🔗️ The original natural suffix and output bound for a ZIP transport.
+    pub fn zip_transport(&self) -> Option<NativeSingleFileTransport> { self.zip }
+
     /// 📏️ The maximum prefix this probe accepts.
     pub fn head_bytes(&self) -> usize { self.head_bytes }
     /// 🧭️ Returns an exact artifact coordinate only when the prefix proves it.
@@ -31,7 +49,9 @@ static NATIVE_PICKED_FILE_PROBES: std::sync::OnceLock<&'static [NativePickedFile
 /// 🗂️ Installs the product inventory once, before the native shell starts.
 pub fn install_native_picked_file_probes(probes: &'static [NativePickedFileProbe]) -> Result<(), NativePickedFileProbeRegistryError> {
     for (index, probe) in probes.iter().enumerate() {
-        if probe.head_bytes == 0 || !probe.extension.starts_with('.') || probe.extension.len() < 2 || !probe.extension[1..].bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+        if probe.head_bytes == 0 || !native_file_extension_valid(probe.extension)
+            || probe.zip.is_some_and(|zip| zip.maximum_bytes == 0 || !native_file_extension_valid(zip.member_suffix)
+                || !probes.iter().any(|entry| entry.zip.is_none() && entry.extension.eq_ignore_ascii_case(zip.member_suffix))) {
             return Err(NativePickedFileProbeRegistryError::Invalid);
         }
         if probes[..index].iter().any(|other| other.extension.eq_ignore_ascii_case(probe.extension)) {
@@ -48,12 +68,23 @@ pub fn registered_native_picked_file_probe(name: &str) -> Option<&'static Native
     NATIVE_PICKED_FILE_PROBES.get()?.iter().find(|probe| probe.extension[1..].eq_ignore_ascii_case(extension))
 }
 
+/// 📂️ Additional picker suffixes whose contained natural format the mounted codec already admits.
+pub fn native_single_file_zip_extensions(extensions: &[String]) -> impl Iterator<Item = &'static str> + '_ {
+    NATIVE_PICKED_FILE_PROBES.get().into_iter().flat_map(|probes| probes.iter()).filter_map(move |probe| {
+        let zip = probe.zip?;
+        extensions.iter().any(|extension| extension.eq_ignore_ascii_case(&zip.member_suffix[1..])).then_some(&probe.extension[1..])
+    })
+}
+
 #[cfg(test)]
 mod native_probe_tests {
     use super::*;
 
     fn identify(bytes: &[u8]) -> Option<&'static str> { (bytes == b"ok").then_some("test@1/*") }
-    static PROBES: [NativePickedFileProbe; 1] = [NativePickedFileProbe::new(".ifc", 2, identify)];
+    static PROBES: [NativePickedFileProbe; 2] = [
+        NativePickedFileProbe::new(".ifc", 2, identify),
+        NativePickedFileProbe::single_file_zip(".ifczip", ".ifc", 256 * 1024 * 1024, 2, identify),
+    ];
 
     #[test]
     fn native_probe_registration_is_immutable_and_extension_exact() {
@@ -64,6 +95,10 @@ mod native_probe_tests {
         assert_eq!(probe.identify(b"ok"), Some("test@1/*"));
         assert_eq!(probe.identify(b"ok!"), None);
         assert!(registered_native_picked_file_probe("model.ifc.txt").is_none());
+        let zip = registered_native_picked_file_probe("model.IFCZIP").unwrap();
+        assert_eq!(zip.zip_transport().unwrap().member_suffix, ".ifc");
+        assert_eq!(native_single_file_zip_extensions(&["IFC".into()]).collect::<Vec<_>>(), vec!["ifczip"]);
+        assert_eq!(native_single_file_zip_extensions(&["step".into()]).count(), 0);
     }
 }
 

@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join,resolve } from "node:path";
+import { parsePatch,applyPatch } from "diff";
+import { Matrix4,Vector3 } from "three";
+import Parser from "web-tree-sitter";
+import { buildSectionPaginationIfcV1 } from "./bim-section-pagination-ifc.ts";
+const ticket=import.meta.dirname,generated=join(ticket,"🗑️generated"),stage=join(generated,"bim-ifc-wall-body-patch"),sha=(b:Uint8Array|string)=>Bun.SHA256.hash(b,"hex");
+const descriptorBytes=await readFile(join(stage,"patch-stage.json"));assert.equal(sha(descriptorBytes),"9f53d31ed64b7fa47d88ecf3072e4a178ce670adaa502319e436a7e1170ae1dc");
+const descriptor=JSON.parse(descriptorBytes.toString()),patch=await readFile(join(stage,"input.patch"));assert.equal(sha(patch),descriptor.patchSha256);assert.equal(descriptor.baseReviewSha256,"3619def5677240d18287cc9823e6a40354120ac655afbae3f1e52a5e91ec7f72");
+const receipt=JSON.parse((await readFile(join(generated,"bim-candidate-source-1625.json"))).toString());
+const inputs=[await readFile(join(receipt.root,descriptor.files[0].path)),await readFile(join(generated,"bim-ifc-world-placement-stage",descriptor.files[1].pre))];
+const sections=parsePatch(patch.toString());assert.equal(sections.length,2);
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(resolve("node_modules","tree-sitter-wasms","out","tree-sitter-rust.wasm")));
+const outputs=inputs.map((input,n)=>{assert.equal(sha(input),descriptor.files[n].pre);const after=applyPatch(input.toString(),sections[n]);assert.equal(typeof after,"string");assert.equal(sha(after as string),descriptor.files[n].post);const tree=parser.parse(after as string);assert.ok(tree&&!tree.rootNode.hasError(),"Rust syntax");return after as string});
+const [source,notes]=outputs;
+for(const token of ["fn rectangular_body_axis(","body.profile_frame.transformed_by(&body.position)","let axis = i.doc.axis_edge(args)","axis.or_else(|| fallback.as_ref()","checked_in_building(placement, &storey)","unsupported-wall-body","let effective = known.map_or(layers.as_slice()","if let Some((_, _, _, depth)) = &fallback"])assert.ok(source.includes(token),token);
+assert.ok(notes.includes("unsupported-wall-body"));assert.ok(notes.includes("IFCWALLSTANDARDCASE"));
+const base=buildSectionPaginationIfcV1().ifc,centered=await readFile(join(ticket,"ifc-wall-body-centered.ifc"),"utf8");
+assert.equal(sha(base),"d861805160fab783580580acf42f0d1c7faaadda490d371293d055255adefd38");assert.equal(sha(centered),"82082f1a27ff9165609e8d5d1faa646d19bf3702d65c569d6a2751c2ca114492");assert.equal(centered,base.replace("#16=IFCCARTESIANPOINT((0.35,0.));","#16=IFCCARTESIANPOINT((0.,0.));"));
+for(const [centre,expected] of [[.35,[-.35,.35]],[0,[-.7,0]]] as const){const product=new Matrix4().makeTranslation(-.35,-.02,0),profile=new Matrix4().makeTranslation(centre,0,0),frame=product.multiply(profile);const a=new Vector3(-.35,0,0).applyMatrix4(frame),b=new Vector3(.35,0,0).applyMatrix4(frame);assert.ok(Math.abs(a.x-expected[0])<1e-12&&Math.abs(b.x-expected[1])<1e-12)}
+console.log("Pinned patch, two Rust parses and paired IFC axis geometry verified");

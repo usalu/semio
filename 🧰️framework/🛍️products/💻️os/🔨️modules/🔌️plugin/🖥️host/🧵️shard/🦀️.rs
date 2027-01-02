@@ -34,10 +34,7 @@ use semio_framework_actor::{OriginalActorInput,OriginalActorGuestReturn,ActorGue
 pub use semio_framework_actor::RetainedTurnInput;
 use semio_framework_value::RetainedCloneGrant;
 pub use semio_framework_value::RetainedCloneProgress;
-pub use semio_plugin_host_shard_custody::identity;
-
-#[path="🎟️grant/🦀️.rs"]
-pub mod grant;
+pub use semio_plugin_host_shard_custody::{grant, identity};
 pub use identity::{OriginalShardIdentity,OriginalShardIdentityIssuer,ShardIdentityPolicy,native_identity_issuer};
 pub use lifecycle::{ShardActorAllocation, ShardRegistrationReason, ShardRegistrationRejected};
 
@@ -58,6 +55,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub use semio_plugin_host_shard_custody::{IssuedShardRetainedRecipient, IssuedShardTurn, ShardFrame, to_actor_turn_result, turn_budget_from_grant, turn_events, ShardOutcome};
 use semio_plugin_host_shard_custody::{SHARD_TURN_ADMITTED_JOBS_MAXIMUM, to_actor_turn_result_in_place};
+
+#[path = "exact-close.rs"]
+mod exact_close;
+pub use exact_close::{ExactCloseLane, ExactCloseReceipt, ExactCloseReservation};
 
 #[path = "📊️shard-outcome-and-loop-state/🦀️.rs"]
 mod shard_outcome_and_loop_state;

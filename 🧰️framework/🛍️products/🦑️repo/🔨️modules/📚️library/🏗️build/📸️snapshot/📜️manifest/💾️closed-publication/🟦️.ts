@@ -39,6 +39,9 @@ export async function publishClosedSnapshotManifestV1(path: string, rows: Iterab
     await pipeline(source, createWriteStream(provisional), { signal });
     signal?.throwIfAborted();
     renameSync(provisional, path);
+  } catch (error) {
+    if (signal?.aborted && error instanceof Error && error.name === "AbortError") signal.throwIfAborted();
+    throw error;
   } finally {
     rmSync(provisional, { force: true });
   }

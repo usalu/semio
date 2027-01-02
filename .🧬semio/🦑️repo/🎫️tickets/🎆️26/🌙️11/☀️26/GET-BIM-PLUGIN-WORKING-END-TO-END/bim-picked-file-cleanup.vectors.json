@@ -1,0 +1,67 @@
+[
+  {
+    "name": "a refused task start releases the file-open slot for the next IFC",
+    "at": "track",
+    "report": "file open failed",
+    "expected": {
+      "released": 1,
+      "opened": 0,
+      "failed": 1,
+      "finished": 0,
+      "destroyed": 0,
+      "cancelled": 0
+    }
+  },
+  {
+    "name": "a failing task finalizer releases the slot without invalidating the opened model",
+    "at": "finish",
+    "report": "task could not be finished",
+    "expected": {
+      "released": 1,
+      "opened": 1,
+      "failed": 0,
+      "finished": 1,
+      "destroyed": 0,
+      "cancelled": 0
+    }
+  },
+  {
+    "name": "a synchronous cleanup refusal still reports failure and frees the slot",
+    "at": "destroy",
+    "report": "could not be closed",
+    "expected": {
+      "released": 1,
+      "opened": 0,
+      "failed": 1,
+      "finished": 1,
+      "destroyed": 1,
+      "cancelled": 0
+    }
+  },
+  {
+    "name": "a declined commit cannot adopt an IFC instance after it was retired",
+    "at": "reject",
+    "report": "file open failed",
+    "expected": {
+      "released": 1,
+      "opened": 0,
+      "failed": 1,
+      "finished": 1,
+      "destroyed": 1,
+      "cancelled": 0
+    }
+  },
+  {
+    "name": "a cancelled commit cannot adopt the IFC instance after it was retired",
+    "at": "cancel",
+    "report": "file open failed",
+    "expected": {
+      "released": 1,
+      "opened": 0,
+      "failed": 0,
+      "finished": 1,
+      "destroyed": 1,
+      "cancelled": 1
+    }
+  }
+]

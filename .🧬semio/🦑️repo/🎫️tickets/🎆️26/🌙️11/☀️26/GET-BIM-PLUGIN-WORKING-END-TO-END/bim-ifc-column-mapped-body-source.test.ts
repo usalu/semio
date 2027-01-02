@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Matrix4, Vector3 } from "three";
+import { Database } from "bun:sqlite";
+const dir=join(import.meta.dirname,"🗑️generated","bim-ifc-column-mapped-body-stage"), sha=(b:Uint8Array)=>Bun.SHA256.hash(b,"hex");
+const reviewBytes=await readFile(join(dir,"review.json"));assert.equal(sha(reviewBytes),"3e4ca14e6a7d6076ed79c6df44308de1370eeda52606e26ea49838f1888097eb");
+const review=JSON.parse(reviewBytes.toString());assert.equal(review.baseReviewSha256,"5696d0f186e5726fbc14a522fde0a873f97349d54c9a773670aeead2d7254c8f");
+assert.equal(review.changes[0].before,"7cf3d28b01dfcbdcea9a3f106f7a437e8a9a834bf9e0efd49ee98093dec3d633");
+assert.equal(review.changes[1].before,"99945aacdb301fd3587d9317919d0248122ee012a3b0da0e43c2a54313e98f15");
+const files=await Promise.all(review.changes.map(async (row:any)=>{const b=await readFile(join(dir,row.after));assert.equal(sha(b),row.after);return b.toString()}));
+const [reader,elements,notes]=files;
+assert.equal(review.changes[2].before,"0f12b8a5674e8fa3ae092290f23c203225ede6ba3778eaef6de3666a5571e402");
+for(const code of ["unsupported-column-frame","profile-holes-unsupported","unsupported-column-mapped-body"])assert.ok(notes.includes(code),code);
+for(const token of ["IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM","mapped.len() != 2","map.len() != 2","origin.len() != 3","target.len() != 5","unsupported-column-mapped-body","let [item] = items.as_slice()","let [leaf] = shape.get(3)?.as_list()?","solid.position.transformed_by(&transform)"])assert.ok(reader.includes(token),token);
+assert.ok(elements.includes("i.doc.column_body(args)"));
+const v=JSON.parse(await readFile(join(import.meta.dirname,"bim-ifc-column-mapped-body-vectors.json"),"utf8"));
+const db=new Database(":memory:");
+const q=db.query("SELECT CASE WHEN ?1 = 0 AND ?2 = 0 AND ?3 = 0 AND ?4 = 0 AND ?5 = 1 AND ?6 = 0 AND ?7 = 0 AND ?8 = 1 AND ?9 = 1 THEN 1 ELSE 0 END AS allowed");
+for(const c of v.cases){const got=(q.get(...c.source,c.sourceYaw,c.scale,Number(c.nonuniform),Number(c.reflected),c.items,c.depth) as {allowed:number}).allowed;assert.equal(Boolean(got),c.expected,c.name)}
+db.close();
+const frame=(x:number,y:number,z:number,yaw:number)=>new Matrix4().makeRotationZ(yaw*Math.PI/180).setPosition(x,y,z);
+const composed=frame(3,4,0,0).multiply(frame(10,0,0,90)).multiply(frame(2,1,0,0)).multiply(frame(.5,0,0,0));
+const p=new Vector3().setFromMatrixPosition(composed);assert.ok(Math.abs(p.x-12)<1e-9&&Math.abs(p.y-6.5)<1e-9);
+console.log("Pinned mapped source, "+v.cases.length+" SQLite decision vectors and three.js composition verified");

@@ -32,7 +32,7 @@ fn curve_seed_paid_projection_checks_exact_frame_members() {
             Some(result) if result.is_array() => Some(DslValue::Array(Vec::new())),
             _ => None,
         };
-        let actual = crate::curve_fill_source::curve_frame_members_allowed([1; 32], Some(&source), provisional.as_ref(), Some(&phase), result.as_ref());
+        let actual = super::curve_frame_members_allowed([1; 32], Some(&source), provisional.as_ref(), Some(&phase), result.as_ref());
         assert_eq!(actual, case["allow"].as_bool().unwrap(), "{}", case["name"]);
     }
 }
@@ -52,7 +52,7 @@ fn curve_seed_requires_the_exact_ready_source() {
         payload.base_revision = [byte("payloadRevision"); 32];
         let view = super::Nest2dRunView { source_revision: Some([byte("frameRevision"); 32]), linear_provisional: case["provisional"].as_bool().unwrap_or(false), phase: case["phase"].as_str().unwrap().into(), linear: case["linear"].as_bool().unwrap_or(true).then(Default::default), ..Default::default() };
         let state = ToolRunState::parse(&case["state"].as_str().unwrap().to_ascii_lowercase()).unwrap();
-        let result = crate::curve_fill_source::curve_seed_allowed(case["tool"].as_str().unwrap_or("nest"), state, identity, Some((payload, case["complete"].as_bool().unwrap_or(true))), [byte("expectedRevision"); 32], &view);
+        let result = super::curve_seed_allowed(case["tool"].as_str().unwrap_or("nest"), state, identity, Some((payload, case["complete"].as_bool().unwrap_or(true))), [byte("expectedRevision"); 32], &view);
         assert_eq!(result, case["allow"].as_bool().unwrap(), "{}", case["name"]);
     }
 }

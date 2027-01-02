@@ -89,7 +89,7 @@ impl OriginalShardEvent {
    return Ok(false);
   }
   let fuel = (work_fuel - self.input.work_units_spent()).min(input.work.fuel);
-  self.range = Some(RangeCapture { input, policy, index, stamp, bytes: [0; RANGE_SOURCE_BYTES], offset: 0, spent: RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<RangeCapture>(), ..Default::default() }, work: 1, fuel, deadline_us, sequence: self.range_sequence, phase: RangePhase::Ready, local_copy_recorded: false, wire_recorded: false, wire_reserved: std::cell::Cell::new(false), close: ManuallyDrop::new(None) });
+  self.range = Some(RangeCapture { input, policy, index, stamp, bytes: [0; RANGE_SOURCE_BYTES], offset: 0, spent: RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<RangeCapture>(), ..Default::default() }, work: 1, fuel, deadline_us, sequence: self.range_sequence, phase: RangePhase::Ready, fixed_preparation: false, local_copy_recorded: false, wire_recorded: false, wire_reserved: std::cell::Cell::new(false), close: ManuallyDrop::new(None) });
   Ok(true)
  }
  /// 👣️ Copies one bounded segment while the same actor Source remains checked out.
@@ -138,13 +138,14 @@ impl OriginalShardEvent {
   capture.spent = spent;
   capture.work = work;
   capture.phase = RangePhase::Sent;
+  capture.fixed_preparation = true;
   Ok(true)
  }
  /// 📌 Identifies a captured Source that has not yet funded its direct fixed wire.
  #[cfg(any(test, feature = "testkit"))]
  pub fn fixed_range_preparation(&self) -> Option<(RetainedTurnInput, u64)> {
   let capture = self.range.as_ref()?;
-  (capture.phase == RangePhase::Sent && !capture.wire_recorded && !capture.wire_reserved.get()).then_some((capture.input, capture.sequence))
+  (capture.fixed_preparation && capture.phase == RangePhase::Sent && !capture.wire_recorded && !capture.wire_reserved.get()).then_some((capture.input, capture.sequence))
  }
  /// ⏳️ Whether the exact packet still awaits its host receipt.
  #[allow(dead_code)]

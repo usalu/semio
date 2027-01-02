@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "page arrives after pointer",
+      "page": {
+        "pointerGeneration": 0,
+        "outlineGeneration": 1,
+        "outlineOffset": 64,
+        "probe": null,
+        "surface": false
+      },
+      "pointer": {
+        "pointerGeneration": 2,
+        "outlineGeneration": 0,
+        "outlineOffset": 0,
+        "probe": "new",
+        "surface": true
+      },
+      "order": [
+        "pointer",
+        "page"
+      ],
+      "expected": {
+        "pointerGeneration": 2,
+        "outlineGeneration": 1,
+        "outlineOffset": 64,
+        "probe": "new",
+        "surface": true
+      }
+    },
+    {
+      "name": "pointer arrives after page",
+      "page": {
+        "pointerGeneration": 0,
+        "outlineGeneration": 1,
+        "outlineOffset": 64,
+        "probe": null,
+        "surface": false
+      },
+      "pointer": {
+        "pointerGeneration": 2,
+        "outlineGeneration": 0,
+        "outlineOffset": 0,
+        "probe": "new",
+        "surface": true
+      },
+      "order": [
+        "page",
+        "pointer"
+      ],
+      "expected": {
+        "pointerGeneration": 2,
+        "outlineGeneration": 1,
+        "outlineOffset": 64,
+        "probe": "new",
+        "surface": true
+      }
+    }
+  ]
+}

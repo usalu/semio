@@ -1,0 +1,9 @@
+# Worker pane patch provider transfer
+
+Source layer `🗑️generated/bim-pane-patch-provider-transfer-stage/review.json` SHA-256 `bfa27dd7c6aeb300c2075207853c4d27116de48b16c26571be3a2a59c47679e8`, parent `bim-pane-disabled-boundary-source-close-successor` SHA-256 `edce804fbfd18326e4b35ff085928f9777ca9abf213ea4a9b0f9e15ed6f0929f`. No live source, Worker-wire or lifecycle close-control edits. Provider gates remain false.
+
+A cached provider is reused only for the same child, lifetime object, client, document scope and verified surface. Receiver replacement requires no session patch result pending, an old receiver with no active or pending mounts, a new receiver with no pending lifecycle transition and at most 64 current mounts, and atomic retirement of the exact old drain. Retirement requires no captured turn, offer, reference, pane bucket or fence, and no unconfirmed turn. A failed turn records uncertainty even when it captured zero mounts, preventing an incomplete first-paint receipt from being erased by transfer. Failed checks retain the old provider and its receipts.
+
+The handoff is conservative. If receiver replacement happens before a pending receipt settles, the old owner checks can fail, and the unconfirmed provider cannot transfer; this stage does not invent a successful drain. It does not prove the census of untracked producers or wire lifecycle close-control. Full end-to-end activation and safe recovery from a permanently unconfirmed provider remain future work.
+
+Validation: five Bun tests, 40 assertions passed against the staged drain and extracted Worker method. They cover pending receipt completion, empty-scope uncertainty, outstanding fences, identity changes, live and pending old receivers, pending and oversized new receivers, and successful empty bootstrap replacement. Neutral retirement vectors are checked independently with SQLite. Session state is mocked; no complete Worker/browser run or project-wide type check was performed.

@@ -1,0 +1,90 @@
+{
+  "contracts": [
+    "Zone Mean Air Temperature",
+    "Zone Ideal Loads Supply Air Total Heating Energy",
+    "Zone Ideal Loads Supply Air Total Cooling Energy",
+    "Surface Window Transmitted Solar Radiation Energy"
+  ],
+  "requests": [
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "*",
+      "reporting_frequency": "Hourly",
+      "authored": false
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "",
+      "reporting_frequency": "Hourly",
+      "authored": false
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "Zone",
+      "reporting_frequency": "Hourly",
+      "authored": true
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "Zone",
+      "reporting_frequency": "Daily",
+      "authored": true
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "",
+      "reporting_frequency": "Monthly",
+      "authored": true
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "*",
+      "reporting_frequency": "Timestep",
+      "authored": true
+    },
+    {
+      "name": "Zone Operative Temperature",
+      "key": "*",
+      "reporting_frequency": "Hourly",
+      "authored": true
+    }
+  ],
+  "spellings": [
+    {
+      "wire": "dAiLy",
+      "native": "Daily"
+    },
+    {
+      "wire": " monthly ",
+      "native": "Monthly"
+    },
+    {
+      "wire": "detailed",
+      "native": "Timestep"
+    },
+    {
+      "wire": "timestep",
+      "native": "Timestep"
+    },
+    {
+      "wire": "runperiod",
+      "native": "RunPeriod"
+    },
+    {
+      "wire": "annual",
+      "native": "RunPeriod"
+    },
+    {
+      "wire": "environment",
+      "native": "RunPeriod"
+    },
+    {
+      "wire": "",
+      "native": "Hourly"
+    },
+    {
+      "wire": "weekly",
+      "native": null
+    }
+  ]
+}

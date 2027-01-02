@@ -1,0 +1,65 @@
+[
+  {
+    "state": "idle",
+    "identity": 21,
+    "incoming": 21,
+    "event": "arm",
+    "expected": "armed"
+  },
+  {
+    "state": "armed",
+    "identity": 21,
+    "incoming": 21,
+    "event": "fire",
+    "expected": "fired"
+  },
+  {
+    "state": "armed",
+    "identity": 21,
+    "incoming": 22,
+    "event": "fire",
+    "expected": "armed"
+  },
+  {
+    "state": "armed",
+    "identity": 21,
+    "incoming": 21,
+    "event": "poll",
+    "expected": "armed"
+  },
+  {
+    "state": "armed",
+    "identity": 21,
+    "incoming": 21,
+    "event": "cancel",
+    "expected": "cancelled"
+  },
+  {
+    "state": "cancelled",
+    "identity": 21,
+    "incoming": 21,
+    "event": "fire",
+    "expected": "cancelled"
+  },
+  {
+    "state": "cancelled",
+    "identity": 21,
+    "incoming": 21,
+    "event": "close",
+    "expected": "closed"
+  },
+  {
+    "state": "closed",
+    "identity": 21,
+    "incoming": 21,
+    "event": "fire",
+    "expected": "closed"
+  },
+  {
+    "state": "closed",
+    "identity": 21,
+    "incoming": 21,
+    "event": "arm",
+    "expected": "closed"
+  }
+]

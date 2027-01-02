@@ -1,0 +1,3 @@
+# Fleet placement recheck, 13:45 UTC
+
+`repo fleet why-not-ready --json` returned `store-unavailable` and an empty workers array on this independent recheck, despite another successful sample at roughly the same time. Empty on an error is not an eligible or drained roster. No trustworthy current execution placement was established here. [Prior placement investigation](release-placement-refresh-20270101.md) establishes repository compiler placement is not a worker selector and final-unit offload is not whole browser-describe execution; both still need their managed admission and source custody. The previous current-artifact bounded check is [13:25 evidence](release-admission-refresh-1325.md). No build, worker state, source transfer or resource setting was changed.

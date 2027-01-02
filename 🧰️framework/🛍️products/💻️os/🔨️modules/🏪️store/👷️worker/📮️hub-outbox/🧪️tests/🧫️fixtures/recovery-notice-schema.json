@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first",
+    "afterRecovery",
+    "duringNotice",
+    "expected"
+  ],
+  "properties": {
+    "first": {
+      "type": "string",
+      "minLength": 1
+    },
+    "afterRecovery": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duringNotice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expected": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

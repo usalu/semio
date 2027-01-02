@@ -1,0 +1,5 @@
+[
+  { "id": "shell notes hover and selection share one ordered turn without new follow-up work", "followUp": [false, false, false, false], "admittedAtPoll": [0, 0, 0, 0], "settledAtPoll": 0 },
+  { "id": "a document commit settles before later interactions", "followUp": [true, false, false], "admittedAtPoll": [0, 64, 64], "settledAtPoll": 64 },
+  { "id": "a document commit stays ordered behind the preceding selection", "followUp": [false, true, false], "admittedAtPoll": [0, 0, 64], "settledAtPoll": 64 }
+]

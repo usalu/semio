@@ -1,0 +1,9 @@
+# Portable EPW picker scope recovery
+
+A concurrently replicated Shell transfer scope had reverted to a string-only bind receipt and omitted the capture callback. The current Open and Bind module already requires a shaped result and owner-bound capture. In browser-library mode the reverted scope also refused the whole operation before displaying the picker.
+
+The scope again admits a declared capture in browser-library mode, uses the existing atomic linked archive keep and hashes the exact archived snapshot with identity and revision checks. The retained EPW import retires independently of the visible Energy editor. In folder mode the regular bind checks the kept address and the capture path hashes the kept Pack. Both paths pass the original selected file to the invoking editor via its existing paged natural-file operation. Existing gesture quiescence, browser store configuration, signed archive and current export behavior were retained.
+
+Run `20270101T123115451Z-49426-sxn1qu` checked the current preimage and full postimage. The mounted scope parsed in `20270101T123123937Z-49564-fha3s4`. Existing real open-and-bind, local sender, atomic keep, strict reopen, exact pin and cancellation coverage passed 52 cases and 165 assertions in `20270101T123123937Z-49563-7c2qp5`. The current source cut reports only browser channel 30 versus Rust 29 in `20270101T123123936Z-49565-zvri7g`. The prior actual renderer import smoke also found a separate missing liveness source in `20270101T123145387Z-50234-aemwpc`. Exact installed browser candidate acceptance and independent native EPW Pack readback remain outstanding.
+
+[Release-cut custody](release-cut-scope-channel-drift-20270101.md) · [Atomic linked archive and browser evidence](portable-browser-linked-reopen.md) · [Release run order](current-release-run-order.md)

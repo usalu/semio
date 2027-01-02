@@ -1,0 +1,261 @@
+{
+  "schema": "semio.bim.schedule-place-preview/v1",
+  "scope": [
+    "sh-plans",
+    "wall-schedule",
+    7
+  ],
+  "cases": [
+    {
+      "name": "no measurement",
+      "prepared": null,
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "ready header-only schedule",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          7.75
+        ]
+      },
+      "expected": [
+        "ready",
+        [
+          180,
+          7.75
+        ]
+      ]
+    },
+    {
+      "name": "ready wrapped schedule",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          96.5
+        ]
+      },
+      "expected": [
+        "ready",
+        [
+          180,
+          96.5
+        ]
+      ]
+    },
+    {
+      "name": "stale schedule",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "other",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          7.75
+        ]
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "stale sheet",
+      "prepared": {
+        "scope": [
+          "another",
+          "wall-schedule",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          7.75
+        ]
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "stale revision",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          6
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          7.75
+        ]
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "incomplete measurement",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "preparing",
+        "completed": 3,
+        "total": 8
+      },
+      "expected": [
+        "preparing",
+        [
+          3,
+          8
+        ]
+      ]
+    },
+    {
+      "name": "unknown total",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "preparing",
+        "completed": 0,
+        "total": 0
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "indeterminate measurement advancing",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "preparing",
+        "completed": 320,
+        "total": 0
+      },
+      "expected": [
+        "preparing",
+        [
+          320,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "out-of-range progress",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "preparing",
+        "completed": 10,
+        "total": 8
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "zero height",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          180,
+          0
+        ]
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "negative width",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "ready",
+        "bounds": [
+          -180,
+          7.75
+        ]
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    },
+    {
+      "name": "measurement failed",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          7
+        ],
+        "phase": "unavailable"
+      },
+      "expected": [
+        "unavailable",
+        null
+      ]
+    },
+    {
+      "name": "failure belongs to stale revision",
+      "prepared": {
+        "scope": [
+          "sh-plans",
+          "wall-schedule",
+          6
+        ],
+        "phase": "unavailable"
+      },
+      "expected": [
+        "preparing",
+        null
+      ]
+    }
+  ]
+}

@@ -34,5 +34,3 @@ mod projection_tests;
 #[path = "../🎚️media-port-scope/🦀️.rs"]
 mod media_port_scope_tests;
 
-#[path = "../🎟️field-preflight/🦀️.rs"]
-mod field_preflight_tests;

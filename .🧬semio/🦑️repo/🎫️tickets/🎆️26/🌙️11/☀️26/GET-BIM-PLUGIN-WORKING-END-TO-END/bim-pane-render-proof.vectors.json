@@ -1,0 +1,101 @@
+[
+  {
+    "name": "exact refreshed",
+    "tag": "refreshed",
+    "status": "idle",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": "fresh"
+  },
+  {
+    "name": "verified unchanged is not refreshed",
+    "tag": "unchanged",
+    "status": "idle",
+    "target": true,
+    "patch": true,
+    "wrapped": true,
+    "expected": "unchanged"
+  },
+  {
+    "name": "missing patch on unchanged",
+    "tag": "unchanged",
+    "status": "idle",
+    "target": true,
+    "patch": false,
+    "wrapped": false,
+    "expected": null
+  },
+  {
+    "name": "refreshed on wrong epoch",
+    "tag": "refreshed",
+    "status": "idle",
+    "target": false,
+    "patch": true,
+    "wrapped": false,
+    "expected": null
+  },
+  {
+    "name": "provisional refreshed",
+    "tag": "refreshed",
+    "status": "more-work",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": null
+  },
+  {
+    "name": "checkpoint complete",
+    "tag": "refreshed",
+    "status": "checkpoint-ready",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": "fresh"
+  },
+  {
+    "name": "pending is provisional",
+    "tag": "pending",
+    "status": "more-work",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": "pending"
+  },
+  {
+    "name": "pending at terminal",
+    "tag": "pending",
+    "status": "idle",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": null
+  },
+  {
+    "name": "rejected at terminal",
+    "tag": "rejected",
+    "status": "idle",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": "rejected"
+  },
+  {
+    "name": "rejected for other window",
+    "tag": "rejected",
+    "status": "idle",
+    "target": false,
+    "patch": true,
+    "wrapped": false,
+    "expected": null
+  },
+  {
+    "name": "faulted turn cannot prove render",
+    "tag": "refreshed",
+    "status": "faulted",
+    "target": true,
+    "patch": true,
+    "wrapped": false,
+    "expected": null
+  }
+]

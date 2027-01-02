@@ -1,0 +1,112 @@
+[
+  {
+    "name": "pin while moving",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "none",
+    "moved": true,
+    "cancelled": false,
+    "accepted": true,
+    "finalPin": true
+  },
+  {
+    "name": "unpin overrides automatic pin",
+    "authored": true,
+    "dropPin": true,
+    "intent": false,
+    "remoteChange": "none",
+    "moved": true,
+    "cancelled": false,
+    "accepted": true,
+    "finalPin": false
+  },
+  {
+    "name": "normal move keeps pin policy",
+    "authored": false,
+    "dropPin": true,
+    "intent": null,
+    "remoteChange": "none",
+    "moved": true,
+    "cancelled": false,
+    "accepted": true,
+    "finalPin": true
+  },
+  {
+    "name": "pin with stationary pointer",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "none",
+    "moved": false,
+    "cancelled": false,
+    "accepted": true,
+    "finalPin": true
+  },
+  {
+    "name": "escape cancels staged pin",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "none",
+    "moved": true,
+    "cancelled": true,
+    "accepted": false,
+    "finalPin": null
+  },
+  {
+    "name": "peer pin still revokes",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "pin",
+    "moved": true,
+    "cancelled": false,
+    "accepted": false,
+    "finalPin": null
+  },
+  {
+    "name": "peer motion still revokes",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "pose",
+    "moved": true,
+    "cancelled": false,
+    "accepted": false,
+    "finalPin": null
+  },
+  {
+    "name": "peer stock change still revokes",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "stock",
+    "moved": true,
+    "cancelled": false,
+    "accepted": false,
+    "finalPin": null
+  },
+  {
+    "name": "peer deletion still revokes",
+    "authored": false,
+    "dropPin": false,
+    "intent": true,
+    "remoteChange": "missing",
+    "moved": true,
+    "cancelled": false,
+    "accepted": false,
+    "finalPin": null
+  },
+  {
+    "name": "ordinary unchanged pointer",
+    "authored": true,
+    "dropPin": true,
+    "intent": null,
+    "remoteChange": "none",
+    "moved": false,
+    "cancelled": false,
+    "accepted": false,
+    "finalPin": null
+  }
+]

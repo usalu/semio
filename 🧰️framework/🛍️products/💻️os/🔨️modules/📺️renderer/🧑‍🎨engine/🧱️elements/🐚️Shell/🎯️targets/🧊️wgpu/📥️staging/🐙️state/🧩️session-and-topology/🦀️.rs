@@ -288,6 +288,7 @@ impl ShellState {
                 session: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_window_registry: Default::default(),
+                native_session_registry: Default::default(),
                 workspace_clipboard: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_clipboard: Default::default(),

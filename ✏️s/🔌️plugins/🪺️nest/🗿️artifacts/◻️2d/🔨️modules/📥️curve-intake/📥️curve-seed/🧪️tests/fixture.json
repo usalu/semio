@@ -1,0 +1,87 @@
+[
+  {
+    "revisionByte": 1,
+    "frame": {
+      "phase": "constructing",
+      "linearProvisional": false,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      }
+    },
+    "accept": true
+  },
+  {
+    "revisionByte": 1,
+    "frame": {
+      "phase": "done",
+      "linearProvisional": false,
+      "linear": {
+        "placements": [],
+        "unplaced": [
+          {
+            "partId": "seam",
+            "copy": 1
+          }
+        ]
+      }
+    },
+    "accept": true
+  },
+  {
+    "revisionByte": 1,
+    "frame": {
+      "phase": "warming",
+      "linearProvisional": true,
+      "retainedLinear": {
+        "placements": [],
+        "unplaced": []
+      }
+    },
+    "accept": false
+  },
+  {
+    "revisionByte": 2,
+    "frame": {
+      "phase": "done",
+      "linearProvisional": false,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      }
+    },
+    "accept": false
+  },
+  {
+    "revisionByte": 1,
+    "frame": {
+      "phase": "done",
+      "linearProvisional": true,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      }
+    },
+    "accept": false
+  },
+  {
+    "revisionByte": 1,
+    "frame": {
+      "phase": "done",
+      "linearProvisional": false,
+      "linear": []
+    },
+    "accept": false
+  },
+  {
+    "frame": {
+      "phase": "done",
+      "linearProvisional": false,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      }
+    },
+    "accept": false
+  }
+]

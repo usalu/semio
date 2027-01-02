@@ -130,7 +130,7 @@ export function snapshotStoreV1(root:string,directory:string=machinePathV1(root,
 export type SnapshotStoreV1=ReturnType<typeof snapshotStoreV1>;
 
 /** 🧾️ The files whose code decides the verdict of a path that no snapshot names: the input classification and the roster behind it, the ignore rules and the path refusals of the boundary. */
-const VERDICT_CODE_FILES_V1:readonly string[]=["../🟦️.ts","../🧬️schema/🔣️.json","../../🕸️graph/🧭️roster/🟨️.mjs","../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts","../../../../🤝️shared-worktree/🚧️boundary/🔤️fold/🔣️.json"].map(path=>fileURLToPath(new URL(path,import.meta.url)));
+const VERDICT_CODE_FILES_V1:readonly string[]=["../🟦️.ts","../🧬️schema/🔣️.json","../../🕸️graph/🧭️roster/🟨️.mjs","../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts","../../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json","../../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🟦️.ts"].map(path=>fileURLToPath(new URL(path,import.meta.url)));
 
 const alive=(pid:number):boolean=>processPidExistsV1(pid);
 

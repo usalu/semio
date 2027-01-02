@@ -1,0 +1,67 @@
+[
+  {
+    "name": "fresh exact",
+    "accepted": true,
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "outcome": "fresh",
+    "epoch": "1"
+  },
+  {
+    "name": "old receipt",
+    "accepted": false,
+    "receipt": [
+      1,
+      3,
+      7,
+      2
+    ],
+    "revision": 7,
+    "outcome": "fresh",
+    "epoch": "1"
+  },
+  {
+    "name": "old epoch",
+    "accepted": false,
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "outcome": "fresh",
+    "epoch": "2"
+  },
+  {
+    "name": "not fresh",
+    "accepted": false,
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 7,
+    "outcome": "unchanged",
+    "epoch": "1"
+  },
+  {
+    "name": "wrong revision",
+    "accepted": false,
+    "receipt": [
+      1,
+      3,
+      7,
+      1
+    ],
+    "revision": 8,
+    "outcome": "fresh",
+    "epoch": "1"
+  }
+]

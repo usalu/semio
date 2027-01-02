@@ -365,12 +365,14 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens);
             for mut entry in actions {
                 if let Some(origin) = &entry.dialog_origin {
+                    if !self.as_window_actions().kept_artifact_action_is_current(origin, &entry.action) { continue; }
                     let Some(owner) = self.docs.dialog_origin_session(origin) else { continue };
                     if let Some(window) = &origin.window {
                         let mounted = self.dock.mounted_window(self.docs, self.plugins, &window.id).is_some_and(|(session, _)| std::ptr::eq(session, owner));
                         if !mounted || !self.windows.window_control_mounts.accepts(&window.id, window.mount.as_deref()) { continue; }
                         semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut entry.action, &window.id);
                     }
+                    if self.as_window_actions().handle_kept_artifact_navigation(origin, &entry.action) { continue; }
                 }
                 if let Some(witness) = &entry.window_blur {
                     if !self.as_session().window_blur_witness_is_live(witness) { continue; }

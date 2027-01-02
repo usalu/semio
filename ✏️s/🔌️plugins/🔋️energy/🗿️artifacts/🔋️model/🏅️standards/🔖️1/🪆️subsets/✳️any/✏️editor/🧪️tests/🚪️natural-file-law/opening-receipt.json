@@ -1,0 +1,53 @@
+{
+  "ordinaryCount": 12,
+  "ordinaryName": "Mauerstein",
+  "openingName": "East door",
+  "openingCode": "gbxml.opening.skipped",
+  "warningCount": 15,
+  "openingCount": 3,
+  "approximationName": "Patio door",
+  "approximationCode": "gbxml.window.optics-assumed",
+  "omissionCount": 1,
+  "doorConversionCount": 1,
+  "convertedDoor": {
+    "code": "gbxml.opening.door-as-window",
+    "name": "Patio glass door",
+    "originalName": "South window",
+    "id": "op-w",
+    "originalKind": "FixedWindow",
+    "kind": "SlidingDoor",
+    "windowType": "wt-1"
+  },
+  "energyPlus": {
+    "omittedName": "Omitted service door",
+    "missingConstruction": "Missing service door construction",
+    "epjsonGlassDoorKind": "GlassDoor",
+    "epjsonSimpleGlazing": "South Window West Glazing",
+    "epjsonSimpleConstruction": "Patio glass door simple construction",
+    "epjsonOpening": "South Window West",
+    "epjsonHost": "South Wall",
+    "idfHost": "Zn001:Wall001",
+    "ring": [
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        2
+      ]
+    ]
+  }
+}

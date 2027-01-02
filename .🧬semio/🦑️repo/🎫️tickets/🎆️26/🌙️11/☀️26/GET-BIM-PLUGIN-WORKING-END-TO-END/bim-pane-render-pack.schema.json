@@ -1,0 +1,57 @@
+{
+  "schema": "semio.actor.pane-render-pack/v1",
+  "shardTurnTag": 9,
+  "tag": {
+    "absent": 0,
+    "pending": 1,
+    "rejected": 2,
+    "refreshed": 3,
+    "unchanged": 4
+  },
+  "request": [
+    [
+      "activationGeneration",
+      "u64le"
+    ],
+    [
+      "instanceId",
+      "u32le"
+    ],
+    [
+      "guestLifetime",
+      "u64le"
+    ],
+    [
+      "transitionSequence",
+      "u64le"
+    ],
+    [
+      "paneEpoch",
+      "u64le"
+    ],
+    [
+      "refreshId",
+      "u64le"
+    ],
+    [
+      "windowId",
+      "u16le-utf8"
+    ],
+    [
+      "windowKindId",
+      "u16le-utf8"
+    ]
+  ],
+  "rendered": [
+    [
+      "revision",
+      "u64le"
+    ],
+    [
+      "patchSequence",
+      "u64le"
+    ]
+  ],
+  "maximumTargetUtf8Bytes": 512,
+  "maximumBrowserCounter": 9007199254740991
+}

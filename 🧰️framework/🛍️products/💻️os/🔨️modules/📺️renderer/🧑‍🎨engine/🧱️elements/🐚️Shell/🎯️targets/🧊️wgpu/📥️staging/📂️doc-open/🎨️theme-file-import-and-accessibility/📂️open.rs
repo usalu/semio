@@ -53,7 +53,7 @@ impl OpeningState {
 
     pub fn start_native_file_open(
         &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32,
-        declaration: NativeMediaDeclaration, folder: PathBuf, label: String, source: Option<PathBuf>, window: Option<(String, String, NativeWindowWitness)>,
+        declaration: NativeMediaDeclaration, folder: PathBuf, label: String, source: Option<PathBuf>, window: Option<(String, String, NativeWindowWitness)>, origin_live: Arc<dyn Fn() -> bool + Send + Sync>, origin_revoked: impl std::future::Future<Output = ()> + Send + 'static, locale: String,
     ) -> bool {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() {
             return false;
@@ -65,13 +65,15 @@ impl OpeningState {
         let progress = Arc::new(AtomicU8::new(0));
         let worker_progress = progress.clone();
         let worker_window = window.as_ref().map(|(_, _, witness)| witness.clone());
+        let worker_origin = origin_live.clone();
         let pending = ShellDetached::spawn_io_waking(async move {
-            open_native_file(program, app, source_instance, declaration, folder, source, worker_cancel, worker_progress, worker_window).await
+            open_native_file(program, app, source_instance, declaration, folder, source, worker_cancel, worker_progress, worker_window, &*worker_origin, origin_revoked, locale).await
                 .map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
         });
         let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
         opening.cancel = Some(cancel);
         opening.native_file_window = window;
+        opening.native_file_origin = Some(origin_live);
         opening.native_transfer_progress = progress;
         self.document_opening = Some(opening);
         true
@@ -112,7 +114,7 @@ impl OpeningState {
                 let Some(bytes) = captured else { return Ok(None); };
                 worker_progress.store(81, Ordering::Release);
                 let Some(mut imported) = import_native_bytes(target.program, &target.app, instance, &target.declaration,
-                    folder, name, bytes, &worker_cancel).await? else { return Ok(None); };
+                    folder, name, bytes, &worker_cancel, std::future::pending()).await? else { return Ok(None); };
                 imported.kept_output = true;
                 worker_progress.store(96, Ordering::Release);
                 keep_native_import(imported, || worker_cancel.is_cancelled_now()).await.map_err(ProgramFault::from)
@@ -130,7 +132,7 @@ impl OpeningState {
     /// 📦️ Opens a portable or canonical archive under the existing native document owner.
     pub fn start_native_archive_import(
         &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32,
-        folder: PathBuf, label: String, source: Option<PathBuf>,
+        folder: PathBuf, label: String, source: Option<PathBuf>, window: Option<(String, String, NativeWindowWitness)>, origin_live: Arc<dyn Fn() -> bool + Send + Sync>, origin_revoked: impl std::future::Future<Output = ()> + Send + 'static,
     ) -> bool {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() { return false; }
         let (plugin_id, app_id) = (program.plugin_id.clone(), app.clone());
@@ -138,12 +140,16 @@ impl OpeningState {
         let worker_cancel = cancel.clone();
         let progress = Arc::new(AtomicU8::new(0));
         let worker_progress = progress.clone();
+        let worker_window = window.as_ref().map(|(_, _, witness)| witness.clone());
+        let worker_origin = origin_live.clone();
         let pending = ShellDetached::spawn_io_waking(async move {
-            open_native_archive(program, app, source_instance, folder, source, worker_cancel, worker_progress).await
+            open_native_archive(program, app, source_instance, folder, source, worker_cancel, worker_progress, worker_window, &*worker_origin, origin_revoked).await
                 .map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
         });
         let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
         opening.cancel = Some(cancel);
+        opening.native_file_window = window;
+        opening.native_file_origin = Some(origin_live);
         opening.native_transfer_progress = progress;
         self.document_opening = Some(opening);
         true
@@ -152,15 +158,17 @@ impl OpeningState {
 
 async fn open_native_archive(
     program: ProgramBridgeEntry, app: String, source_instance: u32, folder: PathBuf, source: Option<PathBuf>,
-    cancel: CancelToken, progress: Arc<AtomicU8>,
+    cancel: CancelToken, progress: Arc<AtomicU8>, window: Option<NativeWindowWitness>, origin_live: &(dyn Fn() -> bool + Sync), origin_revoked: impl std::future::Future<Output = ()> + Send,
 ) -> Result<Option<NativeOpenedFile>, String> {
     use std::io::{Seek, SeekFrom};
-    if cancel.is_cancelled_now() { return Ok(None); }
+    let generation = program.clone();
+    let cancelled = || native_open_cancelled(&cancel, window.as_ref()) || !origin_live() || !generation.native_generation_is_active();
+    if cancelled() { return Ok(None); }
     let Some(path) = (match source {
         Some(path) => Some(path),
         None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["semio-archive"], false)).await.into_iter().next(),
     }) else { return Ok(None); };
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if cancelled() { return Ok(None); }
     let (mut file, metadata) = open_selected_file(&path, u64::MAX)?;
     let extent = metadata.len();
     let mut magic = [0; 8];
@@ -173,18 +181,20 @@ async fn open_native_archive(
     file.seek(SeekFrom::Start(0)).map_err(|error| error.to_string())?;
     let portable = prefix == magic.len() && is_portable_archive_magic(&magic);
     let encoded = if portable {
-        match protocol::os_spr::portable::read_portable_canonical(&mut file, &|| cancel.is_cancelled_now()) {
-            Ok(bytes) => bytes, Err(_) if cancel.is_cancelled_now() => return Ok(None), Err(error) => return Err(error.to_string()),
+        match protocol::os_spr::portable::read_portable_canonical(&mut file, &|| cancelled()) {
+            Ok(bytes) => bytes, Err(_) if cancelled() => return Ok(None), Err(error) => return Err(error.to_string()),
         }
     } else {
         if extent > protocol::os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64 { return Err("archive-file.inadmissible-extent".into()); }
-        let mut bytes = Vec::with_capacity(extent as usize);
+        let length = usize::try_from(extent).map_err(|_| "archive-file.inadmissible-extent")?;
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(length).map_err(|_| "archive-file.inadmissible-extent")?;
         let mut page = [0; 65536];
         loop {
-            if cancel.is_cancelled_now() { return Ok(None); }
+            if cancelled() { return Ok(None); }
             let count = file.read(&mut page).map_err(|error| error.to_string())?;
             if count == 0 { break; }
-            if bytes.len().saturating_add(count) > extent as usize { return Err("archive-file.source-changed".into()); }
+            if bytes.len().saturating_add(count) > length { return Err("archive-file.source-changed".into()); }
             bytes.extend_from_slice(&page[..count]);
             progress.store((bytes.len() as u64 * 40 / extent) as u8, Ordering::Release);
             semio_framework_async::yield_once().await;
@@ -192,21 +202,24 @@ async fn open_native_archive(
         if bytes.len() as u64 != extent { return Err("archive-file.source-changed".into()); }
         bytes
     };
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if cancelled() { return Ok(None); }
+    verify_picked_file_metadata(&file, &metadata).map_err(|_| "archive-file.source-changed")?;
     progress.store(40, Ordering::Release);
     let archive = protocol::os_spr::decode_document_archive_bytes(&encoded).await.map_err(|error| error.to_string())?;
+    if cancelled() { return Ok(None); }
     let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
-    let mut opened = NativeOpenedFile { program, source_instance, source_app: None, app_id: app.clone(), instance, document_id: String::new(),
+    let mut opened = NativeOpenedFile { program, source_instance, source_app: Some(app.clone()), app_id: app.clone(), instance, document_id: String::new(),
         name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned(), folder, published: false, kept_output: false };
-    if cancel.is_cancelled_now() { return Ok(None); }
-    opened.program.load_app_document_archive(instance, &archive).await.map_err(|error| error.to_string())?;
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if cancelled() { return Ok(None); }
+    let load = async { opened.program.load_app_document_archive(instance, &archive).await.map(|_| ()).map_err(|error| error.to_string()) };
+    if !wait_native_file_import(&cancel, origin_revoked, load).await? { return Ok(None); }
+    if cancelled() { return Ok(None); }
     let owner = opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
     let document = owner.parent_document_id.as_deref().ok_or("archive-file.no-document-identity")?;
     let roots = crate::native_archive_roots::read_archive_roots(&opened.program, &app, &owner, &archive, &cancel).await;
-    if cancel.is_cancelled_now() { return Ok(None); }
+    if cancelled() { return Ok(None); }
     let roots = roots?;
-    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
+    if cancelled() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
     let blobs = semio_framework_blob_folder::BlobFolder::in_folder(&opened.folder);
     if portable {
         let remaining = extent.saturating_sub(16 + encoded.len() as u64).max(1);
@@ -218,13 +231,13 @@ async fn open_native_archive(
             &mut |hash| match blobs.read(&hash).map_err(|error| std::io::Error::other(error.to_string()))? {
                 semio_framework_blob_folder::BlobRead::Present(bytes) => Ok(Some(bytes)),
                 semio_framework_blob_folder::BlobRead::Pending => Ok(None),
-            }, &|| cancel.is_cancelled_now(), &mut |count, bytes| {
+            }, &|| cancelled(), &mut |count, bytes| {
                 let consumed = (bytes + 4 * count).min(remaining);
                 progress.store(50 + (45 * consumed / remaining) as u8, Ordering::Release);
             });
-        if cancel.is_cancelled_now() { return Ok(None); }
+        if cancelled() { return Ok(None); }
         restored.map_err(|error| error.to_string())?;
-        if file.metadata().map_err(|error| error.to_string())?.len() != extent { return Err("archive-file.source-changed".into()); }
+        verify_picked_file_metadata(&file, &metadata).map_err(|_| "archive-file.source-changed")?;
     } else {
         let links = roots.iter().map(semio_framework_replication_mutation::byte_link).collect::<Result<Vec<_>, _>>().map_err(|error| format!("archive-file.invalid-root: {error:?}"))?;
         let links: Vec<_> = links.into_iter().map(|link| (link.hash, link.kind)).collect();
@@ -233,34 +246,69 @@ async fn open_native_archive(
         blobs.secure(&sources, &links, &|hash, kind, bytes| {
             semio_framework_replication_mutation::byte_links(&semio_framework_replication_mutation::ByteTreeLink { hash, kind }, bytes).ok()
                 .map(|children| children.into_iter().map(|child| (child.hash, child.kind)).collect())
-        }, &|| cancel.is_cancelled_now(), &mut |_| {}, &mut std::collections::HashSet::new()).map_err(|error| error.to_string())?;
+        }, &|| cancelled(), &mut |_| {}, &mut std::collections::HashSet::new()).map_err(|error| error.to_string())?;
     }
-    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
+    if cancelled() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
     let schema = opened.program.manifest.apps.iter().find(|candidate| candidate.id == app)
         .map(|candidate| candidate.io.artifact_schema.as_str()).ok_or("archive-file.lost-declared-editor")?;
     let storage = store_sync::sync::FolderEventLogStorage::new(opened.folder.clone());
-    storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
-    if cancel.is_cancelled_now() { return Ok(None); }
-    if !storage.archive_matches(document, &encoded, || cancel.is_cancelled_now()).map_err(|error| error.to_string())? { return Err("archive-file.archive-unverified".into()); }
+    let Some(_) = storage.create_archive_if_absent_when(document, schema, &encoded, || !cancelled()).await.map_err(|error| error.to_string())? else { return Ok(None); };
+    if cancelled() { return Ok(None); }
+    let readback = storage.archive_matches(document, &encoded, &cancelled);
+    if cancelled() { return Ok(None); }
+    if !readback.map_err(|error| error.to_string())? { return Err("archive-file.archive-unverified".into()); }
     opened.document_id = document.to_owned();
     Ok(Some(opened))
 }
 
+/// 📂️ Checks direct native media and product-declared wrappers of its admitted natural suffixes.
+pub fn native_natural_open_extension_accepted(declaration: &NativeMediaDeclaration, path: &Path) -> bool {
+    declaration.accepts_open_path(path) || path.extension().and_then(|suffix| suffix.to_str()).is_some_and(|suffix|
+        semio_os_io::native_single_file_zip_extensions(declaration.open_extensions()).any(|alias| alias.eq_ignore_ascii_case(suffix)))
+}
+
 async fn open_native_file(
     program: ProgramBridgeEntry, app: String, source_instance: u32, declaration: NativeMediaDeclaration,
-    folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>, window: Option<NativeWindowWitness>,
+    folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>, window: Option<NativeWindowWitness>, origin_live: &(dyn Fn() -> bool + Sync), origin_revoked: impl std::future::Future<Output = ()> + Send, locale: String,
 ) -> Result<Option<NativeOpenedFile>, String> {
-    if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
+    let generation = program.clone();
+    let cancelled = || native_open_cancelled(&cancel, window.as_ref()) || !origin_live() || !generation.native_generation_is_active();
+    if cancelled() { return Ok(None); }
     if declaration.open_extensions().is_empty() { return Err("open-file.no-declared-extension".into()); }
     let Some(path) = (match source {
         Some(path) => Some(path),
-        None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(declaration.open_extensions().iter().map(String::as_str), false)).await.into_iter().next(),
+        None => {
+            let extensions = declaration.open_extensions();
+            let aliases = semio_os_io::native_single_file_zip_extensions(extensions);
+            ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions.iter().map(String::as_str).chain(aliases), false)).await.into_iter().next()
+        }
     }) else { return Ok(None); };
-    if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
-    if !declaration.accepts_open_path(&path) { return Err("open-file.no-native-codec".into()); }
-    let cancelled = || native_open_cancelled(&cancel, window.as_ref());
+    if cancelled() { return Ok(None); }
+    if !native_natural_open_extension_accepted(&declaration, &path) { return Err("open-file.no-native-codec".into()); }
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned();
     let probe = semio_os_io::registered_native_picked_file_probe(&name);
+    if let Some((probe, transport)) = probe.and_then(|probe| probe.zip_transport().map(|transport| (probe, transport))) {
+        let maximum = transport.maximum_bytes.min(semio_framework::kernel::COMMAND_MAXIMUM_BYTES);
+        let extent_limit = (maximum as u64).saturating_mul(2).saturating_add(5 * u64::from(u16::MAX) + 128);
+        let (file, metadata) = open_selected_file(&path, extent_limit)?;
+        let source = NativePickSource { file: &file, size: metadata.len(), cancelled: &cancelled };
+        let unpacked = semio_os_io::read_single_file_zip(&source, transport.member_suffix, maximum, |done, total| {
+            let percent = (done as u128 * 100 / total as u128) as u8;
+            progress.store(NATIVE_PICK_READ_BASE + percent, Ordering::Release);
+        });
+        if cancelled() { return Ok(None); }
+        let unpacked = unpacked.map_err(|error| {
+            let reason = if error == semio_os_io::SingleFileZipRefusal::Limit { "file-too-large" } else { "content-mismatch" };
+            picked_file_refusal_text(reason, &name, Some(&locale))
+        })?;
+        verify_picked_file_metadata(&file, &metadata)?;
+        let head = &unpacked.bytes[..unpacked.bytes.len().min(probe.head_bytes())];
+        let coordinate = probe.identify(head).ok_or_else(|| picked_file_refusal_text("content-mismatch", &name, Some(&locale)))?;
+        let source_app = app.clone();
+        let (app, declaration) = native_file_target(&program, app, declaration, Path::new(&unpacked.name), coordinate)?;
+        if unpacked.bytes.len() > declaration.natural_file_payload_limit().await? { return Err("open-file.input-cap-exceeded".into()); }
+        return finish_native_picked_file(program, app, source_instance, source_app, &declaration, folder, unpacked.name, unpacked.bytes, &cancel, &progress, cancelled, origin_revoked).await;
+    }
     let initial_limit = if probe.is_some() {
         u64::MAX
     } else if declaration.natural_pdf_source().is_some() {
@@ -271,7 +319,7 @@ async fn open_native_file(
     if cancelled() { return Ok(None); }
     let (mut file, metadata) = open_selected_file(&path, initial_limit)?;
     let extent = metadata.len();
-    if !route_native_pick(&path, &file, extent, &cancelled)? { return Ok(None); }
+    if !route_native_pick(&path, &file, extent, &cancelled, &locale)? { return Ok(None); }
     std::io::Seek::rewind(&mut file).map_err(|error| error.to_string())?;
     if cancelled() { return Ok(None); }
     let source_app = app.clone();
@@ -291,33 +339,55 @@ async fn open_native_file(
             let percent = if done == total { 100 } else { ((done as u128 * 100 / total as u128) as u8).min(99) };
             progress.store(NATIVE_PICK_READ_BASE + percent, Ordering::Release);
         }).await? else { return Ok(None); };
-        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
-        progress.store(NATIVE_PICK_IMPORTING, Ordering::Release);
-        let Some(mut opened) = import_native_bytes(program, &app, source_instance, &declaration, folder, name, bytes, &cancel).await? else { return Ok(None); };
-        opened.source_app = Some(source_app);
-        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
-        progress.store(NATIVE_PICK_KEEPING, Ordering::Release);
-        let opened = keep_native_import(opened, || native_open_cancelled(&cancel, window.as_ref())).await?;
-        if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
-        if opened.is_some() {
-            progress.store(NATIVE_PICK_COMPLETE, Ordering::Release);
-            semio_framework_async::yield_once().await;
-            if native_open_cancelled(&cancel, window.as_ref()) { return Ok(None); }
-        }
-        return Ok(opened);
+        return finish_native_picked_file(program, app, source_instance, source_app, &declaration, folder, name, bytes, &cancel, &progress, cancelled, origin_revoked).await;
     }
     if extent > u64::from(u32::MAX) { return Err("open-file.inadmissible-extent".into()); }
     std::io::Seek::rewind(&mut file).map_err(|error| error.to_string())?;
     let mut retained = None;
-    let imported = program.import_native_pdf_source(
-        &app, &declaration, file, extent as u32, &cancel,
-        |done, total| progress.store((done * 100 / total) as u8 + 1, Ordering::Release),
+    let source = VerifiedPickedFile { file, metadata };
+    let request = program.import_native_pdf_source(
+        &app, &declaration, source, extent as u32, &cancel,
+        |done, total| {
+            let percent = ((done * 100 / total) as u8).min(99);
+            progress.store(NATIVE_PICK_READ_BASE + percent, Ordering::Release);
+        },
         |instance| retained = Some(NativeOpenedFile::kept(program.clone(), app.clone(), name.clone(), source_instance, instance, String::new(), folder.clone())),
-    ).await?;
-    if imported.is_none() { return Ok(None); }
+    );
+    let imported = wait_native_paged_import(origin_revoked, request, || cancel.cancel_now()).await?;
+    if imported.is_none() || cancelled() { return Ok(None); }
     let mut opened = retained.ok_or("open-file.lost-source-instance")?;
     opened.source_app = Some(source_app);
-    keep_native_import(opened, || native_open_cancelled(&cancel, window.as_ref())).await
+    progress.store(NATIVE_PICK_KEEPING, Ordering::Release);
+    let opened = keep_native_import(opened, cancelled).await?;
+    if cancelled() { return Ok(None); }
+    if opened.is_some() {
+        progress.store(NATIVE_PICK_COMPLETE, Ordering::Release);
+        semio_framework_async::yield_once().await;
+        if cancelled() { return Ok(None); }
+    }
+    Ok(opened)
+}
+
+/// 🌱️ Imports the verified natural bytes through their declared editor and original shell ownership.
+async fn finish_native_picked_file(
+    program: ProgramBridgeEntry, app: String, source_instance: u32, source_app: String, declaration: &NativeMediaDeclaration,
+    folder: PathBuf, name: String, bytes: Vec<u8>, cancel: &CancelToken, progress: &AtomicU8,
+    cancelled: impl Fn() -> bool, origin_revoked: impl std::future::Future<Output = ()>,
+) -> Result<Option<NativeOpenedFile>, String> {
+    if cancelled() { return Ok(None); }
+    progress.store(NATIVE_PICK_IMPORTING, Ordering::Release);
+    let Some(mut opened) = import_native_bytes(program, &app, source_instance, declaration, folder, name, bytes, cancel, origin_revoked).await? else { return Ok(None); };
+    opened.source_app = Some(source_app);
+    if cancelled() { return Ok(None); }
+    progress.store(NATIVE_PICK_KEEPING, Ordering::Release);
+    let opened = keep_native_import(opened, cancelled).await?;
+    if cancelled() { return Ok(None); }
+    if opened.is_some() {
+        progress.store(NATIVE_PICK_COMPLETE, Ordering::Release);
+        semio_framework_async::yield_once().await;
+        if cancelled() { return Ok(None); }
+    }
+    Ok(opened)
 }
 
 /// 🧭️ Selects the exact registered edition within the active editor's own native program.
@@ -356,12 +426,12 @@ async fn read_native_file_probe(file: &mut std::fs::File, extent: u64, head_byte
 /// 📥️ Imports natural bytes into a fresh, unpublished actor.
 async fn import_native_bytes(
     program: ProgramBridgeEntry, app: &str, source_instance: u32, declaration: &NativeMediaDeclaration,
-    folder: PathBuf, name: String, bytes: Vec<u8>, cancel: &CancelToken,
+    folder: PathBuf, name: String, bytes: Vec<u8>, cancel: &CancelToken, origin_revoked: impl std::future::Future<Output = ()>,
 ) -> Result<Option<NativeOpenedFile>, String> {
     if cancel.is_cancelled_now() { return Ok(None); }
     let instance = program.create_app(app).await.map_err(|error| error.to_string())?;
     let opened = NativeOpenedFile::kept(program, app.to_owned(), name, source_instance, instance, String::new(), folder);
-    if cancel.is_cancelled_now() || !wait_native_file_import(cancel, opened.program.import_native_file(instance, declaration, bytes)).await? {
+    if cancel.is_cancelled_now() || !wait_native_file_import(cancel, origin_revoked, opened.program.import_native_file(instance, declaration, bytes)).await? {
         return Ok(None);
     }
     Ok(Some(opened))
@@ -383,7 +453,7 @@ async fn keep_native_import(mut opened: NativeOpenedFile, cancelled: impl Fn() -
     }
     if cancelled() { return Ok(None); }
     let storage = store_sync::sync::FolderEventLogStorage::new(opened.folder.clone());
-    let created = storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
+    let Some(created) = storage.create_archive_if_absent_when(document, schema, &encoded, || !cancelled()).await.map_err(|error| error.to_string())? else { return Ok(None); };
     if opened.is_kept_output() && !created { return Err("media-artifact.destination-identity-exists".into()); }
     let before_publish_cancelled = || !opened.is_kept_output() && cancelled();
     let readback = storage.archive_matches(document, &encoded, before_publish_cancelled);
@@ -391,11 +461,6 @@ async fn keep_native_import(mut opened: NativeOpenedFile, cancelled: impl Fn() -
     if !readback.map_err(|error| error.to_string())? { return Err("open-file.archive-unverified".into()); }
     opened.document_id = document.to_owned();
     Ok(Some(opened))
-}
-
-/// 🗣️ The refusal notice of the shared picked-file vocabulary with `{file}` filled, every language joined like React's unknown-locale rendering because this task holds no locale.
-fn native_refusal_text(reason: semio_os_io::PickedFileRefusal, file: &str) -> String {
-    picked_file_refusal_text(reason.as_str(), file, None)
 }
 
 /// 📖️ The picked file as a bounded random-access package source; a failed read is `None` and a cancel is the task's own token.
@@ -430,14 +495,14 @@ impl semio_os_io::PickedFileCatalog for GlobalFormatCatalog {
 }
 
 /// 📂️ Routes the picked file through the one resolution and content check React's Open file runs before any document is created. `Ok(false)` is a cancel; an ambiguous name or content that contradicts it is refused with the shared notice text. A name the catalog does not know proceeds, because here the declared editor, not the catalog, chose the extension the picker admitted.
-fn route_native_pick(path: &Path, file: &std::fs::File, size: u64, cancelled: &dyn Fn() -> bool) -> Result<bool, String> {
+fn route_native_pick(path: &Path, file: &std::fs::File, size: u64, cancelled: &dyn Fn() -> bool, locale: &str) -> Result<bool, String> {
     use semio_os_io::{PickedFileRefusal, PickedFileRoute};
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
     let source = NativePickSource { file, size, cancelled };
     let head = |bytes: usize| semio_os_io::PackageSource::read(&source, 0, (bytes as u64).min(size)).unwrap_or_default();
     match semio_os_io::route_picked_file(Some(&GlobalFormatCatalog), name, None, &head, Some(&source)) {
         Err(semio_os_io::PackageSniffCancelled) => Ok(false),
-        Ok(PickedFileRoute::Refused(reason @ (PickedFileRefusal::FormatAmbiguous | PickedFileRefusal::ContentMismatch))) => Err(native_refusal_text(reason, name)),
+        Ok(PickedFileRoute::Refused(reason @ (PickedFileRefusal::FormatAmbiguous | PickedFileRefusal::ContentMismatch))) => Err(picked_file_refusal_text(reason.as_str(), name, Some(locale))),
         Ok(_) => Ok(true),
     }
 }
@@ -445,11 +510,29 @@ fn route_native_pick(path: &Path, file: &std::fs::File, size: u64, cancelled: &d
 /// 🛑 Drops a cancelled import request so the kernel can retire its abandoned command.
 async fn wait_native_file_import(
     cancel: &CancelToken,
+    origin_revoked: impl std::future::Future<Output = ()>,
     request: impl std::future::Future<Output = Result<(), String>>,
 ) -> Result<bool, String> {
-    match semio_framework_async::select2(cancel.cancelled(), request).await {
-        semio_framework_async::Either::Left(()) => Ok(false),
+    let stopped = semio_framework_async::select2(cancel.cancelled(), origin_revoked);
+    match semio_framework_async::select2(stopped, request).await {
+        semio_framework_async::Either::Left(_) => Ok(false),
         semio_framework_async::Either::Right(result) => result.map(|()| true),
+    }
+}
+
+/// 🧶️ Drains the original paged request after the source window revokes it so actor custody can settle.
+async fn wait_native_paged_import<T>(
+    origin_revoked: impl std::future::Future<Output = ()>,
+    request: impl std::future::Future<Output = Result<Option<T>, String>>,
+    cancel_request: impl FnOnce(),
+) -> Result<Option<T>, String> {
+    let mut request = std::pin::pin!(request);
+    match semio_framework_async::select2(origin_revoked, request.as_mut()).await {
+        semio_framework_async::Either::Left(()) => {
+            cancel_request();
+            request.await.map(|_| None)
+        }
+        semio_framework_async::Either::Right(result) => result,
     }
 }
 
@@ -484,7 +567,7 @@ async fn read_open_selected_file(file: std::fs::File, metadata: std::fs::Metadat
     let length = usize::try_from(extent).map_err(|_| "open-file.inadmissible-extent")?;
     let mut input = file.take(maximum_bytes.saturating_sub(data.len() as u64).saturating_add(1));
     data.try_reserve_exact(length - data.len()).map_err(|_| "open-file.inadmissible-extent")?;
-    let mut page = [0; 4096];
+    let mut page = [0; 65_536];
     progress((data.len() as u64).min(extent - 1), extent);
     loop {
         if cancelled() { return Ok(None); }
@@ -503,6 +586,22 @@ async fn read_open_selected_file(file: std::fs::File, metadata: std::fs::Metadat
     progress(extent, extent);
     if cancelled() { return Ok(None); }
     Ok(Some(data))
+}
+
+/// 📑️ Checks the original picked descriptor at the end of the exact paged stream.
+struct VerifiedPickedFile {
+    file: std::fs::File,
+    metadata: std::fs::Metadata,
+}
+
+impl Read for VerifiedPickedFile {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let count = self.file.read(buffer)?;
+        if count == 0 && !buffer.is_empty() {
+            verify_picked_file_metadata(&self.file, &self.metadata).map_err(std::io::Error::other)?;
+        }
+        Ok(count)
+    }
 }
 
 /// 🧾️ Compares observable identity metadata on the retained opened descriptor.
@@ -537,6 +636,81 @@ mod tests {
         let mut future = std::pin::pin!(future); let waker = std::task::Waker::noop(); let mut context = std::task::Context::from_waker(waker);
         for _ in 0..10_000 { if let std::task::Poll::Ready(value) = future.as_mut().poll(&mut context) { return value; } }
         panic!("native read did not settle")
+    }
+
+    #[test]
+    fn native_paged_source_verifies_the_retained_descriptor_at_eof() {
+        use std::io::Read;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-paged-pick.json")).unwrap();
+        let folder = std::env::temp_dir().join(format!("semio-paged-pick-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir(&folder).unwrap();
+        for row in fixture["source"].as_array().unwrap() {
+            let mutation = row["mutation"].as_str().unwrap();
+            let path = folder.join(mutation);
+            std::fs::write(&path, [42]).unwrap();
+            let file = std::fs::File::open(&path).unwrap();
+            let metadata = file.metadata().unwrap();
+            let mut reader = super::VerifiedPickedFile { file, metadata };
+            let mut byte = [0];
+            reader.read_exact(&mut byte).unwrap();
+            assert_eq!(byte, [42]);
+            let writer = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            match mutation {
+                "none" => {},
+                "truncate" => writer.set_len(0).unwrap(),
+                "mtime" => writer.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(60)).unwrap(),
+                _ => panic!("unknown source mutation"),
+            }
+            assert_eq!(reader.read(&mut []).unwrap(), 0);
+            let result = reader.read(&mut byte);
+            let observed = match result {
+                Ok(0) => "eof".to_owned(),
+                Err(error) => error.to_string(),
+                Ok(_) => panic!("unexpected source data"),
+            };
+            assert_eq!(observed, row["outcome"].as_str().unwrap(), "{mutation}");
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn native_paged_source_settles_original_crossing_after_origin_revocation() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("native-paged-pick.json")).unwrap();
+        for row in fixture["crossing"].as_array().unwrap() {
+            let trace = std::cell::RefCell::new(Vec::new());
+            let cancel = run(super::CancelToken::root());
+            let origin = row["origin"].as_str().unwrap();
+            let retirement = row["retirement"].as_str().unwrap();
+            let revoked = async {
+                match origin {
+                    "live" => std::future::pending::<()>().await,
+                    "before" => {},
+                    "pending" => semio_framework_async::yield_once().await,
+                    _ => panic!("unknown origin"),
+                }
+            };
+            let request = async {
+                if origin == "before" { assert!(cancel.is_cancelled_now()); }
+                trace.borrow_mut().push("prepare");
+                semio_framework_async::yield_once().await;
+                assert_eq!(cancel.is_cancelled_now(), origin != "live");
+                trace.borrow_mut().push("settle");
+                if retirement == "unknown" { Err("natural-source.unconfirmed-retirement".to_owned()) }
+                else { Ok(Some(())) }
+            };
+            let outcome = run(super::wait_native_paged_import(revoked, request, || {
+                trace.borrow_mut().push("cancel");
+                cancel.cancel_now();
+            }));
+            let observed = match outcome {
+                Ok(Some(())) => "opened".to_owned(),
+                Ok(None) => "cancelled".to_owned(),
+                Err(error) => error,
+            };
+            assert_eq!(observed, row["outcome"].as_str().unwrap(), "{origin}");
+            let expected: Vec<_> = row["trace"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+            assert_eq!(*trace.borrow(), expected, "{origin}");
+        }
     }
 
     #[test]
@@ -653,6 +827,21 @@ mod tests {
         registry.revoke_program("plugin", 7, "editor");
         assert!(super::native_open_cancelled(&cancel, Some(&witness)));
         assert!(!super::native_open_cancelled(&cancel, None));
+    }
+
+    #[test]
+    fn native_import_stops_its_pending_request_when_origin_retires() {
+        let user = super::CancelToken::root_now();
+        let origin = super::CancelToken::root_now();
+        let mut polls = 0;
+        let pending = std::future::poll_fn(|_| {
+            polls += 1;
+            origin.cancel_now();
+            std::task::Poll::<Result<(), String>>::Pending
+        });
+        assert!(!run(super::wait_native_file_import(&user, origin.cancelled(), pending)).unwrap());
+        assert_eq!(polls, 1);
+        assert!(!user.is_cancelled_now());
     }
 
     #[test]

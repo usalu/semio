@@ -1,0 +1,11 @@
+# Read-only native-build host pressure audit
+
+The local fleet origin is `g1-m15`, from the local fleet origin record; its worktree is `/Users/ueli/Documents/semio`. The host reports itself as `Uelis-Mini-6.fritz.box`. The observed host is under memory and swap pressure and has negative admission headroom. The disk free reading was also below the reported hard floor. These are point-in-time observations, not proof that any specific process or cache can be safely reclaimed.
+
+The repository lease status reported no lock holders or deadlock cycles. The capacity ledger reported one admitted interactive service, PID 40548, with a 452 MB reservation and approximately 324 MB observed use; the scheduler identifies it with a live repository MCP service and catalog preparation. It is not established to be leaked. Fleet status also reports a live replica, warden, system services, and application processes; none was established to be disposable.
+
+The current session `a180so52k7d` reported no grants, leases, or sandboxes. Its long-waiting tooling freshness check, PID 20993, requested 256 MB but was not admitted and does not hold that reservation. Its age alone does not establish a safely reclaimable zombie. A long-running Bun candidate-layer process, PID 17651, was visible at approximately 638–649 MB, but the available metadata did not establish its ownership or completion; it likewise cannot safely be classified as leaked.
+
+Fleet telemetry showed another host with apparently free raw resources but no current ready execution record. It is not an eligible substitute on this evidence. The local stored census was stale and did not establish current process or cache custody. A prior generic GC dry run found no stale Cargo targets and stalled on capacity; no new cache deletion was attempted.
+
+The fleet collector's documented dry-run writes signed worker requests. Therefore even a dry-run self-collect would violate the read-only constraint here; it was not invoked. No collector request, process termination, cache removal, or other infrastructure mutation was performed. A useful next step requires a current, independently authorized custody/terminal-state check for any particular holder; age, unadmitted waiters, and stale census data are insufficient.

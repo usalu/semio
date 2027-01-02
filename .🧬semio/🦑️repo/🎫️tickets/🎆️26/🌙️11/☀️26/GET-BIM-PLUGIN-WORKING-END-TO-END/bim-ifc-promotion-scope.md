@@ -1,0 +1,7 @@
+# IFC scope verification at Pages promotion
+
+The production promotion adapter now selects the exact final source receipt using selectBimFinalSourceV1. The IFC geometry source name requires readVerifiedIfcScopeEvidenceV1 with the exact source, candidate and guarded-build pins before the dry-run checkout install and again immediately before apply. Standard and Schedule sources retain their existing profiles and do not require the IFC checkpoint. Existing native, browser, visual, speed and upgrade checks remain in place. The generic promotion test port accepts an optional scope verifier so existing test clients remain valid.
+
+If both the IFC and another final-source name match the same pin, promotion fails closed rather than treating an ambiguous source as standard. The IFC verifier independently validates all three pinned bilingual mounted proof records (column, slab and section pagination) and their candidate, runtime and source identities. No Pages checkout or active r09 bytes were touched.
+
+Validation: the test-first promotion suite initially failed on the missing source-scope adapter. Run `20270101T100216912Z-66883-5vgwt8` passed 17 tests and 122 assertions across `bim-pages-promotion.test.ts` and `bim-ifc-scope-evidence.test.ts`. The tests use in-memory promotion ports and exercise the real production-default verifier: missing checkpoint is refused, all three scoped proofs are required, and a slab result changed during the dry-run prevents apply. No real Pages promotion or browser run was performed.

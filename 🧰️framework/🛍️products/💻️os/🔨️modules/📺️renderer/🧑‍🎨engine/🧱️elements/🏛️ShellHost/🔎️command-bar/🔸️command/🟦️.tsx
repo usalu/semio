@@ -1,7 +1,7 @@
 /** 🔸️ The command phase of useCommandBar. */
 import { useCommandOwnerV1 } from "./🪪️owner/🟦️.ts";
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { SURFACE_FAULT_CODES, type CommandAddress, type LocalizedLabel, resolveModeTools } from "@semio-tech/framework";
+import { SAVE_ARTIFACT_FILE_ACTION_ID, SURFACE_FAULT_CODES, type CommandAddress, type LocalizedLabel, resolveModeTools } from "@semio-tech/framework";
 import { storageLimitV1, STORAGE_LIMIT_CONTRACT_V1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { SHELL_HUB_ROUTE } from "../../🔀️surface-switch/🟦️.ts";
 import { isShellTransferVerbV1 } from "../../📨️program-invocation/🟦️.ts";
@@ -15,7 +15,7 @@ import { commandChordsV1 } from "../../⌨️window-scope/🟦️.ts";
 import sourceOffer from "../../../🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
-import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { naturalFileFormatV1, saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1 } from "../../🆕️new-document/🟦️.ts";
 import { commitFocusedFieldV1, LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🗂️local-documents/🟦️.ts";
 import { SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
@@ -23,13 +23,15 @@ import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { FRAMEWORK_TASK_MANAGER_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { declaredNaturalMediaFileExportV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.tsx";
 import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 
 /** 🔹 Builds onCommand, handleCommandKeydown, commandCategoryTabs, resolvedModeTools of useCommandBar. */
 export function useCommandState(state: ReturnType<typeof useScopeState>) {
   const {
-    documentOpening, uiKeybindingOverrides, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef,
+    hostPorts, documentOpening, uiKeybindingOverrides, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef,
     startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference,
     dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology,
     session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, showTransientNotice,
@@ -196,7 +198,14 @@ export function useCommandState(state: ReturnType<typeof useScopeState>) {
     const owns = key?.startsWith("mode:") ? ownsMode : ownsProgram;
     if (owns(resolveSyncTargetSession())) dispatch(action);
   }, [dispatch, ownsProgram, ownsMode, resolveSyncTargetSession]);
-  const commandCategoryTabs = useMemo(() => buildCommandCategoryTabs(resolvedCommands, commandCategoryList, expandedCommandIdRef, commandStagedArgsByCommandIdRef, onCommand, dispatchDraft, unavailableReason, programKey), [resolvedCommands, commandCategoryList, onCommand, dispatchDraft, unavailableReason, programKey]);
+  const alternativeExecutions = useCallback((entry: ResolvedCommand) => {
+    if (entry.definition.id !== SAVE_ARTIFACT_FILE_ACTION_ID || focusedApp == null
+        || typeof entry.address.owner !== "object" || !("app" in entry.address.owner) || entry.address.owner.app.appId !== focusedApp.id) return [];
+    const format = naturalFileFormatV1(focusedApp);
+    if (format === null || declaredNaturalMediaFileExportV1(focusedApp, format, `document${format.extension}`) === null) return [];
+    return (hostPorts?.formatCatalog?.naturalExportTransportsOf?.(format) ?? []).map(({ id, label }) => ({ id, label: localizedLabelTextV1(label, uiLocale), args: { transportId: id } }));
+  }, [focusedApp, hostPorts, uiLocale]);
+  const commandCategoryTabs = useMemo(() => buildCommandCategoryTabs(resolvedCommands, commandCategoryList, expandedCommandIdRef, commandStagedArgsByCommandIdRef, onCommand, dispatchDraft, unavailableReason, programKey, alternativeExecutions), [resolvedCommands, commandCategoryList, onCommand, dispatchDraft, unavailableReason, programKey, alternativeExecutions]);
 
   const resolvedModeTools = useMemo(
     () => resolveModeTools(focusedApp ?? undefined, focusedModeId).map((tool) => ({ ...tool, label: resolveManifestLabel(tool.label as LocalizedLabel | string, uiTerminology, uiLocale) })),

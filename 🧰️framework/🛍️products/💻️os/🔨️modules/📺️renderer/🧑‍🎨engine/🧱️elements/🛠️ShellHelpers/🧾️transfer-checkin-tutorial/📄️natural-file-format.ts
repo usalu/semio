@@ -49,3 +49,13 @@ export function matchesGeneratedMediaImportV1(app: AppDefinition, generated: Rea
   const format = naturalFileFormatV1(app);
   return app.role === "editor" && format?.binary === true && format.formatKind === generated.formatKind && format.mediaType === generated.mediaType;
 }
+
+/** 📥️ Selects the first admitted source transport before a native editor is created. */
+export function naturalFileIntakeV1(
+  format: Pick<NaturalFileFormatV1, "binary">,
+  extent: number,
+  limits: Readonly<{ maximumInline: number; maximumPaged: number }>,
+): "media" | "paged" | "too-large" {
+  if (extent <= limits.maximumInline) return "media";
+  return format.binary && extent <= limits.maximumPaged ? "paged" : "too-large";
+}

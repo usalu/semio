@@ -1,0 +1,40 @@
+{
+  "schema": "semio.retained-command.owner-quote/v1",
+  "cases": [
+    {
+      "work": "direct",
+      "owner": "mounted",
+      "admitted": true,
+      "events": [
+        "quote:mounted",
+        "step:mounted"
+      ]
+    },
+    {
+      "work": "boxed",
+      "owner": "mounted",
+      "admitted": true,
+      "events": [
+        "quote:mounted",
+        "step:mounted"
+      ]
+    },
+    {
+      "work": "boxed",
+      "owner": "absent",
+      "admitted": true,
+      "events": [
+        "quote:absent",
+        "step:absent"
+      ]
+    },
+    {
+      "work": "boxed",
+      "owner": "mounted",
+      "admitted": false,
+      "events": [
+        "quote:mounted"
+      ]
+    }
+  ]
+}

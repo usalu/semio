@@ -84,7 +84,7 @@ fn the_fold_vectors_and_the_fold_table_hold() {
     for row in fixture()["folds"].as_array().unwrap() {
         assert_eq!(fold_name(row["a"].as_str().unwrap()) == fold_name(row["b"].as_str().unwrap()), row["same"].as_bool().unwrap(), "{} {} {}", row["a"], row["b"], row["note"]);
     }
-    let table: Value = serde_json::from_str(include_str!("../🔤️fold/🔣️.json")).unwrap();
+    let table: Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/📁️filesystem/📂️paths/🔤️fold/🔣️.json")).unwrap();
     for row in table["map"].as_array().unwrap() {
         let (point, folded) = (char::from_u32(row[0].as_u64().unwrap() as u32).unwrap().to_string(), row[1].as_str().unwrap());
         assert_eq!(fold_name(&point), folded);

@@ -1,0 +1,64 @@
+{
+  "picker": {
+    "bindAction": "select-weather-file",
+    "captureAction": "capture-portable-weather",
+    "extensions": ".epw"
+  },
+  "name": "weather.epw",
+  "artifactId": "epw-archive",
+  "source": "LOCATION,station\r\n",
+  "snapshot": {
+    "hash": "e0797a3186f09216dce436caa2b60b977976f7b261c3e20374470a086c9a746e",
+    "size": 21
+  },
+  "cases": [
+    {
+      "name": "capture uses the actual selected file and saved pin",
+      "mode": "ok",
+      "capture": true,
+      "show": true,
+      "warning": false,
+      "outcomes": []
+    },
+    {
+      "name": "an unavailable pin cannot use the ordinary bind",
+      "mode": "no-pin",
+      "capture": false,
+      "show": true,
+      "warning": true,
+      "outcomes": []
+    },
+    {
+      "name": "a refused capture cannot use the ordinary bind",
+      "mode": "refused",
+      "capture": true,
+      "show": true,
+      "warning": true,
+      "outcomes": []
+    },
+    {
+      "name": "a cancelled capture cannot bind or publish",
+      "mode": "cancelled",
+      "capture": true,
+      "show": false,
+      "warning": false,
+      "outcomes": [
+        "cancelled"
+      ]
+    },
+    {
+      "name": "a fractional snapshot size cannot be sent",
+      "mode": "invalid-size",
+      "capture": false,
+      "show": true,
+      "warning": true,
+      "outcomes": []
+    }
+  ],
+  "producerBytes": "producer snapshot V1\n",
+  "wire": {
+    "artifactRef": "epw-archive!s.stdio.epw@energyplus/*",
+    "unsigned": "024065303739376133313836663039323136646365343336636161326236306239373739373666376232363163336532303337343437306130383663396137343665246570772d6172636869766521732e737464696f2e65707740656e65726779706c75732f2a01011110030704686173680600070473697a650415070576616c75650601",
+    "float": "024065303739376133313836663039323136646365343336636161326236306239373739373666376232363163336532303337343437306130383663396137343665246570772d6172636869766521732e737464696f2e65707740656e65726779706c75732f2a01011110030704686173680600070473697a65050000000000003540070576616c75650601"
+  }
+}

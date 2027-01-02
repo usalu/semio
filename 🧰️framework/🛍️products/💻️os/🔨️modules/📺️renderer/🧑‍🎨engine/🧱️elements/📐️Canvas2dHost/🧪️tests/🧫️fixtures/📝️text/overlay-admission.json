@@ -1,10 +1,20 @@
 {
   "pictures": [
     {
-      "picture": "first",
+      "picture": "no-overlay",
       "chunks": [
         "utility",
-        "draft"
+        "selection"
+      ],
+      "expected": null,
+      "validations": {}
+    },
+    {
+      "picture": "draft",
+      "chunks": [
+        "utility",
+        "draft",
+        "selection"
       ],
       "expected": "draft",
       "validations": {
@@ -12,18 +22,7 @@
       }
     },
     {
-      "picture": "first",
-      "chunks": [
-        "utility",
-        "draft"
-      ],
-      "expected": "draft",
-      "validations": {
-        "draft": 1
-      }
-    },
-    {
-      "picture": "new-selection",
+      "picture": "same-draft-new-selection",
       "chunks": [
         "selection",
         "draft"
@@ -34,33 +33,31 @@
       }
     },
     {
-      "picture": "edited",
+      "picture": "draft-before-edit",
       "chunks": [
-        "selection",
+        "utility",
+        "draft",
         "edited"
       ],
-      "expected": "edited",
+      "expected": "draft",
       "validations": {
-        "draft": 1,
-        "edited": 1
+        "draft": 1
       }
     },
     {
-      "picture": "rejected",
+      "picture": "invalid-before-edit",
       "chunks": [
-        "selection",
         "invalid",
-        "draft"
+        "edited"
       ],
       "expected": null,
       "validations": {
         "draft": 1,
-        "edited": 1,
         "invalid": 1
       }
     },
     {
-      "picture": "rejected-again",
+      "picture": "same-invalid-payload",
       "chunks": [
         "utility",
         "invalid"
@@ -68,20 +65,33 @@
       "expected": null,
       "validations": {
         "draft": 1,
-        "edited": 1,
         "invalid": 1
       }
     },
     {
-      "picture": "empty",
+      "picture": "new-edit",
       "chunks": [
-        "selection"
+        "selection",
+        "edited"
       ],
-      "expected": null,
+      "expected": "edited",
       "validations": {
         "draft": 1,
-        "edited": 1,
-        "invalid": 1
+        "invalid": 1,
+        "edited": 1
+      }
+    },
+    {
+      "picture": "same-edit-new-utility",
+      "chunks": [
+        "edited",
+        "utility"
+      ],
+      "expected": "edited",
+      "validations": {
+        "draft": 1,
+        "invalid": 1,
+        "edited": 1
       }
     }
   ]

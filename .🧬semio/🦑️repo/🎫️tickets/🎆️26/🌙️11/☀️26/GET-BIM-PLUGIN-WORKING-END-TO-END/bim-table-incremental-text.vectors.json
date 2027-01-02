@@ -1,0 +1,42 @@
+[
+  {
+    "text": "",
+    "capacity": 1,
+    "lines": 1
+  },
+  {
+    "text": "  \n\t",
+    "capacity": 3,
+    "lines": 1
+  },
+  {
+    "text": "abc def",
+    "capacity": 7,
+    "lines": 1
+  },
+  {
+    "text": "abc def",
+    "capacity": 6,
+    "lines": 2
+  },
+  {
+    "text": "abcdefghij",
+    "capacity": 3,
+    "lines": 4
+  },
+  {
+    "text": "ab cdefgh ij",
+    "capacity": 3,
+    "lines": 4
+  },
+  {
+    "text": "😀😀 é 日",
+    "capacity": 3,
+    "lines": 3
+  },
+  {
+    "text": "a b c",
+    "capacity": 3,
+    "lines": 2
+  }
+]

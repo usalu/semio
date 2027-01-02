@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """🛡️ exposed-before-a-landing.py <stage> [<stage>...]: would a landing take own unsent lines away on a Mac?
 
-Asks every Mac for the files of the stages. A text that some journal knows is an old version, not own work. Where a Mac holds another text, it looks for a copy of it in the shared store: with a copy the sync of today takes the arriving version whole (base-trial.py, case 6), without one it joins what does not exclude each other. EXCEPT on a Mac that only receives (`publishGround` in its attestation is not `ok`, or no fresh attestation): there every own text is replaced whole, also without a copy (lock-join-trial-3.py, 1 January 2027, 06:57). Secures every such text. Reads the Macs only. Exit 0: nobody exposed, every running Mac answered. 1: somebody is. 2: NOT COMPLETE, a running Mac gave no answer or a file is not known; that is no yes."""
+Asks every Mac for the files of the stages. A text that some journal knows is an old version, not own work. Where a Mac holds another text, it looks for a copy of it in the shared store: with a copy the sync of today takes the arriving version whole (base-trial.py, case 6), without one it joins what does not exclude each other. EXCEPT on a Mac that only receives (`publishGround` in its attestation is not `ok`, or no fresh attestation): there every own text is replaced whole, also without a copy (lock-join-trial-3.py, 1 January 2027, 06:57). Secures every such text. Reads the Macs only. `EXPOSED_ONLY` names the Macs to ask, for fast-landings' looks: those that send (coordinating session, 2 January 2027, 05:20). Exit 0: nobody exposed, every running Mac answered. 1: somebody is. 2: NOT COMPLETE, a running Mac gave no answer or a file is not known; that is no yes."""
 import base64,glob,re,concurrent.futures as C,hashlib,json,os,subprocess,sys,time
 H=os.path.expanduser("~/.local/share/semio/");os.chdir("/Users/ueli/Documents/semio");B="/Users/Shared/semio-store/v1/blobs/";h=lambda b:hashlib.sha256(b).hexdigest();new={};MUST={"g1-m02","g1-m03","g1-m06","g1-m08","g1-m17","g1-m20","g1-m22"}
 for s in sys.argv[1:]:
@@ -39,9 +39,9 @@ def ask(m):
 def only_receives(m):
     try:d=json.load(open(f"/Users/Shared/semio-store/v1/origins/{m}/attest.json",encoding="utf8"));return d.get("publishGround")!="ok" or time.time()*1000-d["wallMs"]>1800000
     except Exception:return True
-silent=[];bad=unknown=same=0;found=[]
+ONLY=[m for m in os.environ.get("EXPOSED_ONLY","").split(",") if re.fullmatch(r"g1-m\d\d",m)];silent=[];bad=unknown=same=0;found=[]
 with C.ThreadPoolExecutor(4) as e:
-    for m,g in e.map(ask,["g1-m%02d"%i for i in range(1,23)]):
+    for m,g in e.map(ask,ONLY or ["g1-m%02d"%i for i in range(1,23)]):
         if g is None:silent.append(m);continue
         for p in P:
             b=g[p]
@@ -62,5 +62,5 @@ for m,s,p,c,n in found:
 def reports(m):
     try:return time.time()*1000-json.load(open(f"/Users/Shared/semio-store/v1/origins/{m}/attest.json",encoding="utf8"))["wallMs"]<1800000
     except Exception:return False
-open_=[m for m in silent if m in MUST or reports(m)];print(time.strftime("%d.%m %T"),f"asked 22, answered {22-len(silent)}; no answer:",", ".join(silent) or "nobody",f"| over {SMALL:,} bytes with the size of live or the stage, NOT read: {same}")
+open_=[m for m in silent if m in MUST or reports(m)];print(time.strftime("%d.%m %T"),f"asked {len(ONLY) or 22}, answered {(len(ONLY) or 22)-len(silent)}; no answer:",", ".join(silent) or "nobody",f"| over {SMALL:,} bytes with the size of live or the stage, NOT read: {same}")
 print("SOMEBODY IS EXPOSED" if bad else f"NOT COMPLETE, THIS IS NO YES: silent though running: {', '.join(open_) or 'nobody'}; files not known: {unknown}" if open_ or unknown else "nobody exposed");sys.exit(1 if bad else 2 if open_ or unknown else 0)

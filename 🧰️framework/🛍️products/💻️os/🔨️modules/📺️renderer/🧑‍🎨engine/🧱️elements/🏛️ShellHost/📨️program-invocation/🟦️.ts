@@ -130,7 +130,7 @@ export function isShellMediaExportV1(verb: string): boolean {
 }
 
 /** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
-export function performShellOwnedTransferV1<T>(verb: string, transfer: Readonly<{ exportDocumentArchive: (owner?: T) => unknown; importDocumentArchive: (owner?: T) => unknown; saveNaturalFile: (owner?: T) => unknown; openNaturalFile: (dropped?: File, bind?: NaturalBindV1 | null, owner?: T) => unknown }>, args?: unknown, owner?: T): boolean {
+export function performShellOwnedTransferV1<T>(verb: string, transfer: Readonly<{ exportDocumentArchive: (owner?: T) => unknown; importDocumentArchive: (owner?: T) => unknown; saveNaturalFile: (owner?: T, transportId?: string) => unknown; openNaturalFile: (dropped?: File, bind?: NaturalBindV1 | null, owner?: T) => unknown }>, args?: unknown, owner?: T): boolean {
   switch (verb) {
     case EXPORT_ARTIFACT_DOCUMENT_ACTION_ID:
       void transfer.exportDocumentArchive(owner);
@@ -138,9 +138,16 @@ export function performShellOwnedTransferV1<T>(verb: string, transfer: Readonly<
     case IMPORT_ARTIFACT_DOCUMENT_ACTION_ID:
       void transfer.importDocumentArchive(owner);
       return true;
-    case SAVE_ARTIFACT_FILE_ACTION_ID:
-      void transfer.saveNaturalFile(owner);
+    case SAVE_ARTIFACT_FILE_ACTION_ID: {
+      if (typeof args !== "object" || args === null || !Object.hasOwn(args, "transportId")) {
+        void transfer.saveNaturalFile(owner);
+        return true;
+      }
+      const { transportId } = args as Readonly<{ transportId: unknown }>;
+      if (typeof transportId !== "string" || transportId.length > 32 || !/^[a-z]/u.test(transportId) || /[^a-z0-9-]/u.test(transportId)) return false;
+      void transfer.saveNaturalFile(owner, transportId);
       return true;
+    }
     case OPEN_ARTIFACT_FILE_ACTION_ID:
       void transfer.openNaturalFile(undefined, naturalBindV1(args), owner);
       return true;

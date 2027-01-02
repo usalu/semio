@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "work",
+          "needWork",
+          "capacity",
+          "needCapacity",
+          "expect"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "work": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needWork": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needCapacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expect": {
+            "enum": [
+              "yield",
+              "advance"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "linkId",
+    "hash",
+    "width",
+    "height",
+    "sharedX",
+    "visibleCamera",
+    "sharedCamera",
+    "awayCamera",
+    "viewport",
+    "initialReads",
+    "reenteredReads"
+  ],
+  "properties": {
+    "linkId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "width": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sharedX": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "visibleCamera": {
+      "$ref": "#/$defs/camera"
+    },
+    "sharedCamera": {
+      "$ref": "#/$defs/camera"
+    },
+    "awayCamera": {
+      "$ref": "#/$defs/camera"
+    },
+    "viewport": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "initialReads": {
+      "const": 1
+    },
+    "reenteredReads": {
+      "const": 2
+    }
+  },
+  "$defs": {
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "zoom"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

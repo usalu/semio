@@ -1,0 +1,37 @@
+[
+  {
+    "effects": 0,
+    "presence": 0,
+    "wake": false,
+    "ack": false,
+    "ok": true
+  },
+  {
+    "effects": 1,
+    "presence": 0,
+    "wake": false,
+    "ack": false,
+    "ok": false
+  },
+  {
+    "effects": 0,
+    "presence": 1,
+    "wake": false,
+    "ack": false,
+    "ok": false
+  },
+  {
+    "effects": 0,
+    "presence": 0,
+    "wake": true,
+    "ack": false,
+    "ok": false
+  },
+  {
+    "effects": 0,
+    "presence": 0,
+    "wake": false,
+    "ack": true,
+    "ok": false
+  }
+]

@@ -77,7 +77,11 @@ async function stageLockCoreV1(request:StageLockRequestV1,ports:StageLockPortsV1
   notice(text("progress.lock.scan"));
   if(request.online)notice(text("progress.lock.online"));
   const inventory=async(root:string)=>(await asynchronousLimitsInventoryV1(root,limitsAllRootsV1(root),limitsPolicy,request.signal)).manifests;
-  const overlayInventory=await inventory(overlay),liveInventory=batch!==undefined||deleted.length?await inventory(request.root):[],here=stageLockWorkspacesV1(overlay,overlayInventory,changed.filter(path=>existsSync(join(overlay,path)))),there=deleted.length?stageLockWorkspacesV1(request.root,liveInventory):new Map<string,{inputs:ReadonlySet<string>;members:readonly string[]}>();
+  const overlayInventory=await inventory(overlay),liveInventory=batch!==undefined||deleted.length?await inventory(request.root):[];
+  const needsOwners=changed.length>0||request.stale===true;
+  const noOwners=new Map<string,{inputs:ReadonlySet<string>;members:readonly string[]}>();
+  const here=needsOwners?stageLockWorkspacesV1(overlay,overlayInventory,changed.filter(path=>existsSync(join(overlay,path)))):noOwners;
+  const there=deleted.length?stageLockWorkspacesV1(request.root,liveInventory):noOwners;
   const inventoryKey=(paths:readonly string[])=>JSON.stringify([...paths].sort());
   if(batch!==undefined){
    const expected=new Set(liveInventory);
@@ -87,7 +91,8 @@ async function stageLockCoreV1(request:StageLockRequestV1,ports:StageLockPortsV1
    if(different!==undefined)return answer(overlay,"failed",[text("lock.batch.inventory",{path:different})]);
   }
   const plan=stageLockPlanV1(here,there,changed,deleted,path=>existsSync(join(overlay,path)));
-  notice(text("progress.lock.affected",{affected:plan.regenerate.length+plan.remove.length,total:plan.total}));
+  if(needsOwners)notice(text("progress.lock.affected",{affected:plan.regenerate.length+plan.remove.length,total:plan.total}));
+  else notice(text("none.lock"));
   let regenerate=plan.regenerate;
   if(request.stale){
    notice(text("progress.lock.check",{total:here.size}));

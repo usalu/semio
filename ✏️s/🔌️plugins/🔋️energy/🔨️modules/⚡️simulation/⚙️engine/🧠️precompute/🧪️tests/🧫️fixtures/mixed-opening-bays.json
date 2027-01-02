@@ -1,0 +1,13 @@
+{
+  "hostWidthM": 10,
+  "windowCentersM": [
+    1.6666666666666667,
+    5
+  ],
+  "withoutDoorCentersM": [
+    2.5,
+    7.5
+  ],
+  "hostWindowCount": 2,
+  "hostDoorCount": 1
+}
